@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01542LzutjHajUQPvFw6mu9Z",
+  "agent_id": "a87f780125009759f",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary ST2 tolls",
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 91837,
+    "cache_read_tokens": 850313,
+    "output_tokens": 18322,
+    "api_call_count": 14
+  },
+  "started_at": "2026-12-04T15:55:17.915728-05:00",
+  "completed_at": "2026-12-04T15:58:24.789487-05:00"
+}

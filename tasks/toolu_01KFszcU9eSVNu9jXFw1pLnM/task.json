@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01KFszcU9eSVNu9jXFw1pLnM",
+  "agent_id": "a6889fb13b988d734",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage ST2 tolls",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 40353,
+    "cache_read_tokens": 74215,
+    "output_tokens": 725,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-04T15:51:59.229369-05:00",
+  "completed_at": "2026-12-04T15:52:07.117802-05:00"
+}

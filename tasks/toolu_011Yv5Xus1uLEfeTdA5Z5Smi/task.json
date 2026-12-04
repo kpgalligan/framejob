@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_011Yv5Xus1uLEfeTdA5Z5Smi",
+  "agent_id": "a6f7029c784e2eb15",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review ST2 tolls",
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 69596,
+    "cache_read_tokens": 516900,
+    "output_tokens": 5514,
+    "api_call_count": 10
+  },
+  "started_at": "2026-12-04T16:10:56.400483-05:00",
+  "completed_at": "2026-12-04T16:11:45.931151-05:00"
+}

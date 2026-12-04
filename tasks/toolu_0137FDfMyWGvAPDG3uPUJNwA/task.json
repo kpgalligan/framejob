@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_0137FDfMyWGvAPDG3uPUJNwA",
+  "agent_id": "acfd4322f0b4d8282",
+  "subagent_type": "lc-designer",
+  "task_description": "litecode design ST2 tolls",
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 100085,
+    "cache_read_tokens": 1508615,
+    "output_tokens": 16248,
+    "api_call_count": 23
+  },
+  "started_at": "2026-12-04T15:52:09.6673-05:00",
+  "completed_at": "2026-12-04T15:55:09.726182-05:00"
+}
