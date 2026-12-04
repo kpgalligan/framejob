@@ -27,6 +27,11 @@ use crate::model::{Clip, Project, Source};
 use crate::speed_map::SpeedMap;
 use crate::time::Ticks;
 
+/// A Speed action takes the four closed-form curves (spec §11 ST-9): the
+/// refusal of `set_action`, `set_action_end` and `add_speed_ramp` for
+/// `smooth`.
+pub(crate) const SMOOTH_SPEED_REFUSAL: &str = "a Speed action eases by linear, ease_in, ease_out or ease_in_out: its rate map is solved in closed form";
+
 /// Reads a patch's `speed` for `clip`: `None` for a `null` (remove it), the
 /// clamped rate for a number. `Err` for any other JSON kind, then for a
 /// clip that is not a media clip.

@@ -120,4 +120,8 @@
 //! written only when set, all four keys always; no migration. The bump is so
 //! an older build refuses a file with a gate instead of showing the camera
 //! through every pause and dropping the key on save.
-//! Every number from 44 up, 1014 included, is newer than this build.
+//!
+//! Version 44 is the smooth action curve (spec §11 ST-9): an action's
+//! `curve` may be `smooth`; no new key, no migration. The bump is so an
+//! older build refuses the file instead of failing to read the curve.
+//! Every number from 45 up, 1014 included, is newer than this build.

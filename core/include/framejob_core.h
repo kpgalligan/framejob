@@ -257,8 +257,12 @@ extern "C" {
  *
  * Version 43 is hide while silent (spec §11 CO-90): `video.hide_silent`,
  * `{media, pre_roll, hold, fade}` after `motion_blur`, written only when set;
- * no migration step. 44 and above, 1014 included, are newer. */
-#define RC_FORMAT_VERSION 43
+ * no migration step.
+ *
+ * Version 44 is the smooth action curve (spec §11 ST-9): an action's `curve`
+ * may be `smooth`; no new key, no migration step. 45 and above, 1014
+ * included, are newer. */
+#define RC_FORMAT_VERSION 44
 
 /* Reader caps enforced by the writer, so every file this build produces can
  * be read back (the `MAX_*` constants in core/src/format.rs). A nest's tracks and clips

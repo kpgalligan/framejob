@@ -54,7 +54,7 @@ Actions are numbered in time order, and an action has the same number on the tim
 
 ## Easing curves
 
-A curve sets how a value moves across the span. The same four curves serve actions, zooms, speed ramps and transitions.
+A curve sets how a value moves across the span. Actions and zooms take all five curves. Speed ramps and transitions take the first four.
 
 | Curve | In the action lane | How it moves | Halfway through the span, the value is |
 | --- | --- | --- | --- |
@@ -62,8 +62,22 @@ A curve sets how a value moves across the span. The same four curves serve actio
 | Ease In | In | Starts slowly, ends fast | 25% of the way there |
 | Ease Out | Out | Starts fast, ends slowly | 75% of the way there |
 | Ease In Out | In Out | Slow at both ends | 50% of the way there |
+| Smooth | Smooth | Through the keys of the actions either side without stopping | 50% of the way there when no action touches it |
 
 The action lane's curve pop-up shows the short names, with a small drawing of the curve beside it. See [Move, resize or remove an action](/motion/change-an-action/). A transition's **Curve** pop-up shows the full names. See [The Transition section](/motion/transition-settings/).
+
+### The Smooth curve
+
+Smooth joins actions that touch into one motion. When one action ends exactly where the next one starts, the value passes through the key they share without stopping, at a speed set by the keys either side. A move through four positions made of three Smooth actions plays as one glide, not three moves that each stop.
+
+- **At the ends of a run.** The first action of a run of touching actions starts gently and the last one stops gently. A Smooth action that touches no other action eases in and out exactly as Ease In Out does.
+- **A gap ends the run.** An action that starts even one frame after the previous one ends doesn't join it.
+- **Next to another curve.** Beside a Linear action, an Ease In action before it or an Ease Out action after it, a Smooth action takes up that action's speed at the key they share, so the join has no kink. Beside any other curve it starts or stops at rest.
+- **No overshoot.** The value never goes past a key. Where a key is a peak, a trough or a hold, the motion comes to rest on it.
+- **Colours, the qualifier's hue, and colour curves with different numbers of points** move at a steady pace between the keys of a run and start and stop gently at its ends.
+- **Text, on and off settings and choices** still switch at the end of the action, as they do under every curve.
+
+Speed actions and transitions can't use Smooth. The action lane's **Curve** pop-up doesn't offer it while the selected action changes the speed, and the Transition section's **Curve** pop-up doesn't list it.
 
 ### Default curves
 
@@ -109,7 +123,7 @@ Curves in the **Color** sub-tab always animate. Two curves with the same number 
 
 ## With an agent
 
-`add_action`, `set_action`, `set_action_end` and `remove_action` do everything the Clip tab does with an action. An agent names the curves `linear`, `ease_in`, `ease_out` and `ease_in_out`. See [Tools: animation](/mcp/tools-animation/).
+`add_action`, `set_action`, `set_action_end` and `remove_action` do everything the Clip tab does with an action. An agent names the curves `linear`, `ease_in`, `ease_out`, `ease_in_out` and `smooth`. See [Tools: animation](/mcp/tools-animation/).
 
 ## Related
 

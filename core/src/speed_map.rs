@@ -74,7 +74,7 @@ pub(crate) fn ease_integral(curve: Curve, u: f64) -> f64 {
         // ∫ 1 − (1 − v)² = ∫ 2v − v².
         Curve::EaseOut => u * u - u * u * u / 3.0,
         // ∫ 3v² − 2v³.
-        Curve::EaseInOut => u * u * u - u * u * u * u / 2.0,
+        Curve::EaseInOut | Curve::Smooth => u * u * u - u * u * u * u / 2.0,
     }
 }
 

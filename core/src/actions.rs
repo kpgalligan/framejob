@@ -38,7 +38,8 @@ use crate::actions_color::blend_colors;
 use crate::actions_curves::{align_identity_curves, blended_curves_json, curve_blends, CurveBlend};
 use crate::actions_graphic::evaluate_graphic;
 pub(crate) use crate::actions_json::{color_json, video_json, wheels_json};
-use crate::actions_qualifier::align_hue_center;
+use crate::actions_qualifier::{align_hue_center, lerp_hue_center};
+use crate::actions_smooth::{neighbours, smooth_lerp, smooth_progress, Neighbour};
 use crate::edit_adjustment::{clamp_adjustment, is_adjustment};
 use crate::model::{
     Action, AudioProps, Clip, Curve, GraphicProps, Project, ShapeProps, Source, TextProps,
@@ -101,7 +102,7 @@ pub fn ease(curve: Curve, u: f64) -> f64 {
         Curve::EaseOut => 1.0 - (1.0 - u) * (1.0 - u),
         // Smoothstep: zero slope at both ends, which is what "ease in and
         // out" means, in one multiply-add more than the quadratics.
-        Curve::EaseInOut => u * u * (3.0 - 2.0 * u),
+        Curve::EaseInOut | Curve::Smooth => u * u * (3.0 - 2.0 * u),
     }
 }
 
@@ -190,7 +191,7 @@ fn lerp(from: &Value, to: &Value, u: f64) -> Value {
 /// every such animation until the last instant and then jumped it: a silent
 /// change to shipped behaviour, in a feature phase 3 has nothing to do
 /// with. `core/tests/schema_v2.rs` pins both halves.
-const ENTRY_DISCRIMINANTS: [&str; 2] = ["kind", "shape"];
+pub(crate) const ENTRY_DISCRIMINANTS: [&str; 2] = ["kind", "shape"];
 
 /// The keys that name WHAT a named object is: `kind` (a filter's, a
 /// shape's, a transition's, a look's) and `media`, a LUT look's file (spec
@@ -200,7 +201,7 @@ const ENTRY_DISCRIMINANTS: [&str; 2] = ["kind", "shape"];
 /// applies to any object at any depth of an action's state; `video.look` is
 /// the only object with a `media` key today, so a group that adds one
 /// switches it at the end too.
-const OBJECT_DISCRIMINANTS: [&str; 2] = ["kind", "media"];
+pub(crate) const OBJECT_DISCRIMINANTS: [&str; 2] = ["kind", "media"];
 
 /// One entry of a list toward the entry at the same index —
 /// [`lerp_at`] under the wider [`ENTRY_DISCRIMINANTS`] set.
@@ -295,7 +296,12 @@ fn lerp_number(from: &Number, to: &Number, u: f64) -> Value {
     let (Some(a), Some(b)) = (from.as_f64(), to.as_f64()) else {
         return Value::Number(from.clone());
     };
-    let value = a + (b - a) * u;
+    number_between(from, to, a + (b - a) * u)
+}
+
+/// `value` written as [`lerp_number`] writes it: integral when both ends
+/// are, float otherwise, `from` when it is not finite.
+pub(crate) fn number_between(from: &Number, to: &Number, value: f64) -> Value {
     if from.is_f64() || to.is_f64() {
         // from_f64 rejects NaN and infinities; falling back to `from` keeps
         // a nonsense patch from turning the whole frame into null.
@@ -363,13 +369,24 @@ impl Project {
         // The spanning action's merged target and eased progress, for the
         // curve blends (spec §11 GR-34).
         let mut spanning: Option<(Value, f64)> = None;
+        let inside = actions.iter().copied().find(|a| spans(a, clip_t));
+        // A smooth action's abutting neighbours, and the state as it stood
+        // before its before-neighbour's end (spec §11 ST-9).
+        let (before, after) = match inside {
+            Some(action) if action.curve == Curve::Smooth => neighbours(&actions, action),
+            _ => (None, None),
+        };
+        let mut before_state: Option<Value> = None;
         for action in &actions {
             let end = action.start.saturating_add(action.duration);
             if action.duration > 0 && end <= clip_t {
+                if before.is_some_and(|b| std::ptr::eq(b, *action)) {
+                    before_state = Some(state.clone());
+                }
                 state = merge(&state, &action.end);
             }
         }
-        if let Some(action) = actions.iter().find(|a| spans(a, clip_t)) {
+        if let Some(action) = inside {
             // Interpolating the WHOLE state toward the patched state, not
             // just the patched keys, is what keeps this to one routine:
             // an untouched field lerps from itself to itself, exactly.
@@ -381,10 +398,25 @@ impl Project {
             align_hue_center(&mut state, &mut target);
             let elapsed = clip_t.saturating_sub(action.start) as f64;
             let progress = elapsed / action.duration as f64;
-            let eased = ease(action.curve, progress);
-            let mut lerped = lerp(&state, &target, eased);
+            let smooth = action.curve == Curve::Smooth;
+            let eased = if smooth {
+                smooth_progress(progress, before.is_some(), after.is_some())
+            } else {
+                ease(action.curve, progress)
+            };
+            let mut lerped = if smooth {
+                let after_state = after.map(|a| merge(&target, &a.end));
+                let b = Neighbour::of(before, before_state.as_ref());
+                let n = Neighbour::of(after, after_state.as_ref());
+                smooth_lerp(&state, &target, action.duration, b, n, progress)
+            } else {
+                lerp(&state, &target, eased)
+            };
             // The colours in OKLab from the two ends (spec §11 G-43).
             blend_colors(&state, &target, eased, &mut lerped);
+            if smooth {
+                lerp_hue_center(&state, &target, eased, &mut lerped);
+            }
             hold_audio_steps(&state, &mut lerped);
             state = lerped;
             spanning = Some((target, eased));

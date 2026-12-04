@@ -117,6 +117,7 @@ extension Curve {
         case .easeIn: return "In"
         case .easeOut: return "Out"
         case .easeInOut: return "In Out"
+        case .smooth: return "Smooth"
         }
     }
 }

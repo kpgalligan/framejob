@@ -67,3 +67,7 @@ every op shares are §6a.
   and a clip with no stored transition and at least one key given gets a minted `cross_dissolve`
   with the style applied. NO key given is an IDENTITY whatever the clip holds, and never mints
   — nothing was asked for, so there is nothing to explain. **Error** for an unknown clip.
+  `curve: smooth` is **refused** after that identity and before any other refusal (§11 ST-9):
+  `smooth is an action's curve: a transition has no neighboring keys`. A transition eases by
+  `linear`, `ease_in`, `ease_out` or `ease_in_out`; a `smooth` one in a hand-written file eases as
+  `ease_in_out`.

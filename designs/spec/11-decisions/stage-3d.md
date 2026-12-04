@@ -156,6 +156,29 @@ builds them, and which bind once it has.
   transition section's popup does not list it. Format 44p, no migration. Risk accepted: a key
   that is not a peak can still be passed through more slowly than a free spline would, because
   the limiter favours no overshoot over the smoothest speed.
+  **Amended at ST1** (road map "stage-3d", before the code): (a) the transition door is
+  `set_transition_style`, the one op that takes a transition's curve — `set_transition` and
+  `add_transition` take none, so they have nothing to refuse; it refuses after its no-key identity.
+  (b) The sentence reads "smooth is an action's curve: a transition has no neighboring keys",
+  because spec §11 #526 holds a core string literal to the American spelling. (c) The Speed doors
+  are three, each answering the sentence above as `SMOOTH_SPEED_REFUSAL`: `set_action {curve:
+  smooth}` on an action whose end names a speed, `set_action_end` writing a `speed` number onto a
+  smooth action (a `speed: null` is not refused: it takes the rate away), and `add_speed_ramp
+  {curve: smooth}`; a smooth Speed action in a hand-written file is read and eased as
+  `ease_in_out`. (d) `add_action` takes no curve, so a new action is linear until `set_action`;
+  `add_zoom_action` and `switch_layout`, which take one, accept `smooth`. (e) A neighbour's value
+  that is missing or not a number gives that tangent 0, as does one whose path passes an object or
+  list entry naming another `kind` (or `media`, or a list entry's `shape`) than the action's own
+  ends, or a list of another length; the before-neighbour's start value is the state as it stood
+  immediately before that neighbour's end was merged, and the after-neighbour's end value is
+  `merge(target, after.end)` — so a key the after-neighbour does not move holds, and its tangent
+  is a hold's. (f) The format is 44, the number main's next bump takes, not a provisional 44p.
+  (g) "A lone smooth action is exactly ease_in_out" and "what blends by one progress number takes
+  the action's linear progress" disagree on a colour, a curve blend and the hue centre, so the
+  second becomes: what blends by one progress number takes the Hermite of the progress itself —
+  linear between two neighbours, as written, at rest at an end with no neighbour (`2u² − u³` with
+  a neighbour after only, `u + u² − u³` with one before only, smoothstep with none) — so a chain
+  starts and ends at rest on every key and a lone smooth action is ease_in_out on every key.
 - **ST-10 — The surface's size and the sample counts: one rule for preview, `render_frame` and
   export, scaled by the destination's area.** The surface is the destination's size, doubled
   (s = 2) when the level's smallest framing over its shutter is below 0.75, its long edge never

@@ -281,3 +281,9 @@ struct TransitionSnapshot: Codable, Equatable {
         audioShape = c.lenient(.audioShape, FadeShape.plus3Db)
     }
 }
+
+extension Curve {
+    /// The curves a transition takes: every one but `smooth`, an action's
+    /// curve, which `set_transition_style` refuses (spec §11 ST-9).
+    static let transitionCases: [Curve] = allCases.filter { $0 != .smooth }
+}

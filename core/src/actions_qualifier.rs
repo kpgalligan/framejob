@@ -68,3 +68,23 @@ pub(crate) fn align_hue_center(from: &mut Value, to: &mut Value) {
         *end = Value::Number(number);
     }
 }
+
+/// On `out`, a smooth action's lerped state: `video.qualifier.hue.center`
+/// at `a + (b − a)·w` from `from`'s and `to`'s centres, when both are
+/// numbers and `out` holds a number there — the hue centre blends by one
+/// progress number, `smooth_progress` (spec §11 ST-9).
+pub(crate) fn lerp_hue_center(from: &Value, to: &Value, w: f64, out: &mut Value) {
+    let pointer = "/video/qualifier/hue/center";
+    let (Some(Value::Number(a)), Some(Value::Number(b))) =
+        (from.pointer(pointer), to.pointer(pointer))
+    else {
+        return;
+    };
+    let (Some(x), Some(y)) = (a.as_f64(), b.as_f64()) else {
+        return;
+    };
+    let value = crate::actions::number_between(a, b, x + (y - x) * w);
+    if let Some(slot) = center(out).filter(|slot| slot.is_number()) {
+        *slot = value;
+    }
+}

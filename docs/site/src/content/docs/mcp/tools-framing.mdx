@@ -200,7 +200,7 @@ Lays out a camera clip and the screen recording behind it at a time, as [**Clip 
 | `shape` | string | No | `corner` only: `square`, `rounded` or `circle`. Default `square`. |
 | `corner` | string | No | `corner` only: `bottom_right`, `bottom_left`, `top_right` or `top_left`. Default `bottom_right`. |
 | `duration` | integer | No | How long the switch eases, in ticks. Default 0.5 s (300000). It's clamped to the clip and to its next layout action. |
-| `curve` | string | No | How the switch eases: `linear`, `ease_in`, `ease_out` or `ease_in_out`. Default `ease_in_out`. |
+| `curve` | string | No | How the switch eases: `linear`, `ease_in`, `ease_out`, `ease_in_out` or `smooth`. Default `ease_in_out`. |
 | `through` | integer | No | Where the layout stops holding, in ticks, after `at`. |
 | `focus` | array of 2 numbers, or null | No | `[x, y]`: the point of the camera's picture a crop is centred on, in the camera media's source pixels from the picture's centre, y down. It's clamped inside the picture. |
 | `nest` | boolean | No | `true` nests the camera's clips, or the screen's, first when one of them zooms or moves after `at`, instead of stopping. Default `false`. |

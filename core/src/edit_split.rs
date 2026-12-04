@@ -248,7 +248,10 @@ pub(crate) fn split_clip(project: &mut Project, clip_id: u32, at: Ticks) -> bool
             tail.start = 0;
             tail.duration = end.saturating_sub(clip_t);
             if let (Some(_), Some(rate)) = (&map, end_speed(action)) {
-                if matches!(action.curve, Curve::EaseIn | Curve::EaseInOut) {
+                if matches!(
+                    action.curve,
+                    Curve::EaseIn | Curve::EaseInOut | Curve::Smooth
+                ) {
                     re_eased = Some((tail.id, rate));
                 }
             }

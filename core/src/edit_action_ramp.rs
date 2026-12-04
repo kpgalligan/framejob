@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::edit_action::{action_overlaps, action_past_end, overlapping_action};
-use crate::edit_action_speed::read_speed_end;
+use crate::edit_action_speed::{read_speed_end, SMOOTH_SPEED_REFUSAL};
 use crate::edit_clip_timing::{SPEED_MAX, SPEED_MIN};
 use crate::model::{Action, Clip, Curve, Project};
 use crate::outcome::Outcome;
@@ -134,6 +134,9 @@ impl Project {
             return Err("hold is for speed_dip and speed_burst only".to_string());
         }
 
+        if curve == Some(Curve::Smooth) {
+            return Ok(Outcome::Refused(SMOOTH_SPEED_REFUSAL.to_string()));
+        }
         let length = to - from;
         if to > target.duration {
             return Ok(Outcome::Refused(action_past_end(

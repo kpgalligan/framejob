@@ -203,11 +203,13 @@ key.
 
 It is generic: it applies to every number in `video`, `audio`, `text` and a graphic clip's
 props, not to the camera alone. Booleans, strings, enums and `null`s switch at the end as under
-every curve; colours, curve blends and the hue centre blend at linear progress. Transitions and
-Speed actions refuse it (a transition has no neighbours; `speed_map.rs` solves its rate in
-closed form). A split ends a chain at the cut. In the UI it is "Smooth" in the action lane's
-Curve popup; `set_action`, `add_action` and `add_zoom_action` accept it; `add_camera_action`
-defaults to it (ST7).
+every curve; colours, curve blends and the hue centre blend by the Hermite of the progress
+itself — linear between two neighbours, at rest at an end with none (ST-9 as amended at ST1).
+Transitions (`set_transition_style`, the one op that takes a transition's curve) and Speed
+actions refuse it (a transition has no neighbours; `speed_map.rs` solves its rate in closed
+form). A split ends a chain at the cut. In the UI it is "Smooth" in the action lane's Curve
+popup; `set_action`, `add_zoom_action` and `switch_layout` accept it (`add_action` takes no
+curve: a new action is linear until `set_action`); `add_camera_action` defaults to it (ST7).
 
 Every reader of an action's curve was found (`grep -rn "ease(\|Curve::" core/src`):
 `actions.rs` (the evaluator), `actions_graphic.rs:58`, `audio_automation.rs:99` (already samples
@@ -456,15 +458,16 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Core:** `Curve::Smooth` (`model.rs`), `ease()`'s smoothstep arm, `speed_map.rs`'s line-neutral
   arm; new `core/src/actions_smooth.rs` (the neighbours, the tangents, the limiter and the Hermite
   walk over the state, the list rule kept), called from `evaluate_clip`'s spanning branch and from
-  `actions_graphic.rs`; the refusals in `edit_transition.rs` and at the Speed action's door
+  `actions_graphic.rs`; the refusals in `edit_transition_style.rs` and at the Speed action's door
   (whichever of `edit_action_speed.rs` and `edit_action.rs` checks a Speed action's curve);
   format 44p, `format_history.rs`'s paragraph, `core/tests/smooth_curve.rs` (a PCHIP oracle
   written in the test) and `schema_v44.rs`.
 - **Swift:** `Curve.smooth` with `displayName` and `laneName` ("Smooth"), its glyph in
   `ActionBands.swift`; `VideoPane+Transition.swift` and `AgentServer+Transitions.swift` stop
   listing it for transitions.
-- **MCP:** `set_action`'s, `add_action`'s and `add_zoom_action`'s curve descriptions in
-  `AgentCatalog+Actions.swift` name `smooth` and its rule in one sentence.
+- **MCP:** `set_action`'s, `add_zoom_action`'s and `add_speed_ramp`'s curve descriptions in
+  `AgentCatalog+Actions.swift` and `set_transition_style`'s in `AgentCatalog+Transitions.swift`
+  name `smooth` and its rule in one sentence (`add_action` takes no curve).
 - **Docs:** `motion/edit-an-action.mdx`, `motion/what-can-animate.mdx`, `mcp/tools-animation.mdx`,
   a `features.json` row; spec §5.4, §6c, §6d; `core/CLAUDE.md`'s map (`actions_smooth.rs`,
   `actions_json.rs`, `format_history_early.rs`), `app/CLAUDE.md`'s (`CanvasSnapshot.swift`);
@@ -472,7 +475,7 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Proof rows (`stage3d_proof.py`):** SM1 a four-key smooth chain of unequal durations, read back
   through `get_project`'s clip state at nine times, equals the script's own PCHIP oracle (±1e-9);
   SM2 a lone smooth action equals the same action at `ease_in_out` at every frame; SM3 a chain of
-  three keys whose middle key is a peak holds it (no frame beyond it); SM4 `set_transition`'s
+  three keys whose middle key is a peak holds it (no frame beyond it); SM4 `set_transition_style`'s
   `smooth` refused with the core's sentence; SM5 a Speed action's `smooth` refused; SM6 a project
   with no smooth action renders byte-identical to the base's app.
 - **Mutants (6):** neighbours found by order instead of abutment (SM1); the limiter dropped
@@ -513,8 +516,60 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
       (names, typecheck, fmt, lint, test 342 s, app 241 s; 611 s). No MCP proof: no behaviour
       changed. Maps updated: `core/CLAUDE.md`, `app/CLAUDE.md`, spec 07.10, 07.4 and README,
       `core-file-history.md`, `app-file-history.md`.
-  - ST1's feature code (`Curve::Smooth`, `actions_smooth.rs`, format 44p, Swift, MCP, docs)
-    follows.
+  - **The feature (2026-12-04), on `424e2a50`, uncommitted.** What landed: `Curve::Smooth`
+    (serde `"smooth"`, last in `Kind::Curve`'s vocabulary); the new `actions_smooth.rs` (306
+    lines: `neighbours`, `pchip`, the limiter at `SMOOTH_LIMIT` 3, `smooth_number`,
+    `smooth_progress`, and `smooth_lerp`, `lerp_at` arm for arm with the discriminant sets read
+    as `&[&str]`); `evaluate_clip` finds the spanning action before the merge loop and, for a
+    smooth one only, keeps the state before its before-neighbour's end; the spanning branch is
+    one path for every curve (`eased` is `smooth_progress` for smooth, `lerped` is `smooth_lerp`
+    at the linear progress, then `blend_colors` with `eased`, `lerp_hue_center` for smooth only,
+    `hold_audio_steps`); `actions_graphic.rs` takes `smooth_number` for a smooth action's number
+    props and `lerp_prop` at `smooth_progress` for the rest; `lerp_number`'s writing half is
+    `number_between`; `ease()` and `ease_integral` read `smooth` as `ease_in_out`, and
+    `edit_split.rs` re-eases a hand-written smooth Speed action as `ease_in_out`'s. Refusals:
+    `set_transition_style` after its no-key identity; `set_action` first, `set_action_end` after
+    its `Err`s (a `speed: null` applies), `add_speed_ramp` first of its refusals, all
+    `SMOOTH_SPEED_REFUSAL`. Format 44 (`format.rs`, `format_history.rs`, the header), no
+    migration. Swift: `Curve.smooth` ("Smooth" in both names, smoothstep in the band glyph),
+    `Curve.transitionCases` and `Curve.speedCases`, the lane's popup listing `speedCases` when
+    the selected action's end names a speed, the transition popup and `set_transition_style`'s
+    missing-key message listing `transitionCases`; the catalog's `curve` prose of
+    `add_zoom_action`, `set_action`, `add_speed_ramp` and `set_transition_style`. `wc -l`:
+    `actions.rs` 524 → 556, `actions_graphic.rs` 134 → 172, `speed_map.rs` 414 (no line),
+    `ProjectSnapshot.swift` 950 → 952, `ActionLaneView.swift` 379 → 381.
+  - **Deviations from this phase's text above.** The transition door is `set_transition_style`
+    (`set_transition` and `add_transition` take no curve) and its sentence says "neighboring"
+    (§11 #526); `add_action` takes no curve, so the MCP bullet names `add_zoom_action`,
+    `add_speed_ramp` and `set_transition_style` instead (ST-9 as amended at ST1, (a)–(d)); the
+    format is 44, not 44p; what blends by one progress number takes `smooth_progress`, not the
+    linear progress (amendment (g)), and §6 says so. SM1 and SM3 read values by `split`, since no
+    MCP tool answers `clip_state`. The mutants are seven, not six (`blend-progress-linear` for
+    (g)'s new branch), and each is caught by the core test that mirrors its SM row (every mutated
+    line is in `core/`), not by a rebuilt app. SM1's end keys are fractional: two whole ends are
+    an integral pair, which the evaluator keeps integral (rounded) under every curve, and the app
+    writes `400.0` as `400` — a first SM1 run with whole keys read `131` against the oracle's
+    `131.164` in the second action for that reason, which is the shipped rule, not the curve's.
+    `motion/what-can-animate.mdx` is untouched (it states no curve rule); the site's change is
+    `motion/actions.mdx`'s Easing curves table and `### The Smooth curve`, and the curve rows of
+    `change-an-action`, `action-lane`, `edit-an-action` and four MCP pages.
+  - **Checks.** `cargo test --release --test smooth_curve --test schema_v44` 11 + 5 green;
+    `--test evaluate_tests --test graphic_actions --test action_colours --test curve_blend --test
+    op_table --test op_schemas --test schema_v3 --test ramp_door --test ramp_preset --test
+    ramp_split` green; `cargo fmt --check` and clippy clean; `make typecheck` 0 errors, exactly
+    the 4 baseline warnings; `spec_index_proof.py` 1401/1401; `mutant_anchors.py` PASS (2273
+    anchors exactly once, `stage3d_proof.py`'s 7 mutants and 8 anchors among them, every other
+    proof's anchor in `actions.rs`, `actions_graphic.rs` and `speed_map.rs` unchanged);
+    `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py --only T1,T2,T3` 3/3. Debug, in the
+    loop: SM1–SM5, Z1 6/6 after SM1's keys were made fractional. `make gate` PASS (names,
+    typecheck, fmt, lint, test 338 s, app 238 s; 600 s). Release, `RC_PROOF_APP=release
+    python3 tools/proof/stage3d_proof.py`: 7/7 — SM1 worst |error| 5.7e-14, SM2 30 frames
+    byte-equal, SM3's two fixtures highest 300.000000, SM4 and SM5 the core's sentences, SM6 27
+    frames byte-equal against the base `424e2a50`'s Release app (built whole in 269 s), Z1 empty.
+    Mutants, each run once: all seven CAUGHT (exit 1) on their named tests.
+  - **Owed.** S3D-2 in `docs/manual-checks.md` (the owner's eye on the motion); `core/CLAUDE.md`'s
+    map entry for `actions_smooth.rs` and the changed `actions.rs` / `actions_graphic.rs`
+    sentences (the orchestrator applies CLAUDE.md edits); the commit.
 
 ### ST2 — a clip filmed in 3D, with a sharp camera
 

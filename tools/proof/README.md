@@ -33660,3 +33660,42 @@ built Debug app's `NSHumanReadableCopyright` reads "Copyright © 2026 Boppa Llew
 the first build on Xcode 26.6 (macOS SDK 26.5), which needed its Metal Toolchain downloaded and
 `AgentServer+TranscriptView.swift`'s catalog entry split into typed pieces, the new compiler
 timing out on it as one expression; `make typecheck` stayed at the four baseline warnings.
+
+## Road map "stage-3d" ST1 — the smooth action curve (`stage3d_proof.py` SM1–SM6, Z1; seven mutants; `core/tests/smooth_curve.rs`, `schema_v44.rs`; spec §11 ST-9)
+
+**`stage3d_proof.py`** drives the app `proof_app` chooses (or `--app PATH`) in one launch on a
+scratch `CFFIXED_USER_HOME` (`tools/proof/work/stage3d`), every document on a 640 × 360, 30 fps
+black canvas and closed after its rows. Its one media is `pattern.mov`, ffmpeg's `testsrc` with
+a 440 Hz sine, 10 s. No MCP tool answers `clip_state`, so a value is "read by split": the second
+half's base after `split {clips, at}`, through `get_project`, then `undo`. Its docstring is the
+full row list.
+
+| Row | What it holds |
+|---|---|
+| SM1 | three abutting smooth actions of unequal lengths and a fourth after a gap, made by `add_action`, `set_action` and `set_action_end` on a text clip: at nine frame times in each, the split-read `video.x` and `video.scale` equal the script's own PCHIP oracle ±1e-9 (every end key fractional: two whole ends stay whole under every curve) |
+| SM2 | a lone smooth action moving `video.x`, `video.scale` and `text.color`, then the same action at `ease_in_out`: `render_frame` PNGs byte-equal at all 30 frames, and the picture moves |
+| SM3 | smooth 0 → 300 → 100, and linear 0 → 300 then smooth → 100: no split-read `x` above 300 at any frame |
+| SM4 | `set_transition_style {curve: smooth}` answers "smooth is an action's curve: a transition has no neighboring keys" |
+| SM5 | `set_action {curve: smooth}` on an `add_speed_ramp` action, `set_action_end {speed: 2}` on a smooth action and `add_speed_ramp {curve: smooth}` each answer `SMOOTH_SPEED_REFUSAL` |
+| SM6 | one fixture with no smooth action (a media and a shape clip with actions at the four curves, a wipe into a second media clip and a ramp on it), built by the same MCP steps on this tree's app and on the base's (`tree_copy.default_base()`, built whole by `make_base_copy` and `build_app` in the chosen configuration, in `work/stage3d-base`): 27 `render_frame` PNGs byte-equal; a base that will not build is a FAIL |
+| Z1 | no `Frame Job: ` line in the launch's log |
+
+The seven mutants edit a copy of `core/` beside a link to `graphic/` and run `cargo test
+--release --test smooth_curve`, CAUGHT when the named test fails: `order-neighbours` (the next
+action in order, not the abutting one) → `a_gap_ends_the_chain`; `no-limiter` →
+`a_peak_is_held`; `uniform-spacing` (PCHIP's weights with `hl = hr`) →
+`a_four_key_chain_matches_the_pchip_oracle`; `ease-out-factor-one` →
+`a_non_smooth_neighbour_gives_its_own_velocity`; `transition-refusal-dropped` →
+`the_transition_door_refuses_smooth`; `chain-end-from-segment` (a missing neighbour's tangent
+`d`) → `a_lone_smooth_action_is_ease_in_out`; `blend-progress-linear` (`smooth_progress` answers
+`u`) → `the_one_progress_blends_rest_at_a_chain_end`. CAUGHT exits 1, SURVIVED 0, a control that
+could not be performed 2.
+
+```sh
+cd core && cargo test --release --test smooth_curve --test schema_v44
+make app-debug && python3 tools/proof/stage3d_proof.py --only SM1,SM2,SM3,SM4,SM5,Z1
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py      # SM6 builds the base's app
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST1 record.

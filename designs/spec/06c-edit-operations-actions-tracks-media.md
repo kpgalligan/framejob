@@ -21,8 +21,9 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   centred and only the magnification degrades. `region` absent or `null` is a zoom BACK: the end
   patch is the clip's STORED base `scale`, `x`, `y` — the one thing here that is NOT read evaluated,
   because "back" means where the clip sits when nothing is animating it, which is also what a later
-  zoom on the same clip measures from. It composes `add_action` + `set_action` + `set_action_end`,
-  so it is one undo step and inherits every `add_action` refusal rather than restating it; a clip
+  zoom on the same clip measures from. `curve` may be `smooth` (§5.4, §11 ST-9): the zoom passes
+  through the keys of abutting actions without stopping, and alone is `ease_in_out`. It composes
+  `add_action` + `set_action` + `set_action_end`, so it is one undo step and inherits every `add_action` refusal rather than restating it; a clip
   with no video properties is an **error**. The region is read the way a patch is: it must BE an
   object (a four-number LIST is refused rather than read member by member), an unknown member and a
   missing member are **errors** naming the member beside the four it takes, and a wrong-typed one
@@ -202,7 +203,9 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   target held between. `hold` (Dip and Burst only) is clamped to 0–0.9. Up and Burst need a rate
   above b, Down and Dip one below it. **Errors**: a non-media clip (the end-rate door's sentence),
   `rate must be a positive number`, one of `from`/`to` alone, a negative `from`, `to` not after
-  `from`, `hold is for speed_dip and speed_burst only`. **Refused**, in order: `to` past the clip
+  `from`, `hold is for speed_dip and speed_burst only`. **Refused**, in order: `curve: smooth` (§11
+  ST-9: `a Speed action eases by linear, ease_in, ease_out or ease_in_out: its rate map is solved
+  in closed form`); `to` past the clip
   (`add_action`'s sentence); any action the span runs into, named, a hold gap included; a Dip or
   Burst under two frames; the direction (`a ramp up needs a rate above ×{b}, the rate clip {c}
   plays at {from} ticks into it; ×{rate} is not`); and a preset that would read past the end of
@@ -210,8 +213,10 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   the largest rate that fits is ×{fit}`. One undo step. The app's doors append, in the same step,
   the re-time of the caption clips over a clip with sound (§11 SR-27, #341: the tool's answer adds
   `captions_retimed` / `captions_removed`); the op itself moves no caption.
-- **`set_action {clip, action, start?, duration?, curve?}`** — Same overlap checks. **Refused**
-  (`add_action`'s past-end sentence) only when the new end is past the clip's end AND later than
+- **`set_action {clip, action, start?, duration?, curve?}`** — Same overlap checks. `curve` is
+  any of the five (§5.4); `smooth` on an action whose end names a `speed` is **refused** first, in
+  `add_speed_ramp`'s `smooth` sentence (§11 ST-9). **Refused** (`add_action`'s past-end sentence)
+  only when the new end is past the clip's end AND later than
   the action's end before the edit (§11 SR-22, #338): an action already running past the end — a
   trim or a ramp scale can leave one there — can be re-curved, moved earlier or shortened, and one
   inside the clip still cannot be pushed past it. When the
@@ -278,7 +283,9 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   patch's top beside the groups, stored clamped to ×0.1–×1000; `null` removes it, and `off`
   cannot name it (a path is `group.key`). Any other JSON kind is an **error** (`speed must be a
   number, not "fast"`), and so is a clip that is not a media clip (`clip {c} is not a media clip,
-  and only a media clip's action can end at a speed`). The clip keeps its start and duration
+  and only a media clip's action can end at a speed`). A `speed` number on a `smooth` action is
+  **refused**, in `add_speed_ramp`'s `smooth` sentence (§11 ST-9), after those errors and before
+  any other refusal; a `null` there is not. The clip keeps its start and duration
   (SR-2); an end rate that would read past the end of its media is **refused**, naming the
   largest end rate that fits, floored to 0.001: `ending action {a} at ×{x} would read clip {c}
   {over} ticks past the end of its media; the largest end rate that fits is ×{fit}` — or, when no

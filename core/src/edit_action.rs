@@ -45,7 +45,7 @@ use crate::edit_action_end::{
     check_cutout_end, check_end_patch, check_off, key_off, not_a_target, prune_removed,
 };
 use crate::edit_action_graphic::{read_graphic_end, write_graphic_end};
-use crate::edit_action_speed::read_speed_end;
+use crate::edit_action_speed::{read_speed_end, SMOOTH_SPEED_REFUSAL};
 use crate::export::describe;
 use crate::model::{Action, Curve, Project};
 use crate::model_graphic::{check_count, check_schema};
@@ -204,6 +204,9 @@ impl Project {
         };
         let new_end = new_start.saturating_add(new_duration);
         let old_end = existing.start.saturating_add(existing.duration);
+        if curve == Some(Curve::Smooth) && end_speed(&existing).is_some() {
+            return Ok(Outcome::Refused(SMOOTH_SPEED_REFUSAL.to_string()));
+        }
         if new_end > target.duration && new_end > old_end {
             return Ok(Outcome::Refused(action_past_end(
                 clip,
@@ -349,6 +352,9 @@ impl Project {
             key_off(&mut merged, path);
         }
         self.check_end_pixel_keys(target, patch, &merged)?;
+        if existing.curve == Curve::Smooth && matches!(speed, Some(Some(_))) {
+            return Ok(Outcome::Refused(SMOOTH_SPEED_REFUSAL.to_string()));
+        }
 
         let mut next = self.clone();
         let Some(slot) = next.clip_mut(clip) else {

@@ -71,10 +71,10 @@ The action lane's detail row shows while an action is selected.
 | --- | --- | --- |
 | Start | Where the action starts, as a timecode from the clip's own start, not the timeline's. | Capped at the clip's length and snapped to a frame. |
 | Length | How long the action takes, in seconds, with quick picks of 0.25, 0.5, 1 and 2. | 0.01 to 36,000 s, then capped at the clip's length and snapped to a frame. |
-| Curve | How the action eases from its start to its end state. A small glyph of the curve sits beside the pop-up. | **Linear**, **In**, **Out** or **In Out**. |
+| Curve | How the action eases from its start to its end state. A small glyph of the curve sits beside the pop-up. | **Linear**, **In**, **Out**, **In Out** or **Smooth**. A Speed action has no **Smooth**. |
 | Trash button | [Removes the action](#remove-an-action). | |
 
-**Linear** runs at a constant speed. **In** starts slowly and ends fast, **Out** starts fast and ends slowly, and **In Out** is slow at both ends.
+**Linear** runs at a constant speed. **In** starts slowly and ends fast, **Out** starts fast and ends slowly, and **In Out** is slow at both ends. **Smooth** passes through the keys of the actions touching it without stopping. See [The Smooth curve](/motion/actions/#the-smooth-curve).
 
 Each change is one undo step: **Move Action**, **Resize Action** or **Action Curve**.
 
@@ -118,7 +118,7 @@ A Speed action can't be removed if the clip would then run out of media. The mes
 
 ## With an agent
 
-`set_action` moves an action, changes its length or changes its curve in one step, and `remove_action` removes it. Both need the clip and the action. Give `set_action` any of `start`, `duration` and `curve`, and what you leave out keeps its value. The curves are `linear`, `ease_in`, `ease_out` and `ease_in_out`.
+`set_action` moves an action, changes its length or changes its curve in one step, and `remove_action` removes it. Both need the clip and the action. Give `set_action` any of `start`, `duration` and `curve`, and what you leave out keeps its value. The curves are `linear`, `ease_in`, `ease_out`, `ease_in_out` and `smooth`. Frame Job won't set `smooth` on an action whose end changes the speed.
 
 Where a band stops, an agent's edit that goes too far fails, with the same reason a typed value gets. When a Speed action changes or goes, the answer lists the captions it re-timed in `captions_retimed` and those it took out in `captions_removed`. See [`set_action`](/mcp/tools-animation/#set_action) and [`remove_action`](/mcp/tools-animation/#remove_action).
 

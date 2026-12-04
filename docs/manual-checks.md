@@ -415,6 +415,13 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Expect:** ◆ on each keyed row; the mint border on the Size field and the Align pop-up only; "at end" after "boxed", Align and Title; a mint segment and a coral playhead tick on Size's slider; × on a hovered keyed gutter, Clear empties the action's props, and the Graphic sub-tab's `◆N` counts them; a prop the module no longer declares gets its own faint row with ◆ and ⌫ ("… remove it from action N"); the image row shows ◆ "at end", "None" is its first item, and the picture changes at the action's end; Width, Height and Follow Clip show ⊘ with their sections' "Actions don't animate this" note; the action's band reads its keys sorted, "accent, align, boxed, size, title", cut short with "…" where the band is narrow, at L on both the timeline and the lane; the text clip's Content and Family rows read "at end", and the Title field and the Family pop-up, narrower only while keyed, still read cleanly (their widths are measured by K6b and K18; judge only the look); the long checkbox label stops at the checkbox's edge (cut, no "…") with "at end" whole after it, and reads whole again with the action deselected (K18c measures it). All of it in both appearances.
 - **Source:** #239 (issue batch B87 phases 3 and 4, spec §11 G-34 (l)); #249 (spec §11 G-42); `graphics_inspector_proof.py` K1–K18c and screen 07b cover the arithmetic and the capture.
 
+## 3D on a clip
+
+**S3D-2 — The Smooth curve reads as one motion**
+- **Do:** 1. On a text or shape clip, add three actions end to end (⌥⌘K) and set each one's Curve to Smooth in the action lane's detail row. 2. Give them end positions that zigzag up the canvas (for example right, then up, then right again), so the clip moves through four positions. 3. Play the span. 4. Set the three to In Out and play it again. 5. Remove two of the actions so one Smooth action is left, and play it.
+- **Expect:** under Smooth the four positions play as one glide: the clip does not slow or stop at the second or third position, does not swing past any of them, and starts and ends at rest. Under In Out it stops at each position. The lone Smooth action eases in and out exactly as In Out does. The Curve pop-up of a Speed action does not offer Smooth.
+- **Source:** road map "stage-3d" ST1 (spec §11 ST-9); `stage3d_proof.py` SM1–SM3 measure the values, this is the look of the motion.
+
 ## Chrome and looks
 
 **CH-1 — The zoom slider and square controls**

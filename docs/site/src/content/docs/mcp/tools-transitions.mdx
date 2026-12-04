@@ -111,7 +111,7 @@ Sets how a transition is eased, whether it crossfades the two clips' sound, and 
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `clip` | integer | Yes | The clip's id. |
-| `curve` | string | No | How the transition's progress is eased: `linear`, `ease_in`, `ease_out` or `ease_in_out`. |
+| `curve` | string | No | How the transition's progress is eased: `linear`, `ease_in`, `ease_out` or `ease_in_out`. Frame Job won't take `smooth`, an action's curve, for a transition. |
 | `audio` | boolean or string | No | Crossfades the two clips' sound across the overlap. |
 | `audio_shape` | string | No | The crossfade's curve. See the table below. |
 | `scope` | integer | No | A nest id, to edit inside that nest. See [Editing inside a nest](/mcp/nests/). |

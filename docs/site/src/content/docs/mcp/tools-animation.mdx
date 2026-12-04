@@ -60,7 +60,7 @@ Adds an action that zooms the picture to a rectangle, the screencast zoom, or ba
 | `region` | object or null | Yes | The rectangle to zoom to, as `{x, y, width, height}`. `null` zooms back to the clip's own scale and position. |
 | `duration` | integer | No | How long it runs. The default is 1 s (600,000). |
 | `fit` | string | No | `fit`, the default, shows the whole region. `fill` covers the whole canvas, cropping whatever the region's shape doesn't match. |
-| `curve` | string | No | How the zoom eases: `linear`, `ease_in`, `ease_out` or `ease_in_out`. The default is `ease_in_out`. |
+| `curve` | string | No | How the zoom eases: `linear`, `ease_in`, `ease_out`, `ease_in_out` or `smooth`. The default is `ease_in_out`. `smooth` passes through the keys of the actions touching it without stopping, and alone it's `ease_in_out`. See [The Smooth curve](/motion/actions/#the-smooth-curve). |
 | `scope` | integer | No | A nest id, to edit inside that nest. See [Editing inside a nest](/mcp/nests/). |
 | `project` | string | No | The path of the open project to act on, as `get_project` reports it. Leave it out for the frontmost one. |
 
@@ -90,7 +90,7 @@ Moves an action, changes its length or changes its easing curve. It mirrors the 
 | `action` | integer | Yes | The action's id. |
 | `start` | integer | No | The new start, in clip time. |
 | `duration` | integer | No | The new length. |
-| `curve` | string | No | How the values ease: `linear`, `ease_in`, `ease_out` or `ease_in_out`. |
+| `curve` | string | No | How the values ease: `linear`, `ease_in`, `ease_out`, `ease_in_out` or `smooth`. `smooth` passes through the keys of the actions touching it without stopping, and alone it's `ease_in_out`. Frame Job won't set `smooth` on an action whose end changes the speed. |
 | `scope` | integer | No | A nest id, to edit inside that nest. See [Editing inside a nest](/mcp/nests/). |
 | `project` | string | No | The path of the open project to act on, as `get_project` reports it. Leave it out for the frontmost one. |
 

@@ -397,6 +397,7 @@ pub enum Curve {
     EaseIn,
     EaseOut,
     EaseInOut,
+    Smooth,
 }
 
 /// The transition covering an overlap — which one, how its progress is

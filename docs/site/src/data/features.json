@@ -4862,9 +4862,17 @@
     {
      "id": "easing-curves",
      "name": "Easing curves",
-     "summary": "Four curves set how a value moves across an action or a transition: Linear, Ease In, Ease Out and Ease In Out.",
+     "summary": "Five curves set how a value moves across an action: Linear, Ease In, Ease Out, Ease In Out and Smooth. A transition or a speed ramp takes the first four.",
      "page": "motion/actions",
      "anchor": "easing-curves",
+     "where": "Clip tab ▸ action lane ▸ detail row ▸ Curve"
+    },
+    {
+     "id": "smooth-curve",
+     "name": "The Smooth curve",
+     "summary": "Smooth carries a value through the keys of actions that touch end to start as one motion, never stopping at a key or overshooting it, and alone it eases in and out.",
+     "page": "motion/actions",
+     "anchor": "the-smooth-curve",
      "where": "Clip tab ▸ action lane ▸ detail row ▸ Curve"
     },
     {

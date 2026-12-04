@@ -118,7 +118,7 @@ It mirrors **Clip ▸ Speed Ramp…**, but it isn't tied to the in/out range. Se
 | `rate` | number | Yes | The rate to ramp to, from 0.1 to 1000. Outside that it's brought inside. Zero or less is an error. |
 | `from` | integer, ticks | No | Where the span starts, measured from the clip's own start. Give it with `to`. |
 | `to` | integer, ticks | No | Where the span ends, in clip time. Give it with `from`. With neither, the span is the whole clip. |
-| `curve` | string | No | How each new action eases: `linear`, `ease_in`, `ease_out` or `ease_in_out`. Default `ease_in_out`. |
+| `curve` | string | No | How each new action eases: `linear`, `ease_in`, `ease_out` or `ease_in_out`. Default `ease_in_out`. Frame Job won't take `smooth` for a speed ramp. |
 | `hold` | number | No | `speed_dip` and `speed_burst` only: how much of the span the hold at `rate` takes, from 0 to 0.9. Outside that it's brought inside. Default 0.5. 0 makes the two ramps meet. |
 | `project` | string | No | The open project to act on, by the path `get_project` reports. Left out, the frontmost. |
 | `scope` | integer | No | A nest's id, to edit inside it. Left out, whatever is open. See [Editing inside a nest](/mcp/nests/). |

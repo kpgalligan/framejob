@@ -210,7 +210,7 @@ impl Kind {
                 "wipe_down",
             ],
             Alignment => &["center", "before", "after"],
-            Curve => &["linear", "ease_in", "ease_out", "ease_in_out"],
+            Curve => &["linear", "ease_in", "ease_out", "ease_in_out", "smooth"],
             Fit => &["fit", "fill"],
             Groups => &["video", "audio", "text", "shape", "graphic"],
             Matte => &["none", "alpha", "alpha_inverted", "luma", "luma_inverted"],

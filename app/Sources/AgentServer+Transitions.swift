@@ -86,7 +86,7 @@ extension AgentServer {
         guard curve != nil || audio != nil || shape != nil else {
             throw ToolError(
                 message: "set_transition_style needs curve, audio or audio_shape — curve one of "
-                    + Curve.allCases.map { $0.rawValue }.joined(separator: ", ")
+                    + Curve.transitionCases.map { $0.rawValue }.joined(separator: ", ")
                     + ", audio a boolean, audio_shape one of "
                     + FadeShape.allCases.map { $0.rawValue }.joined(separator: ", ") + ".")
         }

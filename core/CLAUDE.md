@@ -1028,6 +1028,24 @@ governs a module now.
   crate's**: an end patch interpolates a list per index when the lengths
   match and each pair of entries agrees on its discrete fields (`kind`,
   `shape`), and switches at the end otherwise; `video.filters` and `video.obscure` are both governed by it and carry no code of their own.
+  A `smooth` spanning action (format 44, spec §11 ST-9) keeps the state
+  before its before-neighbour's end and calls `actions_smooth.rs`'s
+  `smooth_lerp` and `smooth_progress` on the ONE spanning path every curve
+  takes; `number_between` is the whole-number writing rule it shares with
+  `actions_smooth.rs`.
+- `actions_smooth.rs` — the `smooth` action curve (format 44, spec §11
+  ST-9), beside `actions.rs` (near its cap): `neighbours` (the first
+  abutting action before and after, in start order); `smooth_number` (one
+  number's cubic Hermite — smoothstep, plus the tangent term only when a
+  tangent is not 0; the tangent PCHIP against a smooth neighbour, a linear
+  neighbour's slope, twice an `ease_in` before's or an `ease_out` after's,
+  else 0, limited to the segment's sign and to `SMOOTH_LIMIT` (3) times its
+  slope); `smooth_lerp` (`lerp_at` arm for arm over the state, the
+  neighbours' far states walked beside it, written through
+  `number_between`; the discriminant sets read as `&[&str]`); and
+  `smooth_progress` (what blends by one progress number: u between two
+  neighbours, 2u² − u³ with one after only, u + u² − u³ with one before
+  only, smoothstep alone).
 - `actions_clamp.rs` — `clamp_video`, `clamp_audio` and `clamp_text`, the
   evaluator's last line of defence (`set_action_end` checks a `video`,
   `audio` or `text` end patch's keys and kinds but deliberately not its
@@ -1065,7 +1083,8 @@ governs a module now.
   the lerp, an action's target hue centre moves by ±360 when the two
   centres are more than 180° apart, so the centre animates the short
   way round (350 → 10 through 0); `clamp_qualifier` brings it back
-  into [0, 360).
+  into [0, 360). `lerp_hue_center` is a smooth action's hue centre at
+  a + (b − a)·w (spec §11 ST-9).
 - `actions_audio.rs` — the audio group's two evaluation rules (road map
   "audio" AP8b, spec §11 AU-86): `audio_json` writes the group with
   `isolation` present even at 0, which `actions.rs` uses for the base state
@@ -1087,7 +1106,9 @@ governs a module now.
   in floating point, never rounded; a `color` (by `end.graphic.kinds`,
   never by shape) in OKLab with straight alpha through `model_color.rs`'s
   `oklab_mix` (G-40); anything else, a malformed end, or a prop
-  with no start, held and switched at the end. Total. `names_prop` is
+  with no start, held and switched at the end. Total. A smooth spanning
+  action's number props take `actions_smooth.rs`'s `smooth_number`, and its
+  other props `lerp_prop` at `smooth_progress` (spec §11 ST-9). `names_prop` is
   `set_graphic`'s and `paste_attributes`' question.
 - `transition.rs` — overlap detection, THE overlap rule (spec §11),
   `past_limit`, its over-limit sentence written once (`check_overlap_rule`'s

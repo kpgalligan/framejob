@@ -21,6 +21,7 @@ mod actions_curves;
 mod actions_graphic;
 mod actions_json;
 mod actions_qualifier;
+mod actions_smooth;
 pub mod agent;
 pub mod audio;
 mod audio_automation;

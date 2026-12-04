@@ -101,3 +101,9 @@ struct ActionSnapshot: Codable, Equatable, Identifiable {
     /// End of the span, in clip time.
     var endTime: Ticks { start + duration }
 }
+
+extension Curve {
+    /// The curves a Speed action takes: every one but `smooth`, which the
+    /// core refuses on an action whose end names a speed (spec §11 ST-9).
+    static let speedCases: [Curve] = allCases.filter { $0 != .smooth }
+}

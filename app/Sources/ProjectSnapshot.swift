@@ -340,6 +340,7 @@ enum Curve: String, Codable, CaseIterable {
     case easeIn = "ease_in"
     case easeOut = "ease_out"
     case easeInOut = "ease_in_out"
+    case smooth
 
     var displayName: String {
         switch self {
@@ -347,6 +348,7 @@ enum Curve: String, Codable, CaseIterable {
         case .easeIn: return "Ease In"
         case .easeOut: return "Ease Out"
         case .easeInOut: return "Ease In Out"
+        case .smooth: return "Smooth"
         }
     }
 }

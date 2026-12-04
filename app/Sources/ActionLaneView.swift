@@ -198,7 +198,9 @@ final class ActionLaneView: NSView, OptionControl {
         duration.toolTip = "How long the action takes"
         let glyph = CurveGlyphView(read: { current()?.curve ?? .linear })
         let curve = OptionPopupControl(
-            width: 70, choices: Curve.allCases.map { ($0.laneName, $0) },
+            width: 70,
+            choices: (current()?.end.speed == nil ? Curve.allCases : Curve.speedCases)
+                .map { ($0.laneName, $0) },
             read: { current()?.curve ?? .linear },
             write: { value in
                 binding.apply(

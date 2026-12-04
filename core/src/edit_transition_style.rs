@@ -9,6 +9,11 @@ use crate::edit_adjustment::adjustment_transition;
 use crate::model::{Curve, FadeShape, Project, Transition, TransitionKind};
 use crate::outcome::Outcome;
 
+/// A transition eases by one of the four curves (spec §11 ST-9): `smooth`
+/// passes through the keys of abutting actions, and a transition has none.
+const SMOOTH_TRANSITION_REFUSAL: &str =
+    "smooth is an action's curve: a transition has no neighboring keys";
+
 impl Project {
     /// Sets the transition's CURVE and whether it crossfades the sound
     /// (spec §6, format version 7), and the crossfade's shape (format 29,
@@ -40,6 +45,9 @@ impl Project {
         let stored = target.transition_in;
         if curve.is_none() && audio.is_none() && audio_shape.is_none() {
             return Ok(Outcome::Identity);
+        }
+        if curve == Some(Curve::Smooth) {
+            return Ok(Outcome::Refused(SMOOTH_TRANSITION_REFUSAL.to_string()));
         }
         if let Some(why) = adjustment_transition(target) {
             return Ok(Outcome::Refused(why));

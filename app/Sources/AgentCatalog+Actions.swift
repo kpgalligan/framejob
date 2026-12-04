@@ -74,7 +74,8 @@ extension AgentServer {
                         + "match.",
                     "curve": "How the zoom eases. Default ease_in_out, not linear: "
                         + "a zoom that starts and stops abruptly is the thing this exists "
-                        + "to avoid.",
+                        + "to avoid. smooth passes through the keys of abutting actions without "
+                        + "stopping, and alone is ease_in_out.",
                 ]),
             opTool(
                 "add_speed_ramp",
@@ -108,7 +109,7 @@ extension AgentServer {
                     "from": "Where the span starts, in CLIP time, \(ticks) Give it with `to`.",
                     "to": "Where the span ends, in CLIP time, \(ticks) Give it with `from`; "
                         + "both absent is the whole clip.",
-                    "curve": "How every new action eases. Default ease_in_out.",
+                    "curve": "How every new action eases. Default ease_in_out. smooth is refused.",
                     "hold": "speed_dip and speed_burst only: how much of the span the hold at "
                         + "`rate` takes, 0 to 0.9 (clamped). Default 0.5; 0 makes the two ramps "
                         + "meet.",
@@ -131,7 +132,9 @@ extension AgentServer {
                     "action": "Action id (get_project lists each clip's actions).",
                     "start": "New start in CLIP time, \(ticks)",
                     "duration": "New length, \(ticks)",
-                    "curve": "How the values ease from start to end.",
+                    "curve": "How the values ease from start to end. smooth passes through the "
+                        + "keys of abutting actions without stopping, and alone is ease_in_out; "
+                        + "refused on an action whose end names a speed.",
                 ]),
             opTool(
                 "set_action_end",

@@ -31,7 +31,8 @@
 use serde_json::{Map, Number, Value};
 
 use crate::actions::{ease, ordered_actions, spans};
-use crate::model::{Clip, GraphicProps};
+use crate::actions_smooth::{neighbours, smooth_number, smooth_progress};
+use crate::model::{Action, Clip, Curve, GraphicProps};
 use crate::model_color::{color_channels, color_hex, oklab_mix};
 use crate::time::Ticks;
 
@@ -43,9 +44,20 @@ pub(crate) fn evaluate_graphic(clip: &Clip, clip_t: Ticks) -> Option<GraphicProp
         return Some(graphic);
     }
     let actions = ordered_actions(clip);
+    let inside = actions.iter().copied().find(|a| spans(a, clip_t));
+    // A smooth action's neighbours, and the props before its
+    // before-neighbour's end was laid (spec §11 ST-9).
+    let (before, after) = match inside {
+        Some(action) if action.curve == Curve::Smooth => neighbours(&actions, action),
+        _ => (None, None),
+    };
+    let mut before_props = None;
     for action in &actions {
         let end = action.start.saturating_add(action.duration);
         if action.duration > 0 && end <= clip_t {
+            if before.is_some_and(|b| std::ptr::eq(b, *action)) {
+                before_props = Some(graphic.props.clone());
+            }
             for (key, value) in end_props(&action.end).into_iter().flatten() {
                 if !value.is_null() {
                     graphic.props.insert(key.clone(), value.clone());
@@ -53,9 +65,12 @@ pub(crate) fn evaluate_graphic(clip: &Clip, clip_t: Ticks) -> Option<GraphicProp
             }
         }
     }
-    if let Some(action) = actions.iter().find(|a| spans(a, clip_t)) {
+    if let Some(action) = inside {
         let elapsed = clip_t.saturating_sub(action.start) as f64;
-        let u = ease(action.curve, elapsed / action.duration as f64);
+        let progress = elapsed / action.duration as f64;
+        let u = ease(action.curve, progress);
+        let w = smooth_progress(progress, before.is_some(), after.is_some());
+        let smooth = action.curve == Curve::Smooth;
         for (key, to) in end_props(&action.end).into_iter().flatten() {
             if to.is_null() {
                 continue;
@@ -65,7 +80,30 @@ pub(crate) fn evaluate_graphic(clip: &Clip, clip_t: Ticks) -> Option<GraphicProp
             let Some(from) = graphic.props.get(key) else {
                 continue;
             };
-            let value = lerp_prop(from, to, is_colour(&action.end, key), u);
+            let colour = is_colour(&action.end, key);
+            let value = match (from.as_f64(), to.as_f64()) {
+                // A number along the smooth curve, never rounded (G-34 (e)):
+                // the key's value before the before-neighbour's end, and the
+                // after-neighbour's end for it (`b` when it does not name it).
+                (Some(a), Some(b)) if smooth && progress > 0.0 => {
+                    let side =
+                        |n: &Action, value: Option<f64>| value.map(|p| (p, n.curve, n.duration));
+                    let start = before_props.as_ref().and_then(|props| props.get(key));
+                    let p0 = before.and_then(|n| side(n, start.and_then(Value::as_f64)));
+                    let p3 = after.and_then(|n| {
+                        let named = end_props(&n.end).and_then(|props| props.get(key));
+                        match named.filter(|value| !value.is_null()) {
+                            Some(value) => side(n, value.as_f64()),
+                            None => side(n, Some(b)),
+                        }
+                    });
+                    Number::from_f64(smooth_number(a, b, action.duration, p0, p3, progress))
+                        .map(Value::Number)
+                        .unwrap_or_else(|| from.clone())
+                }
+                _ if smooth => lerp_prop(from, to, colour, w),
+                _ => lerp_prop(from, to, colour, u),
+            };
             graphic.props.insert(key.clone(), value);
         }
     }

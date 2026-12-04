@@ -94,7 +94,7 @@ This row appears only while an action is selected. Its fields have no labels, so
 | --- | --- | --- |
 | Start | Where the action starts, as a timecode measured from the clip's own start. | |
 | Length | How long the action takes, in seconds, snapped to whole frames. | 0.01 to 36,000 s, with quick picks of 0.25, 0.5, 1 and 2. A longer value is held to the clip's length. |
-| Curve | How the action eases from its start to its end state, with a glyph of the curve beside it. | Linear, In, Out, In Out |
+| Curve | How the action eases from its start to its end state, with a glyph of the curve beside it. | Linear, In, Out, In Out, Smooth. No Smooth for a Speed action. |
 | Trash button | Removes the action. <kbd>⌫</kbd> does the same. | |
 
 If Frame Job can't take a typed Start or Length, for example because the action would overlap another or run past the clip's end, it beeps and gives the reason at the foot of the inspector, after "Refused:". The line stays until the project next changes or you click it.

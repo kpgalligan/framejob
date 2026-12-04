@@ -89,7 +89,7 @@ extension AgentServer {
                     + "reads as linear with no crossfade, exactly as it always sounded.",
                 [
                     "clip": clipDescription,
-                    "curve": "How the transition's progress is eased.",
+                    "curve": "How the transition's progress is eased. smooth is refused.",
                     "audio": "Crossfade the two clips' sound across the overlap.",
                     "audio_shape": "The crossfade's curve over the eased progress p: plus_3db "
                         + "(the default, constant power: sin in, cos out), linear (p in, 1 − p "

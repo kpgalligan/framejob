@@ -159,6 +159,7 @@ enum ActionBands {
         case .easeIn: return t * t
         case .easeOut: return 1 - (1 - t) * (1 - t)
         case .easeInOut: return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
+        case .smooth: return t * t * (3 - 2 * t)
         }
     }
 }
