@@ -16,7 +16,7 @@
 //! [`qualifier_json`] writes a qualifier with its `blur` always present
 //! (GR-35), where the file leaves a 0 out: §5.4's lerp walks only its FROM
 //! side's keys, so a blur absent there would not animate from 0 and would
-//! jump at the end. `actions.rs`'s `video_json` writes a non-neutral
+//! jump at the end. `actions_json.rs`'s `video_json` writes a non-neutral
 //! qualifier through it; a neutral one stays absent, so a qualifier turned
 //! on still switches at the end, as a range does.
 

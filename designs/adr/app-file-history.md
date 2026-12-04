@@ -561,6 +561,13 @@ to pay a toll starts from it. A file not listed has no named seam yet.
   AppKit`, the blank line after it too, diffed empty against HEAD; nothing widened. 1064 before,
   1001 after; `TrackSnapshot.swift` is 67. No proof anchor moved. The next seam: `// MARK: -
   Canvas` out whole to `CanvasSnapshot.swift` (road map creator-jobs VR7a).
+  Road map stage-3d ST1 paid it as toll T3, a pure move gated alone (`make gate`): `// MARK: -
+  Canvas` through `CanvasSnapshot`'s closing brace (392–441 at `16da6045`) went whole to
+  `CanvasSnapshot.swift` with `import AppKit` and a two-line comment, and the blank line after the
+  block went too, diffed empty against `git show 16da6045:app/Sources/ProjectSnapshot.swift`;
+  nothing widened (`lenient` and `Fps`, `RGBA`, `CanvasOutput` and `CanvasBlending` are internal).
+  No proof anchor moved. `wc -l app/Sources/ProjectSnapshot.swift`: 1001 before, 950 after;
+  `CanvasSnapshot.swift` is 55. No further seam is named.
 - `FrameRecipe.swift`: at 417, over its new-file 400, after the mattes and HDR road maps. Road map
   creator-jobs CJ0d's T14 moved `RecipeLayerMatte` with its doc, `RecipeLayerDissolve` and
   `RecipeMatteGroup` (213–270) whole to `FrameRecipe+Mattes.swift` with `import AppKit`, the

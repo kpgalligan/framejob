@@ -1020,6 +1020,8 @@ governs a module now.
   `video_json` / `color_json` write all thirteen colour keys, the tone keys at
   0 included, for the five callers that must see them (the base state,
   `clip_state`, `patch.rs`'s template, `recipe_layer.rs`, `edit_split.rs`);
+  they and `wheels_json` live in `actions_json.rs` and are re-exported here
+  `pub(crate)`, so every `crate::actions::` path holds;
   its last line of defence is `actions_clamp.rs`'s, and a graphic's props
   are `actions_graphic.rs`'s (spec §11 G-34), carried in `Evaluated.graphic`
   and `clip_state`'s `graphic`. **The LIST rule is stated here once as the
@@ -1052,8 +1054,12 @@ governs a module now.
   values — the evaluator names each such channel with its clamped end
   curve and the eased t in `Evaluated.curve_blends`, and only the recipe
   layer and `clip_state` write it, as `{from, to, t}`; never a file).
+- `actions_json.rs` — the per-group JSON writers `color_json`, `wheels_json`
+  and `video_json`, each writing every key even at 0 (GR-2, GR-11, GR-12,
+  GR-35, CU-113), a pure move out of `actions.rs` (road map "stage-3d" ST1's
+  toll T1), re-exported there `pub(crate)`.
 - `actions_qualifier.rs` — `qualifier_json` (spec §11 GR-35): a qualifier
-  with its `blur` present even at 0, which `actions.rs`'s `video_json` writes
+  with its `blur` present even at 0, which `actions_json.rs`'s `video_json` writes
   for a non-neutral one so the blur animates from 0; and `align_hue_center`
   (spec §11 GR-13): before
   the lerp, an action's target hue centre moves by ±360 when the two
@@ -1427,9 +1433,12 @@ governs a module now.
   `RC_MAX_*` in the header), read-any-version / write-current, the migration
   hook; a file numbered 1015 (the grading branch's builds) is read as 15
   (spec §11 GR-9).
-- `format_history.rs` — what each format version added, as its `//!` doc,
-  moved verbatim from `RC_FORMAT_VERSION`'s doc (AP10's toll T2); no items. A
-  bump adds its paragraph here and only the number in `format.rs`.
+- `format_history.rs` — what each format version from 25 onward added, as
+  its `//!` doc, moved verbatim from `RC_FORMAT_VERSION`'s doc (AP10's toll
+  T2); no items. A bump adds its paragraph here and only the number in
+  `format.rs`.
+- `format_history_early.rs` — versions 2 to 24's paragraphs, a pure move out
+  of `format_history.rs` (road map "stage-3d" ST1's toll T2); no items.
 - `export.rs` · `export_overrides.rs` · `export_size.rs` · `export_table.rs` ·
   `export_container.rs`
   — settings resolution (`Project::export_settings`, the one thing that reads

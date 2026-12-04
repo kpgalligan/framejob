@@ -35,15 +35,14 @@ use serde_json::{Map, Number, Value};
 use crate::actions_audio::{audio_json, hold_audio_steps};
 use crate::actions_clamp::{clamp_audio, clamp_text, clamp_video};
 use crate::actions_color::blend_colors;
-use crate::actions_curves::{
-    align_identity_curves, blended_curves_json, curve_blends, curves_json, CurveBlend,
-};
+use crate::actions_curves::{align_identity_curves, blended_curves_json, curve_blends, CurveBlend};
 use crate::actions_graphic::evaluate_graphic;
-use crate::actions_qualifier::{align_hue_center, qualifier_json};
+pub(crate) use crate::actions_json::{color_json, video_json, wheels_json};
+use crate::actions_qualifier::align_hue_center;
 use crate::edit_adjustment::{clamp_adjustment, is_adjustment};
 use crate::model::{
-    Action, AudioProps, Clip, ColorAdjust, Curve, GraphicProps, Project, ShapeProps, Source,
-    TextProps, VideoProps, Wheels,
+    Action, AudioProps, Clip, Curve, GraphicProps, Project, ShapeProps, Source, TextProps,
+    VideoProps,
 };
 use crate::speed_map::rate_in_force;
 use crate::time::Ticks;
@@ -335,71 +334,6 @@ pub(crate) fn ordered_actions(clip: &Clip) -> Vec<&Action> {
 /// plain data, so the fallback is unreachable, but nothing here may panic.
 pub(crate) fn to_json<T: Serialize>(value: &T) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
-}
-
-/// A clip's `color` with ALL thirteen keys, tone's nine included at 0 —
-/// where `to_json` leaves a neutral tone key out, as the file does (spec §11
-/// GR-2). Every reader that walks keys needs them present: an action's
-/// [`lerp_at`] walks only its FROM side's keys, so a neutral key absent
-/// there would drop out mid-action and jump at the end; `patch.rs`'s
-/// template would refuse `color.exposure` as unknown; and the recipe's
-/// `color` is the compositor's, which `clip_state` must equal.
-pub(crate) fn color_json(color: &ColorAdjust) -> Value {
-    let keys = [
-        ("brightness", color.brightness),
-        ("contrast", color.contrast),
-        ("saturation", color.saturation),
-        ("hue", color.hue),
-        ("exposure", color.exposure),
-        ("temperature", color.temperature),
-        ("tint", color.tint),
-        ("highlights", color.highlights),
-        ("shadows", color.shadows),
-        ("whites", color.whites),
-        ("blacks", color.blacks),
-        ("vibrance", color.vibrance),
-        ("fade", color.fade),
-    ];
-    let mut out = Map::new();
-    for (key, value) in keys {
-        out.insert(key.to_string(), to_json(&value));
-    }
-    Value::Object(out)
-}
-
-/// The wheels with every key present (spec §11 GR-11): all three wheels and
-/// each one's `x`, `y` and `master`, even at 0, which the file leaves out.
-pub(crate) fn wheels_json(wheels: &Wheels) -> Value {
-    let mut out = Map::new();
-    for (name, wheel) in wheels.named() {
-        let mut keys = Map::new();
-        keys.insert("x".to_string(), to_json(&wheel.x));
-        keys.insert("y".to_string(), to_json(&wheel.y));
-        keys.insert("master".to_string(), to_json(&wheel.master));
-        out.insert(name.to_string(), Value::Object(keys));
-    }
-    Value::Object(out)
-}
-
-/// A video group as JSON with its `color` through [`color_json`], its
-/// `wheels` through [`wheels_json`] and its `curves` through `curves_json`
-/// (all six, an absent one as its identity, GR-12, GR-32), so every tone,
-/// wheel and curve key is present: what an action interpolates from, what a patch
-/// is checked against and what a split writes back. A non-neutral
-/// `qualifier` goes through `qualifier_json`, its `blur` present (GR-35).
-pub(crate) fn video_json(video: &VideoProps) -> Value {
-    let mut value = to_json(video);
-    if let Value::Object(fields) = &mut value {
-        fields.insert("color".to_string(), color_json(&video.color));
-        fields.insert("wheels".to_string(), wheels_json(&video.wheels));
-        fields.insert("curves".to_string(), curves_json(&video.curves));
-        if !video.qualifier.is_neutral() {
-            fields.insert("qualifier".to_string(), qualifier_json(&video.qualifier));
-        }
-        // Present at 0, so an end animates from 0 (spec §11 CU-113).
-        fields.insert("motion_blur".to_string(), to_json(&video.motion_blur));
-    }
-    value
 }
 
 impl Project {

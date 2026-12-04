@@ -479,7 +479,42 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
   (SM3); uniform instead of tick spacing (SM1); the non-smooth neighbour's factor 1 for
   ease_out's start (a core test); the transition refusal dropped (SM4); a chain end's tangent
   taken from the segment instead of 0 (SM2).
-- **Record:** *(empty)*
+- **Record:**
+  - **Tolls (2026-12-04), pure moves on base `16da6045`, each separable for its own commit.**
+    - T1: `actions.rs` lines 340–403 (`color_json`'s doc through `video_json`'s closing brace;
+      the blank line 404 deleted too) went verbatim to the new `actions_json.rs` under a four-line
+      module doc and its five `use` lines; `actions.rs` re-exports them (`pub(crate) use
+      crate::actions_json::{color_json, video_json, wheels_json}`) and dropped the imports
+      `curves_json`, `qualifier_json`, `ColorAdjust` and `Wheels`; `lib.rs` gained `mod
+      actions_json;`, and `actions_qualifier.rs`'s doc names `actions_json.rs`'s `video_json`.
+      `wc -l`: `actions.rs` 590 → 524, `actions_json.rs` 0 → 76. Nothing widened. Re-pointed:
+      `qualifier_proof.py`'s mutant `blur-not-interpolated` names `core/src/actions_json.rs`,
+      its anchor text unchanged. The pure-move diff (base 340–403 against the new file's tail)
+      is empty. (The spec's 340–402 was one short: `video_json`'s brace is line 403 at base.)
+    - T2: `format_history.rs` lines 5–285 (versions 2–24; the `//!` line 286 deleted too) went
+      verbatim to the new `format_history_early.rs` under a three-line `//!` header and a `//!`
+      line (no items); `format_history.rs` kept lines 1–3 and gained two pointer lines, the only
+      added lines in its diff; `lib.rs` gained `pub mod format_history_early;`. `wc -l`:
+      `format_history.rs` 403 → 123, `format_history_early.rs` 0 → 285. Nothing widened; no
+      proof anchors either file. The pure-move diff is empty.
+    - T3: `ProjectSnapshot.swift` lines 392–441 (`// MARK: - Canvas` through `CanvasSnapshot`'s
+      closing brace; the blank line 442 deleted too) went verbatim to the new
+      `CanvasSnapshot.swift` with `import AppKit` and a two-line comment. `wc -l`:
+      `ProjectSnapshot.swift` 1001 → 950 (still over the cap: it paid before it takes),
+      `CanvasSnapshot.swift` 0 → 55. Nothing widened (`lenient`, `Fps`, `RGBA`, `CanvasOutput`,
+      `CanvasBlending` are internal); no proof anchor moved. The pure-move diff is empty, and
+      the file's diff adds no line.
+    - Checks: `cargo fmt` in `core/` reformatted only `actions.rs`'s shortened `actions_curves`
+      import, no moved line; `cargo test --release --test tone --test wheels --test curves
+      --test qualifier --test qualifier_blur --test evaluate_bounds --test schema_v43` green
+      after T1 and after T2 (54 tests); `make typecheck` 0 errors and exactly the 4 baseline
+      warnings; `mutant_anchors.py` PASS (2265 anchors exactly once); `spec_index_proof.py`
+      1401/1401 (`07.10-rust-module-map.md` 163 → 164 lines in the index). `make gate` PASS
+      (names, typecheck, fmt, lint, test 342 s, app 241 s; 611 s). No MCP proof: no behaviour
+      changed. Maps updated: `core/CLAUDE.md`, `app/CLAUDE.md`, spec 07.10, 07.4 and README,
+      `core-file-history.md`, `app-file-history.md`.
+  - ST1's feature code (`Curve::Smooth`, `actions_smooth.rs`, format 44p, Swift, MCP, docs)
+    follows.
 
 ### ST2 — a clip filmed in 3D, with a sharp camera
 

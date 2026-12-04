@@ -265,6 +265,17 @@ The size rule is in the root `CLAUDE.md` and `core/CLAUDE.md`; which modules are
   beside `clamp_curves` in `actions_clamp.rs` (243 → 287), `check_qualifier` beside
   `check_curves` in `grade_check.rs` (71 → 108), the types in `model_grade.rs` (179 → 271), and
   `check_qualifier_clip` in `edit_adjustment.rs` (185 → 212).
+  Road map "stage-3d" ST1 paid G2-3's named seam as toll T1, a pure move gated alone (`make
+  gate`): `color_json`, `wheels_json` and `video_json` with their docs (lines 340–403 at
+  `16da6045`, the blank line after them deleted too) went whole to the new `actions_json.rs`
+  under a module doc, re-exported by `actions.rs` (`pub(crate) use
+  crate::actions_json::{color_json, video_json, wheels_json}`), so `recipe_layer.rs`'s,
+  `edit_split.rs`'s and `patch.rs`'s `crate::actions::` paths and `actions.rs`'s own calls hold,
+  and `lib.rs` gained `mod actions_json;`. `actions.rs`'s imports dropped `curves_json`,
+  `qualifier_json`, `ColorAdjust` and `Wheels`; `to_json` stays there, `pub(crate)`. Nothing
+  widened. `wc -l core/src/actions.rs`: 590 before, 524 after; `actions_json.rs` is 76.
+  `qualifier_proof.py`'s mutant `blur-not-interpolated` now names `core/src/actions_json.rs`,
+  its anchor text unchanged. No further seam is named.
 - `recipe.rs`: grading-2's G2-4 put the qualifier's two options (`selection`, `behind`) in a new
   module, `recipe_selection.rs` (83: `LayerFacts`, `select_layers`), and `recipe.rs` took the
   facts' collection, the one call, the black background and the adjustment source's `qualifier`
@@ -345,6 +356,14 @@ The size rule is in the root `CLAUDE.md` and `core/CLAUDE.md`; which modules are
   lines and one line pointing there. `wc -l core/src/format.rs`: 598 before, 250 after;
   `format_history.rs` 352, then 359 with AP10's version-35 paragraph. A bump adds its paragraph
   to `format_history.rs`; `format.rs` takes only the number.
+  At 403 lines, over the new-module cap, `format_history.rs` paid road map "stage-3d" ST1's toll
+  T2, a pure move gated alone (`make gate`): versions 2 to 24's paragraphs (lines 5–285 at
+  `16da6045`, the `//!` line after them deleted too) went verbatim to the new
+  `format_history_early.rs` under a three-line `//!` header (no items), and `format_history.rs`
+  kept its first three lines and gained two pointing there; `lib.rs` gained `pub mod
+  format_history_early;`. Nothing widened, and no proof anchors either file. `wc -l
+  core/src/format_history.rs`: 403 before, 123 after; `format_history_early.rs` is 285. A bump
+  still adds its paragraph to `format_history.rs`. No further seam is named.
 - `op_table.rs`: at 374 of its 400 before road map "creator-jobs", whose bets each add op rows,
   it paid CJ0b's toll T1, a pure move gated alone (`cargo fmt --check`, `cargo test --release`,
   `make lint`): `OP_TABLE` (its doc and `#[rustfmt::skip]`), `OP_NAMES` (its doc) and `names()`

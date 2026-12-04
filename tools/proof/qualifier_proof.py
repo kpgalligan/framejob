@@ -346,7 +346,7 @@ MUTANTS = {
         "            && !self.invert\n            && self.blur == 0.0\n",
         "            && !self.invert\n")], ["CT", "Q6"]),
     "blur-not-interpolated": ([(
-        "core/src/actions.rs",
+        "core/src/actions_json.rs",
         "        if !video.qualifier.is_neutral() {\n"
         "            fields.insert(\"qualifier\".to_string(), qualifier_json(&video.qualifier));\n"
         "        }\n",
