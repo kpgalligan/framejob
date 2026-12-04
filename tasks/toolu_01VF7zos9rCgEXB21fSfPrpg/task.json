@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01VF7zos9rCgEXB21fSfPrpg",
+  "agent_id": "ab3fd726f0d4809f5",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary ST2 feature",
+  "token_usage": {
+    "input_tokens": 70,
+    "cache_creation_tokens": 234333,
+    "cache_read_tokens": 5842057,
+    "output_tokens": 61155,
+    "api_call_count": 35
+  },
+  "started_at": "2026-12-04T16:27:58.936373-05:00",
+  "completed_at": "2026-12-04T16:38:44.6893-05:00"
+}

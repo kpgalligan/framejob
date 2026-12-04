@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01SrCh9qTPP3tWdYXcKp9zc5",
+  "agent_id": "a28eb869a6ead8be5",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "litecode final design ST2 feature",
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 84413,
+    "cache_read_tokens": 606921,
+    "output_tokens": 15364,
+    "api_call_count": 10
+  },
+  "started_at": "2026-12-04T16:38:47.394204-05:00",
+  "completed_at": "2026-12-04T16:41:08.84827-05:00"
+}
