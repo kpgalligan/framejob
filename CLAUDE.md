@@ -144,8 +144,8 @@ agent/               the assistant helper (spec §11 SA-1): a SwiftPM package on
                        fixture update.py's and PriceTable.swift's LiteLLM reducers run)
 app/
   Sources/             AppKit app, programmatic UI (app/CLAUDE.md has the map)
-  Resources/Shaders/   Compositor.metal — the per-layer compositing pass; ExportI010.metal —
-                       the bundled encoders' 64RGBAHalf → planar 10-bit I010 (or, for `vp9_webm`'s
+  Resources/Shaders/   Compositor.metal — the per-layer compositing pass, and a 3D level's three
+                       passes (decode, film, composite; spec §11 ST-8); ExportI010.metal — the bundled encoders' 64RGBAHalf → planar 10-bit I010 (or, for `vp9_webm`'s
                        SDR picture, 8-bit I420) conversion, and `vp9_alpha_webm`'s alpha as a
                        second 8-bit picture (`framejob_export_alpha8`)
   Resources/Models/    silero_vad.mlmodelc, vendored compiled (PROVENANCE.md)

@@ -161,6 +161,9 @@ final class MattePool {
         peak = (0, 0)
     }
 
+    /// This frame's target size: the destination's.
+    var size: (width: Int, height: Int) { (width, height) }
+
     /// The targets the pool holds now: composites, coverages.
     var held: (composites: Int, coverages: Int) {
         (composites.count, coverages.count)
@@ -197,6 +200,12 @@ struct MatteCoverage {
     func texture(for layer: RecipeLayer) -> MTLTexture? {
         guard let cut = layer.matte?.cut, !cut.isEmpty else { return placeholder }
         return byCut[cut]
+    }
+
+    /// The coverage of the matte groups `cut`, as `texture(for:)` answers a layer's: a 3D
+    /// level's cut (spec §11 ST-7), applied at its composite.
+    func texture(cut: [Int]) -> MTLTexture? {
+        cut.isEmpty ? placeholder : byCut[cut]
     }
 }
 
@@ -238,6 +247,8 @@ extension MetalRenderer {
         buffer: MTLCommandBuffer, request: AVAsynchronousVideoCompositionRequest,
         instruction: RecipeInstruction?, live: inout [CVMetalTexture]
     ) throws -> MatteCoverage {
+        // This frame's 3D levels, before anything draws (spec §11 ST-8).
+        stage.beginFrame(recipe.stages)
         var coverage = MatteCoverage(placeholder: placeholder)
         guard !recipe.mattes.isEmpty else { return coverage }
         let plan = MattePlan(
@@ -245,7 +256,7 @@ extension MetalRenderer {
             cuts: recipe.layers.compactMap { layer in
                 guard let cut = layer.matte?.cut, !cut.isEmpty else { return nil }
                 return cut
-            })
+            } + recipe.stages.compactMap { $0.matte.isEmpty ? nil : $0.matte })
         var composites: [Int: (texture: MTLTexture, mode: TrackMatte)] = [:]
 
         for (group, step) in zip(recipe.mattes, plan.steps) {

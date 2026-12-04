@@ -133,6 +133,7 @@ impl Group {
                     media: 1,
                     ..Default::default()
                 }),
+                stage: Some(crate::model::Stage::default()),
                 ..VideoProps::default()
             }),
             // Format 29's and 31's keys are left out of `to_json` at their

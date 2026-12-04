@@ -417,6 +417,16 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 
 ## 3D on a clip
 
+**S3D-1 — The flat default looks unchanged**
+- **Do:** 1. Open a project with a video clip over another track, and note how the clip looks at a few frames. 2. Select it and choose Clip ▸ Film in 3D. 3. Change the Lens alone to 24 mm, then 135 mm. 4. Play the clip, then export a few seconds.
+- **Expect:** at every step the clip looks exactly as it did before 3D was on, in the preview and the export: same size, place, sharpness and colour, no edge or shift.
+- **Source:** road map "stage-3d" ST2 (spec §11 ST-4); `stage3d_proof.py` F1 measures the bytes, this is the eye on a real recording.
+
+**S3D-3 — A camera move over a real recording reads as filmed**
+- **Do:** 1. On a real camera or screen recording over a track with a picture, turn on Film in 3D. 2. Add two actions end to end with the Smooth curve: the first ending at Tilt 25°, Turn −30°, Framing 70 %; the second at Tilt 0°, Turn 0°, Roll 10°, Framing 140 %, Lens 24 mm. 3. Play it in the preview, then export it and play the file. 4. Repeat in an HLG project.
+- **Expect:** the picture reads as a flat card seen by a moving camera: straight edges stay straight, the near edge larger than the far one, the picture sharp with no shimmer on fine detail during the close-up and no jaggies on the card's edge, the track behind visible around the card, and the colours of the card the flat picture's in both SDR and HLG.
+- **Source:** road map "stage-3d" ST2 (spec §11 ST-2, ST-8, ST-10); `stage3d_proof.py` F2–F9 measure the geometry and the light, this is the look.
+
 **S3D-2 — The Smooth curve reads as one motion**
 - **Do:** 1. On a text or shape clip, add three actions end to end (⌥⌘K) and set each one's Curve to Smooth in the action lane's detail row. 2. Give them end positions that zigzag up the canvas (for example right, then up, then right again), so the clip moves through four positions. 3. Play the span. 4. Set the three to In Out and play it again. 5. Remove two of the actions so one Smooth action is left, and play it.
 - **Expect:** under Smooth the four positions play as one glide: the clip does not slow or stop at the second or third position, does not swing past any of them, and starts and ends at rest. Under In Out it stops at each position. The lone Smooth action eases in and out exactly as In Out does. The Curve pop-up of a Speed action does not offer Smooth.

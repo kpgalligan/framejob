@@ -33699,3 +33699,46 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST1 record.
+
+## Road map "stage-3d" ST2 — a clip filmed in 3D (`stage3d_proof.py` F1–F9, U1–U3; `stage3d_probe.swift`; eight mutants; `core/tests/stage_model.rs`, `stage_camera.rs`, `stage_recipe.rs`, `schema_v45.rs`; spec §11 ST-2…ST-8, ST-10, ST-14, ST-15)
+
+The same script and launch as ST1's. Each F row's fixture is a `Doc` with a full-canvas grey
+(0.5) rectangle on the back track and a 640 × 360 PNG the script writes into
+`work/stage3d/media/` (`pictures()`: red, green, blue and yellow quarters; a white 32 px marker;
+a 16-bit white, so `render_frame` writes the frame deep; 1 px black and white column stripes;
+per-pixel noise) as an image clip on the front track, read at 10 frames. The script's own camera
+oracle (`oracle_outline`) builds the camera by rotation matrices and Rodrigues' roll, not by the
+core's formulas. A stage patch merges, so F2 clears the stage before each camera.
+
+| Row | Claim |
+|---|---|
+| F1 | 3D off, `stage: {}` and `stage: {lens: 135}`: `render_frame` PNGs byte-equal; the `prores_4444` exports of off and `{}` equal frame for frame (framemd5) |
+| F2 | six cameras (tilt; turn; roll; framing 0.9 with turn; an off-centre target at 24 mm; 135 mm): each oracle corner 2 px inside the frame within 1 px of the extreme pixel of its quarter's colour in the corner's direction from the oracle quad's centroid; at least two corners measured per camera |
+| F3 | the marker at tilt 30, framing 0.5: its width along the centre row at 24 mm and 135 mm within 1 px |
+| F4 | tilt 30, framing 1.5: every pixel more than 2 px outside the oracle outline byte-equal to the frame with the clip deleted |
+| F5 | the same at opacity 0.5: within 1/255 of the mean of the opaque frame and the frame with the clip deleted |
+| F6 | the same, opaque: `prores_4444` frame 10 within 8/255 of `render_frame` (the codec's tolerance, cu11's MB3) |
+| F7 | (a) an HLG project's 16-bit white at tilt 20, framing 1.2: the centre reads 0.75 ± 1/1023; (b) SDR stripes head-on at framing 2: the centre 40 × 40's mean red 187 ± 2 |
+| F8 | `set_video {stage: {}}` on an adjustment clip, a nest clip and a clip with `behind_subject`: the core's three sentences |
+| F9 | noise head-on, target (32/640, 18/360): within 1/255 everywhere of the flat clip at x −32, y −18 |
+| U1–U3 | `stage3d_probe.swift` (its header has each in full), built as `main.swift` over `app/Sources` with `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a FAIL of each: the section after Transform and its checkbox's one step; Tilt's `set_action_end` and the checkbox's base writes with an action selected; Clip ▸ Film in 3D's place, states and one-step toggle |
+
+The mutants: `neutral-ignores-framing` (`model_stage.rs`) → `stage_recipe`'s
+`a_neutral_stage_publishes_what_3d_off_does`; `roll-sign` and `distance-not-from-lens`
+(`stage_camera.rs`) → `stage_camera`'s oracle tests; `opacity-twice` (the filmed layer's opacity
+left as placed, `recipe.rs`) → `stage_recipe`'s `the_filmed_layer_is_drawn_on_its_card…`, each
+by `cargo test --release --test <TEST_FILE>` on a copy of `core/`; `v-not-flipped` (F2),
+`no-decode-encode` (F7) and `jitter` (a half-pixel offset, F9) in `Compositor.metal`, each on a
+mutant app built from a tree copy (`tree_copy.make_copy`, `build_app`); `no-structural-stage`
+(`InspectorBinding+Writes.swift`'s `stage` arm removed) → U2 on a probe built from a mutated
+copy. CAUGHT exits 1, SURVIVED 0, a control that could not be performed 2.
+
+```sh
+cd core && cargo test --release --test stage_model --test stage_camera --test stage_recipe --test schema_v45
+python3 tools/proof/stage3d_proof.py --only U1,U2,U3                 # the probe, no app
+make app-debug && python3 tools/proof/stage3d_proof.py --only F1,F2,F3,F4,F5,F6,F7,F8,F9
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST2 record.

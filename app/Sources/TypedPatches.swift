@@ -105,6 +105,8 @@ struct VideoPatch: Codable, Equatable {
     /// `hide_silent` (format 43, spec §11 CO-90): a `T??`, null removes it; a
     /// written gate names all four keys (`HideSilentProps.dictionary`).
     var hideSilent: HideSilentProps??
+    /// `stage` (format 45, spec §11 ST-5): a `T??`; null removes it, an empty patch turns it on.
+    var stage: StagePatch??
 
     init(
         x: Double? = nil, y: Double? = nil, scale: Double? = nil, rotation: Double? = nil,
@@ -117,7 +119,7 @@ struct VideoPatch: Codable, Equatable {
         qualifier: ColorQualifierPatch? = nil, cursor: CursorProps?? = nil,
         cursorPart: CursorPatch? = nil, cutout: CutoutProps?? = nil, cutoutPart: CutoutPatch? = nil,
         behindSubject: Bool? = nil, motionBlur: Double? = nil,
-        hideSilent: HideSilentProps?? = nil
+        hideSilent: HideSilentProps?? = nil, stage: StagePatch?? = nil
     ) {
         self.x = x
         self.y = y
@@ -146,6 +148,7 @@ struct VideoPatch: Codable, Equatable {
         self.behindSubject = behindSubject
         self.motionBlur = motionBlur
         self.hideSilent = hideSilent
+        self.stage = stage
     }
 
     init(from decoder: Decoder) throws {
@@ -180,6 +183,7 @@ struct VideoPatch: Codable, Equatable {
         behindSubject = c.lenient(.behindSubject)
         motionBlur = c.lenient(.motionBlur)
         hideSilent = c.nullable(.hideSilent)
+        stage = c.nullable(.stage)
     }
 
     var dictionary: [String: Any] {
@@ -217,6 +221,7 @@ struct VideoPatch: Codable, Equatable {
         if let behindSubject = behindSubject { d["behind_subject"] = behindSubject }
         if let motionBlur = motionBlur { d["motion_blur"] = motionBlur }
         d.putNullable("hide_silent", hideSilent) { $0.dictionary }
+        d.putNullable("stage", stage) { $0.dictionary }
         return d
     }
 

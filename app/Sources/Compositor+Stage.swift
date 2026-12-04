@@ -1,0 +1,199 @@
+import AVFoundation
+import CoreVideo
+import Metal
+
+/// A layer filmed in 3D (road map "stage-3d" ST2, spec §11 ST-7, ST-8, ST-10): a layer whose
+/// `stage` names a level is drawn flat onto a surface of its own — the level's container canvas
+/// at the destination's scale, doubled when the level says `surface` 2 — exactly as the canvas
+/// draws a layer (`drawLayer`), so every 2D key, shadow and blur keeps its meaning on the card;
+/// that surface is decoded into a mipmapped twin in linear light over reference white; the twin
+/// is filmed by the level's pinhole camera into a destination-sized target; and the filmed
+/// picture is laid on the pass once with the level's opacity, blend mode and matte cut. Which
+/// layers are filmed, and every number of the camera, are the core's (`recipe_stage.rs`,
+/// `stage_camera.rs`); nothing here re-derives one. `encodeLayers` sends a filmed layer here.
+extension MetalRenderer {
+    /// The longest edge a surface may take (ST-10).
+    static let maxStageSurface = 8192.0
+
+    /// `layer`, filmed in `level`, laid on `pass`. Every throw leaves every pass it opened, and
+    /// `pass`, suspended.
+    func encodeStage(
+        _ layer: RecipeLayer, level: RecipeStage, among all: [RecipeLayer],
+        coverage: MatteCoverage, canvas: RecipeCanvas, pass: inout DestinationPass,
+        request: AVAsynchronousVideoCompositionRequest, instruction: RecipeInstruction?,
+        live: inout [CVMetalTexture]
+    ) throws {
+        // (a) The mattes cutting the filmed picture, resolved before the pass opened.
+        guard let cut = coverage.texture(cut: level.matte) else {
+            pass.suspend()
+            throw MatteError.unordered
+        }
+        pass.suspend()
+
+        // (b) The card: the layer drawn flat on a cleared surface of the container's size at
+        // the destination's scale, times `surface`, its long edge capped keeping the aspect.
+        let container = level.sizeCG
+        let ratio = Double(pass.target.width) / Double(max(1, canvas.width))
+        var width = (container.width * ratio).rounded() * Double(max(1, level.surface))
+        var height = (container.height * ratio).rounded() * Double(max(1, level.surface))
+        let long = max(width, height)
+        if long > Self.maxStageSurface {
+            width = (width * Self.maxStageSurface / long).rounded()
+            height = (height * Self.maxStageSurface / long).rounded()
+        }
+        let surfaceSize = CGSize(width: max(1, width), height: max(1, height))
+        guard
+            let surface = stage.surfaces.take(
+                width: Int(surfaceSize.width), height: Int(surfaceSize.height), mipmapped: false)
+        else { throw StageError.noSurface }
+        defer { stage.surfaces.give(surface) }
+        let card = RecipeCanvas(
+            width: Int(container.width), height: Int(container.height),
+            background: canvas.background, output: canvas.output, blending: canvas.blending)
+        let clear = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        var drawn = DestinationPass(
+            buffer: pass.buffer, target: surface, clear: clear, pipeline: pipeline,
+            sampler: sampler)
+        guard drawn.open() != nil else { throw StageError.noSurface }
+        guard
+            let prepared = prepare(
+                layer, among: all, canvas: card, destination: surfaceSize, request: request,
+                instruction: instruction, live: &live)
+        else {
+            drawn.suspend()
+            return
+        }
+        do {
+            try drawLayer(layer, prepared, matte: placeholder, canvas: card, pass: &drawn)
+        } catch {
+            drawn.suspend()
+            throw error
+        }
+        drawn.suspend()
+
+        // (c) Decoded into a mipmapped twin, its mips made from light.
+        guard
+            let linear = stage.surfaces.take(
+                width: surface.width, height: surface.height, mipmapped: true)
+        else { throw StageError.noSurface }
+        defer { stage.surfaces.give(linear) }
+        var decoded = DestinationPass(
+            buffer: pass.buffer, target: linear, clear: clear, pipeline: stage.decode,
+            sampler: sampler)
+        guard let decoder = decoded.open() else { throw StageError.noSurface }
+        var d = StageDecodeUniforms()
+        d.hlg = canvas.output == .hlg ? 1 : 0
+        d.linear = canvas.blending == .linear ? 1 : 0
+        decoder.setFragmentBytes(&d, length: MemoryLayout<StageDecodeUniforms>.stride, index: 0)
+        decoder.setFragmentTexture(surface, index: 0)
+        decoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        decoded.suspend()
+        if linear.mipmapLevelCount > 1 {
+            guard let blit = pass.buffer.makeBlitCommandEncoder() else {
+                throw StageError.noSurface
+            }
+            blit.generateMipmaps(for: linear)
+            blit.endEncoding()
+        }
+
+        // (d) Filmed into a target the pass's size.
+        guard let filmed = takeScratch(like: pass.target) else { throw StageError.noSurface }
+        defer { giveScratch(filmed) }
+        var shot = DestinationPass(
+            buffer: pass.buffer, target: filmed, clear: clear, pipeline: stage.film,
+            sampler: stage.sampler)
+        guard let film = shot.open() else { throw StageError.noSurface }
+        var f = Self.filmUniforms(level, canvas: canvas, destination: pass.target)
+        film.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
+        film.setFragmentTexture(linear, index: 0)
+        film.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        shot.suspend()
+
+        // (e) Laid on the pass once.
+        guard let out = pass.open() else { throw StageError.noSurface }
+        out.setRenderPipelineState(stage.composite)
+        var c = StageCompositeUniforms()
+        c.blendMode = Float(level.blend.shaderCode)
+        c.opacity = Float(min(max(level.opacity, 0), 1))
+        c.hlg = d.hlg
+        c.linear = d.linear
+        c.destWidth = Float(max(1, pass.target.width))
+        c.destHeight = Float(max(1, pass.target.height))
+        out.setFragmentBytes(&c, length: MemoryLayout<StageCompositeUniforms>.stride, index: 0)
+        out.setFragmentTexture(filmed, index: 0)
+        out.setFragmentTexture(cut, index: 1)
+        out.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        // Back to the pass's own pipeline, so the next layer inherits the state
+        // `DestinationPass.open()` promises.
+        out.setRenderPipelineState(pass.pipeline)
+    }
+
+    /// The film pass's block: the destination in canvas pixels, the container's placement and
+    /// clip rectangle (the identity on the timeline), the card and the level's first camera.
+    static func filmUniforms(_ level: RecipeStage, canvas: RecipeCanvas, destination: MTLTexture)
+        -> StageFilmUniforms
+    {
+        var u = StageFilmUniforms()
+        u.canvasWidth = Float(max(1, canvas.width))
+        u.canvasHeight = Float(max(1, canvas.height))
+        u.canvasPerDestX = u.canvasWidth / Float(max(1, destination.width))
+        u.canvasPerDestY = u.canvasHeight / Float(max(1, destination.height))
+        let size = level.sizeCG
+        u.sizeWidth = Float(size.width)
+        u.sizeHeight = Float(size.height)
+        if let frame = level.frame {
+            u.frameX = Float(frame.x)
+            u.frameY = Float(frame.y)
+            u.frameScale = Float(max(frame.scale, 0.0001))
+            u.frameRotation = Float(frame.rotation * .pi / 180)
+            if let rect = frame.clipRect {
+                u.clipEnabled = 1
+                u.clipX = Float(rect.x)
+                u.clipY = Float(rect.y)
+                u.clipW = Float(max(rect.w, 0))
+                u.clipH = Float(max(rect.h, 0))
+                u.clipRotation = Float(rect.rotation * .pi / 180)
+            }
+        }
+        if level.card.count >= 2 {
+            u.cardWidth = Float(level.card[0])
+            u.cardHeight = Float(level.card[1])
+        }
+        u.focal = Float(level.focal)
+        guard let camera = level.cameras.first else { return u }
+        let v = { (values: [Double], k: Int, fallback: Double) -> Float in
+            Float(values.count > k ? values[k] : fallback)
+        }
+        u.eyeX = v(camera.eye, 0, 0)
+        u.eyeY = v(camera.eye, 1, 0)
+        u.eyeZ = v(camera.eye, 2, 1)
+        u.rightX = v(camera.right, 0, 1)
+        u.rightY = v(camera.right, 1, 0)
+        u.rightZ = v(camera.right, 2, 0)
+        u.upX = v(camera.up, 0, 0)
+        u.upY = v(camera.up, 1, 1)
+        u.upZ = v(camera.up, 2, 0)
+        u.forwardX = v(camera.forward, 0, 0)
+        u.forwardY = v(camera.forward, 1, 0)
+        u.forwardZ = v(camera.forward, 2, -1)
+        return u
+    }
+
+    /// A transparent-cleared scratch target the size of `target`: the matte pool's composite
+    /// when `target` is the pool's size (the destination's), a `StageSurfaces` texture
+    /// otherwise, so a blurred layer inside a doubled or nest-sized surface accumulates at that
+    /// surface's size. Given back by `giveScratch`.
+    func takeScratch(like target: MTLTexture) -> MTLTexture? {
+        let pool = mattePool.size
+        if target.width == pool.width, target.height == pool.height {
+            return mattePool.takeComposite()
+        }
+        return stage.surfaces.take(width: target.width, height: target.height, mipmapped: false)
+    }
+
+    /// `texture`, taken by `takeScratch`, given back to whichever pool made it.
+    func giveScratch(_ texture: MTLTexture) {
+        mattePool.giveComposite(texture)
+        stage.surfaces.give(texture)
+    }
+}

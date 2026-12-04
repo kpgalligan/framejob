@@ -150,6 +150,11 @@ pub use crate::model_cursor::*;
 /// `crate::model::Cutout` path resolves.
 pub use crate::model_cutout::*;
 
+/// The 3D camera's vocabulary — [`Stage`], [`StagePoint`] and their ranges
+/// (format 45, spec §11 ST-5) — lives in `model_stage.rs` and is re-exported
+/// whole, so every `crate::model::Stage` path resolves.
+pub use crate::model_stage::*;
+
 // ---- video properties ----------------------------------------------------
 
 /// Placement on the canvas plus the per-clip image controls. `x`/`y` are an
@@ -243,6 +248,11 @@ pub struct VideoProps {
     /// times a gate from `media`'s speech. Written only when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hide_silent: Option<HideSilent>,
+    /// Film in 3D (format 45, spec §11 ST-5): the clip on a card filmed by a
+    /// camera. Written only when set, then with every key; its presence is
+    /// the base's at every time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<Stage>,
 }
 
 impl Default for VideoProps {
@@ -273,6 +283,7 @@ impl Default for VideoProps {
             behind_subject: false,
             motion_blur: 0.0,
             hide_silent: None,
+            stage: None,
         }
     }
 }

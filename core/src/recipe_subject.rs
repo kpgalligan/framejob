@@ -50,6 +50,12 @@ fn has_cutout(layer: &Value) -> bool {
     layer.get("cutout").is_some_and(|c| !c.is_null())
 }
 
+/// Whether a layer object is filmed in 3D (`stage` non-null): neither a
+/// subject nor a behind layer (spec §11 ST-14).
+fn filmed(layer: &Value) -> bool {
+    layer.get("stage").is_some_and(|s| !s.is_null())
+}
+
 /// The ids a layer's `matte` names, `into` and `cut` alike.
 fn named_ids(layer: &Value) -> impl Iterator<Item = u64> + '_ {
     let matte = layer.get("matte");
@@ -143,6 +149,7 @@ impl Project {
             .enumerate()
             .filter(|(i, instance)| {
                 !drawn_into(*i)
+                    && !layers.get(*i).is_some_and(filmed)
                     && !is_adjustment(instance.clip)
                     && self
                         .evaluate_clip(instance.clip, instance.clip_time(t))
@@ -155,7 +162,12 @@ impl Project {
             return (layers, facts, mattes);
         }
         let subjects: Vec<usize> = (0..instances.len())
-            .filter(|i| !drawn_into(*i) && layers.get(*i).is_some_and(has_cutout))
+            .filter(|i| {
+                !drawn_into(*i)
+                    && layers
+                        .get(*i)
+                        .is_some_and(|layer| has_cutout(layer) && !filmed(layer))
+            })
             .collect();
 
         // Which subjects cut which behind layers; a subject is listed only

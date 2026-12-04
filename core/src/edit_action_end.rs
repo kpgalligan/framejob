@@ -106,6 +106,9 @@ pub(crate) fn not_a_target(group: &str, key: &str) -> Result<(), String> {
         ("video", "cutout") => Err("video.cutout cannot be keyed off at an action's end; \
                                     set_video {cutout: null} removes it"
             .to_string()),
+        ("video", "stage") => Err("video.stage cannot be keyed off at an action's end; \
+                                   set_video {stage: null} removes it"
+            .to_string()),
         _ => Ok(()),
     }
 }

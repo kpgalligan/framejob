@@ -1,0 +1,108 @@
+//! The 3D camera (spec §11 ST-2, ST-6, ST-7): pure functions from an
+//! evaluated [`Stage`] and its container canvas's size to the camera's eye,
+//! basis and focus distance in card millimetres, and the card's outline as
+//! that camera films it.
+//!
+//! ### The frame
+//!
+//! The card lies in the plane z = 0, centred on the origin, `STAGE_CARD_MM`
+//! wide and as tall as the container's aspect makes it; +X is the picture's
+//! right, +Y its up and +Z toward a head-on camera. The camera is aimed at
+//! the target T on the card from `d = framing × W × lens ÷ 36` along the
+//! direction `o = (cos tilt · sin turn, sin tilt, cos tilt · cos turn)`, so a
+//! lens change at a fixed framing keeps the target's size (ST-2). Its right
+//! and up axes are the head-on axes turned by the tilt and the turn, then
+//! rolled: roll above 0 turns the picture clockwise on screen, the sign of
+//! `video.rotation`.
+//!
+//! ### The projection
+//!
+//! A card point P films to `(fx, fy) = focal × ((P − eye)·right, (P −
+//! eye)·up) ÷ ((P − eye)·forward)` in frame widths from the frame's centre,
+//! `focal = lens ÷ 36`, and to the container pixel `(w·(0.5 + fx), h/2 −
+//! w·fy)`, top-left origin. At the neutral camera the card fills the frame
+//! exactly, which is what ST-4's flat default rests on. The inverse (a
+//! canvas point to the card's plane) lands with its caller in ST7.
+
+use crate::model::{Stage, STAGE_CARD_MM, STAGE_SENSOR_MM};
+
+/// One camera in card millimetres (ST-7): its eye, its unit right, up and
+/// forward axes, and the distance from the eye to the target along forward.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Camera {
+    pub eye: [f64; 3],
+    pub right: [f64; 3],
+    pub up: [f64; 3],
+    pub forward: [f64; 3],
+    pub focus: f64,
+}
+
+/// The card's size in mm for a container of `size` pixels (ST-6): 320 mm
+/// across its width, its height by the container's aspect.
+pub(crate) fn card_mm(size: (f64, f64)) -> (f64, f64) {
+    let (w, h) = size;
+    let aspect = if w > 0.0 { h / w } else { 1.0 };
+    (STAGE_CARD_MM, STAGE_CARD_MM * aspect)
+}
+
+/// The lens in frame widths: the focal length over the sensor's width.
+pub(crate) fn focal(stage: &Stage) -> f64 {
+    stage.lens / STAGE_SENSOR_MM
+}
+
+/// The camera an evaluated, clamped stage describes over a container of
+/// `size` pixels (module doc).
+pub(crate) fn camera(stage: &Stage, size: (f64, f64)) -> Camera {
+    let (card_w, card_h) = card_mm(size);
+    let target = [stage.target.x * card_w, -stage.target.y * card_h, 0.0];
+    let distance = stage.framing * card_w * focal(stage);
+    let (sin_tilt, cos_tilt) = stage.tilt.to_radians().sin_cos();
+    let (sin_turn, cos_turn) = stage.turn.to_radians().sin_cos();
+    let (sin_roll, cos_roll) = stage.roll.to_radians().sin_cos();
+    let out = [cos_tilt * sin_turn, sin_tilt, cos_tilt * cos_turn];
+    let right0 = [cos_turn, 0.0, -sin_turn];
+    let up0 = [-sin_tilt * sin_turn, cos_tilt, -sin_tilt * cos_turn];
+    Camera {
+        eye: std::array::from_fn(|k| target[k] + distance * out[k]),
+        right: std::array::from_fn(|k| cos_roll * right0[k] + sin_roll * up0[k]),
+        up: std::array::from_fn(|k| cos_roll * up0[k] - sin_roll * right0[k]),
+        forward: out.map(|v| -v),
+        focus: distance,
+    }
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// Where the card point `point` (mm, z = 0) films, in container pixels with
+/// a top-left origin, or `None` when it is not in front of the camera.
+fn project(camera: &Camera, focal: f64, size: (f64, f64), point: [f64; 3]) -> Option<(f64, f64)> {
+    let (w, h) = size;
+    let rel = [
+        point[0] - camera.eye[0],
+        point[1] - camera.eye[1],
+        point[2] - camera.eye[2],
+    ];
+    let depth = dot(rel, camera.forward);
+    if depth.is_nan() || depth <= 0.0 {
+        return None;
+    }
+    let fx = focal * dot(rel, camera.right) / depth;
+    let fy = focal * dot(rel, camera.up) / depth;
+    Some((w * (0.5 + fx), h / 2.0 - w * fy))
+}
+
+/// The card's four corners as `camera` films them — top-left, top-right,
+/// bottom-right, bottom-left of the picture — in container pixels with a
+/// top-left origin; `None` when any corner is not in front of the camera.
+pub(crate) fn outline(camera: &Camera, focal: f64, size: (f64, f64)) -> Option<[(f64, f64); 4]> {
+    let (card_w, card_h) = card_mm(size);
+    let (x, y) = (card_w / 2.0, card_h / 2.0);
+    Some([
+        project(camera, focal, size, [-x, y, 0.0])?,
+        project(camera, focal, size, [x, y, 0.0])?,
+        project(camera, focal, size, [x, -y, 0.0])?,
+        project(camera, focal, size, [-x, -y, 0.0])?,
+    ])
+}

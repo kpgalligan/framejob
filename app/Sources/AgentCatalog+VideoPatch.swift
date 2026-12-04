@@ -223,6 +223,24 @@ extension AgentServer {
         + "on-device voice detection in the same undo step, and refuses when the media has no "
         + "sound or its speech has not been detected yet (try again in a moment). Refused on "
         + "a nest clip: set it on the clips inside)"
+    private static let stageClause: String =
+        ", stage (null, or {target: {x, y}, framing, tilt, turn, roll, lens}: Film in 3D — the "
+        + "clip's picture drawn flat on a card and filmed by a pinhole camera aimed at it, "
+        + "transparent around the card so the tracks behind show; the Picture sub-tab's 3D "
+        + "Camera section and Clip ▸ Film in 3D. target is where the camera looks, as fractions "
+        + "of the card's width and height from its center, y down, −0.5–0.5 each, default 0, 0; "
+        + "framing the fraction of the card's width the frame spans at the target, 0.05–4, "
+        + "default 1 (0.25 a four-times close-up, 1.5 the card at two thirds of the frame); "
+        + "tilt and turn degrees, −85–85, default 0 (tilt above 0 looks down from above, turn "
+        + "above 0 from the card's right); roll degrees, −180–180, default 0 (above 0 turns the "
+        + "picture clockwise); lens mm on a 36 mm sensor, 12–200, default 50 (the distance "
+        + "follows the lens, so a lens change at one framing keeps the target's size). "
+        + "{stage: {}} turns it on at the defaults, every key written; null removes it. At the "
+        + "neutral camera (target 0, 0, framing 1, no angle, any lens) the clip draws exactly "
+        + "as flat. Refused on an adjustment clip, on a nest clip, and with behind_subject on "
+        + "the same clip, either way. Every number animates in an action's end (set_action_end "
+        + "{video: {stage: {tilt}}}); its presence is the clip's own, so an end's stage on a "
+        + "clip with none does nothing, and off cannot name it)"
     // The three patch vocabularies, written once: every property group of
     // spec §5.2, with the ranges the ops enforce. A patch MERGES, so a key
     // left out keeps its current value and a key set to null clears an
@@ -267,6 +285,7 @@ extension AgentServer {
         + behindSubjectClause
         + motionBlurClause
         + hideSilentClause
+        + stageClause
         + ". A color is FOUR numbers, [r, g, b, a], each 0–1: three is refused by "
         + "length and a component outside the range is refused by name, neither "
         + "filled in nor clamped. chroma's key is the one exception, three numbers "

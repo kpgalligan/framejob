@@ -2496,6 +2496,171 @@ fragment float4 framejob_motion_blur_fragment(ShadowVaryings in [[stage_in]],
                                        accumulated.read(uint2(in.position.xy)), dst));
 }
 
+// MARK: - Film in 3D (spec §11 ST-7, ST-8)
+
+// A 3D level's three passes (`Compositor+Stage.swift`), all on
+// `framejob_shadow_vertex`'s full-frame quad: the level's surface — its layer
+// drawn flat, premultiplied, in what the canvas holds — DECODED into a second,
+// mipmapped surface in linear light relative to reference white; that surface
+// FILMED by the level's pinhole camera into a destination-sized target; and
+// the filmed picture COMPOSITED on the pass with the level's opacity, blend
+// mode and matte cut. The uniform blocks are mirrored FIELD FOR FIELD in
+// `StagePipelines.swift` under `LayerUniforms`' layout contract: scalars only,
+// a multiple of 16 bytes. In every block `hlg` is 1 in an HLG project and
+// `linear` is 1 when the canvas blends in linear light (HD-16), where the
+// surface already holds scene light and the transfer is the identity.
+
+struct StageDecodeUniforms {
+    float hlg;
+    float linear;
+    float reserved0;
+    float reserved1;
+};
+
+struct StageFilmUniforms {
+    // Canvas pixels per destination pixel, and the canvas (`LayerUniforms`'
+    // rule).
+    float canvasPerDestX;
+    float canvasPerDestY;
+    float canvasWidth;
+    float canvasHeight;
+    // The container canvas in pixels, and its placement in the canvas: its
+    // centre's offset from the canvas centre, its scale and its rotation in
+    // radians (the identity on the timeline).
+    float sizeWidth;
+    float sizeHeight;
+    float frameX;
+    float frameY;
+    float frameScale;
+    float frameRotation;
+    // The container's clip rectangle in canvas pixels (`clip_rect`).
+    float clipEnabled;
+    float clipX;
+    float clipY;
+    float clipW;
+    float clipH;
+    float clipRotation;
+    // The card in mm, the lens in frame widths, and the camera.
+    float cardWidth;
+    float cardHeight;
+    float focal;
+    float eyeX;
+    float eyeY;
+    float eyeZ;
+    float rightX;
+    float rightY;
+    float rightZ;
+    float upX;
+    float upY;
+    float upZ;
+    float forwardX;
+    float forwardY;
+    float forwardZ;
+    float reserved0;
+};
+
+struct StageCompositeUniforms {
+    float blendMode;
+    float opacity;
+    float hlg;
+    float linear;
+    float destWidth;
+    float destHeight;
+    float reserved0;
+    float reserved1;
+};
+
+// Reference white in the pass's light: 1 in SDR, HLG's scene light at its
+// 0.75 signal in HLG (spec §11 ST-8).
+static inline float stageWhite(float hlg) {
+    return hlg > 0.5 ? hlgInverseOETF(float3(0.75)).x : 1.0;
+}
+
+// The surface's pixel decoded: straight colour, the project's transfer
+// undone (none on a linear canvas), over reference white, premultiplied
+// again. Mips made from this are averages of light, not of code values.
+fragment float4 framejob_stage_decode_fragment(ShadowVaryings in [[stage_in]],
+                                               constant StageDecodeUniforms &u [[buffer(0)]],
+                                               texture2d<float> surface [[texture(0)]]) {
+    float4 p = surface.read(uint2(in.position.xy));
+    float a = saturate(p.a);
+    float3 c = p.rgb / max(a, 1e-4);
+    if (u.linear < 0.5) {
+        c = blendDecode(c, u.hlg);
+    }
+    c /= stageWhite(u.hlg);
+    // Rounded to the half the surface holds here, to nearest, rather than by the
+    // target's conversion on write, which can lose the last step of a white.
+    return float4(half4(float4(c * a, a)));
+}
+
+// The level filmed: the destination pixel in canvas pixels, then in the
+// container's pixels through the inverse of its placement (transparent
+// outside its clip rectangle), then the camera's ray through it meeting the
+// card's plane z = 0, sampled trilinearly with anisotropy at the hit's uv;
+// transparent where the ray does not meet the card in front or leaves it.
+// No sub-pixel jitter: head-on, every sample lands on a texel centre (ST-8).
+fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
+                                             constant StageFilmUniforms &u [[buffer(0)]],
+                                             texture2d<float> linearSurface [[texture(0)]],
+                                             sampler samp [[sampler(0)]]) {
+    float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));
+    float2 canvasCentre = float2(u.canvasWidth, u.canvasHeight) * 0.5;
+    if (u.clipEnabled > 0.5) {
+        float2 rel = rotate2(px - float2(u.clipX, u.clipY), -u.clipRotation);
+        if (abs(rel.x) > u.clipW * 0.5 || abs(rel.y) > u.clipH * 0.5) {
+            return float4(0.0);
+        }
+    }
+    float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
+    float2 q = rotate2(px - canvasCentre - float2(u.frameX, u.frameY), -u.frameRotation)
+        / max(u.frameScale, 1e-4) + size * 0.5;
+    float fx = q.x / size.x - 0.5;
+    float fy = (size.y * 0.5 - q.y) / size.x;
+    float3 eye = float3(u.eyeX, u.eyeY, u.eyeZ);
+    float3 dir = u.focal * float3(u.forwardX, u.forwardY, u.forwardZ)
+        + fx * float3(u.rightX, u.rightY, u.rightZ) + fy * float3(u.upX, u.upY, u.upZ);
+    if (abs(dir.z) < 1e-9) {
+        return float4(0.0);
+    }
+    float t = -eye.z / dir.z;
+    if (t <= 0.0) {
+        return float4(0.0);
+    }
+    float3 hit = eye + t * dir;
+    float2 card = max(float2(u.cardWidth, u.cardHeight), float2(1e-6));
+    float2 uv = float2(hit.x / card.x + 0.5, 0.5 - hit.y / card.y);
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        return float4(0.0);
+    }
+    // Rounded to nearest, as the decode's output is.
+    return float4(half4(linearSurface.sample(samp, uv)));
+}
+
+// The filmed picture laid on the pass once: straight colour, times reference
+// white, the project's transfer applied (none on a linear canvas), clamped to
+// the working range (PR-1), premultiplied, weighed by the level's opacity and
+// its matte cut, and blended with the level's mode. It reads the destination
+// through `[[color(0)]]`, so its pipeline has blending OFF.
+fragment float4 framejob_stage_composite_fragment(ShadowVaryings in [[stage_in]],
+                                                  constant StageCompositeUniforms &u [[buffer(0)]],
+                                                  texture2d<float> filmed [[texture(0)]],
+                                                  texture2d<float> matte [[texture(1)]],
+                                                  sampler samp [[sampler(0)]],
+                                                  float4 dst [[color(0)]]) {
+    float4 f = filmed.read(uint2(in.position.xy));
+    float a = saturate(f.a);
+    float3 c = f.rgb / max(a, 1e-4) * stageWhite(u.hlg);
+    if (u.linear < 0.5) {
+        c = blendEncode(c, u.hlg);
+    }
+    c = saturate(c);
+    float cover = matte.sample(samp, in.position.xy
+        / max(float2(u.destWidth, u.destHeight), float2(1.0))).r;
+    float4 src = float4(c * a, a) * saturate(u.opacity) * cover;
+    return saturate(blendPremultiplied(int(u.blendMode + 0.5), src, dst));
+}
+
 // MARK: - The qualifier (spec §11 GR-13)
 
 // The adjustment pass's second uniform block, at `buffer(1)` of that pass

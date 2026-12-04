@@ -104,6 +104,8 @@ final class ClipPane: InspectorPaneView {
             // Whether the selection can be put behind a subject adds or removes Behind Subject
             // (CO-55).
             videoPane.allBehindable ? "behind" : "-",
+            // Whether the selection can be filmed in 3D adds or removes 3D Camera (ST-15).
+            videoPane.allStageable ? "stage" : "-",
             // Whether every media has a cursor not in the picture adds or removes Cursor (CU-38).
             videoPane.allCursored ? "cursor" : "-",
             // Hide While Silent and its "Speech from" list (CO-94).
@@ -208,6 +210,8 @@ final class ClipPane: InspectorPaneView {
             }
         case .picture:
             sections = [videoPane.transformSection()]
+            // 3D Camera right after Transform (road map "stage-3d" ST2, spec §11 ST-15).
+            if videoPane.allStageable { sections.append(videoPane.stageCameraSection()) }
             // Behind Subject right after Transform (road map creator-jobs CO5, CO-55).
             if videoPane.allBehindable { sections.append(videoPane.behindSubjectSection()) }
             // Layout after Behind Subject, before Crop (road map creator-jobs CO7, CO-71).

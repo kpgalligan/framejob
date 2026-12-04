@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Road map "stage-3d" ST1 — the `smooth` action curve (format 44, spec §11 ST-9).
+"""Road map "stage-3d" ST1 — the `smooth` action curve (format 44, spec §11 ST-9) — and ST2 — a
+clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, ST-14, ST-15).
 
-    python3 tools/proof/stage3d_proof.py [--only SM1,SM2,…] [--mutant NAME] [--app PATH]
+    python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
 Media are made under `tools/proof/work/stage3d/media/` with ffmpeg: `pattern.mov`, a 640 × 360
 `testsrc` movie with a 440 Hz sine, 10 s at 30 fps. Every app fixture is a saved 640 × 360,
@@ -32,16 +33,60 @@ read through `get_project`, then `undo` — no MCP tool answers `clip_state`.
   byte-equal. A base that will not build is a scored FAIL.
 - Z1 the launch's `grep "Frame Job: "` prints nothing.
 
-`--mutant NAME` (seven, each in `core/`): edits a copy of `core/` (beside a link to `graphic/`)
-and runs `cargo test --release --test smooth_curve`, CAUGHT when a named test fails. CAUGHT exits
+**ST2's app rows** over MCP, each on its own fixture: a 640 × 360 picture (PNG, made here, an
+`add_media` image clip on the front track, 1 s) over a full-canvas grey (0.5) rectangle on the
+back track, read at t = 10 frames. The script's own camera oracle builds the camera by rotation
+matrices (about X by −tilt, then about Y by turn, rolled about the view axis by Rodrigues'
+formula), its eye pushed back `framing × 320 × lens ÷ 36` mm from the target, and projects a card
+corner through a pinhole of `lens ÷ 36` frame widths.
+- F1 the quadrant picture with 3D off, with `stage: {}` and with `stage: {lens: 135}` (both
+  neutral): `render_frame` PNGs byte-equal, and the `prores_4444` exports of off and `{}` equal
+  frame for frame (ffmpeg framemd5).
+- F2 the quadrant picture (red, green, blue and yellow quarters) filmed by six cameras — tilt,
+  turn, roll, framing below 1, an off-centre target at 24 mm, 135 mm: each corner the oracle puts
+  2 px inside the frame lies within 1 px of the extreme pixel of its quarter's colour in the
+  oracle corner's direction from the oracle quad's centroid.
+- F3 a white 32 px square at the picture's centre, tilt 30 at framing 0.5: its width along the
+  frame's centre row at 24 mm and at 135 mm within 1 px.
+- F4 the quadrant picture at tilt 30, framing 1.5: every pixel more than 2 px outside the oracle
+  outline byte-equal to the frame with the filmed clip deleted.
+- F5 the same at `opacity` 0.5: every channel within 1/255 of the mean of the opaque filmed
+  frame and the frame with the clip deleted.
+- F6 the same, opaque, exported as `prores_4444`: frame 10 within 8/255 of `render_frame` at
+  t (the codec's tolerance, cu11's MB3).
+- F7 (a) an HLG project's white picture at tilt 20, framing 1.2: the frame's centre reads 0.75
+  signal ± 1/1023; (b) an SDR project's 1 px black-and-white column stripes, head-on at framing
+  2: the centre 40 × 40's mean red is sRGB 187 ± 2, the linear-light mean, not 128.
+- F8 `set_video {stage: {}}` on an adjustment clip, on a nest clip, and on a clip with
+  `behind_subject` answer the core's three sentences.
+- F9 a per-pixel noise picture head-on with the target moved (32, 18) canvas px (0.05, 0.05)
+  equals the flat clip at x −32, y −18 within 1/255 everywhere.
+
+**ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
+`FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
+each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
+`set_video {stage: {}}`; U2 Tilt's one `set_action_end {video: {stage: {tilt}}}` with an action
+selected, and the checkbox's BASE writes; U3 Clip ▸ Film in 3D's place, states and one-step
+toggle (the probe's header has each in full).
+
+`--mutant NAME`: a mutant named for core tests (ST1's seven, and ST2's `neutral-ignores-framing`,
+`roll-sign`, `distance-not-from-lens`, `opacity-twice`) edits a copy of `core/` (beside a link
+to `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve`
+when unnamed), CAUGHT when a named test fails; one named for F rows (`v-not-flipped`,
+`no-decode-encode`, `jitter`) builds a mutant app from a tree copy and runs those rows on it; one
+named for U rows (`no-structural-stage`) builds the probe from a mutated tree copy. CAUGHT exits
 1, SURVIVED exits 0, a control that could not be performed exits 2.
 """
 
 import argparse
+import json
+import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -51,6 +96,7 @@ sys.path.insert(0, str(HERE / "graphics_spike"))
 import bounded  # noqa: E402
 import mcp  # noqa: E402
 import proof_app  # noqa: E402
+import swift_build  # noqa: E402
 import tree_copy  # noqa: E402
 
 WORK = ROOT / "tools/proof/work/stage3d"
@@ -63,14 +109,22 @@ FRAME = 20_000
 CW, CH = 640, 360
 CALL_BOUND = 600
 BUILD_BOUND = 1500
-APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"]
-ROWS = ["Z1"] + APP_ROWS
+FILM_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
+APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS
+PROBE_ROWS = ["U1", "U2", "U3"]
+ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
+EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
 SPEED_REFUSAL = ("a Speed action eases by linear, ease_in, ease_out or ease_in_out: its rate map "
                  "is solved in closed form")
 
 SMOOTH_RS = "core/src/actions_smooth.rs"
 STYLE_RS = "core/src/edit_transition_style.rs"
+STAGE_MODEL_RS = "core/src/model_stage.rs"
+CAMERA_RS = "core/src/stage_camera.rs"
+RECIPE_RS = "core/src/recipe.rs"
+SHADER = "app/Resources/Shaders/Compositor.metal"
+WRITES = "app/Sources/InspectorBinding+Writes.swift"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -98,6 +152,35 @@ MUTANTS = {
         "        (false, true) => 2.0 * u * u - u * u * u,\n"
         "        (true, false) => u + u * u - u * u * u,\n",
         "        _ => u,\n")]),
+    "neutral-ignores-framing": (["a_neutral_stage_publishes_what_3d_off_does"], [(
+        STAGE_MODEL_RS, "            && self.framing == 1.0\n", "")]),
+    "roll-sign": (["the_camera_and_outline_match_the_oracle", "a_few_corners_worked_by_hand"], [
+        (CAMERA_RS, "cos_roll * right0[k] + sin_roll * up0[k]", "cos_roll * right0[k] - sin_roll * up0[k]"),
+        (CAMERA_RS, "cos_roll * up0[k] - sin_roll * right0[k]", "cos_roll * up0[k] + sin_roll * right0[k]")]),
+    "distance-not-from-lens": (["the_camera_and_outline_match_the_oracle", "a_few_corners"], [(
+        CAMERA_RS, "    let distance = stage.framing * card_w * focal(stage);\n",
+        "    let distance = stage.framing * card_w * 50.0 / 36.0;\n")]),
+    "opacity-twice": (["the_filmed_layer_is_drawn_on_its_card"], [(
+        RECIPE_RS, "                    opacity: 1.0,\n", "                    opacity: placed.opacity,\n")]),
+    "v-not-flipped": (["F2"], [(SHADER, "0.5 - hit.y / card.y", "hit.y / card.y + 0.5")]),
+    "no-decode-encode": (["F7"], [
+        (SHADER, "        c = blendDecode(c, u.hlg);\n", ""),
+        (SHADER, "        c = blendEncode(c, u.hlg);\n", "")]),
+    "jitter": (["F9"], [(
+        SHADER, "    float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));\n",
+        "    float2 px = canvasPixels(in.position.xy + 0.5, float2(u.canvasPerDestX, u.canvasPerDestY));\n")]),
+    "no-structural-stage": (["U2"], [(
+        WRITES, "        if let stage = patch.stage, stage == nil || clip.video?.stage == nil {\n"
+        "            base.stage = patch.stage\n"
+        "            animatable.stage = nil\n"
+        "        }\n", "")]),
+}
+# The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
+TEST_FILE = {
+    "neutral-ignores-framing": "stage_recipe",
+    "roll-sign": "stage_camera",
+    "distance-not-from-lens": "stage_camera",
+    "opacity-twice": "stage_recipe",
 }
 
 results = {}
@@ -447,6 +530,7 @@ def with_instance(binary, files):
                 attempt(body, row)
         if "SM6" in selected:
             tree["renders"] = attempt(lambda: sm6_build(client, files), "SM6")
+        film_rows(client)
 
     try:
         launch_and(binary, log, rows)
@@ -469,6 +553,486 @@ def with_instance(binary, files):
         attempt(sm6, "SM6")
 
 
+# ---- ST2: pictures, the camera oracle, reading a frame ------------------------------------
+
+AT = 10 * FRAME
+GREY = [0.5, 0.5, 0.5, 1]
+QUARTERS = {"red": (230, 30, 30), "green": (30, 200, 30), "blue": (30, 30, 230),
+            "yellow": (230, 220, 30)}
+# The card's corners' quarters, top-left, top-right, bottom-right, bottom-left.
+CORNER_QUARTER = ["red", "green", "blue", "yellow"]
+PALETTE = dict(QUARTERS, grey=(128, 128, 128))
+CAMERAS = [
+    {"tilt": 30, "framing": 1.5},
+    {"turn": -35, "framing": 1.5},
+    {"roll": 25, "framing": 1.8},
+    {"framing": 0.9, "turn": 45},
+    {"target": {"x": 0.15, "y": 0.1}, "framing": 1.7, "tilt": -20, "turn": 10, "lens": 24},
+    {"lens": 135, "tilt": 25, "turn": 20, "framing": 1.6},
+]
+SHOT = {"tilt": 30, "framing": 1.5}
+
+
+def png(path, pixel, deep=False):
+    """An RGB PNG of the canvas's size at `path`, `pixel(x, y)` each pixel's (r, g, b): 8-bit,
+    or with `deep` 16-bit (0…65535, big-endian), which `render_frame` reads deep and writes as a
+    16-bit PNG (PR-9, cu11's `deep_dot`)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if deep:
+        rows = b"".join(b"\x00" + b"".join(struct.pack(">H", v) for x in range(CW)
+                                           for v in pixel(x, y)) for y in range(CH))
+    else:
+        rows = b"".join(b"\x00" + bytes(v for x in range(CW) for v in pixel(x, y))
+                        for y in range(CH))
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    header = struct.pack(">IIBBBBB", CW, CH, 16 if deep else 8, 2, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    return path
+
+
+def pictures():
+    folder = WORK / "media"
+    made = {}
+    for name, pixel in (
+        ("quarters", lambda x, y: QUARTERS[
+            ("red" if x < CW // 2 else "green") if y < CH // 2
+            else ("yellow" if x < CW // 2 else "blue")]),
+        ("marker", lambda x, y: (255, 255, 255) if abs(x + 0.5 - CW / 2) < 16
+         and abs(y + 0.5 - CH / 2) < 16 else (0, 0, 0)),
+        ("white", lambda x, y: (65535, 65535, 65535)),
+        ("stripes", lambda x, y: (255, 255, 255) if x % 2 else (0, 0, 0)),
+        ("noise", lambda x, y: ((x * 37 + y * 91) % 256, ((x * 53) ^ (y * 29)) % 256,
+                                (x * x + y * 7) % 256)),
+    ):
+        path = folder / f"{name}.png"
+        made[name] = path if path.exists() else png(path, pixel, deep=name == "white")
+    return made
+
+
+def oracle_outline(stage):
+    """The card's corners (TL, TR, BR, BL) in canvas px as this script's camera films them."""
+    target = stage.get("target", {})
+    tx, ty = target.get("x", 0.0), target.get("y", 0.0)
+    framing, lens = stage.get("framing", 1.0), stage.get("lens", 50.0)
+    tilt, turn, roll = (math.radians(stage.get(k, 0.0)) for k in ("tilt", "turn", "roll"))
+    card_w, card_h = 320.0, 320.0 * CH / CW
+
+    def about_x(a, v):
+        return (v[0], math.cos(a) * v[1] - math.sin(a) * v[2],
+                math.sin(a) * v[1] + math.cos(a) * v[2])
+
+    def about_y(a, v):
+        return (math.cos(a) * v[0] + math.sin(a) * v[2], v[1],
+                -math.sin(a) * v[0] + math.cos(a) * v[2])
+
+    def dot(a, b):
+        return sum(p * q for p, q in zip(a, b))
+
+    def cross(a, b):
+        return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+    def turned(v):
+        return about_y(turn, about_x(-tilt, v))
+
+    def rolled(v, axis):
+        c, s = math.cos(roll), math.sin(roll)
+        k = cross(axis, v)
+        return tuple(v[i] * c + k[i] * s + axis[i] * dot(axis, v) * (1 - c) for i in range(3))
+
+    back = turned((0.0, 0.0, 1.0))
+    right = rolled(turned((1.0, 0.0, 0.0)), back)
+    up = rolled(turned((0.0, 1.0, 0.0)), back)
+    distance = framing * card_w * lens / 36.0
+    eye = (tx * card_w + distance * back[0], -ty * card_h + distance * back[1],
+           distance * back[2])
+    focal = lens / 36.0
+    corners = []
+    for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
+        rel = (sx * card_w / 2 - eye[0], sy * card_h / 2 - eye[1], -eye[2])
+        depth = -dot(rel, back)
+        fx, fy = focal * dot(rel, right) / depth, focal * dot(rel, up) / depth
+        corners.append((CW * (0.5 + fx), CH / 2 - CW * fy))
+    return corners
+
+
+def decode(path, pix):
+    run = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-frames:v", "1",
+                          "-f", "rawvideo", "-pix_fmt", pix, "-"], capture_output=True,
+                         timeout=120, env=bounded.child_env())
+    return run.stdout
+
+
+def rgb(path):
+    """A frame as a list of (r, g, b) 8-bit triples, row-major."""
+    data = decode(path, "rgb24")
+    if len(data) != CW * CH * 3:
+        raise RuntimeError(f"{path.name} decoded to {len(data)} bytes")
+    return [tuple(data[i:i + 3]) for i in range(0, len(data), 3)]
+
+
+def rgb16(path, extra=()):
+    """A frame (or movie frame, through `extra`) as a flat list of 16-bit RGB levels."""
+    run = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), *extra,
+                          "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-"],
+                         capture_output=True, timeout=120, env=bounded.child_env())
+    if len(run.stdout) != CW * CH * 6:
+        raise RuntimeError(f"{path.name} decoded to {len(run.stdout)} bytes")
+    return list(struct.unpack(f"<{CW * CH * 3}H", run.stdout))
+
+
+def framemd5(movie):
+    text = subprocess.run(["ffmpeg", "-v", "error", "-i", str(movie), "-map", "0:v", "-f",
+                           "framemd5", "-"], capture_output=True, text=True, timeout=300,
+                          env=bounded.child_env()).stdout
+    return [line.rsplit(",", 1)[1].strip() for line in text.splitlines()
+            if line and not line.startswith("#")]
+
+
+def nearest(colour):
+    return min(PALETTE, key=lambda k: sum((a - b) ** 2 for a, b in zip(colour, PALETTE[k])))
+
+
+def outside_by(point, quad, margin):
+    """Whether `point` lies more than `margin` px outside the convex `quad`."""
+    inside = True
+    sign = None
+    for k in range(4):
+        (ax, ay), (bx, by) = quad[k], quad[(k + 1) % 4]
+        c = (bx - ax) * (point[1] - ay) - (by - ay) * (point[0] - ax)
+        if sign is None and abs(c) > 1e-12:
+            sign = c > 0
+        if sign is not None and abs(c) > 1e-12 and (c > 0) != sign:
+            inside = False
+    if inside:
+        return False
+    best = math.inf
+    for k in range(4):
+        (ax, ay), (bx, by) = quad[k], quad[(k + 1) % 4]
+        dx, dy = bx - ax, by - ay
+        u = max(0.0, min(1.0, ((point[0] - ax) * dx + (point[1] - ay) * dy) / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(point[0] - ax - u * dx, point[1] - ay - u * dy))
+    return best > margin
+
+
+class Film(Doc):
+    """A `Doc` with the grey backdrop on the back track and `picture` on the front one."""
+
+    def __init__(self, client, name, picture, hlg=False):
+        super().__init__(client, name)
+        try:
+            if hlg:
+                self.call("set_canvas", output="hlg")
+            self.call("add_shape_clip", track=self.tracks[0], at=0, duration=SEC,
+                      shape={"kind": "rectangle", "width": CW, "height": CH, "fill": GREY,
+                             "stroke": None})
+            before = {m["id"] for m in self.state()["media"]}
+            self.call("add_media", descriptor={"path": str(picture), "kind": "image",
+                                               "width": CW, "height": CH})
+            media = next(m["id"] for m in self.state()["media"] if m["id"] not in before)
+            self.clip = self.call("add_clip", track=self.tracks[1], media=media,
+                                  at=0)["new_clips"][0]
+            self.call("trim_end", clip=self.clip, to=SEC)
+        except Exception:
+            self.close()
+            raise
+
+    def video(self, patch):
+        self.call("set_video", clips=[self.clip], patch=patch)
+
+    def state_clip(self):
+        return next(c for c in self.state()["clips"] if c["id"] == self.clip)
+
+    def shot(self, label, at=AT):
+        out = WORK / f"{self.path.stem}-{label}.png"
+        if out.exists():
+            out.unlink()
+        self.call("render_frame", t=at, path=str(out))
+        if not out.exists():
+            raise RuntimeError(f"render_frame {label} wrote no picture")
+        return out
+
+    def alone(self, label):
+        """The frame with the picture deleted: the track behind alone."""
+        self.call("delete", clips=[self.clip])
+        try:
+            return self.shot(label)
+        finally:
+            self.call("undo")
+
+    def export(self, label):
+        out = WORK / f"{self.path.stem}-{label}.mov"
+        if out.exists():
+            out.unlink()
+        self.client.export_with({"project": str(self.path), "preset": "prores_4444",
+                                 "path": str(out)}, seconds=EXPORT_BOUND)
+        if not out.exists():
+            raise RuntimeError(f"the {label} export wrote no file")
+        return out
+
+
+# ---- ST2's rows ----------------------------------------------------------------------------
+
+def f1(client, files):
+    doc = Film(client, "f1", files["quarters"])
+    try:
+        off = doc.shot("off").read_bytes()
+        off_movie = framemd5(doc.export("off"))
+        doc.video({"stage": {}})
+        on = doc.shot("on").read_bytes()
+        on_movie = framemd5(doc.export("on"))
+        doc.video({"stage": {"lens": 135}})
+        long_lens = doc.shot("lens").read_bytes()
+        check("F1", off == on == long_lens and off_movie == on_movie and off_movie,
+              f"render_frame off = {{}} {off == on}, off = lens 135 {off == long_lens}; exports "
+              f"{len(off_movie)} and {len(on_movie)} frames, equal {off_movie == on_movie}")
+    finally:
+        doc.close()
+
+
+def f2(client, files):
+    doc = Film(client, "f2", files["quarters"])
+    try:
+        for index, stage in enumerate(CAMERAS):
+            # A patch merges into the stage, so each camera starts from none.
+            if "stage" in (doc.state_clip().get("video") or {}):
+                doc.video({"stage": None})
+            doc.video({"stage": stage})
+            frame = rgb(doc.shot(f"cam{index}"))
+            quad = oracle_outline(stage)
+            gx = sum(p[0] for p in quad) / 4
+            gy = sum(p[1] for p in quad) / 4
+            classes = [nearest(c) for c in frame]
+            measured, misses = 0, []
+            for k, (px, py) in enumerate(quad):
+                if not (2 <= px <= CW - 2 and 2 <= py <= CH - 2):
+                    continue
+                measured += 1
+                length = math.hypot(px - gx, py - gy)
+                ux, uy = (px - gx) / length, (py - gy) / length
+                best = None
+                for i, name in enumerate(classes):
+                    if name != CORNER_QUARTER[k]:
+                        continue
+                    x, y = i % CW, i // CW
+                    reach = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy
+                    if best is None or reach > best[0]:
+                        best = (reach, x, y)
+                if best is None:
+                    misses.append(f"corner {k}: no {CORNER_QUARTER[k]} pixel")
+                    continue
+                _, x, y = best
+                gap = math.hypot(max(0.0, abs(px - (x + 0.5)) - 0.5),
+                                 max(0.0, abs(py - (y + 0.5)) - 0.5))
+                if gap > 1.0:
+                    misses.append(f"corner {k} at ({px:.1f}, {py:.1f}): pixel ({x}, {y}), "
+                                  f"{gap:.2f} px")
+            check("F2", measured >= 2 and not misses,
+                  f"{stage}: {measured} corners in the frame" + (f"; {misses}" if misses else ""))
+    finally:
+        doc.close()
+
+
+def marker_width(frame):
+    row = frame[(CH // 2) * CW:(CH // 2 + 1) * CW]
+    x = CW // 2
+    if sum(row[x]) < 3 * 200:
+        return 0
+    left, right = x, x
+    while left > 0 and sum(row[left - 1]) >= 3 * 128:
+        left -= 1
+    while right < CW - 1 and sum(row[right + 1]) >= 3 * 128:
+        right += 1
+    return right - left + 1
+
+
+def f3(client, files):
+    doc = Film(client, "f3", files["marker"])
+    try:
+        widths = {}
+        for lens in (24, 135):
+            doc.video({"stage": {"tilt": 30, "framing": 0.5, "lens": lens}})
+            widths[lens] = marker_width(rgb(doc.shot(f"lens{lens}")))
+        check("F3", widths[24] > 40 and abs(widths[24] - widths[135]) <= 1,
+              f"the marker's width at 24 mm {widths[24]} px, at 135 mm {widths[135]} px")
+    finally:
+        doc.close()
+
+
+def f4_f5_f6(client, files):
+    doc = Film(client, "f4", files["quarters"])
+    try:
+        doc.video({"stage": SHOT})
+        filmed_path = doc.shot("filmed")
+        filmed, behind = rgb(filmed_path), rgb(doc.alone("behind"))
+        quad = oracle_outline(SHOT)
+        compared, differ = 0, []
+        for i, (a, b) in enumerate(zip(filmed, behind)):
+            x, y = i % CW, i // CW
+            if outside_by((x + 0.5, y + 0.5), quad, 2.0):
+                compared += 1
+                if a != b:
+                    differ.append((x, y))
+        check("F4", compared > 1000 and not differ,
+              f"{compared} pixels outside the outline; {len(differ)} differ {differ[:4]}")
+
+        if "F6" in selected:
+            def f6():
+                movie = doc.export("filmed")
+                exported = rgb16(movie, ["-vf", f"select=eq(n\\,{AT // FRAME})",
+                                         "-fps_mode", "passthrough"])
+                drawn = rgb16(filmed_path)
+                gap = max(abs(a - b) for a, b in zip(exported, drawn))
+                check("F6", gap <= 8 * 257,
+                      f"prores_4444 frame {AT // FRAME} against render_frame: worst "
+                      f"{gap / 257:.2f}/255 (bound 8/255)")
+            attempt(f6, "F6")
+
+        doc.video({"opacity": 0.5})
+        half = rgb(doc.shot("half"))
+        worst, where = 0.0, None
+        for i, (c, a, b) in enumerate(zip(half, filmed, behind)):
+            for k in range(3):
+                gap = abs(c[k] - (a[k] + b[k]) / 2)
+                if gap > worst:
+                    worst, where = gap, (i % CW, i // CW)
+        check("F5", worst <= 1.0, f"opacity 0.5 against the mean of opaque and behind: worst "
+              f"{worst:.2f}/255 at {where}")
+    finally:
+        doc.close()
+
+
+def f7(client, files):
+    doc = Film(client, "f7a", files["white"], hlg=True)
+    try:
+        doc.video({"stage": {"tilt": 20, "framing": 1.2}})
+        levels = rgb16(doc.shot("hlg"))
+        i = ((CH // 2) * CW + CW // 2) * 3
+        signal = [v / 65535 for v in levels[i:i + 3]]
+        check("F7", all(abs(v - 0.75) <= 1 / 1023 for v in signal),
+              f"(a) HLG filmed white reads {[round(v, 5) for v in signal]} (0.75 ± 1/1023)")
+    finally:
+        doc.close()
+    doc = Film(client, "f7b", files["stripes"])
+    try:
+        doc.video({"stage": {"framing": 2.0}})
+        frame = rgb(doc.shot("stripes"))
+        block = [frame[y * CW + x][0] for y in range(CH // 2 - 20, CH // 2 + 20)
+                 for x in range(CW // 2 - 20, CW // 2 + 20)]
+        mean = sum(block) / len(block)
+        check("F7", abs(mean - 187) <= 2,
+              f"(b) SDR 1 px stripes at framing 2: the centre's mean red {mean:.2f} (187 ± 2)")
+    finally:
+        doc.close()
+
+
+STAGE_REFUSALS = ["is an adjustment clip and cannot be filmed in 3D",
+                  "shows a nest and cannot be filmed in 3D",
+                  "cannot be both filmed in 3D and put behind a subject"]
+
+
+def f8(client, files):
+    doc = Film(client, "f8", files["quarters"])
+    try:
+        adjustment = doc.call("add_adjustment_clip", track=doc.tracks[1], at=SEC,
+                              duration=SEC)["new_clips"][0]
+        ok, detail = refusal(lambda: doc.call("set_video", clips=[adjustment],
+                                              patch={"stage": {}}),
+                             f"clip {adjustment} {STAGE_REFUSALS[0]}")
+        check("F8", ok, f"adjustment: {detail}")
+        nested = doc.call("nest", clips=[doc.clip])
+        nest = nested.get("new_clips", [None])[0] if isinstance(nested, dict) else None
+        if nest is None:
+            nest = next(c["id"] for c in doc.state()["clips"]
+                        if c.get("source", {}).get("kind") == "nest")
+        ok, detail = refusal(lambda: doc.call("set_video", clips=[nest], patch={"stage": {}}),
+                             f"clip {nest} {STAGE_REFUSALS[1]}")
+        check("F8", ok, f"nest: {detail}")
+        doc.call("undo")
+        doc.video({"behind_subject": True})
+        ok, detail = refusal(lambda: doc.video({"stage": {}}),
+                             f"clip {doc.clip} {STAGE_REFUSALS[2]}")
+        check("F8", ok, f"behind subject: {detail}")
+    finally:
+        doc.close()
+
+
+def f9(client, files):
+    doc = Film(client, "f9", files["noise"])
+    try:
+        doc.video({"x": -32, "y": -18})
+        flat = rgb(doc.shot("flat"))
+        doc.video({"x": 0, "y": 0, "stage": {"target": {"x": 32 / CW, "y": 18 / CH}}})
+        filmed = rgb(doc.shot("filmed"))
+        worst, where = 0, None
+        for i, (a, b) in enumerate(zip(flat, filmed)):
+            gap = max(abs(p - q) for p, q in zip(a, b))
+            if gap > worst:
+                worst, where = gap, (i % CW, i // CW)
+        check("F9", worst <= 1, f"head-on, target (32, 18) px against the flat clip at "
+              f"(−32, −18): worst {worst}/255 at {where}")
+    finally:
+        doc.close()
+
+
+FILM_BODIES = [("F1", f1), ("F2", f2), ("F3", f3), ("F7", f7), ("F8", f8), ("F9", f9)]
+
+
+def film_rows(client):
+    files = pictures()
+    for row, body in FILM_BODIES:
+        if row in selected:
+            attempt(lambda: body(client, files), row)
+    if {"F4", "F5", "F6"} & selected:
+        attempt(lambda: f4_f5_f6(client, files), *sorted({"F4", "F5", "F6"} & selected))
+
+
+# ---- ST2's probe rows ----------------------------------------------------------------------
+
+def build_probe(root=ROOT):
+    out = WORK / "probe"
+    out.mkdir(parents=True, exist_ok=True)
+    entry = out / "main.swift"
+    shutil.copyfile(HERE / "stage3d_probe.swift", entry)
+    sources = sorted(str(p) for p in (Path(root) / "app/Sources").glob("*.swift")
+                     if p.name != "main.swift")
+    binary = out / "stage3d-probe"
+    swift_build.build(sources=sources + [str(entry)], output=binary,
+                      defines=["FRAMEJOB_DEV_TOOLS"])
+    return binary
+
+
+def probe_rows(root=ROOT):
+    wanted = [r for r in PROBE_ROWS if r in selected]
+    if not wanted:
+        return
+    try:
+        probe = build_probe(root)
+    except swift_build.SwiftBuildFailed as error:
+        for row in wanted:
+            check(row, False, "the probe did not build: " + "; ".join(error.diagnostics[:6]))
+        return
+    folder = WORK / "probe" / "rows"
+    request = WORK / "probe" / "request.json"
+    request.write_text(json.dumps({"work": str(folder)}))
+    try:
+        run = subprocess.run([str(probe), str(request)], capture_output=True, text=True,
+                             timeout=300)
+        lines = [line for line in run.stdout.splitlines() if line.startswith("{")]
+        answer = {r["id"]: r for r in json.loads(lines[-1])["rows"]}
+    except (subprocess.TimeoutExpired, ValueError, KeyError, IndexError) as error:
+        for row in wanted:
+            check(row, False, f"the probe gave no answer: {error}")
+        return
+    for row in wanted:
+        got = answer.get(row)
+        check(row, got is not None and got["pass"], (got or {}).get("detail", "no row"))
+
+
 # ---- mutants -------------------------------------------------------------------------------
 
 def edited(name, root):
@@ -481,9 +1045,48 @@ def edited(name, root):
     return None
 
 
+def mutant_tree(name, folder):
+    """A tree copy at `folder` with `name`'s edits, or (None, why)."""
+    made, reason = tree_copy.make_copy(str(folder))
+    if made is None:
+        return None, reason
+    why = edited(name, Path(made))
+    return (Path(made), None) if why is None else (None, why)
+
+
+def run_tree_mutant(name):
+    """An F-row mutant (a mutant app) or a U-row mutant (a probe from a mutated tree)."""
+    global selected
+    named = MUTANTS[name][0]
+    print(f"ST2 — the {name} MUTANT ({', '.join(named)} must FAIL, {proof_app.config()} "
+          "build)", flush=True)
+    selected = set(named) | ({"Z1"} if set(named) & set(APP_ROWS) else set())
+    root, why = mutant_tree(name, WORK.parent / "stage3d-mutant")
+    if root is None:
+        print(f"mutant {name}: the control could not be performed — {why}")
+        return 2
+    try:
+        if set(named) & set(PROBE_ROWS):
+            probe_rows(root)
+        if set(named) & set(APP_ROWS):
+            app, why = tree_copy.build_app(root, BUILD_BOUND)
+            if app is None:
+                print(f"mutant {name}: the control could not be performed — {why}")
+                return 2
+            with_instance(proof_app.executable(app), media())
+    finally:
+        tree_copy.remove_tree(str(root))
+    failed = [row for row in named if not all(ok for ok, _ in results.get(row, [(False, "")]))]
+    print(f"MUTANT {name} {'CAUGHT' if failed else 'SURVIVED'}: {', '.join(named)} "
+          f"{'failed' if failed else 'passed'}")
+    return 1 if failed else 0
+
+
 def run_mutant(name):
     named = MUTANTS[name][0]
-    print(f"ST1 — the {name} MUTANT ({', '.join(named)} must FAIL)", flush=True)
+    if set(named) & (set(APP_ROWS) | set(PROBE_ROWS)):
+        return run_tree_mutant(name)
+    print(f"stage-3d — the {name} MUTANT ({', '.join(named)} must FAIL)", flush=True)
     copy = WORK / "mutant-core"
     if copy.exists():
         tree_copy.remove_tree(str(copy))
@@ -496,7 +1099,8 @@ def run_mutant(name):
         return 2
     env = bounded.child_env({"CARGO_TARGET_DIR": str(WORK / "mutant-target")})
     try:
-        run = subprocess.run(["cargo", "test", "--release", "--test", "smooth_curve"],
+        run = subprocess.run(["cargo", "test", "--release", "--test",
+                              TEST_FILE.get(name, "smooth_curve")],
                              cwd=copy / "core", capture_output=True, text=True,
                              timeout=BUILD_BOUND, env=env)
     except subprocess.TimeoutExpired:
@@ -541,13 +1145,16 @@ def main():
     HOME.mkdir(parents=True, exist_ok=True)
     if args.mutant:
         return run_mutant(args.mutant)
-    files = media()
 
-    print(f"ST1 — the smooth action curve ({proof_app.config()} build)", flush=True)
-    binary = Path(args.app) if args.app else proof_app.binary()
-    if binary.suffix == ".app":
-        binary = proof_app.executable(binary)
-    with_instance(binary, files)
+    print(f"stage-3d — the smooth curve (ST1) and a clip filmed in 3D (ST2) "
+          f"({proof_app.config()} build)", flush=True)
+    probe_rows()
+    if selected & set(APP_ROWS):
+        files = media()
+        binary = Path(args.app) if args.app else proof_app.binary()
+        if binary.suffix == ".app":
+            binary = proof_app.executable(binary)
+        with_instance(binary, files)
 
     failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
     passed = [name for name in results if name not in failed]

@@ -1,0 +1,63 @@
+---
+title: Film in 3D
+description: Put a clip on a card in 3D and film it with a camera that tilts, turns, rolls, frames and changes lens around it.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import AtAGlance from '@components/AtAGlance.astro';
+
+Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, and change the lens. Around the card the frame is transparent, so the tracks behind show through.
+
+<AtAGlance menu="Clip ▸ Film in 3D" where="Clip tab ▸ Picture ▸ 3D Camera" tools="set_video" />
+
+## Turn it on
+
+<Steps>
+
+1. Select one or more clips that draw a picture.
+
+2. Choose **Clip ▸ Film in 3D**, or open the [Picture tab](/canvas/picture-tab/) and tick **Film in 3D** in the **3D Camera** section.
+
+</Steps>
+
+A clip starts with the camera straight in front of the card, filling the frame, so it looks exactly as it did before. Nothing changes until you move the camera. Turning it on or off is one undo step, and the menu item has no key.
+
+**Clip ▸ Film in 3D** shows a check mark when every selected clip is filmed in 3D and a dash when some are. With every clip it can act on already filmed, it turns them all off. Otherwise it turns on only the ones without, and each clip already filmed keeps its camera.
+
+The camera rows stay greyed until every selected clip has Film in 3D on.
+
+## The camera
+
+| Control | What it does | Range | Default |
+| --- | --- | --- | --- |
+| **Target X**, **Target Y** | The point on the picture the camera looks at, as a percentage of the picture's width and height from its centre. Down is positive for Y. | −50% to 50% | 0% |
+| **Framing** | How much of the picture's width the frame spans at the target. Below 100% is a close-up, above 100% shows the whole card smaller with the tracks behind around it. | 5% to 400% | 100% |
+| **Tilt** | Above 0 the camera is above the picture, looking down. | −85° to 85° | 0° |
+| **Turn** | Above 0 the camera is to the picture's right. | −85° to 85° | 0° |
+| **Roll** | Above 0 the picture turns clockwise on screen. | −180° to 180° | 0° |
+| **Lens** | The focal length on a full-frame (36 mm) sensor. The camera moves with the lens so the target stays the same size: a short lens shows more perspective, a long one flattens it. | 12 mm to 200 mm | 50 mm |
+
+The card is the clip's whole canvas, so a small picture-in-picture clip is a small picture on a full-size card. Its position, scale, rotation, crop, corners, shadow, effects and [motion blur](/motion/motion-blur/) all draw on the card as they do flat. The clip's opacity, blend mode and a matte cutting its track apply once, to the filmed picture.
+
+**Reset** in the section's header turns Film in 3D off.
+
+## Move the camera over time
+
+Every camera value animates. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
+
+Film in 3D itself belongs to the clip, so the checkbox and **Reset** change the clip whatever is selected, and an action can't turn it on or off.
+
+## Good to know
+
+- Adjustment clips and nest clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D".
+- A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. A filmed cut-out clip doesn't count as a subject for another clip either.
+- A clip on a [matte track](/canvas/matte-tracks/) is drawn flat as the matte.
+- For a close-up below 75% framing, the card is drawn at twice the frame's size, so the picture stays sharp.
+- On the canvas, the selection box and handles are still the clip's flat placement.
+- The preview, saved frames and every export draw the same picture.
+
+## Related
+
+- [The Picture tab](/canvas/picture-tab/)
+- [Actions](/motion/actions/)
+- [Tools: set_video](/mcp/tools-set-video/#stage)

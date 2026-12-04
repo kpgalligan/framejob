@@ -64,15 +64,27 @@ impl Project {
     /// The `blur` key (CU-114): `null`, or `{"shutter": s, "samples": [{x,
     /// y, scale, rotation, clip_rect}; N]}` from the layer's placement at
     /// each sample time; `null` when every sample equals the first (f64 ==,
-    /// `clip_rect` included).
-    pub(crate) fn layer_blur(&self, instance: &Instance, shutter: Option<&Shutter>) -> Value {
+    /// `clip_rect` included). A `filmed` layer's samples are placed on its
+    /// card as the layer is, no nest folded in (spec §11 ST-7).
+    pub(crate) fn layer_blur(
+        &self,
+        instance: &Instance,
+        shutter: Option<&Shutter>,
+        filmed: bool,
+    ) -> Value {
         let Some(shutter) = shutter else {
             return Value::Null;
         };
         let placed: Vec<Frame> = shutter
             .times
             .iter()
-            .map(|&time| self.placement(instance, time))
+            .map(|&time| {
+                if filmed {
+                    self.card_placement(instance, time)
+                } else {
+                    self.placement(instance, time)
+                }
+            })
             .collect();
         let Some(first) = placed.first() else {
             return Value::Null;

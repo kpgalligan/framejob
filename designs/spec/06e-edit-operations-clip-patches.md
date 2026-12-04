@@ -78,6 +78,12 @@ means this file. The rules every op shares are §6a.
   **error**, from `set_video`, `paste` and `paste_attributes` alike; `null` removes it. Paste and
   `paste_attributes` carry the gate's media as a non-shown row (the look LUT's rule, §11 GR-8): a
   row absorbed by path or appended, a payload without it dropping the gate.
+  `video.stage` (format 45, §11 ST-5, §5.2c) merges too, `{}` turning it on at the defaults and
+  `null` removing it; a key out of range (`video.stage.tilt must be between -85 and 85, not 90`),
+  an adjustment clip (`clip 4 is an adjustment clip and cannot be filmed in 3D`), a nest clip
+  (`clip 9 shows a nest and cannot be filmed in 3D`) and `behind_subject` on the same clip
+  either way (`clip 3 cannot be both filmed in 3D and put behind a subject`) are each an
+  **error**, from `set_video`, `paste` and `paste_attributes` alike.
   `audio.voice` (format version 34, §11 AU-140) merges the same way, and as `video.look` does, a voice
   merged over nothing must name `kind`: `{"voice": {"amount": 0.5}}` on a clip with no voice is an
   **error**, ``bad value at "voice" in an audio patch: missing field `kind` ``.

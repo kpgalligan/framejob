@@ -25,12 +25,12 @@ use serde_json::{json, Value};
 use common::{array, at, num, take_string, text, Handle, Outcome};
 use framejob_core::ffi::rc_timecode_format;
 
-/// The thirty keys of a recipe layer (spec §7.3), sorted. Written out rather than
+/// The thirty-one keys of a recipe layer (spec §7.3), sorted. Written out rather than
 /// read off a drawn layer, because a burn-in matching a drawn layer that has
 /// itself lost a key would pass a comparison and fail a renderer:
 /// `RecipeLayer.init(from:)` DEFAULTS a missing key with no diagnostic
 /// anywhere, so nothing downstream would ever complain.
-const LAYER_KEYS: [&str; 30] = [
+const LAYER_KEYS: [&str; 31] = [
     "blend",
     "blur",
     "chroma",
@@ -57,6 +57,7 @@ const LAYER_KEYS: [&str; 30] = [
     "source",
     "source_size",
     "spotlight",
+    "stage",
     "transition",
     "wheels",
     "x",

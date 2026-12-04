@@ -35,6 +35,12 @@ builds them, and which bind once it has.
   Angles interpolate as plain numbers, key to key, with no shortest-way wrapping and no
   quaternion: what a person keyed is what moves, and every key goes through the one generic
   `lerp` (§5.4). Focus follows the target unless a focus point is set; a rack focus is an action.
+  **Amended at ST2** (road map "stage-3d", before the code): the camera's basis is
+  `right0 = (cos turn, 0, −sin turn)`, `up0 = (−sin tilt · sin turn, cos tilt, −sin tilt · cos
+  turn)`, then `right = cos roll · right0 + sin roll · up0` and `up = cos roll · up0 − sin roll ·
+  right0`; forward is `−o` and the focus distance `d`. A card point P films to `(fx, fy) = (lens ÷
+  36) · ((P − eye)·right, (P − eye)·up) ÷ ((P − eye)·forward)` frame widths, the container pixel
+  `(w · (0.5 + fx), h/2 − w · fy)`.
 - **ST-3 — The card is the clip's layer as it is drawn flat, on a transparent surface the size
   of the canvas the clip is placed in; the camera films that card.** The surface is the clip's
   container canvas — the project's, or a flat nest's own canvas for a clip inside one — holding
@@ -61,6 +67,10 @@ builds them, and which bind once it has.
   path, which samples the surface with no sub-pixel jitter (ST-8), so its first frame is within
   ±1/255 of the flat one. The one visible step is ST-14's isolation: a nest whose inner layers
   blend with what is behind the nest blends inside the card once the level is drawn.
+  **Amended at ST2:** neutral is `f64` equality, at the frame's instant, on ST2's five keys: the
+  target's two numbers 0, framing 1, tilt, turn and roll 0 (the lens never counts). The shutter's
+  times, brightness, exposure, shoulder and bloom join the rule with the phases that add them
+  (ST5, ST6).
 - **ST-5 — The group is `video.stage`, written only when set and then with every key; its
   presence and `dof` are the base's at every time; every number animates.** Keys, units, ranges
   and defaults (`set_video` refuses a value outside its range in the caller's own number, and an
@@ -91,6 +101,10 @@ builds them, and which bind once it has.
   change (Make Vertical Version) keeps the aim on the same part of the card. Each phase's keys
   land with the drawing that reads them, so the group is extended over three bumps (45p, 46p,
   47p), each with serde defaults and no migration; an older build refuses the newer file.
+  **Amended at ST2:** the camera keys are format 45, the number main's next bump took. `off`
+  refuses `video.stage` in its own sentence ("video.stage cannot be keyed off at an action's
+  end; set_video {stage: null} removes it"). An action end's `stage` on a clip with no base stage
+  does nothing: the evaluator removes the key, as the presence is the base's.
 - **ST-6 — The card has a fixed physical size: 320 mm across the container canvas's width, its
   height by the canvas's aspect; the sensor is 36 mm across the frame's width.** So an f-number
   blurs alike at any resolution and in preview and export (the owner's recommendation), and the
@@ -112,6 +126,11 @@ builds them, and which bind once it has.
   level carries its placement relative to the level's container; the level's own opacity, blend,
   transition and matte cut apply once, when its filmed picture is composited. Ids are dense from
   0 in first-seen order, walking layers back to front.
+  **Amended at ST2:** a level also carries `surface` (1, or 2 when the evaluated framing is below
+  0.75, ST-10); its `matte` is a list of the matte groups cutting the filmed picture (`[]` for
+  none); `transition` is `null` until ST3; `outline` is `null` when a corner is not in front of
+  the camera; at ST2 each filmed instance is one level of one layer. The inverse (a canvas point to
+  the card's plane) lands with its caller, ST7's `add_camera_action`.
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -129,6 +148,14 @@ builds them, and which bind once it has.
   lays its average (`framejob_motion_blur_fragment`). A level's dissolve and stage entries are
   walked outermost first by `level`; at one depth the dissolve is outside the stage (the
   transition is between clips, the 3D the clip's own look).
+  **Amended at ST2:** the decode is a pass of its own, from the drawn surface into a second,
+  mipmapped `rgba16Float` surface, so the mips and the film's filtering average light, not code
+  values; each of the decode's and the film's outputs is rounded to the half it is stored as, to
+  nearest (a render target's own conversion truncates, which lost the last step of an HLG white).
+  All three fragments (decode, film, composite) live in `Compositor.metal`: `MetalRenderer.init?`
+  guards on every pipeline, and the proofs' probe builders make `default.metallib` from
+  `Compositor.metal` alone, so a second shader file would leave each probe without a renderer.
+  So there is no `Stage.metal`, no header check (§4 of the road map) and no `ShaderTransfer.h`.
 - **ST-9 — The smooth action curve: `smooth` passes through every key of a chain of abutting
   actions with no stop and no overshoot, on any key an action moves.** For an action whose
   `curve` is `smooth`, every number its state interpolates is a cubic Hermite from its start
@@ -236,6 +263,10 @@ builds them, and which bind once it has.
   clip inside a filmed nest grades the card below it. Text, shape, image, still, media and
   graphic clips all take it; an audio-only clip has no picture to film. Opacity and Hide While
   Silent apply at the composite.
+  **Amended at ST2** (what lands now): a layer drawn into a matte publishes no level; a filmed
+  layer is neither a subject nor a behind layer in `recipe_subject.rs`; a nest clip refuses
+  `stage` until ST3 ("clip N shows a nest and cannot be filmed in 3D"); a filmed clip's
+  transitions and routed dissolves stay on its layer, drawn inside the card, until ST3.
 - **ST-15 — The UI and the MCP mirror.** Two sections on the Picture tab, after Transform:
   "3D Camera" (Film in 3D, target, framing, tilt, turn, roll, lens; from ST4 focus, f-number and
   the method; from ST7 Aim on Canvas) and "3D Look" (light, brightness, bloom, exposure,

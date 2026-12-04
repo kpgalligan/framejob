@@ -105,6 +105,7 @@ export const sidebar = [
       'canvas/picture-tab',
       'canvas/transform',
       'canvas/blend-modes',
+      'canvas/film-in-3d',
       'canvas/corner-radius',
       'canvas/backgrounds',
       'canvas/matte-tracks',

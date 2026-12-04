@@ -182,6 +182,11 @@ Built by `screens.py` on the first screen that names one, into
   (`add_zoom_action`, 1 s long), so Clip ▸ Camera Layout ▸ Side by Side at 0.5 s
   with the camera selected offers Nest and Switch. Ready once both clips' peaks
   are cached.
+- `stage` — `Stage.framejob` (road map "stage-3d" ST2, spec §11 ST-15): one
+  track, "Video", holding `video` — `media/speech.mov` at 0 — filmed in 3D
+  (`set_video {stage: {tilt: 20, turn: -25, framing: 1.3}}`), so the 3D Camera
+  section's rows are enabled and the preview shows the filmed card. Ready once
+  `video`'s peaks are cached.
 
 ## Adding a screen
 

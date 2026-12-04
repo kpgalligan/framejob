@@ -396,6 +396,9 @@ extension AppDelegate {
         // equivalent (the owner's answer, 2026-11-01).
         menu.addItem(
             item("Remove Background", #selector(EditorViewController.toggleRemoveBackground(_:))))
+        // Road map "stage-3d" ST2 (spec §11 ST-15): right after Remove Background, the UI path
+        // `set_video`'s `stage` names. No key equivalent (bare Z is Zoom to Region).
+        menu.addItem(item("Film in 3D", #selector(EditorViewController.toggleFilmIn3D(_:))))
         // Road map "creator-jobs" CO6 (spec §11 CO-66): Camera Layout ▸ right after Remove
         // Background, the UI path `switch_layout` names. No key equivalent.
         menu.addItem(submenuItem(cameraLayoutMenu()))

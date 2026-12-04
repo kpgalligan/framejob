@@ -621,6 +621,13 @@
    ],
    "note": "an edit"
   },
+  "toggleFilmIn3D:": {
+   "verdict": "none",
+   "code": [
+    "app/Sources/EditorViewController+Stage.swift `func toggleFilmIn3D(`"
+   ],
+   "note": "an edit"
+  },
   "switchCameraLayout:": {
    "verdict": "sheet",
    "code": [

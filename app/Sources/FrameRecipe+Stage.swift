@@ -1,0 +1,97 @@
+import Foundation
+
+// Film in 3D in the recipe (format 45, road map "stage-3d" ST2, spec §11 ST-7): the recipe's
+// `stages` and each layer's `stage`, decoded leniently, as the rest of the recipe is. The core
+// decides every number — which layers are filmed, each level's camera, its surface and its
+// outline (`core/src/recipe_stage.rs`, `stage_camera.rs`) — and Swift draws what they say
+// (`Compositor+Stage.swift`), never re-deriving any.
+
+/// One camera of a level (ST-7), in card millimetres: the eye, its unit right, up and forward
+/// axes (+X the picture's right, +Y its up, +Z toward a head-on camera) and the focus distance.
+struct RecipeStageCamera: Codable, Equatable {
+    let eye: [Double]
+    let right: [Double]
+    let up: [Double]
+    let forward: [Double]
+    let focus: Double
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        eye = c.lenient(.eye, [0, 0, 1])
+        right = c.lenient(.right, [1, 0, 0])
+        up = c.lenient(.up, [0, 1, 0])
+        forward = c.lenient(.forward, [0, 0, -1])
+        focus = c.lenient(.focus, 1)
+    }
+}
+
+/// Where a level's container sits in the destination: the container's centre as an offset from
+/// the canvas centre, its scale and rotation, and the rectangle it is clipped to — a nest's
+/// fold, `null` on the timeline.
+struct RecipeStageFrame: Codable, Equatable {
+    let x: Double
+    let y: Double
+    let scale: Double
+    let rotation: Double
+    let clipRect: RecipeClipRect?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        x = c.lenient(.x, 0)
+        y = c.lenient(.y, 0)
+        scale = c.lenient(.scale, 1)
+        rotation = c.lenient(.rotation, 0)
+        clipRect = c.lenient(.clipRect)
+    }
+}
+
+/// One 3D level (ST-7): the layers whose `stage` names `id` drawn on a surface the size of the
+/// container (`size`, doubled when `surface` is 2), filmed by `cameras` through a lens of
+/// `focal` frame widths, and composited once with `opacity`, `blend` and the matte groups in
+/// `matte` cutting it. `outline` is the card's corners in canvas pixels, nil when one is behind
+/// the camera.
+struct RecipeStage: Codable, Equatable {
+    let id: Int
+    let clip: UInt32
+    /// The container's nest depth; 0 is the timeline.
+    let level: Int
+    /// The container canvas in pixels.
+    let size: [Double]
+    let frame: RecipeStageFrame?
+    let opacity: Double
+    let blend: BlendMode
+    /// Always nil until ST3: a filmed clip's transition stays on its layer.
+    let transition: RecipeTransition?
+    /// The matte groups cutting the filmed picture.
+    let matte: [Int]
+    /// 1, or 2 when the surface is drawn at twice the destination's size (ST-10).
+    let surface: Int
+    /// The card's width and height in mm.
+    let card: [Double]
+    let focal: Double
+    let cameras: [RecipeStageCamera]
+    let outline: [[Double]]?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.lenient(.id, 0)
+        clip = c.lenient(.clip, 0)
+        level = c.lenient(.level, 0)
+        size = c.lenient(.size, [1920, 1080])
+        frame = c.lenient(.frame)
+        opacity = c.lenient(.opacity, 1)
+        blend = c.lenient(.blend, BlendMode.normal)
+        transition = c.lenient(.transition)
+        matte = c.lenient(.matte, [])
+        surface = c.lenient(.surface, 1)
+        card = c.lenient(.card, [320, 180])
+        focal = c.lenient(.focal, 50.0 / 36.0)
+        cameras = c.lenient(.cameras, [])
+        outline = c.lenient(.outline)
+    }
+
+    /// The container's size in pixels, at least one pixel each way.
+    var sizeCG: CGSize {
+        CGSize(width: max(1, size.first ?? 1), height: max(1, size.count > 1 ? size[1] : 1))
+    }
+}

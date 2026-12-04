@@ -181,6 +181,8 @@ SECTIONS = {
     "media.cursor": False,
     # CO9's Hide While Silent, at its default (shut).
     "video.hide_silent": True,
+    # Road map "stage-3d" ST2: 3D Camera pinned OPEN so 05l shows its rows.
+    "video.stage_camera": False,
 }
 
 
@@ -424,6 +426,8 @@ FIXTURES = {
     "layout": {"path": os.path.join(FIXTURE_DIR, "Layout.framejob"),
                "clips": ["screen", "camera"], "media": ["speech.mov"],
                "sound": ["screen", "camera"]},
+    "stage": {"path": os.path.join(FIXTURE_DIR, "Stage.framejob"),
+              "clips": ["video"], "media": ["speech.mov"], "sound": ["video"]},
 }
 CANVAS = {"width": 960, "height": 540, "fps": [30, 1], "background": [0.0, 0.0, 0.0, 1.0],
           "fit_new_clips": True}
@@ -594,6 +598,8 @@ def build_fixture(mcp, name):
             ids = _layout_ops(mcp, path)
         elif name == "cutout_picture":
             ids = _cutout_picture_ops(mcp, path)
+        elif name == "stage":
+            ids = _stage_ops(mcp, path)
         mcp.call("save_project", project=path)
     except ToolError as error:
         raise FixtureError(f"building {name}: {error}") from error
@@ -888,6 +894,23 @@ def _cutout_ops(mcp, path):
         raise FixtureError(f"building cutout: the project holds {len(clips)} clips, not 1")
     ids = {"video": clips[0]["id"]}
     _call(mcp, "set_video", path, clips=[ids["video"]], patch={"cutout": {}})
+    return ids
+
+
+def _stage_ops(mcp, path):
+    """Road map "stage-3d" ST2 (spec §11 ST-15): one track, "Video", holding `speech.mov` at 0
+    filmed in 3D (`set_video {stage: {…}}`, tilt 20, turn −25, framing 1.3) — the Picture
+    sub-tab's 3D Camera section with its rows enabled and the filmed card in the preview
+    (05l)."""
+    _call(mcp, "set_track", path, track=1, name="Video")
+    video = _call(mcp, "import_media", path, path=os.path.join(MEDIA, "speech.mov"))
+    _call(mcp, "add_clip", path, media=_media_id(video), track=1, at=0)
+    clips = _project(mcp, path)["clips"]
+    if len(clips) != 1:
+        raise FixtureError(f"building stage: the project holds {len(clips)} clips, not 1")
+    ids = {"video": clips[0]["id"]}
+    _call(mcp, "set_video", path, clips=[ids["video"]],
+          patch={"stage": {"tilt": 20, "turn": -25, "framing": 1.3}})
     return ids
 
 

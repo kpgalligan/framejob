@@ -29,10 +29,12 @@ with zoom-in, zoom-out and add (+) buttons, then a lane showing a "Clip" button,
 "100%" on the right: Scale (a slider and "100.0%"), Position X and Position Y
 ("0 px" each), Rotation (a slider and "0.0°"), Opacity (a slider and "100%"),
 Blend ("Normal"), and two buttons, "Fit to Canvas" and "Fill Canvas". Then the
-closed BEHIND SUBJECT header, summary "off", and the LAYOUT section, open (the
-catalog pins it open for `05j-clip-layout`), summary "Square, Bottom Right", its
-Layout ("Corner") and Shape ("Square") pop-ups the last rows in view. (The
-clip's colour controls are the Color sub-tab's, `05b-clip-color`.)
+3D CAMERA section, open (the catalog pins it open for `05l-clip-3d-camera`),
+summary "off": an unticked "Film in 3D" checkbox and Target X, its slider and
+"0.0%" field dimmed, the last row in view — the camera rows are enabled only on
+a clip filmed in 3D. The BEHIND SUBJECT and LAYOUT sections follow below the
+captured height. (The clip's colour controls are the Color sub-tab's,
+`05b-clip-color`.)
 
 In the light capture the inspector is white with black labels; the section
 headers are light-grey bars with grey capitals, the Picture sub-tab and the lane's

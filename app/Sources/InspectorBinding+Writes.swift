@@ -106,6 +106,13 @@ extension InspectorBinding {
             base.hideSilent = patch.hideSilent
             animatable.hideSilent = nil
         }
+        // Film in 3D's presence is the clip's (spec §11 ST-5): a null, and any write to a clip
+        // with no base stage (an end's would do nothing), land on the base; on a filmed clip
+        // the camera's keys animate.
+        if let stage = patch.stage, stage == nil || clip.video?.stage == nil {
+            base.stage = patch.stage
+            animatable.stage = nil
+        }
         // A cursor's `smoothing` and `hide_idle` are the clip's (spec §11 CU-30, CU-40): the
         // recipe reads them from the BASE, so an end carrying them would have no effect. Two
         // independent rules. (a) The clip's own keys go to the base; only the other six stay

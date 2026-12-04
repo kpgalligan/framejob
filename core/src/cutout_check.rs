@@ -212,6 +212,7 @@ impl Project {
 /// `hide_silent` (CO-92) — the base's, or no key with none.
 pub(crate) fn restore_base_video_keys(video: &mut Map<String, Value>, base: &VideoProps) {
     restore_base_cutout(video, base.cutout.as_ref());
+    crate::stage_check::restore_base_stage(video, base.stage.as_ref());
     match &base.hide_silent {
         Some(gate) => {
             video.insert("hide_silent".to_string(), json(gate));

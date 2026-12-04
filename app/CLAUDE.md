@@ -529,6 +529,39 @@ detail there.
   order; hidden files left out; every other visible item named as skipped)
   and `expand`. `ProjectDocument.importMedia` and
   `AgentServer+MediaFolder.swift` (`import_media` on a folder) share it.
+- `StageProps.swift` · `FrameRecipe+Stage.swift` · `StagePipelines.swift` ·
+  `StageSurfaces.swift` · `Compositor+Stage.swift` · `VideoPane+StageCamera.swift` ·
+  `EditorViewController+Stage.swift` — Film in 3D (format 45, road map "stage-3d" ST2, spec §11
+  ST-5, ST-7, ST-8, ST-15). Rust decides the camera; nothing here computes one.
+  `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageProps`, lenient
+  with the core's defaults; `VideoProps.stage`), `StagePatch` (the sparse write
+  `VideoPatch.stage` carries, a `T??`: `.some(nil)` writes null, an empty patch writes `{}`, on
+  at the defaults) and `ClipSnapshot.canBeFilmed` (not a nest or adjustment clip).
+  `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage`, `RecipeStageFrame`,
+  `RecipeStageCamera`; `FrameRecipe.stages`, `RecipeLayer.stage`). `StagePipelines.swift` the
+  per-frame object on `MetalRenderer` (`stage`, guarded in its init): the decode, film and
+  composite pipelines on `framejob_shadow_vertex` — all three fragments in `Compositor.metal`,
+  because every probe's `default.metallib` is that file alone — the uniform mirrors, the
+  trilinear sampler (anisotropy 16, clamp to zero), the frame's levels by id (`beginFrame`, from
+  `encodeMattes`' first line) and `StageError`. `StageSurfaces.swift` the pool keyed by size and
+  mips, working format, render target and shader read/write, released after
+  `MattePool.keepFrames` untaken frames. `Compositor+Stage.swift` `encodeStage` — `encodeLayers`'
+  non-dissolve arm sends a layer whose `stage` is non-empty there before the adjustment check:
+  the level's coverage (`MatteCoverage.texture(cut:)`; the level's cut joins `MattePlan`), the
+  layer drawn by `prepare`/`drawLayer` on a surface of the container's size at the destination's
+  scale (× `surface`, long edge ≤ 8,192), decoded into a mipmapped twin in light over reference
+  white, filmed into a destination-sized target, composited with the level's opacity, blend and
+  cut — and `takeScratch(like:)` / `giveScratch`, the matte pool's composite at the pool's size,
+  a `StageSurfaces` texture otherwise, which `drawBlurred` also takes its target from.
+  `VideoPane+StageCamera.swift` the 3D Camera section (`video.stage_camera`), registered in
+  `ClipPane.makeSections()` directly after Transform when `allStageable`: Film in 3D (one base
+  `set_video` step "Film in 3D"; `structural(video:for:)` sends a null stage, or any write to a
+  clip with no base stage, to the base) and the camera rows through `ops(video:)`, enabled when
+  every clip has a base stage. `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
+  Background, no key) and `validateStageAction`, one chain line in the frozen
+  `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`
+  only when the cut's end names it; `AgentCatalog+VideoPatch.swift`'s `stageClause` is the MCP
+  mirror (the handler sends the patch to the core unread).
 - `AnalysisStamp.swift` · `AnalysisStore.swift` · `AnalysisLane.swift` ·
   `AnalysisFrames.swift` · `AnalysisFrames+Picture.swift` · `AnalysisFrames+InputPass.swift` ·
   `AnalysisShots.swift` · `AnalysisMasks.swift` · `AnalysisMasks+Image.swift` ·

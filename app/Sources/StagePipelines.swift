@@ -1,0 +1,149 @@
+import Metal
+
+/// Film in 3D's pipelines and per-frame levels (road map "stage-3d" ST2, spec §11 ST-7, ST-8),
+/// a per-frame object on `MetalRenderer` as `InputStage` is: the decode, film and composite
+/// pipelines on `framejob_shadow_vertex`'s full-frame quad, the trilinear anisotropic sampler
+/// the film reads the card with, the surfaces' pool, and this frame's levels by id, set by
+/// `beginFrame` from the recipe's `stages`. All three fragments live in `Compositor.metal`,
+/// because `MetalRenderer.init?` guards on every pipeline and a probe's `default.metallib` is
+/// that file alone. Drawn by `Compositor+Stage.swift`.
+
+/// The decode pass's uniform block, mirroring `StageDecodeUniforms` in `Compositor.metal`
+/// FIELD FOR FIELD under `LayerUniforms`' layout contract: 4 floats, 16 bytes.
+struct StageDecodeUniforms {
+    var hlg: Float = 0
+    var linear: Float = 0
+    var reserved0: Float = 0
+    var reserved1: Float = 0
+}
+
+/// The film pass's uniform block, mirroring `StageFilmUniforms` in `Compositor.metal` FIELD
+/// FOR FIELD: 32 floats, 128 bytes.
+struct StageFilmUniforms {
+    var canvasPerDestX: Float = 1
+    var canvasPerDestY: Float = 1
+    var canvasWidth: Float = 1
+    var canvasHeight: Float = 1
+    var sizeWidth: Float = 1
+    var sizeHeight: Float = 1
+    var frameX: Float = 0
+    var frameY: Float = 0
+    var frameScale: Float = 1
+    /// Radians.
+    var frameRotation: Float = 0
+    var clipEnabled: Float = 0
+    var clipX: Float = 0
+    var clipY: Float = 0
+    var clipW: Float = 0
+    var clipH: Float = 0
+    /// Radians.
+    var clipRotation: Float = 0
+    var cardWidth: Float = 320
+    var cardHeight: Float = 180
+    var focal: Float = 1
+    var eyeX: Float = 0
+    var eyeY: Float = 0
+    var eyeZ: Float = 1
+    var rightX: Float = 1
+    var rightY: Float = 0
+    var rightZ: Float = 0
+    var upX: Float = 0
+    var upY: Float = 1
+    var upZ: Float = 0
+    var forwardX: Float = 0
+    var forwardY: Float = 0
+    var forwardZ: Float = -1
+    var reserved0: Float = 0
+}
+
+/// The composite's uniform block, mirroring `StageCompositeUniforms` in `Compositor.metal`
+/// FIELD FOR FIELD: 8 floats, 32 bytes.
+struct StageCompositeUniforms {
+    /// The level's `BlendMode.shaderCode`.
+    var blendMode: Float = 0
+    var opacity: Float = 1
+    var hlg: Float = 0
+    var linear: Float = 0
+    var destWidth: Float = 1
+    var destHeight: Float = 1
+    var reserved0: Float = 0
+    var reserved1: Float = 0
+}
+
+/// Why a filmed layer could not be composed.
+enum StageError: LocalizedError {
+    /// A layer names a level the recipe's `stages` does not list.
+    case noLevel
+    case noSurface
+
+    var errorDescription: String? {
+        switch self {
+        case .noLevel: return "A layer is filmed in a 3D level the frame does not list."
+        case .noSurface: return "A 3D level's offscreen surface could not be made."
+        }
+    }
+}
+
+final class StagePipelines {
+    /// The surface into its linear, mipmapped twin; blending off (it overwrites).
+    let decode: MTLRenderPipelineState
+    /// The linear surface filmed into a destination-sized target; blending off.
+    let film: MTLRenderPipelineState
+    /// The filmed picture laid on the pass; blending off, since the fragment reads the
+    /// destination and returns the finished pixel (`MetalRenderer.pipelineDescriptor`).
+    let composite: MTLRenderPipelineState
+    /// Trilinear, anisotropic, transparent outside the card: the film's read of the surface.
+    let sampler: MTLSamplerState
+    let surfaces: StageSurfaces
+    /// This frame's levels by id.
+    private var levels: [Int: RecipeStage] = [:]
+
+    init?(device: MTLDevice, library: MTLLibrary) {
+        let descriptor = MTLSamplerDescriptor()
+        descriptor.minFilter = .linear
+        descriptor.magFilter = .linear
+        descriptor.mipFilter = .linear
+        descriptor.maxAnisotropy = 16
+        descriptor.sAddressMode = .clampToZero
+        descriptor.tAddressMode = .clampToZero
+        guard let quad = library.makeFunction(name: "framejob_shadow_vertex"),
+            let decodeFragment = library.makeFunction(name: "framejob_stage_decode_fragment"),
+            let filmFragment = library.makeFunction(name: "framejob_stage_film_fragment"),
+            let compositeFragment = library.makeFunction(
+                name: "framejob_stage_composite_fragment"),
+            let decode = try? device.makeRenderPipelineState(
+                descriptor: MetalRenderer.pipelineDescriptor(
+                    label: "Frame Job 3D, decode", vertex: quad, fragment: decodeFragment,
+                    blending: false)),
+            let film = try? device.makeRenderPipelineState(
+                descriptor: MetalRenderer.pipelineDescriptor(
+                    label: "Frame Job 3D, film", vertex: quad, fragment: filmFragment,
+                    blending: false)),
+            let composite = try? device.makeRenderPipelineState(
+                descriptor: MetalRenderer.pipelineDescriptor(
+                    label: "Frame Job 3D, composite", vertex: quad, fragment: compositeFragment,
+                    blending: false)),
+            let sampler = device.makeSamplerState(descriptor: descriptor)
+        else { return nil }
+        self.decode = decode
+        self.film = film
+        self.composite = composite
+        self.sampler = sampler
+        self.surfaces = StageSurfaces(device: device)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) {
+        fatalError("StagePipelines does not support NSCoder")
+    }
+
+    /// Starts a frame: `levels` are the recipe's `stages`, and the pool ages its surfaces.
+    func beginFrame(_ levels: [RecipeStage]) {
+        self.levels = Dictionary(levels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        surfaces.beginFrame()
+    }
+
+    /// The level `id` of this frame, nil when the recipe lists none.
+    func level(_ id: Int) -> RecipeStage? {
+        levels[id]
+    }
+}

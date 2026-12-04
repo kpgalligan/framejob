@@ -69,6 +69,18 @@ extension MetalRenderer {
             let layer = layers[index]
             guard layer.dissolve.count > depth else {
                 index += 1
+                // A layer filmed in 3D is drawn on its card and filmed (spec §11
+                // ST-8, `Compositor+Stage.swift`).
+                if let id = layer.stage.first {
+                    guard let level = stage.level(id) else {
+                        pass.suspend()
+                        throw StageError.noLevel
+                    }
+                    try encodeStage(
+                        layer, level: level, among: all, coverage: coverage, canvas: canvas,
+                        pass: &pass, request: request, instruction: instruction, live: &live)
+                    continue
+                }
                 // An adjustment clip grades what is behind it rather than
                 // drawing a picture (spec §11 GR-6, `Compositor+Adjustment.swift`).
                 if layer.isAdjustment {

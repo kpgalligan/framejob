@@ -1,0 +1,336 @@
+// Road map "stage-3d" ST2 (spec §11 ST-5, ST-15): the probe of `stage3d_proof.py`'s U rows,
+// compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
+// `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
+// `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
+//
+//     stage3d-probe <request.json>
+//
+// The request names `work` (this run's folder). One JSON object on stdout, `{"rows": [{"id",
+// "pass", "detail"}]}`.
+//
+// Rows:
+// - U1 the Picture sub-tab's sections hold `video.stage_camera` directly after
+//   `video.transform`, titled "3D Camera", and its checkbox, pressed on a clip with no stage,
+//   commits exactly one edit, "Film in 3D", of one `set_video {stage: {}}`, after which the clip
+//   holds the six defaults.
+// - U2 with an action selected: on a filmed clip Tilt's quick value 30 commits one
+//   `set_action_end` whose patch is exactly `{video: {stage: {tilt: 30}}}` with no `off`, and
+//   the checkbox one BASE `set_video {stage: null}`; on a clip with no base stage the checkbox
+//   commits one BASE `set_video {stage: {}}` and no `set_action_end`.
+// - U3 Clip ▸ Film in 3D follows Remove Background with no key equivalent; over two clips its
+//   state is off, mixed (one filmed) and, after the toggle, on; the toggle on the mixed
+//   selection films only the clip without a stage (the other's tilt 10 kept) as one undo step,
+//   "Film in 3D", which one undo takes back whole; with both filmed it writes `stage: null` to
+//   both in one step.
+
+import AppKit
+
+var rows: [[String: Any]] = []
+
+func row(_ id: String, _ pass: Bool, _ detail: String) {
+    rows.append(["id": id, "pass": pass, "detail": String(detail.prefix(1500))])
+}
+
+func printJSON(_ object: Any) {
+    let data = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+        ?? Data("{}".utf8)
+    print(String(decoding: data, as: UTF8.self))
+}
+
+let arguments = CommandLine.arguments
+guard arguments.count == 2,
+    let requestData = FileManager.default.contents(atPath: arguments[1]),
+    let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
+    let workPath = request["work"] as? String
+else {
+    for id in ["U1", "U2", "U3"] { row(id, false, "the request could not be read") }
+    printJSON(["rows": rows])
+    exit(0)
+}
+let work = URL(fileURLWithPath: workPath, isDirectory: true)
+try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+
+final class ProbeDocumentController: NSDocumentController {
+    override var defaultType: String? { ProjectDocument.projectTypeIdentifier }
+}
+_ = ProbeDocumentController()
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)
+let delegate = AppDelegate()
+delegate.applicationWillFinishLaunching(
+    Notification(name: NSApplication.willFinishLaunchingNotification, object: app))
+
+let second: Ticks = 600_000
+var documents: [ProjectDocument] = []
+var kept: [AnyObject] = []
+
+func spin(_ seconds: Double) {
+    let deadline = Date().addingTimeInterval(seconds)
+    while Date() < deadline {
+        RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
+    }
+}
+
+func finish() -> Never {
+    for document in documents { document.removeTemporaryCacheDirectory() }
+    printJSON(["rows": rows])
+    exit(0)
+}
+
+/// A document holding one 10 s 640 × 360 video media and `count` clips of it, each from 0 on
+/// its own track; the clip ids.
+func makeDocument(clips count: Int) -> (ProjectDocument, [UInt32])? {
+    let movie = work.appendingPathComponent("movie.mov")
+    if !FileManager.default.fileExists(atPath: movie.path) {
+        try? Data("stage3d probe".utf8).write(to: movie)
+    }
+    let document = ProjectDocument()
+    documents.append(document)
+    document.performGroupedEdit("Media", [.addMedia(descriptor: MediaDescriptor(
+        path: movie.path, kind: .video, duration: 10 * second, width: 640, height: 360,
+        fps: .thirty, hasVideo: true, hasAudio: false))])
+    guard let media = document.project.snapshot.media.first?.id else { return nil }
+    var ids: [UInt32] = []
+    for index in 0..<count {
+        while document.project.snapshot.tracks.count <= index {
+            document.performGroupedEdit(
+                "Track", [.addTrack(index: document.project.snapshot.tracks.count)])
+        }
+        let track = document.project.snapshot.tracks[index].id
+        document.performGroupedEdit("Clip", [.addClip(track: track, media: media, at: 0)])
+        guard let clip = document.project.snapshot.clips.first(where: { $0.track == track })
+        else { return nil }
+        ids.append(clip.id)
+    }
+    return (document, ids)
+}
+
+/// Every commit a pane makes, recorded and, while `applying`, applied.
+var sent: [(name: String, ops: [ReelOp])] = []
+var applying = true
+
+func clipPane(_ document: ProjectDocument, _ selection: Set<UInt32>, action: UInt32?) -> ClipPane {
+    let inspector = InspectorViewController()
+    inspector.document = document
+    inspector.onEdit = { [weak document] name, ops in
+        sent.append((name, ops))
+        if applying { document?.applyEdit(name, ops) }
+    }
+    inspector.onSelectAction = { [weak document] id in document?.selectAction(id) }
+    document.selection = selection
+    document.selectAction(action)
+    inspector.binding.invalidate()
+    let pane = ClipPane(inspector: inspector)
+    kept += [inspector, pane]
+    pane.binding.invalidate()
+    pane.choose(.picture)
+    pane.rebuild()
+    pane.refresh()
+    return pane
+}
+
+func walk(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(walk) }
+
+func labelled(_ section: InspectorSection, _ label: String) -> InspectorRowView? {
+    walk(section).compactMap { $0 as? InspectorRowView }.first { row in
+        row.arrangedSubviews.contains { ($0 as? InspectorRowLabel)?.stringValue == label }
+    }
+}
+
+func checkbox(_ pane: ClipPane) -> OptionCheckboxControl? {
+    pane.sections.first { $0.id == "video.stage_camera" }.flatMap { section in
+        walk(section).lazy.compactMap { $0 as? OptionCheckboxControl }.first
+    }
+}
+
+func parsed(_ op: ReelOp) -> [String: Any] {
+    (try? JSONSerialization.jsonObject(with: Data(op.json.utf8))) as? [String: Any] ?? [:]
+}
+
+func same(_ a: Any?, _ b: Any) -> Bool {
+    guard let a else { return false }
+    return (a as AnyObject).isEqual(b)
+}
+
+/// The one op of the one commit, or [:].
+func only() -> [String: Any] {
+    sent.count == 1 && sent[0].ops.count == 1 ? parsed(sent[0].ops[0]) : [:]
+}
+
+func commits() -> String { "\(sent.map { ($0.name, $0.ops.map(\.json)) })" }
+
+let click = NSEvent.mouseEvent(
+    with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+    context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+
+// ---- U1 -------------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 1), let event = click {
+    let pane = clipPane(document, [ids[0]], action: nil)
+    let order = pane.sections.map(\.id)
+    let transform = order.firstIndex(of: "video.transform")
+    let camera = order.firstIndex(of: "video.stage_camera")
+    let title = pane.sections.first { $0.id == "video.stage_camera" }?.title
+    sent = []
+    checkbox(pane)?.mouseDown(with: event)
+    let op = only()
+    let stored = document.project.snapshot.clip(ids[0])?.video?.stage
+    row("U1",
+        transform != nil && camera == transform.map { $0 + 1 } && title == "3D Camera"
+            && sent.count == 1 && sent.first?.name == "Film in 3D"
+            && op["op"] as? String == "set_video" && same(op["clips"], [NSNumber(value: ids[0])])
+            && same(op["patch"], ["stage": [String: Any]()]) && stored == StageProps(),
+        "sections \(order); commits \(commits()); stored \(String(describing: stored))")
+} else {
+    row("U1", false, "the fixture could not be made")
+}
+
+// ---- U2 -------------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 2), let event = click {
+    let (filmed, flat) = (ids[0], ids[1])
+    document.performGroupedEdit(
+        "Film", [.setVideo(clips: [filmed], patch: VideoPatch(stage: .some(StagePatch())))])
+    for clip in ids {
+        document.performGroupedEdit("Action", [.addAction(clip: clip, at: second, duration: second)])
+    }
+    var problems: [String] = []
+    let action = document.project.snapshot.clip(filmed)?.actions.first?.id
+    let pane = clipPane(document, [filmed], action: action)
+    if action == nil || document.selectedAction != action { problems.append("no action selected") }
+    let section = pane.sections.first { $0.id == "video.stage_camera" }
+    sent = []
+    if let section, let tilt = labelled(section, "Tilt") {
+        let field = walk(tilt).lazy.compactMap { $0 as? OptionFieldControl }.first
+        let item = NSMenuItem(title: "30", action: nil, keyEquivalent: "")
+        item.tag = 2
+        _ = field?.perform(NSSelectorFromString("quickPicked:"), with: item)
+        let op = only()
+        if op["op"] as? String != "set_action_end" || op["off"] != nil
+            || !same(op["patch"], ["video": ["stage": ["tilt": 30]]])
+        {
+            problems.append("Tilt committed \(commits())")
+        }
+    } else {
+        problems.append("no 3D Camera section or Tilt row")
+    }
+    pane.binding.invalidate()
+    pane.refresh()
+    sent = []
+    applying = false
+    checkbox(pane)?.mouseDown(with: event)
+    applying = true
+    var op = only()
+    if op["op"] as? String != "set_video" || !same(op["clips"], [NSNumber(value: filmed)])
+        || !((op["patch"] as? [String: Any])?["stage"] is NSNull)
+    {
+        problems.append("the checkbox on the filmed clip committed \(commits())")
+    }
+    let other = document.project.snapshot.clip(flat)?.actions.first?.id
+    let flatPane = clipPane(document, [flat], action: other)
+    if other == nil || document.selectedAction != other { problems.append("no second action") }
+    sent = []
+    applying = false
+    checkbox(flatPane)?.mouseDown(with: event)
+    applying = true
+    op = only()
+    if op["op"] as? String != "set_video" || !same(op["clips"], [NSNumber(value: flat)])
+        || !same(op["patch"], ["stage": [String: Any]()])
+    {
+        problems.append("the checkbox on the clip with no stage committed \(commits())")
+    }
+    row("U2", problems.isEmpty,
+        problems.isEmpty
+            ? "Tilt → set_action_end {video: {stage: {tilt: 30}}}; checkbox → base null; on a "
+                + "clip with none → base {}"
+            : problems.joined(separator: "; "))
+} else {
+    row("U2", false, "the fixture could not be made")
+}
+
+// ---- U3 -------------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 2) {
+    var problems: [String] = []
+    let clipMenu = NSApp.mainMenu?.items.first { $0.title == "Clip" }?.submenu
+    let titles = clipMenu?.items.map(\.title) ?? []
+    let remove = titles.firstIndex(of: "Remove Background")
+    let film = titles.firstIndex(of: "Film in 3D")
+    let item = film.flatMap { clipMenu?.items[$0] }
+    if remove == nil || film != remove.map({ $0 + 1 }) || item?.keyEquivalent != ""
+        || item?.action != #selector(EditorViewController.toggleFilmIn3D(_:))
+    {
+        problems.append("the Clip menu \(titles), key \(String(describing: item?.keyEquivalent))")
+    }
+    document.selection = Set(ids)
+    let controller = EditorViewController(document: document)
+    kept.append(controller)
+    func state() -> String {
+        let probe = NSMenuItem(
+            title: "Film in 3D", action: #selector(EditorViewController.toggleFilmIn3D(_:)),
+            keyEquivalent: "")
+        let enabled = controller.validateUserInterfaceItem(probe)
+        let s = probe.state == .on ? "on" : probe.state == .mixed ? "mixed" : "off"
+        return enabled ? s : "disabled \(s)"
+    }
+    let none = state()
+    let tilted = StageProps(tilt: 10)
+    document.performGroupedEdit(
+        "Film", [.setVideo(clips: [ids[0]], patch: VideoPatch(stage: .some(StagePatch(tilt: 10))))])
+    let some = state()
+    let before = document.project.snapshot
+    document.undoManager?.removeAllActions()
+    controller.toggleFilmIn3D(nil)
+    spin(0.2)
+    let after = document.project.snapshot
+    let all = state()
+    let name = document.undoManager?.undoActionName ?? ""
+    document.undoManager?.undo()
+    spin(0.2)
+    let undone = document.project.snapshot
+    let canUndoMore = document.undoManager?.canUndo ?? true
+    if [none, some, all] != ["off", "mixed", "on"] {
+        problems.append("states none \(none), some \(some), all \(all)")
+    }
+    if after.clip(ids[0])?.video?.stage != tilted || after.clip(ids[1])?.video?.stage != StageProps()
+    {
+        problems.append(
+            "after the toggle \(String(describing: after.clip(ids[0])?.video?.stage)), "
+                + "\(String(describing: after.clip(ids[1])?.video?.stage))")
+    }
+    if name != "Film in 3D" || undone.clip(ids[1])?.video?.stage != nil
+        || undone.clip(ids[0])?.video?.stage != before.clip(ids[0])?.video?.stage || canUndoMore
+    {
+        problems.append(
+            "undo name \(name); after one undo \(String(describing: undone.clip(ids[1])?.video?.stage)), "
+                + "more to undo \(canUndoMore)")
+    }
+    // Both filmed: one step writes null to both.
+    document.performGroupedEdit(
+        "Film", [.setVideo(clips: [ids[1]], patch: VideoPatch(stage: .some(StagePatch())))])
+    document.undoManager?.removeAllActions()
+    controller.toggleFilmIn3D(nil)
+    spin(0.2)
+    let cleared = document.project.snapshot
+    let clearName = document.undoManager?.undoActionName ?? ""
+    document.undoManager?.undo()
+    spin(0.2)
+    let back = document.project.snapshot
+    let moreAfterClear = document.undoManager?.canUndo ?? true
+    if cleared.clip(ids[0])?.video?.stage != nil || cleared.clip(ids[1])?.video?.stage != nil
+        || clearName != "Film in 3D" || back.clip(ids[0])?.video?.stage != tilted
+        || back.clip(ids[1])?.video?.stage != StageProps() || moreAfterClear
+    {
+        problems.append(
+            "both filmed: after the toggle \(String(describing: cleared.clip(ids[0])?.video?.stage)), "
+                + "\(String(describing: cleared.clip(ids[1])?.video?.stage)), step \(clearName), "
+                + "more to undo \(moreAfterClear)")
+    }
+    row("U3", problems.isEmpty,
+        problems.isEmpty ? "off → mixed → on, one step; both filmed → null on both, one step"
+            : problems.joined(separator: "; "))
+} else {
+    row("U3", false, "the fixture could not be made")
+}
+
+finish()

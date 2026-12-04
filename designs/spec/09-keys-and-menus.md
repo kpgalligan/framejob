@@ -215,7 +215,12 @@ creator-jobs CO3, §11 CO-30 (e): enabled when the selection in the open scope h
 or still clip of a video file with pictures, or an image clip (CO10b, §11 CO-108); checked when every such clip has Remove
 Background on, a dash when some do; all on turns every one off, otherwise the ones without
 it on, each clip's own values kept; one undo step "Remove Background"; no key equivalent, the
-owner's answer; its mirrors are `set_video`'s `cutout` and `analyze_cutout`), Camera Layout ▸
+owner's answer; its mirrors are `set_video`'s `cutout` and `analyze_cutout`), Film in 3D (road
+map "stage-3d" ST2, §11 ST-15: enabled when the selection holds a clip with pixels that is not a
+nest or adjustment clip and not put behind a subject; checked when every such clip is filmed, a
+dash when some are; all filmed writes one `set_video {stage: null}` on them all, otherwise one
+`set_video {stage: {}}` on those without, each filmed clip's camera kept; one undo step "Film in
+3D"; no key equivalent — bare Z is Zoom to Region; its mirror is `set_video`'s `stage`), Camera Layout ▸
 (road map creator-jobs CO6, §11 CO-66: Corner ▸, Rounded Corner ▸ and Circle ▸, each Bottom
 Right · Bottom Left · Top Right · Top Left, a separator, then Side by Side · Stacked · Camera
 Full · Screen Only; one selector, `switchCameraLayout:`; two selected picture clips on

@@ -206,6 +206,9 @@ struct RecipeLayer: Codable, Equatable {
     /// The nest clip this layer came out of; nil for a clip the view shows
     /// directly. The canvas's box only: nothing draws from it.
     let nest: RecipeNest?
+    /// The 3D levels this layer is drawn into, outermost first (format 45, spec §11 ST-7,
+    /// `FrameRecipe+Stage.swift`); empty when it is drawn flat.
+    let stage: [Int]
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -241,6 +244,7 @@ struct RecipeLayer: Codable, Equatable {
         cutout = c.lenient(.cutout)
         blur = c.lenient(.blur)
         nest = c.lenient(.nest)
+        stage = c.lenient(.stage, [])
     }
 
     /// `sourceSize` as a size; nil for text, whose size only the renderer
@@ -279,6 +283,8 @@ struct FrameRecipe: Codable, Equatable {
     /// The mattes to draw before the destination pass, deepest container
     /// first (format version 14); empty when no matte cuts anything.
     let mattes: [RecipeMatteGroup]
+    /// The 3D levels by id (format 45, spec §11 ST-7); empty when nothing is filmed.
+    let stages: [RecipeStage]
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -286,5 +292,6 @@ struct FrameRecipe: Codable, Equatable {
         canvas = c.lenient(.canvas, RecipeCanvas())
         layers = c.lenient(.layers, [])
         mattes = c.lenient(.mattes, [])
+        stages = c.lenient(.stages, [])
     }
 }

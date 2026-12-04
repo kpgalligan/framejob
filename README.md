@@ -49,6 +49,11 @@ of; text, shape, image and background clips; matte tracks that cut the track
 behind them.
 → [Canvas, layers, text and shapes](docs/site/src/content/docs/canvas/the-canvas.mdx)
 
+**Film in 3D.** Put any picture clip on a card in 3D and film it with a camera
+that tilts, turns, rolls, frames and changes lens around it, the tracks behind
+showing around the card, every move an action.
+→ [Film in 3D](docs/site/src/content/docs/canvas/film-in-3d.mdx)
+
 **Vertical and framing.** Faces, people and the regions the eye goes to, found
 on your Mac and drawn over the preview by View ▸ Show Subjects; Clip ▸ Follow
 Subject… frames landscape recordings for a vertical or square canvas, easing

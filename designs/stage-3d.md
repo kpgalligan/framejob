@@ -158,14 +158,12 @@ recipe without 3D is the text it was.
   64 at Preview Quality Half, 32 at Quarter (ST-10).
 - **Motion blur.** The clip's `motion_blur` shutter spreads the accumulated method's lens samples
   over sixteen sub-frame cameras; the gathered method draws the instant (ST-12).
-- **Shaders.** A new `app/Resources/Shaders/Stage.metal` (every `.metal` there is compiled into
-  the default library, `project.yml:51`). `Compositor.metal`'s helpers are `static inline` in one
-  3,075-line file with no shared header, so ST2 first checks that a relative `#include` of a new
-  header resolves in `make app`, `make app-debug` and the offscreen harness's build; if it does,
-  the transfer helpers the pass needs (the sRGB and HLG decode and encode) move to
-  `ShaderTransfer.h` in a pure move gated alone; if it does not, `Stage.metal` states its own
-  copies under a comment naming the originals, and a probe holds each copy equal to its original
-  over a sweep of values.
+- **Shaders.** The pass's fragments live in `app/Resources/Shaders/Compositor.metal`, beside
+  motion blur's composite, and use its `static inline` helpers (the transfer pair `blendDecode` /
+  `blendEncode`, `blendPremultiplied`) directly: `MetalRenderer.init?` guards on every pipeline,
+  and the proofs' probe builders make `default.metallib` from `Compositor.metal` alone, so a
+  second shader file would leave each probe without a renderer (§11 ST-8 as amended at ST2). No
+  header move and no copies.
 
 ### 5. Interactions (ST-14)
 
@@ -581,7 +579,6 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
   picture clip that is not a nest or an adjustment clip: the clip on a card, filmed by a pinhole
   camera (target, framing, tilt, turn, roll, lens), transparent around the card, exactly flat at
   the default.
-- **Head:** §4's shader-header check, and its toll if the header route is taken.
 - **Tolls first:** T4 (`recipe_source.rs`), T5 (`FrameRecipe+Source.swift`).
 - **Core:** new `model_stage.rs` (the group with ST2's keys, ranges and defaults),
   `stage_check.rs` (`check_stage`, `clamp_stage`, `check_stage_clip`: adjustment, nest — refused
@@ -594,7 +591,8 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Swift:** `StageProps.swift` (the snapshot value, `VideoProps.stage`), `FrameRecipe+Stage.swift`
   (the level's decode), `StagePipelines.swift`, `StageSurfaces.swift` (the pool),
   `Compositor+Stage.swift` (the run in `encodeLayers`, the surface, its mips, the pinhole film,
-  the decode and encode, the composite with opacity, blend and matte cut), `Stage.metal`;
+  the decode and encode, the composite with opacity, blend and matte cut), the three fragments in
+  `Compositor.metal`;
   `VideoPane+StageCamera.swift`; `EditorViewController+Stage.swift` (Film in 3D and its
   validator).
 - **MCP:** `set_video`'s `stage` clause; Film in 3D is `set_video {stage}` on the selection.
@@ -645,6 +643,71 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
       (names 2 s, typecheck 8 s, fmt 4 s, lint 1 s, test 316 s, app 230 s; 562 s). No MCP
       proof: no behaviour changed. Maps updated: `core/CLAUDE.md`, `app/CLAUDE.md`, spec 07.10,
       07.4 and README, `core-file-history.md`, `app-file-history.md`.
+  - **The feature (2026-12-04), on `52a3d66e`, uncommitted.** What landed. Core:
+    `model_stage.rs` (`Stage`, `StagePoint`, the `STAGE_*` ranges, `is_neutral`),
+    `stage_check.rs` (`check_stage`, `clamp_stage`, `check_stage_clip`, `restore_base_stage`),
+    `stage_camera.rs` (`Camera`, `card_mm`, `focal`, `camera`, `outline`), `recipe_stage.rs`
+    (`frame_stages`, `StageLevel::object`, `matte_cut`); one line each in `check_video`,
+    `clamp_video`, `settle_video` and `restore_base_video_keys`, the `off` arm in
+    `not_a_target`, the template's `stage` in `patch.rs`; `recipe.rs`'s `layer` takes the level
+    as `LayerRoles.stage` and answers its `stages` entry beside the layer, `card_placement` for a
+    filmed layer's blur samples (`recipe_blur.rs`'s `layer_blur` takes `filmed`),
+    `RecipeLayer.stage` the 31st key (the burn-in's `null`), `recipe_subject.rs` leaving filmed
+    layers out; format 45 (`format.rs`, `format_history.rs`, the header), no migration. Swift:
+    `StageProps.swift`, `FrameRecipe+Stage.swift`, `StagePipelines.swift`, `StageSurfaces.swift`,
+    `Compositor+Stage.swift`, `VideoPane+StageCamera.swift`, `EditorViewController+Stage.swift`;
+    the three fragments and their uniform blocks in `Compositor.metal` after motion blur's
+    composite; `MetalRenderer.stage`; the stage arm in `encodeLayers`; `stage.beginFrame` and the
+    levels' cuts in `encodeMattes`, `MatteCoverage.texture(cut:)` and `MattePool.size`;
+    `drawBlurred` through `takeScratch(like:)`; `VideoProps.stage`, `VideoPatch.stage`,
+    `structural`'s `stage` arm, `held(by:cutoutBase:)`'s; the section registered after
+    Transform; Clip ▸ Film in 3D after Remove Background; `toggleFilmIn3D:` in `UIMenuTable` and
+    the inventory; `stageClause`. `wc -l`: `model_stage.rs` 93, `stage_check.rs` 137,
+    `stage_camera.rs` 108, `recipe_stage.rs` 208, `recipe.rs` 467 → 514, `edit_props.rs` 582 →
+    583, `model_props.rs` 537 → 548; `Compositor+Stage.swift` 199, `StagePipelines.swift` 149,
+    `StageProps.swift` 162, `StageSurfaces.swift` 70, `FrameRecipe+Stage.swift` 97,
+    `VideoPane+StageCamera.swift` 106, `EditorViewController+Stage.swift` 45,
+    `MetalRenderer.swift` 396 → 400, `TypedPatches.swift` 391 → 396, `EditorViewController.swift`
+    1,101 → 1,102, `VideoPane.swift` 423 (no line).
+  - **Deviations.** Step 1's amendments to ST-2, ST-4, ST-5, ST-7, ST-8 and ST-14; ST-8's adds
+    one finding of the build: a render target's float-to-half conversion truncates, which cost an
+    HLG white one half step in the round trip (F7 (a) read 0.74902, 1/1023 + 3e-6 off 0.75), so
+    the decode's and the film's outputs are rounded to the nearest half in the shader, after which
+    the filmed white reads 0.74951, the flat frame's own value. No `Stage.metal`, no header check
+    and no `ShaderTransfer.h`: every pipeline `MetalRenderer.init?` guards on must be in
+    `Compositor.metal`, which the proofs' probe builders compile alone. F2 measures the corners
+    against the script's oracle only (the outline's half moved with the inverse to ST7); its
+    framing-below-1 camera has two corners in the frame. F7 (a) reads a 16-bit white picture, so
+    `render_frame` writes the frame deep. F6's bound is ProRes 4444's ±8/255 (cu11's MB3).
+    `StageLevel::object` takes the spec's four arguments and the outline is carried into canvas
+    pixels in `frame_stages`. Screen 05l's expect rows read "Tilt", "20.0°" and "130%" (a
+    checkbox's label is not in the layout dump); 05l takes a fixture of its own (`stage`), and the
+    section is pinned open, so screen 05 now shows 3D Camera open after Transform (its prose
+    says so). `docs/site/.../reference/menus.mdx` is unchanged: it lists no Clip item, pointing to
+    the Clip menu page, which has the row.
+  - **Checks.** `cargo test --release --test stage_model --test stage_camera --test stage_recipe
+    --test schema_v45` 7 + 3 + 6 + 5 green; `--test recipe --test recipe_nest_key --test cutout
+    --test behind_subject --test motion_blur --test matte --test matte_nest --test dissolve_nest
+    --test schema_v44 --test evaluate_tests` green; fmt and clippy clean; `make typecheck` 0
+    errors and the 4 baseline warnings; `mutant_anchors.py` PASS (2283 anchors exactly once);
+    `spec_index_proof.py` 1410/1410; `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py
+    --only T1,T2,T3` 3/3; `inventory.py --check` 5/5; `v2_menu.py --only H` 5/5; `matte_probe.py`
+    6/6; `screens.py --only 05l-clip-3d-camera` pass (05 also captured, pass). `make gate` PASS
+    (names 2 s, typecheck 17 s, fmt 8 s, lint 3 s, test 424 s, app 237 s; 693 s). Release,
+    `RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py`: 19/19 — F1 byte-equal and the
+    exports frame for frame, F2 six cameras, F3 64 and 64 px, F4 138,680 pixels equal, F5 worst
+    0.50/255, F6 worst 1.23/255, F7 0.74951 and 188.00, F8 the three sentences, F9 worst 0/255,
+    U1–U3, SM1–SM6 (SM6 against `52a3d66e`'s Release app), Z1 empty. Mutants, each run once:
+    all eight CAUGHT (exit 1) —
+    `neutral-ignores-framing` on `stage_recipe` (two tests), `roll-sign` and
+    `distance-not-from-lens` on `stage_camera` (three each), `opacity-twice` on `stage_recipe`;
+    `v-not-flipped` on F2 (every camera, corners 100+ px off), `no-decode-encode` on F7 (the
+    stripes read 128.00, the HLG white 0.74902), `jitter` on F9 (worst 184/255) — each on a
+    Debug mutant app — and `no-structural-stage` on U2 (both checkbox presses became
+    `set_action_end`).
+  - **Owed.** S3D-1 and S3D-3 in `docs/manual-checks.md`. The canvas box and hit-test of a
+    filmed clip, and a nested filmed layer's picture in its nest box, are still the flat
+    placement (ST7). Transitions and routed dissolves on a filmed clip play inside the card (ST3).
 
 ### ST3 — nest clips, transitions and mattes
 
@@ -730,7 +793,7 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Core:** the look's keys in `model_stage.rs` (`light.color` registered for OKLab, G-43), the
   level's look keys, the reference white and peak per output; format 47p;
   `core/tests/stage_look.rs`, `schema_v47.rs`.
-- **Swift:** the light in `Stage.metal`'s film pass; `Compositor+StageBloom.swift` (threshold,
+- **Swift:** the light in `Compositor.metal`'s film pass; `Compositor+StageBloom.swift` (threshold,
   the half-size chain, the mix, the spill); the finish (exposure, shoulder);
   `VideoPane+StageLook.swift`.
 - **MCP:** the `stage` clause gains the look's keys.

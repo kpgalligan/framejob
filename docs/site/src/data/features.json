@@ -3431,6 +3431,62 @@
      "anchor": "during-a-transition"
     },
     {
+     "id": "film-in-3d",
+     "name": "Film in 3D",
+     "summary": "Put a clip's picture on a card in 3D and film it with a camera aimed at it, the tracks behind showing around the card.",
+     "page": "canvas/film-in-3d",
+     "anchor": "turn-it-on",
+     "where": "Clip ▸ Film in 3D"
+    },
+    {
+     "id": "film-in-3d-flat-default",
+     "name": "3D starts flat",
+     "summary": "A clip turned to 3D looks exactly as it did until the camera moves.",
+     "page": "canvas/film-in-3d",
+     "anchor": "turn-it-on",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera"
+    },
+    {
+     "id": "film-in-3d-target",
+     "name": "3D camera target",
+     "summary": "Choose the point on the picture the camera looks at.",
+     "page": "canvas/film-in-3d",
+     "anchor": "the-camera",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Target X, Target Y"
+    },
+    {
+     "id": "film-in-3d-framing",
+     "name": "3D camera framing",
+     "summary": "Frame closer for a close-up or wider to show the whole card with the tracks behind around it.",
+     "page": "canvas/film-in-3d",
+     "anchor": "the-camera",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Framing"
+    },
+    {
+     "id": "film-in-3d-angles",
+     "name": "3D camera tilt, turn and roll",
+     "summary": "See the card from above, below or the side, and roll the picture.",
+     "page": "canvas/film-in-3d",
+     "anchor": "the-camera",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Tilt, Turn, Roll"
+    },
+    {
+     "id": "film-in-3d-lens",
+     "name": "3D camera lens",
+     "summary": "Change the focal length; the subject keeps its size while the perspective changes.",
+     "page": "canvas/film-in-3d",
+     "anchor": "the-camera",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Lens"
+    },
+    {
+     "id": "film-in-3d-animate",
+     "name": "Camera moves",
+     "summary": "Every camera value animates through actions, and the Smooth curve carries a move through several of them.",
+     "page": "canvas/film-in-3d",
+     "anchor": "move-the-camera-over-time",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera"
+    },
+    {
      "id": "corner-radius",
      "name": "Corner Radius",
      "summary": "Rounds the corners of a video clip, image clip or freeze frame, following any crop.",
@@ -20014,6 +20070,14 @@
      "page": "reference/clip-menu",
      "anchor": "remove-background",
      "where": "Clip ▸ Remove Background"
+    },
+    {
+     "id": "ref-clip-film-in-3d",
+     "name": "Clip ▸ Film in 3D",
+     "summary": "Films the selected clips in 3D, or turns that off.",
+     "page": "reference/clip-menu",
+     "anchor": "film-in-3d",
+     "where": "Clip ▸ Film in 3D"
     },
     {
      "id": "ref-clip-camera-layout",

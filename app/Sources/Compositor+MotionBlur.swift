@@ -102,8 +102,9 @@ extension MetalRenderer {
     ) throws {
         let count = blur.samples.count
         pass.suspend()
-        guard let target = mattePool.takeComposite() else { throw MotionBlurError.noTarget }
-        defer { mattePool.giveComposite(target) }
+        // The pass's own size: a layer filmed in 3D blurs on its surface (`takeScratch`).
+        guard let target = takeScratch(like: pass.target) else { throw MotionBlurError.noTarget }
+        defer { giveScratch(target) }
         var drawn = DestinationPass(
             buffer: pass.buffer, target: target,
             clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0),

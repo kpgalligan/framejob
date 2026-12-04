@@ -124,4 +124,10 @@
 //! Version 44 is the smooth action curve (spec §11 ST-9): an action's
 //! `curve` may be `smooth`; no new key, no migration. The bump is so an
 //! older build refuses the file instead of failing to read the curve.
-//! Every number from 45 up, 1014 included, is newer than this build.
+//!
+//! Version 45 is Film in 3D (spec §11 ST-5): `video.stage`, `{target: {x,
+//! y}, framing, tilt, turn, roll, lens}` after `hide_silent`, written only
+//! when set, every key always; no migration. The bump is so an older build
+//! refuses a filmed clip's file instead of drawing it flat and dropping the
+//! key on save.
+//! Every number from 46 up, 1014 included, is newer than this build.

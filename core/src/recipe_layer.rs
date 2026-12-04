@@ -11,7 +11,7 @@ use crate::evaluate::{json, number};
 use crate::model::{BlendMode, Clip, Look, Project, Source, VideoProps};
 use crate::nest::Frame;
 
-/// The THIRTY keys of a recipe layer (spec §7.3), and the one place they
+/// The THIRTY-ONE keys of a recipe layer (spec §7.3), and the one place they
 /// are written.
 ///
 /// It is a struct rather than twenty lines inside [`crate::model::Project::layer`] because
@@ -75,6 +75,10 @@ pub(crate) struct RecipeLayer<'a> {
     /// draws and hits a nest clip's box from, since a nest clip never draws
     /// itself. The burn-in's is `null`.
     pub nest: Value,
+    /// `null`, or the ids of the 3D levels this layer is drawn into,
+    /// outermost first (`recipe_stage.rs`, spec §11 ST-7). The burn-in's is
+    /// `null`.
+    pub stage: Value,
     /// `null`, or what step 0 converts the source with — its media's Camera
     /// Log, `{log, gamut}` or `{lut}` (`media_color.rs`, spec §11 GR-16).
     /// Show Ungraded keeps it: it is the file's interpretation, not a grade.
@@ -177,6 +181,7 @@ impl RecipeLayer<'_> {
         out.insert("cutout".to_string(), self.cutout);
         out.insert("blur".to_string(), self.blur);
         out.insert("nest".to_string(), self.nest);
+        out.insert("stage".to_string(), self.stage);
         Value::Object(out)
     }
 }

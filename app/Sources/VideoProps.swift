@@ -60,6 +60,9 @@ struct VideoProps: Codable, Equatable {
     /// is none written. Nothing here reads it to draw: the core gates the
     /// recipe's opacity.
     var hideSilent: HideSilentProps?
+    /// Film in 3D (format 45, spec §11 ST-5, `StageProps.swift`); nil is none
+    /// written. Nothing here reads it to draw: the core publishes the level.
+    var stage: StageProps?
 
     init(
         x: Double = 0, y: Double = 0, scale: Double = 1, rotation: Double = 0,
@@ -72,7 +75,7 @@ struct VideoProps: Codable, Equatable {
         curves: ColorCurves = .identity, qualifier: ColorQualifier = .none,
         look: LookProps? = nil, cursor: CursorProps? = nil, cutout: CutoutProps? = nil,
         behindSubject: Bool = false, motionBlur: Double = 0,
-        hideSilent: HideSilentProps? = nil
+        hideSilent: HideSilentProps? = nil, stage: StageProps? = nil
     ) {
         self.x = x
         self.y = y
@@ -99,6 +102,7 @@ struct VideoProps: Codable, Equatable {
         self.behindSubject = behindSubject
         self.motionBlur = motionBlur
         self.hideSilent = hideSilent
+        self.stage = stage
     }
 
     init(from decoder: Decoder) throws {
@@ -137,6 +141,7 @@ struct VideoProps: Codable, Equatable {
         behindSubject = c.lenient(.behindSubject, false)
         motionBlur = c.lenient(.motionBlur, 0)
         hideSilent = c.lenient(.hideSilent)
+        stage = c.lenient(.stage)
     }
 
     static let identity = VideoProps()
