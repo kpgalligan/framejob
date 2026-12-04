@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01GTDmwMLTYX1p3zquvhn4W6",
+  "agent_id": "a1cb1b652b8c04965",
+  "subagent_type": "Explore",
+  "task_description": "Scout compositor for 3D pass",
+  "token_usage": {
+    "input_tokens": 116,
+    "cache_creation_tokens": 203446,
+    "cache_read_tokens": 8114263,
+    "output_tokens": 27931,
+    "api_call_count": 58
+  },
+  "started_at": "2026-12-04T13:33:11.931663-05:00",
+  "completed_at": "2026-12-04T13:37:40.352712-05:00"
+}

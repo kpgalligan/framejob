@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01GXBveb79QpDAubqMW7sTs3",
+  "agent_id": "ae6a7e1c385c31bec",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage for 3D spike",
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 41967,
+    "cache_read_tokens": 34975,
+    "output_tokens": 587,
+    "api_call_count": 2
+  },
+  "started_at": "2026-12-04T12:21:21.837604-05:00",
+  "completed_at": "2026-12-04T12:21:27.409262-05:00"
+}

@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01JZgQRWwRTerBBPFCzWV3Yh",
+  "agent_id": "ae5bbc34144b0666b",
+  "subagent_type": "Explore",
+  "task_description": "Scout UI, MCP and docs for 3D",
+  "token_usage": {
+    "input_tokens": 102,
+    "cache_creation_tokens": 118861,
+    "cache_read_tokens": 4064941,
+    "output_tokens": 22756,
+    "api_call_count": 51
+  },
+  "started_at": "2026-12-04T13:33:12.023517-05:00",
+  "completed_at": "2026-12-04T13:36:36.009222-05:00"
+}

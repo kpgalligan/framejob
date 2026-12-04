@@ -1,0 +1,59 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M917M55E8EJWD62MT9FP1XEV",
+  "strategy": "manual-commit",
+  "branch": "stage-3d",
+  "checkpoints_count": 12,
+  "files_touched": [
+    "designs/spec/11-decisions/README.md",
+    "designs/spec/11-decisions/stage-3d.md",
+    "designs/spec/README.md",
+    "designs/stage-3d.md",
+    "tools/proof/stage3d_spike/README.md",
+    "tools/proof/stage3d_spike/Stage3D.metal",
+    "tools/proof/stage3d_spike/Stage3DOutput.swift",
+    "tools/proof/stage3d_spike/Stage3DRenderer.swift",
+    "tools/proof/stage3d_spike/Stage3DStage.swift",
+    "tools/proof/stage3d_spike/default_move.json",
+    "tools/proof/stage3d_spike/stage3d_main.swift",
+    "tools/proof/stage3d_spike/stage3d_spike.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 142,
+    "cache_creation_tokens": 271083,
+    "cache_read_tokens": 10823632,
+    "output_tokens": 58082,
+    "api_call_count": 54,
+    "subagent_tokens": {
+      "input_tokens": 550,
+      "cache_creation_tokens": 1405663,
+      "cache_read_tokens": 35396218,
+      "output_tokens": 408640,
+      "api_call_count": 273
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 39,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 39,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

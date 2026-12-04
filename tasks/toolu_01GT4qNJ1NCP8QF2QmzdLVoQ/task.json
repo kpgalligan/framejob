@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01GT4qNJ1NCP8QF2QmzdLVoQ",
+  "agent_id": "a028dbdcf40550f60",
+  "subagent_type": "general-purpose",
+  "task_description": "Draft the 3D-on-a-clip road map",
+  "token_usage": {
+    "input_tokens": 122,
+    "cache_creation_tokens": 374304,
+    "cache_read_tokens": 12818266,
+    "output_tokens": 160514,
+    "api_call_count": 61
+  },
+  "started_at": "2026-12-04T13:31:40.812866-05:00",
+  "completed_at": "2026-12-04T13:57:33.681333-05:00"
+}
