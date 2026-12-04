@@ -1,0 +1,231 @@
+# Spec §11 — decisions: 3D on a clip (road map "stage-3d", from 2026-12-04)
+
+Part of spec §11, *Decisions made — do not re-litigate*. The index of every decision is
+[`README.md`](README.md).
+
+These were recorded at ST0, before any product code, from the owner's answers of 2026-12-04
+(`designs/stage-3d.md`, "The owner's decisions") and the road map's design. The look spike that
+preceded them (`tools/proof/stage3d_spike/`, ST0's record) is a look reference and judges by no
+entry here. ST-1 and the parts of ST-4, ST-11 and ST-13 marked as the owner's are the owner's
+words; the rest are the road map's answers, which the owner may change before the phase that
+builds them, and which bind once it has.
+
+- **ST-1 — 3D on a clip, by the owner (2026-12-04): any clip that draws a picture, a nest clip
+  included, can be filmed in 3D through a group among its video props, animated by its own
+  actions; several tracks are filmed together by nesting them first; there is no new track
+  kind.** The owner saw the look spike ("pretty good") and chose this over a 3D track. Depth of
+  field's method, the lens opening (an f-number) and bloom are PARAMETERS a person sets, not one
+  fixed choice (the owner). The road map is built straight through: every phase back to back,
+  each gated, committed and fast-forwarded into main, with no stop between phases and no push
+  (not asked). Each phase is one litecode run in `~/.claude/litecode/framejob/stage-3d-<phase>/`
+  on the worktree `framejob-stage3d`, branch `stage-3d`. Format numbers in the road map are
+  provisional (written "44p"): each bump takes main's next number when its phase lands. Risk
+  accepted: a road map built with no stop has no owner verdict between phases; the owner's
+  checks are the `S3D-` rows of `docs/manual-checks.md`, run after.
+- **ST-2 — The camera is aimed at the picture, not placed in space (the owner's acceptance of the
+  recommendation).** A camera is a target (a point on the card), an angle (tilt, turn, roll), a
+  framing (how much of the card the frame spans at the target) and a lens (a focal length). The
+  distance is derived, `d = framing × card width × lens ÷ 36 mm`, so a lens change at a fixed
+  framing keeps the subject's size and changes only the perspective. The eye sits at the target
+  plus `d·(cos tilt · sin turn, sin tilt, cos tilt · cos turn)` in the card's frame (+X the
+  picture's right, +Y its up, +Z toward a head-on camera); tilt above 0 puts the camera above
+  the picture looking down, turn above 0 puts it to the picture's right, and roll above 0 turns
+  the picture clockwise on screen, the sign of `video.rotation`. Tilt and turn are each held to
+  ±85°, so the camera is always in front of the card (a card has no back); roll is ±180°.
+  Angles interpolate as plain numbers, key to key, with no shortest-way wrapping and no
+  quaternion: what a person keyed is what moves, and every key goes through the one generic
+  `lerp` (§5.4). Focus follows the target unless a focus point is set; a rack focus is an action.
+- **ST-3 — The card is the clip's layer as it is drawn flat, on a transparent surface the size
+  of the canvas the clip is placed in; the camera films that card.** The surface is the clip's
+  container canvas — the project's, or a flat nest's own canvas for a clip inside one — holding
+  the clip's layer (a nest clip's layers, ST-14) exactly as the flat frame draws it, with every
+  2D key keeping its meaning on the card: `x`, `y`, `scale`, `rotation`, crop, corner radius,
+  motion presets, zoom actions, Follow Subject's reframing, shadow, reflection, spotlight, hidden
+  regions, cutout, the cursor and the clip's own 2D motion blur. The camera then films the card
+  head-on by default. Chosen over the clip's own pixels (its cropped, graded source before
+  placement) for four reasons the code gives: a nest clip has no picture of its own (nests are
+  flattened, `core/src/recipe.rs:16-22`); no graded, unplaced picture exists to sample (grading
+  runs in the placement fragment, `Compositor.metal:1713`); every 2D key and effect works on the
+  card unchanged; and the flat default holds by construction (ST-4). Risk accepted: a macro
+  shot reads the surface's pixels, not the source's, so the surface is drawn at twice the
+  destination's size when the framing is below 0.75 (ST-10), and a detail finer than that is
+  lost.
+- **ST-4 — At the default a 3D clip looks exactly like its flat picture (the owner's rule): the
+  recipe publishes no 3D level while the stage is neutral, so the frame is byte-identical to the
+  same clip with 3D off.** Neutral is: target at the centre, framing 1, tilt, turn and roll 0,
+  screen brightness 1, exposure 0, shoulder 0 and bloom strength 0, at the frame's instant and
+  at every sub-frame time its shutter reads (ST-12). Lens, f-number, focus, the depth-of-field
+  method and the light do not count: head-on a flat card is at one depth, so it is sharp at any
+  f-number and any focus (owner's recommendation accepted), every lens gives the same picture at
+  framing 1, and the light adds exactly nothing head-on (ST-13). Leaving neutral draws the filmed
+  path, which samples the surface with no sub-pixel jitter (ST-8), so its first frame is within
+  ±1/255 of the flat one. The one visible step is ST-14's isolation: a nest whose inner layers
+  blend with what is behind the nest blends inside the card once the level is drawn.
+- **ST-5 — The group is `video.stage`, written only when set and then with every key; its
+  presence and `dof` are the base's at every time; every number animates.** Keys, units, ranges
+  and defaults (`set_video` refuses a value outside its range in the caller's own number, and an
+  action's evaluated value is clamped, as every video key is):
+
+  | Key | Unit | Range | Default | Phase |
+  |---|---|---|---|---|
+  | `target` `{x, y}` | fraction of the card's width / height from its centre, y down | −0.5…0.5 | `{0, 0}` | ST2 |
+  | `framing` | fraction of the card's width the frame spans at the target | 0.05…4 | 1 | ST2 |
+  | `tilt`, `turn` | degrees (ST-2) | −85…85 | 0 | ST2 |
+  | `roll` | degrees | −180…180 | 0 | ST2 |
+  | `lens` | mm on a 36 mm-wide sensor | 12…200 | 50 | ST2 |
+  | `focus` | `null` (the target) or `{x, y}` as `target` | −0.5…0.5 | `null` | ST4 |
+  | `f_number` | f-stop | 1…22 | 2.8 | ST4 |
+  | `dof` | `accumulated` or `gathered` | — | `accumulated` | ST4 |
+  | `light` `{around, height, softness, strength, color}` | degrees from above, clockwise seen from the front; degrees above the card's plane; 0…1; × ; RGBA | −180…180; 0…90; 0…1; 0…4; colour | 45, 35, 0.3, 1, white | ST6 |
+  | `brightness` | the picture's light, × reference white | 0…8 | 1 | ST6 |
+  | `bloom` `{strength, threshold}` | mix; reference whites | 0…1; 0…4 | 0, 1 | ST6 |
+  | `exposure` | EV | −4…4 | 0 | ST6 |
+  | `shoulder` | the fraction of the output's range rolled toward its peak | 0…1 | 0 | ST6 |
+
+  The presence of `stage` and its `dof` are held to the base by the evaluator, as `cutout`'s
+  presence and quality are (CO-20): a clip is filmed for its whole length, and the camera leaves
+  flat through neutral keys. Every number interpolates; `light.color` blends in OKLab (G-43).
+  An end patch's `focus` meeting `null` on the other side reads the `null` as that end's target,
+  so a rack focus from "follows the target" to a point moves continuously — the precedent is
+  `align_identity_curves` (GR-12). Target and focus are fractions, not pixels, so a canvas size
+  change (Make Vertical Version) keeps the aim on the same part of the card. Each phase's keys
+  land with the drawing that reads them, so the group is extended over three bumps (45p, 46p,
+  47p), each with serde defaults and no migration; an older build refuses the newer file.
+- **ST-6 — The card has a fixed physical size: 320 mm across the container canvas's width, its
+  height by the canvas's aspect; the sensor is 36 mm across the frame's width.** So an f-number
+  blurs alike at any resolution and in preview and export (the owner's recommendation), and the
+  spike's calibration carries over (its card was 317.5 mm). The aperture's diameter is
+  `lens ÷ f_number`; the focus distance is the view depth of the focus point; the frame is the
+  container canvas's shape, so the card fills it exactly at the neutral camera.
+- **ST-7 — Rust decides the camera; the recipe carries numbers Metal needs, in units free of
+  resolution.** The camera maths is `core/src/stage_camera.rs` (pure functions of the evaluated
+  `Stage` and the container's size); `core/src/recipe_stage.rs` answers the levels. Each recipe
+  layer gains `stage` (the 31st key): `null`, or the ids of the 3D levels it is drawn into,
+  outermost first. The recipe gains `stages`, the levels by id; a level is `{id, clip, level,
+  size, frame, opacity, blend, transition, matte, card, focal, cameras, outline, …}`: `level` its
+  container's nest depth (0 is the timeline), `size` the container canvas in pixels, `frame` the
+  container's placement in the destination (`null` on the timeline), `card` its size in mm,
+  `focal` the lens in frame widths (`lens ÷ 36`), `cameras` one entry per sub-frame time (one
+  without blur), each `{eye, right, up, forward, focus}` in card millimetres, and `outline` the
+  card's four corners in canvas pixels at the frame's instant (the canvas box and hit-test, ST-15).
+  ST4 adds `aperture` and `dof`, ST6 the look's keys, each phase its own. A layer drawn into a
+  level carries its placement relative to the level's container; the level's own opacity, blend,
+  transition and matte cut apply once, when its filmed picture is composited. Ids are dense from
+  0 in first-seen order, walking layers back to front.
+- **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
+  surface of its own; filmed in linear light relative to reference white; composited as one
+  picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
+  `drawLayer` onto a cleared, mipmapped `rgba16Float` surface (its own pool: `MattePool` targets
+  have neither mips nor `.shaderWrite`, `Compositor+Matte.swift:177`), the surface's mips are
+  made, and the level is filmed into a destination-sized target: per pixel, rays from the lens
+  through the focal plane meet the card's plane analytically (one plane, no depth buffer), each
+  maps to the surface's uv and is sampled trilinearly with anisotropy; the card's outline is the
+  surface's edge (transparent border). There is no sub-pixel jitter: antialiasing comes from the
+  surface's mips, so head-on the samples land on texel centres. The pass decodes the surface to
+  scene light (the sRGB EOTF in SDR, HLG's inverse OETF in HLG, none when `canvas.blending` is
+  linear, HD-16), divides by reference white (1 in SDR, about 0.265 in HLG), works unclamped in
+  its own targets, then re-encodes, clamps to the working range (PR-1) and premultiplies. Its
+  composite uses the level's opacity, blend mode and matte cut, as the motion-blur composite
+  lays its average (`framejob_motion_blur_fragment`). A level's dissolve and stage entries are
+  walked outermost first by `level`; at one depth the dissolve is outside the stage (the
+  transition is between clips, the 3D the clip's own look).
+- **ST-9 — The smooth action curve: `smooth` passes through every key of a chain of abutting
+  actions with no stop and no overshoot, on any key an action moves.** For an action whose
+  `curve` is `smooth`, every number its state interpolates is a cubic Hermite from its start
+  value P1 to its end value P2, with a tangent at each end. A NEIGHBOUR is an action on the same
+  clip that ends exactly where this one starts (before) or starts exactly where it ends (after);
+  an action with a gap on a side has no neighbour there. A key shared with a smooth neighbour
+  takes the PCHIP (Fritsch–Butland) derivative from the slopes either side, measured in ticks so
+  actions of different lengths join correctly (0 where the key is a peak, a trough or a hold); a
+  key shared with a neighbour that is not smooth takes that neighbour's own velocity at the key
+  (linear: its slope; ease_in at its end and ease_out at its start: twice its slope; the others:
+  0), so the join has no kink; a key with no neighbour takes 0, so a chain starts and ends at
+  rest. Each tangent is then limited to 0 when its sign differs from the segment's and to three
+  times the segment's slope, so no segment passes a key. A lone smooth action is therefore
+  exactly ease_in_out, and `ease()` reads `smooth` as smoothstep wherever no neighbours are
+  known (a transition or Speed action in a hand-written file). The neighbours' values are the
+  evaluated states at their far ends (each through `merge`, focus aligned, ST-5). Booleans,
+  strings, enums, `null`s and mismatched types switch at the end, as under every curve; a list
+  interpolates per index under the list rule; what blends by one progress number — colours in
+  OKLab, curve blends, the qualifier's hue centre — takes the action's linear progress. A graphic
+  clip's numeric props take the same Hermite. `set_transition` and `add_transition` refuse
+  `smooth` ("smooth is an action's curve: a transition has no neighbouring keys"), and a Speed
+  action refuses it ("a Speed action eases by linear, ease_in, ease_out or ease_in_out: its rate
+  map is solved in closed form"), keeping `speed_map.rs`'s closed form. A split at a cut ends the
+  chain there, as it ends an eased action. The action lane's Curve popup reads "Smooth"; the
+  transition section's popup does not list it. Format 44p, no migration. Risk accepted: a key
+  that is not a peak can still be passed through more slowly than a free spline would, because
+  the limiter favours no overshoot over the smoothest speed.
+- **ST-10 — The surface's size and the sample counts: one rule for preview, `render_frame` and
+  export, scaled by the destination's area.** The surface is the destination's size, doubled
+  (s = 2) when the level's smallest framing over its shutter is below 0.75, its long edge never
+  past 8,192 pixels. The accumulated method draws N lens samples and the gathered method N taps,
+  N = max(32, round(256 × (destination width ÷ canvas width)²)): 256 at canvas size (export,
+  `render_frame`, Preview Quality Full), 64 at Half, 32 at Quarter. A disc's area in output
+  pixels scales with the square of the size, so the spacing between samples, and the look, stay
+  alike; Preview Quality remains the person's speed control (renderers read only the
+  destination's size, `Compositor+Uniforms.swift:15-23`). Measured by the spike on an M2 Max:
+  256 accumulated samples 16.5 ms at 1080p and 67 ms at 4K, gathered 7.4 and 33.6 ms. Risk
+  accepted: a 4K project at Full previews a strongly blurred card below real time.
+- **ST-11 — Depth of field is a parameter with two methods, both premultiplied, and accumulated
+  is the default (the owner: the method is a parameter).** *Accumulated* averages N renders from
+  lens points on a golden-angle disc, aimed through the fixed focal plane, in `rgba32Float`:
+  exact for one card, including its defocused edge's coverage. *Gathered* renders one pinhole
+  pass with its analytic depth, a circle of confusion per pixel from the thin-lens formula
+  (capped at 4 % of the frame's width), a dilated tile maximum and a golden-angle gather of N
+  taps whose taps behind a pixel are clamped to its radius; both gather premultiplied colour and
+  coverage together, so a defocused edge fades over what is behind with no dark or bright
+  fringe. The spike measured the two within 0.00036 mean (0.12 at most, along sharp edges).
+- **ST-12 — Camera motion blur comes from the accumulated method's time samples and the clip's
+  existing `video.motion_blur`; the gathered method draws none.** With `motion_blur` above 0 and
+  the camera (or the card's placement) moving across the shutter, the level lists 16 sub-frame
+  cameras at `motion_blur.rs`'s centred offsets (CU-114), and lens sample i is drawn from camera
+  i mod 16, so blur costs no extra samples. The card's own 2D motion inside the plane stays the
+  inner layer's `blur` (CU-111, unchanged). A nest clip filmed in 3D may take `motion_blur`, for
+  its camera; CU-111's refusal stands for a nest clip that is not (amends CU-111).
+- **ST-13 — The light is fixed to the stage and has few controls; the finish is exposure and a
+  shoulder; bloom is a parameter; all of it behaves alike in SDR and HLG.** The light (the
+  owner's acceptance) is a direction (around, height) with a softness, a strength and a colour:
+  a soft lobe in the reflected view ray times a Fresnel sheen less its head-on value,
+  `(F(θ) − F0) ÷ (1 − F0)` with F0 0.04, plus a faint environment term under the same weight, so
+  the sheen slides across the glass as the camera orbits and head-on adds exactly nothing; the
+  picture's own light is never dimmed by the glass. Screen brightness multiplies the picture's
+  light. Bloom (the owner: a parameter) thresholds softly above `bloom.threshold` reference
+  whites, runs a chain of half-size levels (floor(log₂ height) − 4, so the same radius at every
+  size) and mixes back at `bloom.strength`, energy-preserving; with brightness 1 and threshold 1
+  an SDR picture does not bloom, and raising brightness makes its whites bloom. Exposure scales
+  by 2^EV; the shoulder rolls values above `peak × (1 − shoulder)` toward the output's peak
+  (reference white in SDR, the HLG peak, about 3.78 reference whites, in HLG), so in an HLG
+  project an SDR picture's whites stay at 0.75 signal and HDR highlights keep their range.
+  Bloom's spill outside the card is light: it is added over what is behind, after the blend.
+  The spike's vignette, grain and sRGB encode are not in the pass (filters and the output pass
+  own them). Show Ungraded leaves the stage as it is: it is filming, not a grade.
+- **ST-14 — Interactions.** A cross dissolve or zoom with a clip filmed in 3D is routed, as one
+  with a nest clip (`recipe_dissolve.rs`'s `routed`), so its half is the filmed picture; push,
+  slide, wipe and fade play on the filmed picture at the level's composite. A level is drawn
+  isolated: layers inside it blend with the card, not with what is behind the clip. A nest clip
+  filmed in 3D films its layers as one card (ST-1); a 3D clip inside it is a level inside that
+  level, filmed onto the outer card. A clip on a matte track is drawn flat, its stage ignored as
+  its shadow and reflection are (MT-4); a matte cutting a filmed clip's track cuts the filmed
+  picture; mattes inside a filmed nest cut inside the card. `set_video` refuses `stage` on an
+  adjustment clip and on a clip with `behind_subject`, and `behind_subject` on a clip filmed in
+  3D; a filmed cut-out layer is no subject for Text Behind Subject (amends CO-50). An adjustment
+  clip inside a filmed nest grades the card below it. Text, shape, image, still, media and
+  graphic clips all take it; an audio-only clip has no picture to film. Opacity and Hide While
+  Silent apply at the composite.
+- **ST-15 — The UI and the MCP mirror.** Two sections on the Picture tab, after Transform:
+  "3D Camera" (Film in 3D, target, framing, tilt, turn, roll, lens; from ST4 focus, f-number and
+  the method; from ST7 Aim on Canvas) and "3D Look" (light, brightness, bloom, exposure,
+  shoulder), each a file of its own registered in `ClipPane.makeSections()`, writing through
+  the inspector's one rule (the selected action's end, else the base). Clip ▸ Film in 3D toggles
+  the group on the selection (`set_video {stage}`); Clip ▸ Aim 3D Camera enters a canvas mode in
+  which a drag aims the camera at the region (⇧ fills, Esc cancels) and an ⌥-click puts the
+  focus on the clicked point, each adding an action at the playhead with curve `smooth`, as Zoom
+  to Region adds one. Its op is `add_camera_action(clip, at, duration?, region?, focus?, fit?,
+  curve?)`: the core un-projects the canvas region through the camera evaluated at `at` (target
+  the plane point under its centre, framing the current framing times its share of the frame),
+  and `region: null` aims back to flat. It is the 126th product tool. While a clip is filmed off
+  neutral at the playhead the canvas draws its box as the level's `outline` and hit-tests
+  inside it, and Zoom to Region is disabled for it with a hint naming Aim 3D Camera. The keys
+  are `set_video`'s `stage` patch, one clause in its description. No `ModelKeys` row: nothing
+  here needs a key (CJ-3).

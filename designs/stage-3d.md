@@ -1,0 +1,681 @@
+# Road map "stage-3d" — 3D on a clip
+
+**Opened 2026-12-04**, when the owner saw the look spike (ST0's record below) and answered: 3D
+on a clip, depth of field's method, the f-number and bloom as parameters, the camera and light
+recommendations accepted, and the road map built straight through. The worktree is
+`/Users/kevingalligan/devel/framejob-stage3d`, branch `stage-3d` (renamed from
+`stage-3d-spike`), cut from main at `ed3be87b`. Decisions are
+`designs/spec/11-decisions/stage-3d.md` (ST-1…ST-15, recorded at ST0 before any product code),
+each with its row in `11-decisions/README.md`. This file holds the plan and, as phases land,
+each phase's record. Line counts and line numbers are `wc -l` and `grep -n` at `ed3be87b`; a
+phase re-reads them at its start, because other sessions land on main between phases.
+
+## Goal
+
+A person films any picture clip in 3D, in the manner of Alasdair Monk's launch video for Rex:
+the clip on a card of glass, a camera that tilts, turns, rolls, frames and changes lens around
+it, focus that falls off across the card and pulls from one point to another, a light whose
+sheen slides across the glass, and bloom on the brightest parts. Several tracks are filmed as one
+card by nesting them. The camera's keys are ordinary actions, and a new `smooth` curve makes a
+move of many keys one continuous motion. At its default a 3D clip looks exactly like the flat
+picture, so turning 3D on changes nothing until the camera moves. Every control is reachable
+over MCP, and the preview, `render_frame` and every export draw the same frame.
+
+## The owner's decisions (2026-12-04)
+
+- The look spike looked "pretty good".
+- Depth of field's method, the lens opening (an f-number) and bloom are PARAMETERS, not one fixed
+  choice.
+- **3D on a clip:** any picture clip, a nest clip included, gets 3D settings among its video
+  props, animated by its own actions; several tracks are filmed together by nesting them first;
+  no new track kind (ST-1).
+- **Build straight through:** this road map, then every phase back to back, each gated,
+  committed and fast-forwarded into main, with no stops; no push (ST-1).
+- Accepted recommendations. **Camera:** aimed at the picture, not placed in space — a target (a
+  point on the picture), an angle (tilt, turn, roll), a framing (how much of the picture fills
+  the frame) and a lens (focal length); the distance derived, so a lens change keeps the
+  subject's size; flat by default (head-on at full framing looks exactly like the 2D picture,
+  and head-on is sharp at any f-number); target and framing set by drawing a region on the
+  canvas, as Zoom to Region; angle and lens as sliders; focus follows the target by default,
+  with an optional focus point, and a rack focus is an action; the lens opening an f-number; the
+  card a fixed physical size so f-numbers look alike at any resolution; accumulated depth of
+  field carrying camera motion blur, tied to the existing motion blur setting; transparent
+  around the card, so tracks behind show. **Light:** fixed to the stage, not the camera (the
+  sheen slides as the camera orbits); few controls — direction (around, height), softness,
+  strength, colour, plus screen brightness (emission, which drives bloom); the sheen
+  angle-dependent, so head-on shows none. **The gap:** action curves ease per action, so a
+  multi-key move stops or jerks at each key; add a `smooth` curve through the keys using the
+  neighbouring actions, with its §11 entry before code (ST-9).
+
+## The design
+
+Each answer names the decision that binds it. "The card", "a level" and "the surface" are used
+as ST-3 and ST-7 define them.
+
+### 1. What the card is, and what the 2D keys do (ST-3, ST-4)
+
+**The card is the clip's layer as it is drawn flat, on a transparent surface the size of the
+canvas the clip is placed in.** For a clip on the timeline that is the project's canvas; for a
+clip inside a flat nest it is the nest's canvas, placed where the nest places it; for a nest
+clip filmed in 3D it is the nest clip's own container, holding every layer of the nest (ST-14).
+The camera films that card. At the neutral camera the card fills the frame exactly, so the
+filmed picture is the flat picture; and because the recipe publishes no level while the stage is
+neutral, the frame is byte-identical to the clip with 3D off (ST-4).
+
+**The 2D keys keep their meaning, on the card.** `x`, `y`, `scale`, `rotation`, crop, corner
+radius, the motion presets, zoom actions, Follow Subject's reframing, a shadow, a reflection, a
+spotlight, hidden regions, the cutout, the drawn cursor and the clip's own 2D motion blur all
+draw as they do flat, inside the surface. A picture-in-picture clip filmed in 3D is a small
+picture on a canvas-sized card; aiming at it (ST-15) puts the target on it. Opacity, blend mode,
+Hide While Silent, a transition and a matte's cut apply once, to the filmed picture (ST-7, ST-14).
+
+The alternative — the clip's own pixels, its cropped and graded source before placement — was
+weighed and refused. A nest clip has no picture of its own (`core/src/recipe.rs:16-22`: "A nest
+clip never draws itself … no intermediate render target is needed"); no graded, unplaced picture
+exists to sample (`app/Resources/Shaders/Compositor.metal:1713`, `layerColorPremultiplied`,
+grades inside the placement fragment); shadow, reflection and every placement-dependent effect
+would have to be dropped; and the flat default would hold only approximately. Its one advantage,
+a macro reading the source's own resolution, is answered by drawing the surface at twice the
+destination's size when the framing is below 0.75 (ST-10).
+
+### 2. The model (ST-5, ST-6)
+
+`video.stage`, written only when set and then with every key; absent is 3D off. Its presence and
+`dof` are the base's at every time, as `cutout`'s presence is; every number animates. The table
+is ST-5's; in short:
+
+```json
+"stage": {
+  "target": {"x": 0, "y": 0}, "framing": 1, "tilt": 0, "turn": 0, "roll": 0, "lens": 50,
+  "focus": null, "f_number": 2.8, "dof": "accumulated",
+  "light": {"around": 45, "height": 35, "softness": 0.3, "strength": 1, "color": [1, 1, 1, 1]},
+  "brightness": 1, "bloom": {"strength": 0, "threshold": 1}, "exposure": 0, "shoulder": 0
+}
+```
+
+- **Target and focus** are fractions of the card from its centre (y down), so a canvas size
+  change keeps the aim; **framing** is the fraction of the card's width the frame spans at the
+  target (1 the whole card, 0.25 a four-times close-up, 1.5 the card at two thirds of the frame
+  with the tracks behind around it).
+- **Angles** are plain degrees, interpolated key to key with no wrapping (ST-2). Tilt and turn
+  are held to ±85° so the camera stays in front of the card.
+- **Focus** `null` follows the target; an action from `null` to a point reads the `null` as that
+  end's target, so a rack focus is continuous (the `align_identity_curves` precedent, GR-12).
+- **The card** is 320 mm across the container canvas's width; the sensor 36 mm across the
+  frame's width; the distance `framing × 320 mm × lens ÷ 36 mm` (ST-2, ST-6).
+- **Format.** The group grows over three bumps, each landing with the drawing that reads its
+  keys: 45p (camera keys, ST2), 46p (`focus`, `f_number`, `dof`, ST4), 47p (the look, ST6). 44p
+  is `smooth` (ST1). All serde defaults, no migration (`core/CLAUDE.md`, format changes).
+  `RC_FORMAT_VERSION` is 43 at `ed3be87b`; the integrator renumbers if main has moved.
+
+### 3. Where the camera maths lives, and the recipe (ST-7)
+
+The core computes every camera: `core/src/stage_camera.rs`, pure functions from the evaluated
+`Stage` and the container's size to the eye, the basis, the focus distance and the aperture in
+card millimetres, and the inverse (a canvas point to the card's plane point) that ST7's op and
+the outline use. `core/src/recipe_stage.rs` answers a frame's levels. The recipe carries:
+
+- on each layer, `stage`: `null`, or the ids of the levels it is drawn into, outermost first
+  (the 31st layer key, written by `RecipeLayer` alone, as every key is);
+- at the top, `stages`: the levels by id, each `{id, clip, level, size, frame, opacity, blend,
+  transition, matte, card, focal, cameras, outline}`, with `aperture` and `dof` from ST4 and the
+  look's keys from ST6. `focal` is in frame widths and every length in card millimetres, so one
+  recipe serves the preview at any Preview Quality, `render_frame` and export. `cameras` holds
+  one camera, or sixteen sub-frame cameras when ST5's blur applies. `outline` is the card's four
+  corners in canvas pixels, the canvas's box and hit-test from ST7.
+
+A layer inside a level carries its placement relative to the level's container (the fold stops
+at the level); the level carries its own placement in the destination (`frame`) and its own
+opacity, blend, transition and matte cut. A frame with no level has no `stages` key, so every
+recipe without 3D is the text it was.
+
+### 4. The render pass (ST-8, ST-10, ST-11, ST-12, ST-13)
+
+- **Where.** `encodeLayers` (`app/Sources/Compositor+Dissolve.swift:60`) already draws a run of
+  layers that are one routed dissolve's half alone into a target and mixes it. A level is the
+  same shape: the run of layers sharing a level id at that depth is drawn through `drawLayer`
+  (`:180`) onto the level's surface, filmed, and composited onto the pass in one draw. A level
+  inside a level recurses, and a dissolve and a stage at one depth nest dissolve-outside (ST-8).
+- **Intermediates.** The surface: `rgba16Float`, cleared transparent, mipmapped, the
+  destination's size or twice it (ST-10), from a pool of its own with `.shaderWrite` (MPS and
+  the bloom chain need it; `MattePool`'s targets have neither mips nor that usage,
+  `Compositor+Matte.swift:174-179`). The accumulation target `rgba32Float`; the gathered method's
+  pinhole, circle-of-confusion and tile targets; the bloom chain's half-size levels; the filmed
+  result, destination-sized `rgba16Float`. No depth attachment: one card is one plane, so depth
+  is analytic per pixel.
+- **Light and transfer.** The surface holds what the canvas holds, ENCODED by default
+  (`Compositor.metal:1612-1625`, GR-3) and clamped to [0, 1] (`:2119`, PR-1). The pass decodes to
+  scene light (none for a linear canvas, HD-16), divides by reference white (1 in SDR, about
+  0.265 scene light in HLG), multiplies by screen brightness, and works unclamped in its own
+  targets: depth of field, the light, bloom, exposure, the shoulder. It then re-encodes, clamps
+  and premultiplies, and bloom's spill outside the card is added over what is behind (ST-13).
+  So the look reads alike in SDR and HLG, and an HLG project keeps its highlights.
+- **Transparency.** Everything is premultiplied: the surface, each lens sample or tap, the
+  average. A defocused card edge's coverage falls off over the tracks behind with no fringe,
+  through both methods (ST-11).
+- **Depth of field.** Accumulated by default (exact, carries camera motion blur), gathered as the
+  faster choice (ST-11). Samples and taps follow one rule for all drawers: 256 at canvas size,
+  64 at Preview Quality Half, 32 at Quarter (ST-10).
+- **Motion blur.** The clip's `motion_blur` shutter spreads the accumulated method's lens samples
+  over sixteen sub-frame cameras; the gathered method draws the instant (ST-12).
+- **Shaders.** A new `app/Resources/Shaders/Stage.metal` (every `.metal` there is compiled into
+  the default library, `project.yml:51`). `Compositor.metal`'s helpers are `static inline` in one
+  3,075-line file with no shared header, so ST2 first checks that a relative `#include` of a new
+  header resolves in `make app`, `make app-debug` and the offscreen harness's build; if it does,
+  the transfer helpers the pass needs (the sRGB and HLG decode and encode) move to
+  `ShaderTransfer.h` in a pure move gated alone; if it does not, `Stage.metal` states its own
+  copies under a comment naming the originals, and a probe holds each copy equal to its original
+  over a sweep of values.
+
+### 5. Interactions (ST-14)
+
+| With | What happens |
+|---|---|
+| Cross dissolve, zoom transition | Routed, as with a nest clip: the filmed picture is the half |
+| Push, slide, wipe, fade | Played on the filmed picture at the level's composite |
+| A matte track the clip is on | Drawn flat, its stage ignored (MT-4's shadow and reflection precedent) |
+| A matte cutting the clip's track | Cuts the filmed picture |
+| Mattes inside a filmed nest | Cut inside the card |
+| A 3D clip inside a filmed nest | A level inside the level, filmed onto the outer card |
+| A 3D clip inside a flat nest | Its container is the nest's canvas, placed and clipped where the nest is |
+| Cutout, shadow, reflection, spotlight, hidden regions, cursor | Inside the card (ST-3) |
+| Blend mode, opacity, Hide While Silent | At the composite; inner layers blend with the card only (isolation) |
+| Behind Subject | Refused with `stage` on one clip, both ways; a filmed cut-out layer is no subject (amends CO-50) |
+| Adjustment clip | Refused; one inside a filmed nest grades the card below it |
+| Text, shape, image, still, media, graphic clips | Take it |
+| Audio-only clip | No picture to film |
+| Zoom to Region | Disabled on a clip filmed off neutral at the playhead (ST7), with a hint naming Aim 3D Camera |
+| Show Ungraded | The grade goes; the stage's look stays (it is filming, not a grade) |
+
+### 6. The smooth curve (ST-9)
+
+`smooth` is a fifth action curve. For each number an action moves, the value is a cubic
+Hermite from the action's start value to its end value. Its neighbours are the actions on the
+same clip that END exactly where it starts and START exactly where it ends; a gap means the value
+held still there. The tangent at a key shared with a smooth neighbour is the PCHIP
+(Fritsch–Butland) derivative of the two slopes, measured in ticks, so keys of different spacing
+join correctly and a peak, trough or hold gets 0. At a key shared with a non-smooth neighbour
+the tangent is that neighbour's own velocity there (linear its slope; ease_in at its end and
+ease_out at its start twice its slope; otherwise 0). At a key with no neighbour it is 0: a chain
+starts and ends at rest, and a lone smooth action is exactly ease_in_out. Every tangent is then
+limited (0 against the segment's sign, at most three times its slope), so no segment passes a
+key.
+
+It is generic: it applies to every number in `video`, `audio`, `text` and a graphic clip's
+props, not to the camera alone. Booleans, strings, enums and `null`s switch at the end as under
+every curve; colours, curve blends and the hue centre blend at linear progress. Transitions and
+Speed actions refuse it (a transition has no neighbours; `speed_map.rs` solves its rate in
+closed form). A split ends a chain at the cut. In the UI it is "Smooth" in the action lane's
+Curve popup; `set_action`, `add_action` and `add_zoom_action` accept it; `add_camera_action`
+defaults to it (ST7).
+
+Every reader of an action's curve was found (`grep -rn "ease(\|Curve::" core/src`):
+`actions.rs` (the evaluator), `actions_graphic.rs:58`, `audio_automation.rs:99` (already samples
+every curve that is not linear, so it follows), `edit_split.rs:251`, `reframe_compose.rs:293`
+(treats every non-linear curve as re-eased), `reframe_path.rs` (its own keys, never smooth),
+`transition.rs:155-216` and `speed_map.rs:69` (both read it through `ease()`'s smoothstep arm
+for a hand-written file, and both doors refuse it).
+
+### 7. The UI, the MCP mirror and the documents (ST-15)
+
+- **Inspector.** "3D Camera" and "3D Look" on the Picture tab after Transform, each its own file
+  (`VideoPane.swift` is 423 and may not grow), registered in `ClipPane.makeSections()`
+  (`ClipPane.swift:209-233`), shown when every selected clip can take 3D. 3D Camera: Film in 3D
+  (the group's presence), Target X, Target Y, Framing, Tilt, Turn, Roll, Lens; ST4 adds Focus
+  (Follows target / a point, with its X and Y), f-number and Depth of field (Accumulated,
+  Gathered); ST5 a note when Gathered draws no camera blur; ST7 Aim on Canvas. 3D Look (ST6):
+  Light Around, Height, Softness, Strength, Colour; Screen brightness; Bloom, Threshold;
+  Exposure; Shoulder. Writes follow the inspector's one rule (`InspectorBinding+Writes.swift`'s
+  `split`): the selected action's end, else the base, so a camera move is made by selecting an
+  action and setting its end, as every key is.
+- **Canvas (ST7).** Clip ▸ Aim 3D Camera, and the section's Aim on Canvas, enter a canvas mode
+  modelled on Zoom to Region (`EditorViewController+ZoomRegion.swift`): a drag aims the camera
+  at the region, ⇧ fills, an ⌥-click puts the focus on the clicked point, Esc cancels; each
+  adds an action at the playhead with curve `smooth`. Drawing on an already filmed view aims at
+  the card point under the region's centre, through the camera at the playhead (the core's
+  inverse). While a clip is filmed off neutral at the playhead its canvas box is the level's
+  `outline`, hit-tested inside the quadrilateral.
+- **Menus.** Clip ▸ Film in 3D (a toggle with a check mark, ST2) and Clip ▸ Aim 3D Camera (ST7),
+  neither with a key equivalent (bare Z is Zoom to Region), each with a validator chained by one
+  line in the frozen `EditorViewController.validateUserInterfaceItem`.
+- **MCP.** `set_video`'s `stage` patch, one clause in `AgentCatalog+VideoPatch.swift`'s
+  `videoPatchDescription` (ST2, extended in ST4 and ST6), mirrors the sections and Film in 3D.
+  `add_camera_action` (ST7) is an op, so its tool prints the core's arguments
+  (`AgentCatalog.opTool`) and it is the 126th product tool: `PRODUCT_TOOLS` in
+  `tools/proof/op_argument_proof.py:168`, root `CLAUDE.md`'s "one hundred and twenty-five",
+  `docs/site`'s `mcp/overview.mdx`, `mcp/tools.mdx` and `features.json` move with it.
+  `set_action`'s curve description names `smooth` and its rule in a sentence (ST1). No new
+  app-state tool; no `ModelKeys` row.
+- **Documents.** A new site page `docs/site/src/content/docs/canvas/film-in-3d.mdx` (ST2, grown
+  by ST3–ST7) with its `features.json` rows and a `README.md` highlight;
+  `motion/edit-an-action.mdx` and `motion/what-can-animate.mdx` (ST1); `motion/motion-blur.mdx`
+  (ST5); `motion/zoom-to-region.mdx` (ST7); `mcp/tools-set-video.mdx`, `mcp/tools-animation.mdx`;
+  `reference/clip-menu.mdx` and `reference/menus.mdx` for each menu item (`docs_site_proof.py`
+  D4, D5). Spec §5.2a, §5.4, §6c, §6d, §6e, §7.3, §7.5b, §4.2, §4.3b and §9 for what they
+  mirror; `core/CLAUDE.md` and `app/CLAUDE.md` map entries for every new module and file.
+- **Manual checks.** New `S3D-` rows in `docs/manual-checks.md`, each added by the phase that
+  creates it: S3D-1 the flat default unchanged by eye (ST2); S3D-2 a smooth multi-key move reads
+  as one motion (ST1); S3D-3 a camera move over a real recording reads as filmed, with the
+  tracks behind showing (ST2); S3D-4 depth of field reads as a lens, both methods, no halo at
+  the card's edge (ST4); S3D-5 camera motion blur reads as motion (ST5); S3D-6 the sheen slides
+  as the camera orbits and is absent head-on; bloom off, subtle and strong (ST6); S3D-7 an HLG
+  project's filmed card on an XDR display (ST6); S3D-8 a 3D clip plays smoothly at Half on a 4K
+  project (ST4); S3D-9 the aim lands where drawn and the focus where clicked (ST7).
+- **Screens.** `designs/screens/05l-clip-3d-camera.md` (ST2, its expect rows grown by ST4),
+  `05m-clip-3d-look.md` (ST6), `04d-editor-3d-aim.md` (ST7, the aim mode's hint and the
+  outline).
+
+## How it fits the tree
+
+### Blockers found in the code, and the answer to each
+
+1. **A nest clip never draws itself** (`core/src/recipe.rs:16-22`; `core/src/nest.rs:382-393`,
+   "A nest clip's own PER-PIXEL properties reach no layer at all"), so "3D on a nest clip"
+   cannot be a prop the compositor reads off one layer. Answer: the level (ST-7), a new grouping
+   like the routed dissolve's, built in ST3.
+2. **No graded, unplaced picture exists as a texture**: grading runs in the same fragment as
+   placement (`Compositor.metal:1713`). Answer: the card is the layer drawn flat (ST-3), which
+   the existing `drawLayer` already produces into any target.
+3. **The working values are clamped to [0, 1]** at the sample (`Compositor.metal:1004`) and at
+   every layer's output (`:2119`), so there is no headroom for brightness or bloom on the canvas.
+   Answer: the pass works unclamped in its own targets and clamps on the way out (ST-8).
+4. **The canvas blends ENCODED values by default** (`Compositor.metal:1612-1625`), so averaging
+   the surface as it is would be wrong for depth of field and bloom. Answer: the pass decodes
+   and re-encodes, unless the canvas is linear (ST-8).
+5. **`MattePool` targets have no mips and no `.shaderWrite`** (`Compositor+Matte.swift:174-179`).
+   Answer: the stage's own pool (ST-8).
+6. **No shared Metal header**: `Compositor.metal`'s helpers are file-private. Answer: §4's check,
+   then a pure move to a header or pinned copies.
+7. **`Curve` is one enum for actions and transitions** (`core/src/model.rs:394-400`, `:416`), and
+   **the speed map integrates each curve in closed form** (`core/src/speed_map.rs:69`). Answer:
+   transitions and Speed actions refuse `smooth`, and `ease()` reads it as smoothstep (ST-9).
+8. **A nest clip refuses `motion_blur`** (`core/src/motion_blur.rs:41-56`). Answer: lifted for a
+   nest clip filmed in 3D, for its camera (ST-12, amends CU-111), in ST5.
+9. **`routed()` counts only nest clips** (`core/src/recipe_dissolve.rs:65`), and an unrouted
+   dissolve's weight correction (`partnerBox`) cannot serve a filmed partner. Answer: a clip
+   filmed in 3D counts as a nest clip there (ST-14), in ST3.
+10. **The canvas's box, handles and hit-test come from the flat placement**
+    (`ProjectSnapshot.canvasRect`; `PreviewCanvasView.swift`, 1,084 lines, frozen), and **Zoom to
+    Region maps the drag through the flat placement** (`CanvasSessions.swift:796`, `region(in:)`
+    through `CanvasLayerBox.sourcePoint`). On a tilted card both are wrong. Answer: the level's
+    `outline` and Zoom to Region disabled on a filmed clip (ST-15), in ST7; between ST2 and ST7
+    the box is the flat one, recorded as owed.
+11. **A cut-out layer is a subject for Text Behind Subject** (CO-50), which a filmed picture
+    cannot serve flat. Answer: refused or excluded (ST-14), in ST3.
+
+### Files at or near the cap, and who pays
+
+Each cut is a pure move, landed and gated alone, diffed line-identical against its base, before
+the paying phase edits the file. "Named" is a seam `designs/adr/app-file-history.md` or
+`core-file-history.md` already names; the paying phase records each cut there.
+
+| File | Lines | Cut | Paid by |
+|---|---|---|---|
+| `core/src/actions.rs` | 590 | T1, named: `color_json`, `wheels_json`, `video_json` → `actions_json.rs`, re-exported `pub(crate)` so every `crate::actions::` path holds | ST1 |
+| `core/src/format_history.rs` | 403, over its 400 | T2, named (creator-jobs' table): versions 2–24 → `format_history_early.rs` | ST1, the first bump |
+| `app/Sources/ProjectSnapshot.swift` | 1,001, over | T3, named: `// MARK: - Canvas` (392–442) → `CanvasSnapshot.swift`, before `Curve` (338–352) takes its case | ST1 |
+| `core/src/speed_map.rs` | 414, over its 400 | none: ST1's edit is line-neutral (`Curve::EaseInOut \| Curve::Smooth` on the existing arm; GR5a's precedent on an over-cap file) | — |
+| `core/src/recipe.rs` | 567 | T4: `layer_source` with its doc (452 to the line before `LayerRoles`' doc) → `recipe_source.rs`, an `impl Project` block, `pub(crate)` | ST2, before the level's wiring |
+| `app/Sources/FrameRecipe.swift` | 393 of 400 | T5, named: `RecipeSourceRef` (its doc through its closing brace, from :46) → `FrameRecipe+Source.swift` | ST2 |
+| `app/Sources/MetalRenderer.swift` | 396 of 400 | none if ST2's `StagePipelines` (its own file, the `MotionBlurPipelines` pattern) costs it its one `let` and one init line; past 400, ST2 names and pays a seam first | ST2 |
+| `core/src/edit_props.rs` | 582 | none if `check_stage_clip` costs it one line; past ~590, ST2 names and pays a seam first | ST2 |
+| `core/src/props_check.rs` · `model_props.rs` · `patch.rs` | 554 · 537 · 504 | wiring only: one line in `check_video`; the field, its doc and default and one `pub use crate::model_stage::*`; the template's `stage` | ST2, ST4, ST6 |
+| `app/Sources/EditorViewController+ZoomRegion.swift` | 433, over its 400 | takes nothing: the aim mode is `EditorViewController+StageAim.swift`. If the region view must be shared, ST7 first moves `CanvasRegionView` out whole to `CanvasRegionView.swift` | ST7 |
+| `app/Sources/CanvasSessions.swift` | 877, over | reused unchanged; if ST7 must change the region session it first pays the named seam `// MARK: - Region drags` → `CanvasRegionDrag.swift` | ST7 |
+| `app/Sources/PreviewCanvasView.swift` · `EditorViewController.swift` | 1,084 · 1,101, frozen | wiring only: the outline's draw and hit-test in a new file; one validator chain line per menu item | ST2, ST7 |
+| `app/Sources/AppDelegate+Menus.swift` | 539 | the two Clip items, about six lines | ST2, ST7 |
+| `app/Sources/VideoPane.swift` | 423, may not grow | nothing: each section is a file of its own | — |
+| `designs/spec/05.2a-…`, `07.3-frame-recipe.md` | 469, 468 | split by subsection when a phase would take one past ~500 (the stage's schema and recipe keys may start new lettered files) | ST2 |
+
+## Phases
+
+In build order, one lane, each gated, committed and fast-forwarded into main before the next
+starts (ST-1). Every phase re-reads its line counts first, pays its tolls as their own commits,
+records any new decision in `stage-3d.md` before its code, and ends with `make gate` and its
+proof's rows against Release. The proof is one script, `tools/proof/stage3d_proof.py` (MCP over
+`mcp.py`, `--only` by row, `--mutant` from a top-level table `mutant_anchors.py` reads), grown
+by each phase; a row that compares with the phase's base builds the base's app with
+`tree_copy.make_base_copy`. Core tests are new files under `core/tests/` per area, with
+independent oracles.
+
+| Phase | What a person gets | Format | Depends on |
+|---|---|---|---|
+| ST0 | Nothing in the app: the spike committed, this road map, ST-1…ST-15 | — | — |
+| ST1 | The `smooth` action curve | 44p | ST0 |
+| ST2 | A clip filmed in 3D with a sharp camera: the 3D Camera section, Clip ▸ Film in 3D, `set_video {stage}` | 45p | ST1 |
+| ST3 | A nest clip filmed as one card; transitions and mattes with 3D clips | — | ST2 |
+| ST4 | Depth of field: focus, rack focus, f-number, accumulated or gathered | 46p | ST3 |
+| ST5 | Camera motion blur | — | ST4 |
+| ST6 | The light, screen brightness, bloom, exposure and shoulder: the 3D Look section | 47p | ST5 |
+| ST7 | Clip ▸ Aim 3D Camera on the canvas, the focus pick, the outline, `add_camera_action` | — | ST6 |
+| ST8 | Nothing new: the close — the ADR, the issues, the archive | — | ST7 |
+
+### ST0 — the look spike, the road map and the decisions
+
+- **Scope:** this file, `designs/spec/11-decisions/stage-3d.md` with its index rows, and the
+  spike (`tools/proof/stage3d_spike/`) committed as it stands, after the spike review's three
+  nits are fixed (a comment at `Stage3D.metal:303`, the driver's rounding at
+  `stage3d_spike.py:300`, row T's exit at `:367`). `make test`'s tree scans read the spike once
+  it is committed: it spells no `MUTANT`, no old name and no `spec_rule.pin`, and it is not in
+  `spec_rule.py`'s `SPIKES`, so none should object; the gate says.
+- **Files:** `designs/stage-3d.md`, `designs/spec/11-decisions/stage-3d.md`,
+  `designs/spec/11-decisions/README.md`, `designs/spec/README.md`, `tools/proof/stage3d_spike/*`.
+- **Tolls:** none.
+- **Verification:** `python3 tools/proof/spec_index_proof.py`; `make gate`. No proof rows and no
+  mutants (no product code).
+- **Record:** below.
+
+#### ST0's record — the look spike (2026-12-04)
+
+The spike ran on branch `stage-3d-spike` before this road map existed; its record follows as it
+was written, but for the verdict now given and one note on the jitter.
+
+**The question.** The owner asked for a "3D track": not a full 3D scene, but another track
+rendered in 3D space with basic camera animation and lighting, in the manner of the launch video
+Alasdair Monk made for his app Rex (<https://x.com/almonk/status/2128782424326738428>,
+2026-12-04). The owner's worry was the depth of field and the bloom. Before any product design,
+the spike asked one thing for the owner's eyes: does a Frame Job picture, put on a card in 3D and
+filmed by an animated camera with a key light, depth of field and bloom, look good, and how good
+can the depth of field and bloom be made?
+
+**The reference.** The tweet's pictures (kept outside the repo as a look reference only; nothing
+of them, and no code or values, enters the tree) show: the stage, one card (the app's UI at
+1440 × 900 pt, made as an HTML/CSS clone and captured per frame) with a film camera, a key light
+as a Gaussian pool in the shader, a sheen and falloff on the surface, and a focus point keyframed
+on a timeline; its settings panel (a lens with focal length, distance, elevation, azimuth and
+roll; depth of field with a focus distance, blur, an in-focus band and a 4.5 % maximum blur over
+256 golden-angle samples; a film block with exposure, bloom, shoulder knee, vignette and grain at
+3840 × 2160, 24 fps); the card's material graph (display pixels, a subpixel mask, a cursor
+blink, the light pool, Fresnel, glass, emission); a macro of the subpixel mask; the render passes
+(scene with depth in alpha, depth, circle of confusion, a gathered disc of 256 taps, bloom at a
+quarter size, the final with exposure, shoulder, vignette, sRGB and grain); and the finished
+32 s video, which starts in macro on the prompt with shallow focus, then pulls back and orbits
+to the whole window at a steep angle with the focus falling off across it and the cursor
+blooming.
+
+**What was rendered, and how.** `tools/proof/stage3d_spike/` (its README has the detail): a
+standalone Metal renderer, its shaders written from first principles, in linear light at
+`rgba16Float` as `Compositor.swift` works. The subject is
+`docs/site/src/assets/screens/07-clip-graphic.window.dark.webp` (the editor at 2×, dark, a
+project open, 1800 × 1259) on a card 317.5 × 222.1 mm with 10 pt corners, filmed by a thin-lens
+camera on a 36 mm sensor along an 8 s, 24 fps move: 50 mm at f/2.8 from 160 mm, close on the
+preview's title with shallow focus, a slow drift, then a pull back and orbit to 35 mm from
+520 mm at 47° elevation and −21° azimuth, the focus pulled across the card. The key light is a
+Gaussian lobe in the reflected view ray (Schlick Fresnel, F0 0.04) with a pool under it. Depth
+of field two ways: **accumulated**, 256 lens samples averaged in `rgba32Float` (exact for one
+flat card, the ground truth), and **gathered**, a circle of confusion from a pinhole pass's depth
+and 256 golden-angle taps over a dilated tile maximum, the reference's way. Bloom is a soft
+threshold, six half-size levels and a tent up chain mixed at a strength; the finish is exposure,
+a cos⁴ vignette, a shoulder at knee 0.7, the sRGB encode and hashed grain.
+
+**What it showed** (run `final`, 1920 × 1080, pass frame 120; the 4K move in run `final-4k`).
+Every row passed: both builds, every file, D1 (each method's frame byte-identical across two
+processes), V1 (mean luma 0.20), V2 (the focus read back from the rendered `coc` texture at
+pixel (786, 447): r 0.014 px at the stage's f/2.8, uv within 0.005 of the key, the card's
+largest r 21.0, 10.5 and 3.7 px at f/1.4, f/2.8 and f/8), V3 (bloom off and strong differ).
+Read as pictures: the card is clear, the focus band sits on the title and falls off toward the
+timeline in front and the transport bar behind, the three apertures are plainly different, and
+bloom off, subtle (0.12) and strong (0.4, threshold 0.5) step from none to a visible glow round
+the white title.
+
+**Accumulated against gathered.** Over the linear depth-of-field results at frame 120: mean
+|difference| 0.00036, max 0.12, along sharp edges (text, lines and the card's outline), where the
+accumulated method's jittered samples antialias and the single pinhole pass does not. At normal
+size the two are hard to tell apart. (The product drops the jitter, ST-8: its surface's mips
+antialias, and head-on the samples must land on texel centres for ST-4.)
+
+**GPU time** (Apple M2 Max, power mode 0, on AC; median ms of 12 after 3 warm-up, frame 120;
+frames 0 and 191 within about five per cent):
+
+| Pass | 1920 × 1080 | 3840 × 2160 |
+|---|---|---|
+| accumulated, 32 / 64 / 128 / 256 lens samples | 2.1 / 4.1 / 8.2 / 16.5 | 8.1 / 16.0 / 32.5 / 67.0 |
+| pinhole scene and its mips | 0.10 | 0.30 |
+| gathered, 64 / 128 / 256 taps (coc, tiles, dilate, gather) | 2.9 / 4.5 / 7.4 | 15.4 / 21.5 / 33.6 |
+| bloom | 0.43 | 0.61 |
+| finish | 0.07 | 0.25 |
+
+So a 1080p preview could run either method live at 24 fps on this Mac, and the accumulated
+method's cost grows with sample count only; a 4K export at 256 samples costs about 70 ms a frame.
+The whole 192-frame move, both methods and three HEVC files, writes in about seven seconds at
+1080p.
+
+**The verdict (2026-12-04).** The owner looked at the videos, `passes.png` and `variants.png`
+under `tools/proof/work/stage3d_spike/final/` and found the look "pretty good", and made the
+depth-of-field method, the f-number and bloom parameters (ST-1).
+
+**Owed at ST0's close:** the three nits above, `make gate`, the commit.
+
+### ST1 — the smooth curve
+
+- **What a person gets:** "Smooth" in the action lane's Curve popup: a camera, zoom or any other
+  multi-key move passes through every key without stopping, and a lone smooth action eases in
+  and out.
+- **Tolls first:** T1 (`actions_json.rs`), T2 (`format_history_early.rs`), T3
+  (`CanvasSnapshot.swift`), each its own commit.
+- **Core:** `Curve::Smooth` (`model.rs`), `ease()`'s smoothstep arm, `speed_map.rs`'s line-neutral
+  arm; new `core/src/actions_smooth.rs` (the neighbours, the tangents, the limiter and the Hermite
+  walk over the state, the list rule kept), called from `evaluate_clip`'s spanning branch and from
+  `actions_graphic.rs`; the refusals in `edit_transition.rs` and at the Speed action's door
+  (whichever of `edit_action_speed.rs` and `edit_action.rs` checks a Speed action's curve);
+  format 44p, `format_history.rs`'s paragraph, `core/tests/smooth_curve.rs` (a PCHIP oracle
+  written in the test) and `schema_v44.rs`.
+- **Swift:** `Curve.smooth` with `displayName` and `laneName` ("Smooth"), its glyph in
+  `ActionBands.swift`; `VideoPane+Transition.swift` and `AgentServer+Transitions.swift` stop
+  listing it for transitions.
+- **MCP:** `set_action`'s, `add_action`'s and `add_zoom_action`'s curve descriptions in
+  `AgentCatalog+Actions.swift` name `smooth` and its rule in one sentence.
+- **Docs:** `motion/edit-an-action.mdx`, `motion/what-can-animate.mdx`, `mcp/tools-animation.mdx`,
+  a `features.json` row; spec §5.4, §6c, §6d; `core/CLAUDE.md`'s map (`actions_smooth.rs`,
+  `actions_json.rs`, `format_history_early.rs`), `app/CLAUDE.md`'s (`CanvasSnapshot.swift`);
+  `docs/manual-checks.md` S3D-2.
+- **Proof rows (`stage3d_proof.py`):** SM1 a four-key smooth chain of unequal durations, read back
+  through `get_project`'s clip state at nine times, equals the script's own PCHIP oracle (±1e-9);
+  SM2 a lone smooth action equals the same action at `ease_in_out` at every frame; SM3 a chain of
+  three keys whose middle key is a peak holds it (no frame beyond it); SM4 `set_transition`'s
+  `smooth` refused with the core's sentence; SM5 a Speed action's `smooth` refused; SM6 a project
+  with no smooth action renders byte-identical to the base's app.
+- **Mutants (6):** neighbours found by order instead of abutment (SM1); the limiter dropped
+  (SM3); uniform instead of tick spacing (SM1); the non-smooth neighbour's factor 1 for
+  ease_out's start (a core test); the transition refusal dropped (SM4); a chain end's tangent
+  taken from the segment instead of 0 (SM2).
+- **Record:** *(empty)*
+
+### ST2 — a clip filmed in 3D, with a sharp camera
+
+- **What a person gets:** Clip ▸ Film in 3D and the 3D Camera section's camera rows on any
+  picture clip that is not a nest or an adjustment clip: the clip on a card, filmed by a pinhole
+  camera (target, framing, tilt, turn, roll, lens), transparent around the card, exactly flat at
+  the default.
+- **Head:** §4's shader-header check, and its toll if the header route is taken.
+- **Tolls first:** T4 (`recipe_source.rs`), T5 (`FrameRecipe+Source.swift`).
+- **Core:** new `model_stage.rs` (the group with ST2's keys, ranges and defaults),
+  `stage_check.rs` (`check_stage`, `clamp_stage`, `check_stage_clip`: adjustment, nest — refused
+  until ST3 — and Behind Subject both ways), `stage_camera.rs` (ST-2's camera, the outline and the
+  inverse), `recipe_stage.rs` (one-layer levels at any depth, the neutral rule, the fold stopped
+  at the level, `stage` and `stages`); one line each in `check_video`, `clamp_video` and the
+  evaluator's presence hold; `RecipeLayer`'s 31st key; the template in `patch.rs`; format 45p;
+  `core/tests/stage_model.rs`, `stage_camera.rs` (an independent projection oracle in the test),
+  `stage_recipe.rs`, `schema_v45.rs`.
+- **Swift:** `StageProps.swift` (the snapshot value, `VideoProps.stage`), `FrameRecipe+Stage.swift`
+  (the level's decode), `StagePipelines.swift`, `StageSurfaces.swift` (the pool),
+  `Compositor+Stage.swift` (the run in `encodeLayers`, the surface, its mips, the pinhole film,
+  the decode and encode, the composite with opacity, blend and matte cut), `Stage.metal`;
+  `VideoPane+StageCamera.swift`; `EditorViewController+Stage.swift` (Film in 3D and its
+  validator).
+- **MCP:** `set_video`'s `stage` clause; Film in 3D is `set_video {stage}` on the selection.
+- **Docs:** `canvas/film-in-3d.mdx` (new), `canvas/picture-tab.mdx`, `mcp/tools-set-video.mdx`,
+  `reference/clip-menu.mdx`, `reference/menus.mdx`, `features.json`, a `README.md` highlight; spec
+  §5.2a, §6e, §7.3, §7.5b, §4.3b, §9; both `CLAUDE.md` maps; `docs/manual-checks.md` S3D-1,
+  S3D-3; `designs/screens/05l-clip-3d-camera.md`. The record notes the canvas box is still the
+  flat placement (owed to ST7).
+- **Proof rows:** F1 a clip with 3D on at the neutral stage renders byte-identical to 3D off, and
+  so does an export frame; F2 for six cameras (tilt, turn, roll, framing below and above 1, an
+  off-centre target, two lenses) the filmed card's corners, found in the PNG from a test picture
+  with a coloured border over a contrasting track, land within 1 px of the level's `outline` and
+  of the script's own camera oracle; F3 a lens change at a fixed framing keeps a marker at the
+  target the same width (±1 px); F4 outside the outline the frame equals the track behind
+  rendered alone; F5 the filmed card at 50 % opacity equals the mix of the opaque filmed card and
+  the track behind (±1/255); F6 `render_frame` equals an export frame; F7 in an HLG project a
+  filmed white reads 0.75 signal (±1/1023); F8 the refusals' sentences (adjustment, nest, Behind
+  Subject); F9 a head-on camera whose target is moved by a whole number of canvas pixels equals
+  the flat clip moved the other way by `x` and `y` (±1/255): the filmed path itself is exact.
+- **Mutants (7):** the neutral rule ignores framing (F1); roll's sign flipped (F2); the distance
+  not derived from the lens (F3); the uv's v not flipped (F2); the decode and encode skipped in
+  an encoded project (F7); opacity applied twice, in the surface and at the composite (F5); a
+  sub-pixel jitter left in (F9).
+- **Record:** *(empty)*
+
+### ST3 — nest clips, transitions and mattes
+
+- **What a person gets:** a nest clip filmed in 3D, its tracks moving as one card; cross
+  dissolves, zooms, pushes, slides, wipes and fades with 3D clips; mattes with and inside them.
+- **Core:** `check_stage_clip`'s nest refusal lifted; `recipe_stage.rs`'s multi-layer levels,
+  levels inside levels and the isolation rule; `recipe_dissolve.rs`'s `routed` counting a 3D clip;
+  unrouted transitions moved from the layer to the level; a matte layer's stage cleared;
+  `recipe_subject.rs` excluding a filmed cut-out layer; `core/tests/stage_nest.rs`,
+  `stage_transitions.rs`.
+- **Swift:** `Compositor+Stage.swift`'s runs of many layers and recursion, the dissolve and stage
+  depths walked by `level`, the transition applied at the composite.
+- **MCP:** none new.
+- **Docs:** `film-in-3d.mdx`'s nests, transitions and mattes; `canvas/mattes-in-nests.mdx`; spec
+  §7.3, §7.5b, §5.3.
+- **Proof rows:** N1 a filmed nest at neutral renders byte-identical to the flat nest (inner
+  layers in `normal`); N2 a tilted filmed nest's corners match its `outline` and its inner layers
+  keep their relative places on the card; N3 two overlapping inner layers under a 50 % nest
+  opacity do not show through each other; N4 a cross dissolve from a filmed clip to a flat one
+  equals the weighted mix of the two halves rendered alone (±1/255); N5 a push on a filmed clip
+  moves the filmed picture by the push's offset; N6 a filmed clip on a matte track cuts exactly
+  as its flat picture would; N7 a matte cuts a filmed picture; N8 a 3D clip inside a filmed nest
+  renders inside the outer card's outline.
+- **Mutants (6):** `routed` ignoring a 3D clip (N4); the fold continued past the level (N2);
+  opacity folded into inner layers (N3); a dissolve walked inside the stage at one depth (N4);
+  the matte layer's stage kept (N6); the transition left on the inner layers (N5).
+- **Record:** *(empty)*
+
+### ST4 — depth of field
+
+- **What a person gets:** Focus (follows the target, or a point), f-number and Depth of field
+  (Accumulated, Gathered) in the 3D Camera section; rack focus as an action.
+- **Core:** `focus`, `f_number`, `dof` in `model_stage.rs`; the focus alignment
+  (`actions_stage.rs`, one call in `evaluate_clip`, and in `actions_smooth.rs`'s neighbour
+  states); the level's `aperture`, `dof` and each camera's `focus`; format 46p;
+  `core/tests/stage_focus.rs`, `schema_v46.rs`.
+- **Swift:** `Compositor+StageDepth.swift` (accumulated in `rgba32Float`; gathered's pinhole,
+  circle of confusion, tiles, dilate and gather), the sample rule from the destination's size
+  (ST-10); the section's lens rows.
+- **MCP:** the `stage` clause gains the three keys.
+- **Docs:** `film-in-3d.mdx`'s focus and depth of field; spec §5.2a, §5.4, §7.3, §7.5b;
+  S3D-4, S3D-8; `05l-clip-3d-camera.md`'s rows.
+- **Proof rows:** D1 a head-on, off-centre view at f/1.4 equals the same view's pinhole render
+  byte for byte (both methods); D2 at the focus point a sharp edge spreads at most 0.5 px; D3 at a
+  fixed off-focus point the blur's width falls from f/1.4 to f/2.8 to f/8 and is within 15 % of
+  the thin-lens circle of confusion; D4 accumulated against gathered at the same camera: mean
+  |difference| at most 0.002; D5 a defocused edge over white and over black differs by exactly
+  its coverage (no fringe); D6 a rack focus from `null` to a point is continuous through the
+  action (no frame's focus jumps); D7 `render_frame` and an export frame are byte-identical, and
+  the sample rule's three Preview Quality counts (a probe over the rule's function); D8 an ST2
+  project renders byte-identical to the base's app.
+- **Mutants (6):** focus distance from the target, not the focus point (D2); aperture radius
+  taken as the diameter (D3); gathered's behind-tap clamp dropped (D5); averaging
+  un-premultiplied colour (D5); the rule's square dropped (D7); the focus alignment skipped (D6).
+- **Record:** *(empty)*
+
+### ST5 — camera motion blur
+
+- **What a person gets:** a filmed clip's camera move blurs along its motion when its Motion blur
+  is on (Transform section), with the accumulated method; a nest filmed in 3D may take Motion
+  blur.
+- **Core:** `recipe_stage.rs`'s sixteen sub-frame cameras when the camera or placement moves
+  across the shutter (`motion_blur.rs`'s offsets), the neutral rule over every sub-frame time;
+  `check_motion_blur_clip` lifting the nest refusal under 3D (amends CU-111);
+  `core/tests/stage_blur.rs`.
+- **Swift:** lens sample i drawn from camera i mod 16; the section's note under Gathered.
+- **MCP:** `set_video`'s `motion_blur` clause names the 3D case.
+- **Docs:** `motion/motion-blur.mdx`, `film-in-3d.mdx`; spec §7.3, §7.5b; S3D-5.
+- **Proof rows:** MB1 a still camera with blur on renders byte-identical to blur off; MB2 a moving
+  camera at f/22, accumulated, equals the mean of sixteen sub-frame renders (±2/255); MB3 the
+  gathered method's frame is byte-identical with blur on and off; MB4 a filmed nest accepts
+  `motion_blur` and a flat one still refuses it; MB5 `render_frame` equals an export frame.
+- **Mutants (4):** sub-frame times leading instead of centred (MB2); the gathered method blurred
+  (MB3); the nest refusal lifted for every nest (MB4); the neutral rule reading only the instant
+  (a core test: a move that starts inside the shutter).
+- **Record:** *(empty)*
+
+### ST6 — the light, bloom and the finish
+
+- **What a person gets:** the 3D Look section: a light fixed to the stage (around, height,
+  softness, strength, colour), screen brightness, bloom (strength, threshold), exposure and
+  shoulder, alike in SDR and HLG projects.
+- **Core:** the look's keys in `model_stage.rs` (`light.color` registered for OKLab, G-43), the
+  level's look keys, the reference white and peak per output; format 47p;
+  `core/tests/stage_look.rs`, `schema_v47.rs`.
+- **Swift:** the light in `Stage.metal`'s film pass; `Compositor+StageBloom.swift` (threshold,
+  the half-size chain, the mix, the spill); the finish (exposure, shoulder);
+  `VideoPane+StageLook.swift`.
+- **MCP:** the `stage` clause gains the look's keys.
+- **Docs:** `film-in-3d.mdx`'s light and bloom; spec §5.2a, §7.3, §7.5b, §4.3b; S3D-6, S3D-7;
+  `designs/screens/05m-clip-3d-look.md`.
+- **Proof rows:** L1 head-on, strength 4 equals strength 0 byte for byte; L2 the sheen at the
+  mirror direction grows as the camera tilts toward it; L3 orbiting the camera moves the
+  highlight across the card (the light is the stage's); L4 bloom strength 0 equals no bloom, and
+  with brightness 1 and threshold 1 an SDR picture does not bloom; L5 brightness 2 with threshold
+  1 brightens the track behind around a white region outside the card (the spill); L6 exposure
+  +1 doubles linear values below the knee (±1/255 after encoding); L7 in an HLG project an SDR
+  picture's white stays 0.75 signal with the look at its defaults, and a shoulder of 0.3 rolls
+  toward 1.0 signal, not 0.75; L8 an ST5 project renders byte-identical to the base's app.
+- **Mutants (6):** Fresnel without F0 subtracted (L1); the light in the camera's frame (L3); the
+  threshold not relative to reference white in HLG (L7); the shoulder's peak 1 in HLG (L7); the
+  spill dropped (L5); exposure applied after the shoulder (L6).
+- **Record:** *(empty)*
+
+### ST7 — aim on the canvas
+
+- **What a person gets:** Clip ▸ Aim 3D Camera and the section's Aim on Canvas: drag a region to
+  aim the camera at it, ⌥-click to put the focus there, each an action at the playhead with
+  curve `smooth`; the filmed clip's box drawn and hit-tested as the card's outline; Zoom to
+  Region disabled on a filmed clip.
+- **Tolls first:** only if ST7 must share `CanvasRegionView` or change the region session (the
+  table's rows).
+- **Core:** `add_camera_action` in new `edit_stage.rs` (the row in `edit.rs`'s table, its
+  arguments in `op_table.rs`; the inverse through the camera at `at`; `fit`; `focus`; `region:
+  null` back to flat); `core/tests/stage_aim.rs` (an un-projection oracle).
+- **Swift:** `ReelOps.swift`'s builder; `EditorViewController+StageAim.swift` (the mode, modelled
+  on Zoom to Region, with its own hint); the outline's draw and hit-test in a new file, wired into
+  `PreviewCanvasView.swift` by one line each; the menu item and its validator; Zoom to Region's
+  validator and key refusing a filmed clip.
+- **MCP:** the `add_camera_action` op tool (the 126th product tool, and every place that counts
+  them).
+- **Docs:** `film-in-3d.mdx`'s aiming; `motion/zoom-to-region.mdx`; `mcp/tools-animation.mdx`;
+  `reference/clip-menu.mdx`, `reference/menus.mdx`, `features.json`; spec §4.2, §6c, §9; S3D-9;
+  `designs/screens/04d-editor-3d-aim.md`.
+- **Proof rows:** A1 on a neutral filmed clip, a region drawn and the action's end rendered: the
+  region's corner markers land at the frame's edges (±2 px); A2 on an already tilted view, the
+  marker under the region's centre lands at the frame's centre at the action's end (±1 px); A3 an
+  ⌥-click's point has the smallest blur on the frame (ST4's D2 measure at that pixel); A4 the
+  canvas box of a filmed clip is the outline (a probe over the overlay's hit-test, or
+  `snapshot_ui`'s layout dump); A5 Zoom to Region refused on a filmed clip; A6 the MCP call and
+  the gesture produce the same project JSON; A7 Clip ▸ Aim 3D Camera's validation (enabled for
+  one filmed clip only).
+- **Mutants (5):** the inverse through the base camera rather than the one at `at` (A2); fit and
+  fill swapped (A1); framing not multiplied by the current framing (A2); the focus point in
+  pixels rather than fractions (A3); the outline's corner order reversed (A4).
+- **Record:** *(empty)*
+
+### ST8 — the close
+
+- **Scope:** condense this file into `designs/adr/stage-3d.md` (an existing ADR is the template),
+  file each unfinished item as a GitHub issue with `ai-drafted` and `low-priority` (reviewed
+  against the tree first), `git mv` this file into `archive/` with its `archive/INDEX.md` row,
+  and point root `CLAUDE.md`'s "Where to look" at the ADR. Candidates already known: "Later
+  rounds" below.
+- **Verification:** `spec_index_proof.py`, `name_residue.py`, `docs_site_proof.py`; `make gate`.
+- **Record:** *(empty)*
+
+## Later rounds (not built)
+
+- The subpixel "display pixels" mask and the cursor macro look of the reference.
+- More than one card in one level, a floor, and shadows cast by the card.
+- A card that can be seen from behind (an orbit past ±85°).
+- Blend modes on a nest clip filmed in 3D (`check_blend` still refuses them on every nest clip).
+- A preview that draws fewer samples while playing and the full count when paused.

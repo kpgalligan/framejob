@@ -1,0 +1,19 @@
+{
+ "fps": 24,
+ "seconds": 8,
+ "card": {"mm_per_point": 0.3528, "corner_radius_pt": 10, "emission_gain": 1.0},
+ "light": {"at_uv": [0.72, 0.22], "height_mm": 260, "intensity": 1.8, "size_deg": 12, "pool": 0.015, "environment": 0.04},
+ "dof": {"max_blur": 0.03},
+ "bloom": {"strength": 0.12, "threshold": 0.5},
+ "film": {"exposure_ev": 0.3, "shoulder_knee": 0.7, "vignette": 0.5, "grain": 0.02},
+ "keys": [
+  {"t": 0, "focal_mm": 50, "f_number": 2.8, "distance_mm": 160, "elevation_deg": 62, "azimuth_deg": 8,
+   "roll_deg": 2, "look_at_uv": [0.36, 0.36], "focus_uv": [0.36, 0.36]},
+  {"t": 2.5, "focal_mm": 50, "f_number": 2.8, "distance_mm": 170, "elevation_deg": 60, "azimuth_deg": 4,
+   "roll_deg": 2, "look_at_uv": [0.36, 0.36], "focus_uv": [0.36, 0.36]},
+  {"t": 6.5, "focal_mm": 35, "f_number": 2.8, "distance_mm": 470, "elevation_deg": 48, "azimuth_deg": -18,
+   "roll_deg": -3, "look_at_uv": [0.5, 0.6], "focus_uv": [0.42, 0.45]},
+  {"t": 8, "focal_mm": 35, "f_number": 2.8, "distance_mm": 520, "elevation_deg": 47, "azimuth_deg": -21,
+   "roll_deg": -3, "look_at_uv": [0.5, 0.62], "focus_uv": [0.62, 0.6]}
+ ]
+}
