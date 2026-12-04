@@ -251,6 +251,15 @@ The size rule is in the root `CLAUDE.md` and `core/CLAUDE.md`; which modules are
   gained `mod recipe_hash;`. Nothing widened; `fnv1a`, `sorted` and the constants stay private to
   the new module. `wc -l core/src/recipe.rs`: 547 before, 508 after; `recipe_hash.rs` is 45. No
   further seam is named.
+  Road map "stage-3d" ST2 paid toll T4, a pure move gated alone (`make gate`): `layer_source`
+  with its doc (lines 452–549 at `c52ac668`, the blank line before it deleted too) went whole to
+  the new `recipe_source.rs` under a module doc, inside its own `impl Project`, diffed against
+  `git show c52ac668:core/src/recipe.rs` with only the `fn` line changed, and `lib.rs` gained
+  `mod recipe_source;`. It reads `content_hash`, `missing_source` and `text_source` through
+  `recipe.rs`'s re-exports, which stay, so `recipe_graphic.rs`'s `crate::recipe::` paths hold.
+  `recipe.rs`'s imports dropped `Source` and `graphic_source`. Widened: only `layer_source`, to
+  `pub(crate)`, for its one caller, `Project::layer`. `wc -l core/src/recipe.rs`: 567 before,
+  467 after; `recipe_source.rs` is 116. No proof anchor moved. No further seam is named.
 - `actions.rs`: 532 at grading-2's G2-2, near the cap, so G2-3's curve helpers went to a new
   module rather than into it: `actions_curves.rs` (85) holds `curves_json` (all four channels,
   an absent one as the identity, inserted by `video_json`) and `align_identity_curves` (called

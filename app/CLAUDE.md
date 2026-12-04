@@ -2765,6 +2765,7 @@ the key map behind it.
   `mattes`), out of `ProjectSnapshot.swift`; the canvas hit-tests through `CanvasLayerBox`.
   `FrameRecipe+Mattes.swift` holds `RecipeLayerMatte`, `RecipeLayerDissolve` and
   `RecipeMatteGroup`, a pure move out of it (road map creator-jobs CJ0d, T14).
+  `FrameRecipe+Source.swift` holds `RecipeSourceRef`, a pure move out of it (road map stage-3d ST2, T5).
   `FrameRecipe+Blur.swift` holds `RecipeBlur`, `RecipeBlurSample` and `RecipeCursorShutter`
   (`RecipeCursor.shutter`), lenient (road map creator-jobs CU11b, spec §11 CU-114).
 - `WaveformAnalyzer.swift` (the four scopes' GPU passes over

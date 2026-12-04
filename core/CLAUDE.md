@@ -1179,8 +1179,14 @@ governs a module now.
   `content_hash` sorts every object's keys before it hashes — the order
   every texture key was taken in — and nothing may lean on the wire order
   of a map.
-  A graphic layer's source is one arm calling `recipe_graphic.rs`'s
-  `graphic_source`; `missing_source` is `pub(crate)` for it.
+  A graphic layer's source is one arm of `recipe_source.rs`'s `layer_source`,
+  calling `recipe_graphic.rs`'s `graphic_source`; `missing_source` is
+  `pub(crate)` for it.
+- `recipe_source.rs` — `layer_source`, a layer's `source` and `source_size`
+  (every `Source` arm), moved out of `recipe.rs` whole (road map "stage-3d"
+  ST2's toll T4) and widened to `pub(crate)` for its one caller there,
+  `Project::layer`; it reads `content_hash`, `missing_source` and
+  `text_source` through `recipe.rs`'s re-exports.
 - `recipe_hash.rs` — the content hash (`FNV_OFFSET`, `FNV_PRIME`, `fnv1a`,
   `content_hash`, `sorted`), the key Swift's texture cache is keyed by,
   moved out of `recipe.rs` whole (road map "creator-jobs" CJ0b's toll T3);

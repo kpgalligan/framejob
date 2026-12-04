@@ -567,9 +567,13 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
     byte-equal, SM3's two fixtures highest 300.000000, SM4 and SM5 the core's sentences, SM6 27
     frames byte-equal against the base `424e2a50`'s Release app (built whole in 269 s), Z1 empty.
     Mutants, each run once: all seven CAUGHT (exit 1) on their named tests.
-  - **Owed.** S3D-2 in `docs/manual-checks.md` (the owner's eye on the motion); `core/CLAUDE.md`'s
-    map entry for `actions_smooth.rs` and the changed `actions.rs` / `actions_graphic.rs`
-    sentences (the orchestrator applies CLAUDE.md edits); the commit.
+  - **Landed** in c52ac668, with `core/CLAUDE.md`'s map entry for `actions_smooth.rs` and the
+    changed `actions.rs` / `actions_graphic.rs` / `actions_qualifier.rs` sentences, applied by the
+    orchestrator. A review fix narrowed `motion/actions.mdx`'s colour-curve sentence; that gate's
+    first run failed `assistant_lane_proof.py` L3 (window ordering) and passed on re-run.
+  - **Owed.** S3D-2 in `docs/manual-checks.md` (the owner's eye on the motion). A smooth Speed
+    action or transition written into a file by hand shows "Linear" in its popup (review nit; ST8
+    fixes or files it).
 
 ### ST2 — a clip filmed in 3D, with a sharp camera
 
@@ -614,7 +618,33 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
   not derived from the lens (F3); the uv's v not flipped (F2); the decode and encode skipped in
   an encoded project (F7); opacity applied twice, in the surface and at the composite (F5); a
   sub-pixel jitter left in (F9).
-- **Record:** *(empty)*
+- **Record:**
+  - **Tolls (2026-12-04), pure moves on base `c52ac668`, each separable for its own commit.**
+    - T4: `recipe.rs` lines 452–549 (`layer_source`'s doc through its closing brace; the blank
+      line 451 before it deleted too) went verbatim to the new `recipe_source.rs` under a
+      five-line module doc, its seven `use` lines and its own `impl Project`, the one change
+      `fn layer_source(` → `pub(crate) fn layer_source(` for its one caller, `Project::layer`.
+      It reads `content_hash`, `missing_source` and `text_source` through `recipe.rs`'s
+      re-exports, which stay; `recipe.rs` dropped the imports `Source` and `graphic_source`, and
+      its diff adds only the shortened `crate::model` line; `lib.rs` gained `mod
+      recipe_source;`, and `edit_adjustment.rs`'s doc names `recipe_source.rs`'s `layer_source`.
+      `wc -l`: `recipe.rs` 567 → 467, `recipe_source.rs` 0 → 116. Widened: only
+      `layer_source`. No proof anchor moved. The pure-move diff (base 452–549 against the new
+      file's lines 18–115) prints only the `pub(crate) fn` line.
+    - T5: `FrameRecipe.swift` lines 45–146 (`RecipeSourceRef`'s doc through its closing brace;
+      the blank line 147 deleted too) went verbatim to the new `FrameRecipe+Source.swift` with
+      `import AppKit` and a two-line comment; its extension stays in
+      `ProjectSnapshot+Graphic.swift`. `wc -l`: `FrameRecipe.swift` 393 → 290,
+      `FrameRecipe+Source.swift` 0 → 107. Nothing widened; no proof anchor moved. The pure-move
+      diff is empty, and the file's diff adds no line.
+    - Checks: `cargo fmt` in `core/` changed no line; `cargo test --release --test recipe
+      --test recipe_nest_key --test adjustment --test qualifier --test graphic` green (76
+      tests); clippy `-D warnings` clean; `make typecheck` 0 errors and exactly the 4 baseline
+      warnings; `mutant_anchors.py` PASS (2273 anchors exactly once); `spec_index_proof.py`
+      1401/1401 (`07.10-rust-module-map.md` 165 → 166 lines in the index). `make gate` PASS
+      (names 2 s, typecheck 8 s, fmt 4 s, lint 1 s, test 316 s, app 230 s; 562 s). No MCP
+      proof: no behaviour changed. Maps updated: `core/CLAUDE.md`, `app/CLAUDE.md`, spec 07.10,
+      07.4 and README, `core-file-history.md`, `app-file-history.md`.
 
 ### ST3 — nest clips, transitions and mattes
 

@@ -576,6 +576,13 @@ to pay a toll starts from it. A file not listed has no named seam yet.
   anchor names the moved lines. `wc -l app/Sources/FrameRecipe.swift`: 417 before, 358 after;
   `FrameRecipe+Mattes.swift` is 64. The next seam: `RecipeSourceRef` (its doc through its
   closing brace) out whole to `FrameRecipe+Source.swift`.
+  Road map stage-3d ST2 paid it as toll T5, a pure move gated alone (`make gate`):
+  `RecipeSourceRef`'s doc through its closing brace (45–146 at `c52ac668`) went whole to
+  `FrameRecipe+Source.swift` with `import AppKit` and a two-line comment, and the blank line after
+  the block went too, diffed empty against `git show c52ac668:app/Sources/FrameRecipe.swift`;
+  nothing widened, and its extension stays in `ProjectSnapshot+Graphic.swift`. No proof anchor
+  moved. `wc -l app/Sources/FrameRecipe.swift`: 393 before, 290 after;
+  `FrameRecipe+Source.swift` is 107. No further seam is named.
 - `GradeProps.swift`: grading-4's T4-0 paid the seam G2-3 named. The curve types, from
   `// MARK: - The curves (spec §11 GR-12, grading-2 G2-3)` through the `apply(curves:)`
   extension's closing brace (`CurvePoint`, `CurveChannel`, `ColorCurves`, `ColorCurvesPatch`,

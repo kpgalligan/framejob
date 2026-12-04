@@ -58,7 +58,7 @@
 //! sentence ([`check_qualifier_clip`], beside `check_adjustment_video` in
 //! `set_video`, `paste` and `paste_attributes`); one reached through a file
 //! or an action's end on another clip is inert, because the recipe
-//! publishes it only in an adjustment source (`recipe.rs`'s
+//! publishes it only in an adjustment source (`recipe_source.rs`'s
 //! `layer_source`). Paste Attributes drops it onto a picture clip, and an
 //! adjustment target keeps its own when the payload clip is not an
 //! adjustment clip (`edit_paste_attributes.rs`'s `copy_group`).
