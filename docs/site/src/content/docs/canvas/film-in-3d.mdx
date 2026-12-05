@@ -105,6 +105,26 @@ The focus moves over the action from where it was. If it was following the targe
 
 To pull the focus back to the target in a later action, select that action and choose **Focus ▸ Follows Target**: when the clip's own focus is a point, the action ends on a point at the target, and **Focus** then reads **Point**. A focus point set with one coordinate takes the other as 0%.
 
+## Camera motion blur
+
+Turn on [Motion Blur](/motion/motion-blur/) in the clip's **Transform** section and a moving camera blurs along its move, the way a real camera's shutter would. A tilt, turn, roll, framing, target or lens change in an action streaks the card across each frame.
+
+<Steps>
+
+1. Move the camera with an [action](/motion/actions/), as above.
+
+2. Raise **Motion Blur** above 0% in **Transform**. 50% is a film camera's 180° shutter.
+
+</Steps>
+
+- Only **Accumulated** depth of field draws camera motion blur. With **Gathered** and **Motion Blur** on, the **3D Camera** section says so: "Gathered draws no camera motion blur. Choose Accumulated to blur the camera's move."
+- A filmed clip inside a [nest](/editing/nests/) that moves blurs as the nest moves, even when its own camera stands still.
+- A nest clip filmed in 3D can take **Motion Blur**, and its camera's move blurs the whole card. Turning its Film in 3D off puts its **Motion Blur** back to 0%.
+- A camera that holds still draws exactly as it does with the blur off. A move that starts partway through a frame blurs from that frame.
+- The camera is filmed at 16 moments across the shutter, centred on the frame, and the preview, saved frames and every export draw the same blur.
+- The clip's own movement on the card, such as a slide in **Transform**, still blurs as a flat clip's does.
+- The card stays blurred through a transition or a matte cutting it.
+
 ## Good to know
 
 - Adjustment clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D". An adjustment clip inside a filmed nest grades the clips below it on the card.

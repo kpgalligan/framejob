@@ -3543,6 +3543,14 @@
      "where": "Clip tab ▸ Picture ▸ 3D Camera"
     },
     {
+     "id": "film-in-3d-motion-blur",
+     "name": "Camera motion blur",
+     "summary": "With Motion Blur on and Accumulated depth of field, a moving camera blurs along its move, and a nest filmed in 3D can take Motion Blur.",
+     "page": "canvas/film-in-3d",
+     "anchor": "camera-motion-blur",
+     "where": "Clip tab ▸ Picture ▸ Transform ▸ Motion Blur"
+    },
+    {
      "id": "corner-radius",
      "name": "Corner Radius",
      "summary": "Rounds the corners of a video clip, image clip or freeze frame, following any crop.",
@@ -6007,7 +6015,7 @@
     {
      "id": "motion-blur-greyed",
      "name": "No motion blur on nests or adjustment clips",
-     "summary": "The row is greyed on a nest clip, so set the blur on the clips inside. An adjustment clip has no Picture sub-tab, so no row.",
+     "summary": "The row is greyed on a nest clip, so set the blur on the clips inside, unless the nest is filmed in 3D. An adjustment clip has no Picture sub-tab, so no row.",
      "page": "motion/motion-blur",
      "anchor": "nests-and-adjustment-clips",
      "where": "Clip tab ▸ Picture ▸ Transform ▸ Motion Blur"

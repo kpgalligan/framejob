@@ -946,7 +946,75 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Mutants (4):** sub-frame times leading instead of centred (MB2); the gathered method blurred
   (MB3); the nest refusal lifted for every nest (MB4); the neutral rule reading only the instant
   (a core test: a move that starts inside the shutter).
-- **Record:** *(empty)*
+- **Record:**
+  - **The phase (2026-12-04), on `99703244`, uncommitted; no toll.** §11 amended first (ST-4,
+    ST-7, ST-10, ST-12 "Amended at ST5", (a)–(h); CU-111 one sentence pointing at ST-12). Core:
+    new `recipe_stage_shutter.rs` — `films` (moved from `recipe_stage_walk.rs`: off neutral at
+    the instant, or under the shutter at any sub-frame time), `stage_shutter` (the level's clip's
+    evaluated `motion_blur` under `accumulated`, its clip time plus `shutter_offsets`, clamped
+    into `[0, duration − 1]`), `level_shutter` (`StageShot` per time: camera, focal, aperture and,
+    on an entered level, `frame_in`'s placement; `None` when every shot equals the first, by
+    `recipe_blur.rs`'s now `pub(crate)` `same_place`) and `LevelShutter`; `recipe_stage_walk.rs`'s
+    `level_entry` fills `StageLevel.shots` and takes `surface` from the smallest framing;
+    `recipe_stage.rs` writes sixteen `cameras` entries with `focal`, `aperture` and, under a
+    non-null level `frame`, `frame` (one entry exactly as before otherwise; `placement` and
+    `camera_entry` factored so the one-camera text is byte-identical); `motion_blur.rs`'s nest
+    refusal only without a stage and new `drop_unfilmed_nest_blur`, called from `patch_clips`'
+    video arm after `normalise_look`; `actions_clamp.rs`'s `clamp_video` evaluates a nest's
+    `motion_blur` to 0 with no stage ((g)'s last clause, the orchestrator's open case, below).
+    Swift: `RecipeStageCamera` gains `focal`, `aperture`, `frame`; `filmUniforms(_:camera:…)`;
+    step (d) takes the lens path for `aperture > 0` or `accumulated` with more than one camera,
+    one film block per camera; `encodeAccumulated` draws sample i from camera i mod C with its
+    focus and aperture; `stageShutterSamples`; `motionBlurApplies` passes a nest with a base
+    stage; the 3D Camera section's note (`stageCameraNote`, `gatheredBlurNote`); the two MCP
+    clauses (and nit 1); nit 2's three `init?(coder:)` deleted. `wc -l`: `recipe_stage_shutter.rs`
+    0 → 171, `recipe_stage_walk.rs` 387 → 374, `recipe_stage.rs` 146 → 178, `motion_blur.rs` 75 →
+    100, `edit_props.rs` 583 → 584, `actions_clamp.rs` 302 → 307, `recipe_blur.rs` 142, `lib.rs`
+    232 → 233; `FrameRecipe+Stage.swift` 110 → 119, `Compositor+Stage.swift` 243 → 255,
+    `Compositor+StageDepth.swift` 168 → 188, `VideoPane+Transform.swift` 277 → 281,
+    `VideoPane+StageCamera.swift` 157 → 172, `AgentCatalog+VideoPatch.swift` 306 → 312,
+    `StageDepthPipelines.swift` 88 → 84, `StagePipelines.swift` 170 → 166, `StageSurfaces.swift`
+    76 → 72; `MetalRenderer.swift`, `recipe.rs`, `InspectorBinding+Writes.swift`, `VideoPane.swift`
+    and `Compositor.metal` untouched; `core/tests/stage_blur.rs` 405 (12 tests).
+  - **Deviations.** (1) **The reference's light and canvas.** The road map's MB2 "equals the mean
+    of sixteen sub-frame renders" is scored as encode(mean(decode(sharp_k))) per 16-bit channel
+    by the IEC 61966-2-1 pair, on a canvas given `blending: "linear"` (MB2, MB4, MB6), not cu11's
+    code-value mean: the film pass averages the cameras in its own light before the composite,
+    which is the composite's light only on a linear canvas (ST-12 as amended at ST5, (h)). MB1,
+    MB3 and MB5 stay on the encoded canvas. (2) **The orchestrator's open case**: a nest whose
+    stage is removed can keep an action whose end animates `motion_blur` (`set_action_end`
+    checks an end's keys, not the clip). The recipe never reads it (`films` needs a base stage),
+    but the evaluator answered it above 0 (`clip_state`); `clamp_video` now evaluates a nest's
+    `motion_blur` to 0 with no stage, recorded as ST-12 (g)'s last clause, with one core test
+    (`a_nest_with_no_stage_evaluates_an_action_s_blur_to_zero`) and no mutant, to stay at ten;
+    `actions_clamp.rs` is outside the spec's file list for this reason. (3) MB6 also scores "more
+    than 8/255 from the sharp frame", as MB2 does; MB4's flat-nest refusal is read on the same
+    nest after `{stage: null}`. (4) MB6's sharp renders keep the inner clip's `motion_blur` 0.5
+    with the nest clip still (one camera, MB1's identity), so no `scope` edit is needed. (5) U8
+    reads the note through the new static `VideoPane.stageCameraNote`, the section's own closure.
+    (6) A 16-bit `quarters16` picture is added so `render_frame` writes 16-bit PNGs.
+  - **Checks.** `cargo test --release --test stage_blur` 12/12; `--test stage_recipe --test
+    stage_nest --test stage_transitions --test stage_focus --test motion_blur` 6 + 7 + 5 + 11 + 16
+    green, no pinned text edited; fmt and clippy clean; `make typecheck` 0 errors and the 4
+    baseline warnings; the probe's typecheck clean; `mutant_anchors.py` PASS (2315 anchors once);
+    `spec_index_proof.py` 1410/1410; `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py --only
+    T1,T2,T3` 3/3. Debug, `--only MB1,MB2,MB3,MB4,MB5,MB6,U7,U8,Z1` 9/9. `make gate` PASS (names
+    2 s, typecheck 10 s, fmt 4 s, lint 11 s, test 339 s — `assistant_lane_proof.py` B1's body
+    bound held with `set_video`'s longer description — app 231 s; 598 s). Release,
+    `RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py` 48/48: MB1 byte-equal; MB2 (a)
+    1.10/255 from its reference and 102.56/255 from the sharp frame, (b) 0.17 and 91.02, (c) 1.27
+    and 15.94; MB3 byte-equal; MB4 1.10/255, the refusal with `get_project` unchanged, `{stage:
+    null}` leaving no `motion_blur` key, the flat nest's refusal; MB5 1.65/255 (bound 8); MB6
+    0.88/255 and 95.70/255; U7 [256, 256, 128, 32, 16]; U8 its three states and three selections;
+    SM6, D1, D8 against the base `99703244` as before; every ST1–ST4 row as before; Z1 empty.
+    `RC_PROOF_APP=release python3 tools/proof/cu11_proof.py --only K1,Z1` all passed. Mutants,
+    each run once, all CAUGHT (exit 1): `shutter-leading`, `gathered-blurred`,
+    `neutral-instant-only`, `focal-not-sampled`, `frame-not-sampled`, `nest-blur-any-nest`,
+    `unfilm-keeps-blur` on their `stage_blur` tests; `samples-not-multiple` on U7 (114 for 128);
+    `camera-zero-only` on MB2 (a) 162.47, (b) 176.45, (c) 49.34/255; `pinhole-when-head-on` on
+    MB2 (b) 176.45/255. No existing mutant's anchor text changed.
+  - **Owed.** S3D-5 in `docs/manual-checks.md`. Recorded limit: on an encoded canvas a blurred
+    card's edge is neither mean (ST-12 (h)); no whole-frame reference exists for it.
 
 ### ST6 — the light, bloom and the finish
 

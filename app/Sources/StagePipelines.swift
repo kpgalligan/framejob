@@ -153,10 +153,6 @@ final class StagePipelines {
         self.surfaces = StageSurfaces(device: device)
     }
 
-    @available(*, unavailable) required init?(coder: NSCoder) {
-        fatalError("StagePipelines does not support NSCoder")
-    }
-
     /// Starts a frame: `levels` are the recipe's `stages`, and the pool ages its surfaces.
     func beginFrame(_ levels: [RecipeStage]) {
         self.levels = Dictionary(levels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

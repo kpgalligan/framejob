@@ -33841,3 +33841,49 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST4 record.
+
+## Road map "stage-3d" ST5 — camera motion blur (`stage3d_proof.py` MB1–MB6, U7, U8; `stage3d_probe.swift`; ten mutants; `core/tests/stage_blur.rs`; spec §11 ST-4, ST-7, ST-10, ST-12 as amended at ST5)
+
+The same script and launch. Each MB row's fixture is a `Blur` document (`Film` on `quarters16`,
+a 16-bit copy of the quarters, so `render_frame` reads the frame deep and writes a 16-bit PNG);
+each move is a linear action over [0, 20 frames), read at its middle (frame 10), with
+`motion_blur` 0.5. The reference is NOT cu11's code-value mean: the film pass averages the
+sub-frame cameras in its own light (decoded, over reference white) before the composite, which
+equals the composite's light only on a linear canvas (spec §11 ST-12 as amended at ST5, (h)). So
+every row scored against a reference runs on a canvas given `set_canvas {blending: "linear"}`
+before anything is rendered, and its reference is, per 16-bit channel over the whole frame,
+`encoded16` of the mean of the sixteen sharp renders' `linear16` (the IEC 61966-2-1 pair), each
+sharp render with no action and the base at the linear action's value at t + offset k
+(CU-114's centred offsets, rounded half away from zero, as Rust's `round`). MB1, MB3 and MB5 stay
+on the default encoded canvas, so both canvases draw a blurred level.
+
+| Row | Claim |
+|---|---|
+| MB1 | a still camera (tilt 30, framing 1.5, f/2.8) with blur 0.5 and with 0: `render_frame` PNGs byte-equal |
+| MB2 | at f/22, accumulated, on the linear canvas, within 2/255 of its reference and more than 8/255 from the sharp frame somewhere: (a) a turn and tilt move (tilt 10 → 50, turn 0 → 40), (b) a head-on target pan (x −0.2 → 0.2), (c) a lens change at one framing, tilted (24 → 135 mm at tilt 25) |
+| MB3 | MB2 (a)'s clip and move under `gathered`: blur 0.5 and 0 byte-equal |
+| MB4 | a filmed nest takes `motion_blur` 0.5 and its moving camera is within 2/255 of its reference; still storing 0.5, `{stage: null, motion_blur: 0.5}` answers CU-111's sentence with `get_project` unchanged; `{stage: null}` leaves it flat with no `motion_blur` key; the flat nest refuses 0.5 in CU-111's sentence |
+| MB5 | MB2 (a)'s clip and move on the encoded canvas: `prores_4444` frame 10 within 8/255 of `render_frame` (F6's and D7's codec bound) |
+| MB6 | a tilted, still camera on a clip inside a flat nest whose nest clip moves x −120 → 120: within 2/255 of its reference, and more than 8/255 from the sharp frame somewhere |
+| U7 | `stageShutterSamples` answers 256, 256, 128, 32 and 16 for (256, 1, open), (256, 16, open), (114, 16, open), (32, 16, open) and (256, 16, closed) |
+| U8 | the 3D Camera section's note: nil at Accumulated with Motion Blur 50 %, the sentence at Gathered with 50 %, nil at Gathered with 0; `motionBlurApplies` false over a flat nest, true over a filmed nest, false over an adjustment clip |
+
+The mutants: `shutter-leading` (the times opening at the instant, not centred), `gathered-blurred`
+(the method's gate dropped), `neutral-instant-only` (`films` reading no sub-frame time),
+`focal-not-sampled` and `frame-not-sampled` (`recipe_stage_shutter.rs`), `nest-blur-any-nest`
+(`motion_blur.rs`'s refusal for every nest) and `unfilm-keeps-blur` (`edit_props.rs`'s
+`drop_unfilmed_nest_blur` line removed), each by `cargo test --release --test stage_blur` on a
+copy of `core/`; `camera-zero-only` (every lens sample from camera 0) and `pinhole-when-head-on`
+(step (d) ignoring the camera count) → MB2, each on a mutant app; `samples-not-multiple` → U7 on a
+probe from a mutated copy. The span clamp is tested (`the_times_clamp…`) and takes no mutant, to
+stay at ten.
+
+```sh
+cd core && cargo test --release --test stage_blur --test stage_recipe --test stage_nest --test stage_transitions --test stage_focus --test motion_blur
+python3 tools/proof/stage3d_proof.py --only U7,U8                   # the probe, no app
+make app-debug && python3 tools/proof/stage3d_proof.py --only MB1,MB2,MB3,MB4,MB5,MB6,U7,U8,Z1
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST5 record.

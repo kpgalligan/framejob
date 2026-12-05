@@ -165,6 +165,11 @@ pub(crate) fn clamp_video(mut props: VideoProps, is_nest: bool) -> VideoProps {
     crate::cutout_check::clamp_cutout(&mut props.cutout);
     crate::stage_check::clamp_stage(&mut props.stage);
     props.motion_blur = crate::motion_blur::clamp_motion_blur(props.motion_blur);
+    // A nest blurs only for its 3D camera (ST-12 as amended at ST5, (g)):
+    // an end left from when it was filmed reads as the flat nest refusal.
+    if is_nest && props.stage.is_none() {
+        props.motion_blur = 0.0;
+    }
     props
 }
 

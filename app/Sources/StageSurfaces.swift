@@ -28,10 +28,6 @@ final class StageSurfaces {
         self.device = device
     }
 
-    @available(*, unavailable) required init?(coder: NSCoder) {
-        fatalError("StageSurfaces does not support NSCoder")
-    }
-
     /// Starts a frame: every texture is free, and one untaken for `MattePool.keepFrames`
     /// frames is released.
     func beginFrame() {

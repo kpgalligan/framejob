@@ -148,12 +148,16 @@ extension VideoPane {
     }
 
     /// Whether `set_video {motion_blur}` above 0 can land on this selection
-    /// (spec §11 CU-111, CU-118 (b)): the core refuses it on a nest clip, whose
-    /// layers are its contents' and blur on their own, and on an adjustment
-    /// clip, which draws no picture to move. `blendApplies`' convention: the
-    /// row is greyed rather than allowed to fail.
+    /// (spec §11 CU-111, CU-118 (b)): the core refuses it on a nest clip not
+    /// filmed in 3D, whose layers are its contents' and blur on their own (a
+    /// nest with a base stage blurs its camera's move, ST-12 as amended at
+    /// ST5), and on an adjustment clip, which draws no picture to move.
+    /// `blendApplies`' convention: the row is greyed rather than allowed to
+    /// fail.
     static func motionBlurApplies(to clips: [ClipSnapshot]) -> Bool {
-        clips.allSatisfy { $0.source.nestID == nil && !InspectorTab.isAdjustment($0) }
+        clips.allSatisfy {
+            ($0.source.nestID == nil || $0.video?.stage != nil) && !InspectorTab.isAdjustment($0)
+        }
     }
 
     /// The Transform section's note when the Blend row is grey: what the

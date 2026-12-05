@@ -256,8 +256,8 @@ governs a module now.
   silent's checks (format 43, spec §11 CO-92): `check_hide_silent`,
   `Project::check_hide_silent_clip` and `restore_base_video_keys` (`video_gate.rs`'s entry).
 - `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `actions_stage.rs` ·
-  `recipe_stage.rs` · `recipe_stage_walk.rs` — Film in 3D (formats 45 and 46, road map
-  "stage-3d" ST2, ST3, ST4, spec §11 ST-2…ST-7, ST-14). `model_stage.rs` `Stage`
+  `recipe_stage.rs` · `recipe_stage_walk.rs` · `recipe_stage_shutter.rs` — Film in 3D (formats
+  45 and 46, road map "stage-3d" ST2, ST3, ST4, ST5, spec §11 ST-2…ST-7, ST-12, ST-14). `model_stage.rs` `Stage`
   (`video.stage`, after `hide_silent`, written only when set, every key written, `{}` the
   defaults; format 46's `focus` (`null` or a `StagePoint`), `f_number` and `dof` (`StageDof`)
   after `lens`) with `StagePoint`, the `STAGE_*` ranges (`STAGE_F_NUMBER_*`, and
@@ -281,16 +281,25 @@ governs a module now.
   (one call in `evaluate_clip` beside `align_identity_curves`, after the smooth neighbours' far
   states are built from the unaligned pair: a focus point missing `x` or `y` completed with 0
   on either side, then a `null` or absent focus meeting a point made that side's own `target`)
-  and `follow_focus` (each neighbour far state, when the pair holds a point). `recipe_stage_walk.rs` (ST3, ST-7 and ST-14 as amended at ST3): `Project::films` (a
-  clip's evaluated stage off neutral, `None` unevaluated with no base stage), `frame_filmed`
+  and `follow_focus` (each neighbour far state, when the pair holds a point). `recipe_stage_shutter.rs` (ST5, ST-4 and ST-12 as amended at ST5): `Project::films` (a
+  clip's evaluated stage when it is off neutral at the instant or, under its shutter, at any
+  sub-frame time; `None` unevaluated with no base stage — the one answer for the levels and
+  `recipe_dissolve.rs`'s routing), `stage_shutter` (the level's clip's evaluated `motion_blur`
+  under `accumulated`: its clip time plus `shutter_offsets`, clamped into the clip) and
+  `level_shutter` (`StageShot` per time — camera, focal, aperture, and `frame_in`'s placement
+  for a level that entered a nest clip — and the smallest framing, `LevelShutter`; `None` when
+  every shot equals the first, by `recipe_blur.rs`'s `same_place`). `recipe_stage_walk.rs`
+  (ST3, ST-7 and ST-14 as amended at ST3): `frame_filmed`
   (each instance's filmed WALK-LEVELS, below its matte level: `Filmed`), `frame_stages` (after
   the mattes, the filmed levels and the transitions: level ids by key, dense, first seen; each
   level's entry read from the first instance of its key not drawn into a matte; each layer's
   `LayerStage` — its chain, its space, `own`, and its share of the matte cut, the transition
   and the forced `normal` by walk-level range) and `stage_mattes` (`"stage"` after `mode` on a
-  `mattes` entry drawn on a card). `recipe_stage.rs` `StageLevel`, `StageLevel::object` (one
-  `stages` entry, with `transition` and `dissolves`, and format 46's `aperture` and `dof` after
-  `focal`) and `to_canvas`. `recipe.rs`'s
+  `mattes` entry drawn on a card); `level_entry` asks `level_shutter` and takes `surface` from
+  the smallest framing. `recipe_stage.rs` `StageLevel` (with `shots`), `StageLevel::object` (one
+  `stages` entry, with `transition` and `dissolves`, format 46's `aperture` and `dof` after
+  `focal`, and `cameras` one entry or sixteen with their own `focal`, `aperture` and, on an
+  entered level, `frame`) and `to_canvas`. `recipe.rs`'s
   `frame_recipe_opts` runs mattes → `frame_filmed` → `frame_transitions` → `frame_stages` →
   `stage_mattes`; `layer` reads the `LayerStage` (`LayerRoles.stage`), places the layer through
   `frame_in` from its space (the fold stopped at its innermost level; a filmed own clip at
@@ -304,8 +313,11 @@ governs a module now.
 - `motion_blur.rs` · `recipe_blur.rs` — motion blur (format 42, road map "creator-jobs"
   CU11a, spec §11 CU-110…CU-114): `motion_blur.rs` `MOTION_BLUR_SAMPLES` (CU-S5's N, 16),
   `check_motion_blur` (one line in `check_video`), `clamp_motion_blur` (one line in
-  `clamp_video`), `check_motion_blur_clip` (one line in `settle_video`: a nest or adjustment
-  clip refused above 0) and `shutter_offsets` (the N centred offsets and the two ends, on the
+  `clamp_video`; beside it `clamp_video` evaluates a nest's to 0 with no stage, ST-12 as amended
+  at ST5), `check_motion_blur_clip` (one line in `settle_video`: a nest with no stage or an
+  adjustment clip refused above 0), `drop_unfilmed_nest_blur` (one line in `patch_clips`'
+  video arm before `settle_video`: a nest whose stage the patch removes, the patch not naming
+  `motion_blur`, gets 0) and `shutter_offsets` (the N centred offsets and the two ends, on the
   canvas's frame); `recipe_blur.rs` `Shutter`, `Project::layer_shutter` (none at 0 or when
   `layer`'s `sharp` holds: drawn into, a matte, a transition, a dissolve, a shadow, an
   adjustment clip; times clamped into the instance's span), `Project::layer_blur` (the layer's

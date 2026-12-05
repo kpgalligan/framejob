@@ -8,12 +8,17 @@ import Foundation
 
 /// One camera of a level (ST-7), in card millimetres: the eye, its unit right, up and forward
 /// axes (+X the picture's right, +Y its up, +Z toward a head-on camera) and the focus distance.
+/// A sub-frame camera (ST-12 as amended at ST5) also carries its own `focal`, `aperture` and,
+/// on a level that entered a nest clip, `frame`; nil means the level's own.
 struct RecipeStageCamera: Codable, Equatable {
     let eye: [Double]
     let right: [Double]
     let up: [Double]
     let forward: [Double]
     let focus: Double
+    let focal: Double?
+    let aperture: Double?
+    let frame: RecipeStageFrame?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -22,6 +27,9 @@ struct RecipeStageCamera: Codable, Equatable {
         up = c.lenient(.up, [0, 1, 0])
         forward = c.lenient(.forward, [0, 0, -1])
         focus = c.lenient(.focus, 1)
+        focal = c.lenient(.focal)
+        aperture = c.lenient(.aperture)
+        frame = c.lenient(.frame)
     }
 }
 
@@ -46,7 +54,8 @@ struct RecipeStageFrame: Codable, Equatable {
 }
 
 /// One 3D level (ST-7): the layers whose `stage` names `id` drawn on a surface the size of the
-/// container (`size`, doubled when `surface` is 2), filmed by `cameras` through a lens of
+/// container (`size`, doubled when `surface` is 2), filmed by `cameras` (one, or sixteen
+/// sub-frame cameras across its shutter, ST-12 as amended at ST5) through a lens of
 /// `focal` frame widths, and composited once with `opacity`, `blend`, `transition` and the matte
 /// groups in `matte` cutting it, after the first `dissolves` of its layers' routed dissolves
 /// (ST-8 as amended at ST3). `outline` is the card's corners in canvas pixels, nil when one is

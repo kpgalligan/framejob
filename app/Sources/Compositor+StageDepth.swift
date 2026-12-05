@@ -9,7 +9,8 @@ import Metal
 ///
 /// - *Accumulated*: N lens samples on a golden-angle disc of the aperture's radius, each a draw
 ///   of `framejob_stage_lens_fragment` added at 1/N into an `rgba32Float` target, then resolved
-///   into `filmed` rounded to the nearest half.
+///   into `filmed` rounded to the nearest half. A level with sub-frame cameras (ST-12 as amended
+///   at ST5) draws sample i from camera i mod C, so its camera's move blurs in the same samples.
 /// - *Gathered*: the pinhole picture (clip and wipe off) into a mipmapped surface, each tile's
 ///   largest circle of confusion, their 9 × 9 dilation, and N taps gathered per pixel into
 ///   `filmed`, the clip and the wipe applied there.
@@ -22,6 +23,16 @@ extension MetalRenderer {
         return min(256, max(32, Int((256 * r * r).rounded())))
     }
 
+    /// The accumulated method's sample count over `cameras` sub-frame cameras (ST-10 as amended at
+    /// ST5): the rule's `samples` with one camera; one per camera when no camera's opening is
+    /// `open` (each sample a pinhole); else `samples` rounded up to a multiple of `cameras`, so
+    /// every camera draws as many lens samples.
+    static func stageShutterSamples(_ samples: Int, cameras: Int, open: Bool) -> Int {
+        guard cameras > 1 else { return samples }
+        guard open else { return cameras }
+        return (samples + cameras - 1) / cameras * cameras
+    }
+
     /// Lens point `index` of `count` on the unit disc: radius `√((i + 0.5) ÷ N)` at angle
     /// `i × π(3 − √5)`, the golden-angle spiral, so N points cover the disc evenly.
     static func stageLensPoint(_ index: Int, of count: Int) -> SIMD2<Float> {
@@ -31,12 +42,14 @@ extension MetalRenderer {
     }
 
     /// `level`, its decoded twin `linear`, filmed through the lens into `filmed` (the pass's size)
-    /// with `film`, the pinhole's block, by the level's method. Every throw leaves every pass it
-    /// opened suspended.
+    /// with `films`, the pinhole's block per camera — one, or one per sub-frame camera (ST-12 as
+    /// amended at ST5) — by the level's method. Every throw leaves every pass it opened
+    /// suspended.
     func encodeStageDepth(
-        _ level: RecipeStage, film: StageFilmUniforms, linear: MTLTexture,
+        _ level: RecipeStage, films: [StageFilmUniforms], linear: MTLTexture,
         into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
     ) throws {
+        guard let film = films.first else { return }
         var lens = StageLensUniforms()
         lens.focus = Float(max(level.cameras.first?.focus ?? 1, 1e-6))
         lens.aperture = Float(max(level.aperture, 0))
@@ -47,17 +60,18 @@ extension MetalRenderer {
         switch level.dof {
         case .accumulated:
             try encodeAccumulated(
-                film: film, lens: lens, linear: linear, into: filmed, samples: samples,
+                level, films: films, lens: lens, linear: linear, into: filmed, samples: samples,
                 buffer: buffer)
         case .gathered:
             try encodeGathered(film: film, lens: lens, linear: linear, into: filmed, buffer: buffer)
         }
     }
 
-    /// The accumulated method: N lens samples added at 1/N, then the resolve.
+    /// The accumulated method: N lens samples added at 1/N, sample i from camera i mod C with
+    /// that camera's focus and aperture, then the resolve.
     private func encodeAccumulated(
-        film: StageFilmUniforms, lens: StageLensUniforms, linear: MTLTexture,
-        into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
+        _ level: RecipeStage, films: [StageFilmUniforms], lens: StageLensUniforms,
+        linear: MTLTexture, into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
     ) throws {
         guard
             let sum = stage.surfaces.take(
@@ -73,12 +87,18 @@ extension MetalRenderer {
         let n = max(1, samples)
         let weight = 1 / Float(n)
         encoder.setBlendColor(red: weight, green: weight, blue: weight, alpha: weight)
-        var f = film
-        encoder.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
         encoder.setFragmentTexture(linear, index: 0)
         var l = lens
         for index in 0..<n {
-            let point = Self.stageLensPoint(index, of: n) * lens.aperture
+            let shot = index % films.count
+            var f = films[shot]
+            encoder.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
+            if films.count > 1, shot < level.cameras.count {
+                let camera = level.cameras[shot]
+                l.focus = Float(max(camera.focus, 1e-6))
+                l.aperture = Float(max(camera.aperture ?? level.aperture, 0))
+            }
+            let point = Self.stageLensPoint(index, of: n) * l.aperture
             l.lensX = point.x
             l.lensY = point.y
             encoder.setFragmentBytes(&l, length: MemoryLayout<StageLensUniforms>.stride, index: 1)

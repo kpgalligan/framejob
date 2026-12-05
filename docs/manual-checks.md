@@ -447,6 +447,11 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Expect:** at Half and Quarter playback keeps up with both methods and the blur looks the same as at Full, only coarser; at Full in 1080p Gathered keeps up and Accumulated may drop frames on a slower Mac; 4K at Full may drop frames (the risk spec §11 ST-10 accepts); nothing flickers or changes look between methods while scrubbing.
 - **Source:** road map "stage-3d" ST4 (spec §11 ST-10 as amended at ST4); `stage3d_proof.py` U6 checks the sample rule, this is the speed on the owner's Mac.
 
+**S3D-5 — A camera move with Motion Blur reads as a shutter**
+- **Do:** 1. On a real recording over a track with a picture, turn on Film in 3D and add an action 1 s long whose end is Tilt 40°, Turn −35°, Framing 70 %. 2. In Transform set Motion Blur to 50 %, play the action, then 100 %. 3. Set Depth of Field to Gathered and look at the 3D Camera section and the picture; set it back to Accumulated. 4. Nest the clip (⌘G), turn off its own camera move, turn on Film in 3D on the nest clip with the same action and Motion Blur 50 %, and play it; then untick Film in 3D on the nest clip. 5. Export a few seconds of step 2 and play the file. 6. Look at View ▸ Preview Quality Full, Half and Quarter while playing.
+- **Expect:** the card streaks along its move, more at 100 % than at 50 %, with no doubled or stepped copies of the card and no dark or bright rim on its blurred edge; the blur starts and ends with the move, and the card is sharp where the camera holds still; under Gathered the card is sharp and the section shows "Gathered draws no camera motion blur. Choose Accumulated to blur the camera's move."; the nest's card blurs the same way, and unticking Film in 3D leaves the nest flat with its Motion Blur at 0 % and the row greyed; the export matches the preview; at Half and Quarter the blur looks the same, only coarser, and playback keeps up.
+- **Source:** road map "stage-3d" ST5 (spec §11 ST-12 as amended at ST5); `stage3d_proof.py` MB1–MB6 measure the bytes against the mean of sixteen sharp frames, this is the look on a real recording.
+
 ## Chrome and looks
 
 **CH-1 — The zoom slider and square controls**

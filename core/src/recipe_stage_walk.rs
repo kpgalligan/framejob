@@ -8,7 +8,8 @@
 //! An instance inside n nest clips has WALK-LEVELS 0…n: w < n is the nest
 //! clip `inside[w]`, n its own clip, each in the container at depth w.
 //! Walk-level w is FILMED at t when that clip's base `video.stage` is
-//! present, its evaluated stage at its own clip time is not neutral (ST-4),
+//! present, its evaluated stage at its own clip time is not neutral (ST-4;
+//! over its shutter too, `recipe_stage_shutter.rs`'s `films`),
 //! it is not an adjustment clip, and w is below the walk-level of the matte
 //! track the layer is drawn into (a level inside a matte is drawn flat, its
 //! stage ignored as its shadow is). The filmed walk-levels k₀ < … < k_m are
@@ -34,8 +35,7 @@
 use serde_json::{Map, Value};
 
 use crate::audio::Side;
-use crate::edit_adjustment::is_adjustment;
-use crate::model::{BlendMode, Clip, Project, Stage, STAGE_DOUBLE_BELOW};
+use crate::model::{BlendMode, Clip, Project, STAGE_DOUBLE_BELOW};
 use crate::nest::Instance;
 use crate::recipe_dissolve::FrameTransitions;
 use crate::recipe_matte::FrameMattes;
@@ -177,20 +177,6 @@ pub(crate) fn stage_mattes(listed: Value, mattes: &FrameMattes, stages: &[LayerS
 }
 
 impl Project {
-    /// `clip`'s evaluated stage at clip time `clip_t` when it is filmed off
-    /// neutral (ST-4): `None` without evaluating when its base has no stage,
-    /// and for an adjustment clip, which the ops refuse.
-    pub(crate) fn films(&self, clip: &Clip, clip_t: Ticks) -> Option<Stage> {
-        clip.video.as_ref()?.stage.as_ref()?;
-        if is_adjustment(clip) {
-            return None;
-        }
-        self.evaluate_clip(clip, clip_t)
-            .video
-            .stage
-            .filter(|stage| !stage.is_neutral())
-    }
-
     /// Each instance's [`Filmed`] at `t`, aligned with `instances`;
     /// `into_level` is `frame_mattes`' answer, aligned the same way.
     pub(crate) fn frame_filmed(
@@ -331,6 +317,10 @@ impl Project {
         let size = self.container(instance.inside.get(..k).unwrap_or(&instance.inside));
         let frame = self.frame_in(instance, outer, k, t);
         let entered = outer.is_some() || k > 0;
+        let shutter = self.level_shutter(instance, clip, clip_t, t, outer, k, size);
+        let framing = shutter
+            .as_ref()
+            .map_or(stage.framing, |shutter| shutter.framing.min(stage.framing));
         // The level's own clip's opacity and blend: the leaf's moved props
         // with Hide While Silent's gate, or the nest clip's.
         let (own_opacity, own_blend) = if k == depth {
@@ -360,15 +350,12 @@ impl Project {
             level: k,
             size,
             frame: placed,
-            surface: if stage.framing < STAGE_DOUBLE_BELOW {
-                2
-            } else {
-                1
-            },
+            surface: if framing < STAGE_DOUBLE_BELOW { 2 } else { 1 },
             focal,
             aperture: aperture(&stage),
             dof: stage.dof,
             camera,
+            shots: shutter.map(|shutter| shutter.shots).unwrap_or_default(),
             outline: outer
                 .is_none()
                 .then(|| outline(&camera, focal, size))

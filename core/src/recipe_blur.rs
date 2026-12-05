@@ -98,7 +98,7 @@ impl Project {
 
 /// Whether two placements put the layer in the same place: position, scale,
 /// rotation and clip rect, exactly. Opacity is not sampled (CU-114).
-fn same_place(a: &Frame, b: &Frame) -> bool {
+pub(crate) fn same_place(a: &Frame, b: &Frame) -> bool {
     a.x == b.x
         && a.y == b.y
         && a.scale == b.scale

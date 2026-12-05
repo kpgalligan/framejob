@@ -242,7 +242,7 @@ Blurs the clip, and its moving cursor, along their motion. It mirrors the **Moti
 
 `motion_blur` is 0 to 1, the shutter as a fraction of one canvas frame. 0 is off and the default, and 0.5 is a 180° shutter. It animates in an action, and draws in the preview, `render_frame` and every export.
 
-Anything above 0 is refused on a nest clip, so set it on the clips inside, and on an adjustment clip. The clip draws sharp during a transition, including inside a nest clip that's in one, on a matte track or cut by a matte, when Behind Subject cuts it, and with a drop shadow. The value stays stored. See [Where it stays sharp](/motion/motion-blur/#where-it-stays-sharp).
+Anything above 0 is refused on a nest clip, so set it on the clips inside, unless the nest has a `stage`: a nest filmed in 3D takes it, and it blurs the camera's move. `{stage: null}` on that nest sets `motion_blur` back to 0 unless the call names `motion_blur`, and naming a value above 0 with `stage: null` is refused ("clip 9 shows a nest and cannot take motion blur: set it on the clips inside"). Anything above 0 is refused on an adjustment clip. The clip draws sharp during a transition, including inside a nest clip that's in one, on a matte track or cut by a matte, when Behind Subject cuts it, and with a drop shadow. The value stays stored. See [Where it stays sharp](/motion/motion-blur/#where-it-stays-sharp).
 
 ## `hide_silent`
 
@@ -281,7 +281,7 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 | `turn` | Degrees. Above 0 the camera is to the picture's right. | −85 to 85 | 0 |
 | `roll` | Degrees. Above 0 the picture turns clockwise. | −180 to 180 | 0 |
 | `lens` | Millimetres on a 36 mm sensor. The camera's distance follows it, so the target keeps its size at any lens. | 12 to 200 | 50 |
-| `focus` | `null` focuses on the target. `{x, y}` focuses on that point of the picture, in the same fractions as `target`; a point naming one coordinate takes the other as 0. | −0.5 to 0.5 each | `null` |
+| `focus` | `null` focuses on the target. `{x, y}` focuses on that point of the picture, in the same fractions as `target`. A point naming one coordinate over a `null` focus takes the other as 0; over an existing point it keeps that point's other coordinate, because a patch merges. | −0.5 to 0.5 each | `null` |
 | `f_number` | The lens's f-stop. Lower blurs more away from the focus. | 1 to 22 | 2.8 |
 | `dof` | Depth of field's method: `"accumulated"` (exact) or `"gathered"` (faster). | — | `"accumulated"` |
 
@@ -290,6 +290,8 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 ```
 
 With the target at the center, framing 1 and no tilt, turn or roll, the clip draws exactly as it does flat, whatever the lens. With tilt and turn both 0 the card is sharp at any `focus` and `f_number`.
+
+With `motion_blur` above 0 and `dof` `"accumulated"`, a camera that moves across the shutter is blurred along its move, and so is a filmed clip inside a moving nest. `"gathered"` draws no camera blur. See [Camera motion blur](/canvas/film-in-3d/#camera-motion-blur).
 
 On a nest clip, every track inside the nest is filmed as one card: the nest's opacity applies to the filmed card, and a blend inside it blends only with the card. See [Film a nest as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
 

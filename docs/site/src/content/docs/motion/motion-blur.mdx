@@ -34,6 +34,7 @@ The blur shows when the clip moves:
 - A zoom or pan in an [action](/motion/actions/).
 - A [motion preset](/motion/motion-presets/).
 - The [nest](/editing/nests/) it sits in moving.
+- The camera of a clip [filmed in 3D](/canvas/film-in-3d/#camera-motion-blur) moving, with **Depth of Field** set to **Accumulated**.
 
 A clip's [recorded cursor](/recording/cursor-settings/) streaks along its own path too, even when the clip stands still. The cursor's click ripples stay sharp.
 
@@ -73,11 +74,13 @@ These draw sharp whatever **Motion Blur** says, and the row keeps its value:
 - A clip on a [matte track](/canvas/matte-tracks/), and the clips a matte cuts.
 - A clip cut by [Text Behind Subject](/effects/text-behind-subject/), and the copy of the person it draws.
 - A clip with a [drop shadow](/effects/shadow/).
-- A nest clip itself. The blur goes on the clips inside it. See [Nests and adjustment clips](#nests-and-adjustment-clips).
+- A nest clip itself, unless it's filmed in 3D. The blur goes on the clips inside it. See [Nests and adjustment clips](#nests-and-adjustment-clips).
 
 ## Nests and adjustment clips
 
 A nest clip can't take motion blur, so the row is greyed for it, and for any selection with a nest clip in it. Set the blur on the clips inside the nest instead. They blur when the nest moves.
+
+A nest clip [filmed in 3D](/canvas/film-in-3d/#camera-motion-blur) is the exception. Its row works, and the blur follows its camera's move. Turning Film in 3D off on such a nest puts its **Motion Blur** back to 0%, in the same step.
 
 An [adjustment clip](/color/adjustment-clips/) has no picture to move. It has no **Picture** sub-tab, so there's no row to set.
 
@@ -85,7 +88,7 @@ An [adjustment clip](/color/adjustment-clips/) has no picture to move. It has no
 
 An agent sets the blur with `motion_blur` in `set_video`, from 0 to 1. 0 is off and the default, and 0.5 is the row's 50%. `set_action_end` sets the value an action ends on, and `render_frame` draws the blur as an export would.
 
-On a nest clip or an adjustment clip, a value above 0 stops with an error and 0 always goes through. A nest clip's error reads "clip N shows a nest and cannot take motion blur: set it on the clips inside". See [Tools: picture and grade](/mcp/tools-set-video/#motion_blur).
+On a nest clip or an adjustment clip, a value above 0 stops with an error and 0 always goes through. A nest clip's error reads "clip N shows a nest and cannot take motion blur: set it on the clips inside". A nest clip with a `stage` takes it, and `set_video {stage: null}` on that nest sets its `motion_blur` back to 0 unless the same call names `motion_blur`; naming a value above 0 there stops with the nest error. See [Tools: picture and grade](/mcp/tools-set-video/#motion_blur).
 
 ## Related
 

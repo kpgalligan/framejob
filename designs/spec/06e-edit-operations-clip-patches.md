@@ -68,7 +68,10 @@ means this file. The rules every op shares are §6a.
   `video.motion_blur` (format 42, §11 CU-113) is 0–1: above 0, a nest or an adjustment clip is an
   **error** naming what it is (`clip 9 shows a nest and cannot take motion blur: set it on the
   clips inside`, `clip 4 is an adjustment clip and cannot take motion blur`), from `set_video`,
-  `paste` and `paste_attributes` alike; 0 removes the key.
+  `paste` and `paste_attributes` alike; 0 removes the key. A nest clip with a base `video.stage`
+  takes it (§11 ST-12 as amended at ST5); `set_video` that removes a nest's stage and does not
+  name `motion_blur` also removes its `motion_blur`, while one naming it above 0 with `stage:
+  null` is the nest error.
   `video.hide_silent` (format 43, §11 CO-90…CO-92) is `{media, pre_roll, hold, fade}`, each time
   0–3,000,000 ticks (`video.hide_silent.fade must be between 0 and 3000000 ticks, not 3000001`);
   `media` must be named (`video.hide_silent.media is required: the media whose speech the clip

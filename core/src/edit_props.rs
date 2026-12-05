@@ -534,6 +534,7 @@ impl Project {
                         .ok_or_else(|| format!("clip {id} has no video properties"))?;
                     let mut props = merge_group(&base, patch, group)?;
                     normalise_look(&mut props, patch)?;
+                    crate::motion_blur::drop_unfilmed_nest_blur(&clip, patch, &mut props);
                     self.settle_video(&clip, &mut props)?;
                     self.check_pixel_keys(&clip, patch, &props)?;
                     if let Some(slot) = next.clip_mut(id) {

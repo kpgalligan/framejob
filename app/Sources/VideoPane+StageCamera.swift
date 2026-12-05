@@ -13,7 +13,8 @@ import AppKit
 /// Focus ▸ Point keys the evaluated target as the point, so nothing jumps; Follows Target writes
 /// the null, which `structural(video:for:)` turns into the shown target over a base focus point
 /// with an action selected (ST-5 as amended at ST4); Depth of Field always lands on the base.
-/// Rust decides what the camera films; nothing here computes it.
+/// Under Gathered with Motion Blur on, the section's note says the camera's move is not blurred
+/// (ST-12 as amended at ST5). Rust decides what the camera films; nothing here computes it.
 extension VideoPane {
 
     /// Every selected clip with pixels can be filmed: not an adjustment clip, the one kind the
@@ -27,6 +28,19 @@ extension VideoPane {
     private var allFilmed: Bool {
         let clips = binding.videoClips
         return !clips.isEmpty && clips.allSatisfy { $0.video?.stage != nil }
+    }
+
+    /// The section's note under Gathered (ST-12 as amended at ST5): the camera's move blurs only
+    /// with Accumulated.
+    static let gatheredBlurNote =
+        "Gathered draws no camera motion blur. Choose Accumulated to blur the camera's move."
+
+    /// The section's note for `clips` showing `shown`: `gatheredBlurNote` when every clip has a
+    /// base stage, the shown method is Gathered and the shown Motion Blur is above 0; else nil.
+    static func stageCameraNote(clips: [ClipSnapshot], shown: VideoProps) -> String? {
+        let filmed = !clips.isEmpty && clips.allSatisfy { $0.video?.stage != nil }
+        guard filmed, shown.stage?.dof == .gathered, shown.motionBlur > 0 else { return nil }
+        return gatheredBlurNote
     }
 
     func stageCameraSection() -> InspectorSection {
@@ -68,6 +82,7 @@ extension VideoPane {
         return InspectorSection(
             id: "video.stage_camera", title: "3D Camera",
             summary: { anyOn() ? "on" : "off" },
+            note: { VideoPane.stageCameraNote(clips: binding.videoClips, shown: binding.videoProps) },
             reset: { binding.apply("Film in 3D", offOps()) },
             defaultExpanded: false,
             rows: [

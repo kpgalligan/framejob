@@ -81,8 +81,4 @@ final class StageDepthPipelines {
         self.dilate = dilate
         self.gather = gather
     }
-
-    @available(*, unavailable) required init?(coder: NSCoder) {
-        fatalError("StageDepthPipelines does not support NSCoder")
-    }
 }

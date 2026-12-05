@@ -2,6 +2,11 @@
 //! sample count, `video.motion_blur`'s range check, its clamp, the clips
 //! that cannot take it, and the shutter's sub-frame offsets.
 //!
+//! A nest clip filmed in 3D takes `motion_blur` for its camera (ST-12 as
+//! amended at ST5, amending CU-111): the refusal stands for a nest with no
+//! stage, and removing a nest's stage by a patch that does not name
+//! `motion_blur` removes its blur too ([`drop_unfilmed_nest_blur`]).
+//!
 //! `video.motion_blur` is the shutter as a fraction of one CANVAS frame,
 //! 0…1, 0 off (CU-113). The shutter is centred on the frame's instant: its
 //! N samples sit at round(((2k+1−N)/(2N))·s·F) ticks from it, k = 0…N−1
@@ -9,6 +14,8 @@
 //! (CU-114). One N, [`MOTION_BLUR_SAMPLES`], serves the preview,
 //! `render_frame` and every export (CU-112): spike CU-S5 chose it (CU-110).
 //! `recipe_blur.rs` turns the offsets into a layer's `blur` key.
+
+use serde_json::Value;
 
 use crate::model::{Clip, Source, VideoProps};
 use crate::props_check::in_range;
@@ -35,15 +42,16 @@ pub(crate) fn clamp_motion_blur(value: f64) -> f64 {
 }
 
 /// `video.motion_blur` above 0 on a clip that cannot take it, refused naming
-/// what the clip is (CU-111): a nest clip never draws itself (its layers are
-/// its contents', each with its own blur), and an adjustment clip draws no
+/// what the clip is (CU-111): a nest clip not filmed in 3D never draws
+/// itself (its layers are its contents', each with its own blur; a filmed
+/// one's blur is its camera's, ST-12), and an adjustment clip draws no
 /// picture to move. 0 is always accepted.
 pub(crate) fn check_motion_blur_clip(clip: &Clip, props: &VideoProps) -> Result<(), String> {
     if props.motion_blur <= 0.0 {
         return Ok(());
     }
     match clip.source {
-        Source::Nest { .. } => Err(format!(
+        Source::Nest { .. } if props.stage.is_none() => Err(format!(
             "clip {} shows a nest and cannot take motion blur: set it on the clips inside",
             clip.id
         )),
@@ -52,6 +60,23 @@ pub(crate) fn check_motion_blur_clip(clip: &Clip, props: &VideoProps) -> Result<
             clip.id
         )),
         _ => Ok(()),
+    }
+}
+
+/// A nest clip whose stage the patch removes — `clip` (before the patch)
+/// holds a stage, the merged `props` none — and whose `patch` does not name
+/// `motion_blur`, gets `motion_blur` 0 (ST-12 as amended at ST5): un-filming
+/// a blurred nest is one step. A patch that names it is never overridden, so
+/// a value above 0 there meets [`check_motion_blur_clip`]'s refusal. Called
+/// from `set_video`'s patch path alone; paste has no patch.
+pub(crate) fn drop_unfilmed_nest_blur(clip: &Clip, patch: &Value, props: &mut VideoProps) {
+    let nest = matches!(clip.source, Source::Nest { .. });
+    let was_filmed = clip
+        .video
+        .as_ref()
+        .is_some_and(|video| video.stage.is_some());
+    if nest && was_filmed && props.stage.is_none() && patch.get("motion_blur").is_none() {
+        props.motion_blur = 0.0;
     }
 }
 

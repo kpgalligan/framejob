@@ -3,7 +3,8 @@
 clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, ST-14, ST-15) — and
 ST3 — a nest clip filmed as one card, transitions and mattes with filmed clips (ST-7, ST-8 and
 ST-14 as amended at ST3) — and ST4 — depth of field (format 46, ST-5, ST-6, ST-7, ST-10 and
-ST-11 as amended at ST4).
+ST-11 as amended at ST4) — and ST5 — camera motion blur (ST-4, ST-7, ST-10 and ST-12 as amended
+at ST5).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -122,6 +123,29 @@ matrices) with `(lens ÷ 2N) × (lens ÷ 36) × 640 × |1/z − 1/focus|`, cappe
 - D8 a format-45 package the base's app saved opens with `focus` null, `f_number` 2.8, `dof`
   accumulated, its flat, neutral and head-on frames byte-equal to the base's.
 
+**ST5's app rows** over MCP (a `Blur` document: `Film` on `quarters16`, a 16-bit copy of the
+quarters, so `render_frame` writes 16-bit PNGs; each move a linear action over [0, 20 frames),
+read at its middle, t = 10 frames, with `motion_blur` 0.5). A row scored against a reference
+runs on a canvas given `set_canvas {blending: "linear"}` before anything is rendered, and its
+reference is, per 16-bit channel over the whole frame, `encoded16` of the mean of the sixteen
+sharp renders' `linear16` (the IEC 61966-2-1 pair), each sharp render with no action and the base
+at the action's value at t + offset k (CU-114's centred offsets, rounded half away from zero): the
+sub-frame cameras are averaged in the film's light, which is the composite's only on a linear
+canvas (ST-12 as amended at ST5, (h)). MB1, MB3 and MB5 stay on the default encoded canvas.
+- MB1 a still camera (tilt 30, framing 1.5, f/2.8) with blur 0.5 and 0: byte-equal.
+- MB2 at f/22, accumulated, linear canvas, each within 2/255 of its reference and more than
+  8/255 from the sharp frame somewhere: (a) a turn and tilt move, (b) a head-on target pan,
+  (c) a lens change at one framing, tilted.
+- MB3 MB2 (a)'s clip and move under `gathered`: blur 0.5 and 0 byte-equal.
+- MB4 a filmed nest takes `motion_blur` 0.5 and its moving camera is within 2/255 of its
+  reference; still storing 0.5, `{stage: null, motion_blur: 0.5}` answers CU-111's sentence with
+  `get_project` unchanged, `{stage: null}` leaves it flat with no `motion_blur` key, and the flat
+  nest refuses `motion_blur` 0.5 in CU-111's sentence.
+- MB5 MB2 (a)'s clip and move on the encoded canvas, `prores_4444` frame 10 within 8/255 of
+  `render_frame` (F6's and D7's codec bound).
+- MB6 a tilted, still camera on a clip inside a flat nest whose nest clip moves x −120 → 120:
+  within 2/255 of its reference, and more than 8/255 from the sharp frame somewhere.
+
 **ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
 `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
 each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
@@ -130,19 +154,24 @@ selected, and the checkbox's BASE writes; U3 Clip ▸ Film in 3D's place, states
 toggle (the probe's header has each in full); ST3's U4 the checkbox, with a clip put behind a
 subject in the selection, turning on only the other clip, as Clip ▸ Film in 3D does; ST4's U5
 the lens rows' writes (Point, f-number and Depth of Field with an action selected, Follows Target
-over a base point and over a `null` base) and U6 the sample rule's four answers.
+over a base point and over a `null` base) and U6 the sample rule's four answers; ST5's U7
+`stageShutterSamples`'s five answers and U8 the 3D Camera section's note in its three states and
+`motionBlurApplies` over a flat nest, a filmed nest and an adjustment clip.
 
 `--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
 `roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
 `fold-past-level`, `opacity-into-layers`, `matte-layer-stage-kept`, `transition-on-inner-layers`,
 `matte-space-dropped`, `subject-across-cards`, and ST4's `focus-from-target`, `aperture-diameter`,
-`head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates`) edits a copy of `core/` (beside a link to
+`head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates`, and ST5's
+`shutter-leading`, `gathered-blurred`, `neutral-instant-only`, `focal-not-sampled`,
+`frame-not-sampled`, `nest-blur-any-nest`, `unfilm-keeps-blur`) edits a copy of `core/` (beside a link to
 `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
 unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
-`no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, and D rows,
-`no-behind-clamp`, `unpremultiplied-average`) builds a mutant app from a tree copy and runs those
-rows on it; one named for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`,
-`follows-removes`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
+`no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, D rows,
+`no-behind-clamp`, `unpremultiplied-average`, and MB rows, `camera-zero-only`,
+`pinhole-when-head-on`) builds a mutant app from a tree copy and runs those rows on it; one named
+for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`, `follows-removes`,
+`samples-not-multiple`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
 performed exits 2.
 """
 
@@ -180,10 +209,12 @@ BUILD_BOUND = 1500
 FILM_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
 NEST_ROWS = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]
 DEPTH_ROWS = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
-APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS + DEPTH_ROWS
+BLUR_ROWS = ["MB1", "MB2", "MB3", "MB4", "MB5", "MB6"]
+APP_ROWS = (["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS + DEPTH_ROWS
+            + BLUR_ROWS)
 # The rows that build the base's app (once, for all of them).
 BASE_ROWS = {"SM6", "D1", "D8"}
-PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6"]
+PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -205,6 +236,10 @@ STAGE_CHECK_RS = "core/src/stage_check.rs"
 ACTIONS_RS = "core/src/actions.rs"
 ACTIONS_STAGE_RS = "core/src/actions_stage.rs"
 DEPTH_SWIFT = "app/Sources/Compositor+StageDepth.swift"
+STAGE_SWIFT = "app/Sources/Compositor+Stage.swift"
+SHUTTER_RS = "core/src/recipe_stage_shutter.rs"
+MOTION_BLUR_RS = "core/src/motion_blur.rs"
+EDIT_PROPS_RS = "core/src/edit_props.rs"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -320,6 +355,37 @@ MUTANTS = {
         "            {\n"
         "                part.focus = .point(x: shown.x, y: shown.y)\n"
         "            }\n", "")]),
+    # ST5's ten.
+    "shutter-leading": (["a_moving_camera_lists_sixteen", "the_times_clamp"], [(
+        SHUTTER_RS, "        let (offsets, _) = shutter_offsets(self.canvas.fps, fraction);\n",
+        "        let (offsets, _) = shutter_offsets(self.canvas.fps, fraction);\n"
+        "        let offsets: Vec<Ticks> = offsets.iter().map(|o| o - offsets[0]).collect();\n")]),
+    "gathered-blurred": (["gathered_lists_one_camera"], [(
+        SHUTTER_RS, "        if video.stage.as_ref()?.dof == StageDof::Gathered {\n",
+        "        if video.stage.as_ref()?.dof == StageDof::Gathered && false {\n")]),
+    "neutral-instant-only": (["a_move_starting_inside_the_shutter"], [(
+        SHUTTER_RS, "        let shutter = self.stage_shutter(clip, clip_t, &video)?;\n",
+        "        let shutter: Vec<Ticks> = Vec::new();\n        let _ = &video;\n")]),
+    "focal-not-sampled": (["a_lens_move_samples_the_focal"], [(
+        SHUTTER_RS, "                    focal: focal(&stage),\n",
+        "                    focal: focal(&self.films(clip, clip_t).unwrap_or_default()),\n")]),
+    "frame-not-sampled": (["a_filmed_clip_in_a_moving_flat_nest"], [(
+        SHUTTER_RS, "                    frame: entered.then(|| self.frame_in(instance, outer, k, at)),\n",
+        "                    frame: entered.then(|| self.frame_in(instance, outer, k, t)),\n")]),
+    "nest-blur-any-nest": (["a_filmed_nest_takes_motion_blur"], [(
+        MOTION_BLUR_RS, "        Source::Nest { .. } if props.stage.is_none() => Err(format!(\n",
+        "        Source::Nest { .. } => Err(format!(\n")]),
+    "unfilm-keeps-blur": (["removing_a_blurred_nest_s_stage"], [(
+        EDIT_PROPS_RS,
+        "                    crate::motion_blur::drop_unfilmed_nest_blur(&clip, patch, &mut props);\n",
+        "")]),
+    "camera-zero-only": (["MB2"], [(
+        DEPTH_SWIFT, "            let shot = index % films.count\n", "            let shot = 0\n")]),
+    "pinhole-when-head-on": (["MB2"], [(
+        STAGE_SWIFT, "        if level.aperture > 0 || shutter {\n", "        if level.aperture > 0 {\n")]),
+    "samples-not-multiple": (["U7"], [(
+        DEPTH_SWIFT, "        return (samples + cameras - 1) / cameras * cameras\n",
+        "        return samples\n")]),
 }
 # The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
 TEST_FILE = {
@@ -340,6 +406,13 @@ TEST_FILE = {
     "no-focus-alignment": "stage_focus",
     "no-point-completion": "stage_focus",
     "dof-animates": "stage_focus",
+    "shutter-leading": "stage_blur",
+    "gathered-blurred": "stage_blur",
+    "neutral-instant-only": "stage_blur",
+    "focal-not-sampled": "stage_blur",
+    "frame-not-sampled": "stage_blur",
+    "nest-blur-any-nest": "stage_blur",
+    "unfilm-keeps-blur": "stage_blur",
 }
 
 results = {}
@@ -707,6 +780,7 @@ def with_instance(binary, files):
         film_rows(client)
         st3_rows(client)
         depth_rows(client, base)
+        blur_rows(client)
 
     try:
         launch_and(binary, log, rows)
@@ -787,9 +861,13 @@ def pictures():
                                 (x * x + y * 7) % 256)),
         ("halves", lambda x, y: (255, 255, 255) if x >= CW // 2 else (0, 0, 0)),
         ("solid", lambda x, y: D5_CARD),
+        ("quarters16", lambda x, y: tuple(257 * v for v in QUARTERS[
+            ("red" if x < CW // 2 else "green") if y < CH // 2
+            else ("yellow" if x < CW // 2 else "blue")])),
     ):
         path = folder / f"{name}.png"
-        made[name] = path if path.exists() else png(path, pixel, deep=name == "white")
+        made[name] = path if path.exists() else png(
+            path, pixel, deep=name in ("white", "quarters16"))
     return made
 
 
@@ -1903,6 +1981,236 @@ def depth_rows(client, base):
             attempt(body, row)
 
 
+# ---- ST5: camera motion blur -----------------------------------------------------------------
+
+SHUTTER = 0.5
+# Each move is a linear action over [0, 20 frames), AT its middle: (the base stage, the end).
+MOVE = 20 * FRAME
+MB2_MOVES = {
+    "a": ({"tilt": 10.0, "turn": 0.0, "framing": 1.3}, {"tilt": 50.0, "turn": 40.0}),
+    "b": ({"target": {"x": -0.2, "y": 0.0}, "framing": 1.2},
+          {"target": {"x": 0.2, "y": 0.0}}),
+    "c": ({"tilt": 25.0, "lens": 24.0, "framing": 1.3}, {"lens": 135.0}),
+}
+MB2_NAMES = {"a": "a turn and tilt move", "b": "a head-on target pan",
+             "c": "a lens change at one framing, tilted"}
+MB6_X = (-120.0, 120.0)
+
+
+def offsets(shutter):
+    """The shutter's sixteen centred offsets in ticks at 30 fps (CU-114), rounded half away
+    from zero as Rust's `round`."""
+    span = shutter * FRAME
+    out = []
+    for k in range(16):
+        x = (2 * k + 1 - 16) / 32 * span
+        out.append(int(math.copysign(math.floor(abs(x) + 0.5), x)))
+    return out
+
+
+def lerp(a, b, at):
+    """A linear action's value at clip time `at` over [0, MOVE): `a` + (`b` − `a`) × u."""
+    u = min(max(at / MOVE, 0.0), 1.0)
+    return a + (b - a) * u
+
+
+def moved(base, end, at):
+    """The stage `base` moved toward `end` (every key `end` names, which `base` names too) at
+    clip time `at`."""
+    out = json.loads(json.dumps(base))
+    for key, value in end.items():
+        if isinstance(value, dict):
+            out[key] = {k: lerp(base[key][k], v, at) for k, v in value.items()}
+        else:
+            out[key] = lerp(base[key], value, at)
+    return out
+
+
+def linear16(v):
+    """A 16-bit sRGB level in linear light (the proof's `linear`, at 16 bits)."""
+    return linear(v * 255 / 65535)
+
+
+def encoded16(light):
+    """`linear16`'s inverse: linear light as a 16-bit sRGB level (IEC 61966-2-1)."""
+    light = min(max(light, 0.0), 1.0)
+    c = 12.92 * light if light <= 0.0031308 else 1.055 * light ** (1 / 2.4) - 0.055
+    return c * 65535
+
+
+def shutter_reference(shot, set_at):
+    """The blurred frame's reference (ST-12 as amended at ST5, (h)): per 16-bit channel over the
+    whole frame, `encoded16` of the mean of the sixteen sharp renders' `linear16`, each rendered
+    by `shot` after `set_at(AT + offset k)` put the sharp state there."""
+    table = [linear16(v) for v in range(65536)]
+    sums = None
+    for k, offset in enumerate(offsets(SHUTTER)):
+        set_at(AT + offset)
+        levels = rgb16(shot(f"sharp-{k}"))
+        sums = ([table[v] for v in levels] if sums is None
+                else [s + table[v] for s, v in zip(sums, levels)])
+    return [encoded16(s / 16) for s in sums]
+
+
+def gap16(a, b):
+    return max(abs(x - y) for x, y in zip(a, b))
+
+
+class Blur(Film):
+    """A `Film` on the 16-bit quarters, its canvas `linear` when asked before anything is
+    rendered (the references' canvas, ST-12 as amended at ST5, (h))."""
+
+    def __init__(self, client, name, picture, linear_canvas=False):
+        super().__init__(client, name, picture)
+        if linear_canvas:
+            try:
+                self.call("set_canvas", blending="linear")
+            except Exception:
+                self.close()
+                raise
+
+    def clip_video(self, clip):
+        return next(c for c in self.state()["clips"] if c["id"] == clip).get("video") or {}
+
+
+def mb1(client, files):
+    doc = Blur(client, "mb1", files["quarters16"])
+    try:
+        doc.video({"stage": dict(SHOT)})
+        sharp = doc.shot("off").read_bytes()
+        doc.video({"motion_blur": SHUTTER})
+        blurred = doc.shot("on").read_bytes()
+        check("MB1", sharp == blurred, f"a still camera (tilt 30, framing 1.5, f/2.8): blur "
+              f"{SHUTTER} against 0 byte-equal {sharp == blurred}")
+    finally:
+        doc.close()
+
+
+def mb2(client, files):
+    for name, (base, end) in MB2_MOVES.items():
+        doc = Blur(client, f"mb2{name}", files["quarters16"], linear_canvas=True)
+        try:
+            doc.video({"stage": {**base, **SHARP}})
+            reference = shutter_reference(
+                doc.shot, lambda at: doc.video({"stage": moved(base, end, at)}))
+            doc.video({"stage": moved(base, end, AT)})
+            sharp = rgb16(doc.shot("instant"))
+            doc.video({"stage": base})
+            doc.action(doc.clip, 0, MOVE, "linear", {"video": {"stage": end}})
+            doc.video({"motion_blur": SHUTTER})
+            blurred = rgb16(doc.shot("blurred"))
+            worst, spread = gap16(blurred, reference), gap16(blurred, sharp)
+            check("MB2", worst <= 2 * 257 and spread > 8 * 257,
+                  f"({name}) {MB2_NAMES[name]}, f/22, linear canvas: against encode(mean(decode("
+                  f"16 sharp))) worst {worst / 257:.2f}/255 (bound 2); from the sharp frame "
+                  f"{spread / 257:.2f}/255 (above 8)")
+        finally:
+            doc.close()
+
+
+def mb3(client, files):
+    base, end = MB2_MOVES["a"]
+    doc = Blur(client, "mb3", files["quarters16"])
+    try:
+        doc.video({"stage": {**base, **SHARP, "dof": "gathered"}})
+        doc.action(doc.clip, 0, MOVE, "linear", {"video": {"stage": end}})
+        sharp = doc.shot("off").read_bytes()
+        doc.video({"motion_blur": SHUTTER})
+        blurred = doc.shot("on").read_bytes()
+        check("MB3", sharp == blurred, f"MB2 (a)'s move under gathered: blur {SHUTTER} against "
+              f"0 byte-equal {sharp == blurred}")
+    finally:
+        doc.close()
+
+
+def nest_sentence(clip):
+    return f"clip {clip} shows a nest and cannot take motion blur: set it on the clips inside"
+
+
+def mb4(client, files):
+    base, end = MB2_MOVES["a"]
+    doc = Blur(client, "mb4", files["quarters16"], linear_canvas=True)
+    try:
+        nest = nest_of(doc, [doc.clip])
+
+        def nest_video(patch):
+            doc.call("set_video", clips=[nest], patch=patch)
+        nest_video({"stage": {**base, **SHARP}})
+        reference = shutter_reference(
+            doc.shot, lambda at: nest_video({"stage": moved(base, end, at)}))
+        nest_video({"stage": base})
+        doc.action(nest, 0, MOVE, "linear", {"video": {"stage": end}})
+        nest_video({"motion_blur": SHUTTER})
+        stored = doc.clip_video(nest).get("motion_blur")
+        blurred = rgb16(doc.shot("blurred"))
+        worst = gap16(blurred, reference)
+        check("MB4", stored == SHUTTER and worst <= 2 * 257,
+              f"a filmed nest takes motion_blur ({stored}); its moving camera against encode("
+              f"mean(decode(16 sharp))) worst {worst / 257:.2f}/255 (bound 2)")
+        before = doc.state()
+        ok, detail = refusal(lambda: nest_video({"stage": None, "motion_blur": SHUTTER}),
+                             nest_sentence(nest))
+        after = doc.state()
+        check("MB4", ok and after == before, f"{{stage: null, motion_blur: {SHUTTER}}} over the "
+              f"stored {SHUTTER}: {detail}; get_project unchanged {after == before}")
+        nest_video({"stage": None})
+        video = doc.clip_video(nest)
+        check("MB4", "stage" not in video and "motion_blur" not in video,
+              f"{{stage: null}} leaves the nest flat with no motion_blur: {video}")
+        ok, detail = refusal(lambda: nest_video({"motion_blur": SHUTTER}), nest_sentence(nest))
+        check("MB4", ok, f"the flat nest refuses motion_blur {SHUTTER}: {detail}")
+    finally:
+        doc.close()
+
+
+def mb5(client, files):
+    base, end = MB2_MOVES["a"]
+    doc = Blur(client, "mb5", files["quarters16"])
+    try:
+        doc.video({"stage": {**base, **SHARP}, "motion_blur": SHUTTER})
+        doc.action(doc.clip, 0, MOVE, "linear", {"video": {"stage": end}})
+        drawn = rgb16(doc.shot("drawn"))
+        movie = doc.export("blurred")
+        exported = rgb16(movie, ["-vf", f"select=eq(n\\,{AT // FRAME})",
+                                 "-fps_mode", "passthrough"])
+        gap = gap16(exported, drawn)
+        check("MB5", gap <= 8 * 257, f"MB2 (a) blurred: prores_4444 frame {AT // FRAME} against "
+              f"render_frame worst {gap / 257:.2f}/255 (bound 8/255)")
+    finally:
+        doc.close()
+
+
+def mb6(client, files):
+    doc = Blur(client, "mb6", files["quarters16"], linear_canvas=True)
+    try:
+        doc.video({"stage": {"tilt": 25, "framing": 1.4, **SHARP}, "motion_blur": SHUTTER})
+        nest = nest_of(doc, [doc.clip])
+
+        def place(at):
+            doc.call("set_video", clips=[nest], patch={"x": lerp(MB6_X[0], MB6_X[1], at)})
+        reference = shutter_reference(doc.shot, place)
+        place(AT)
+        sharp = rgb16(doc.shot("instant"))
+        place(0)
+        doc.action(nest, 0, MOVE, "linear", {"video": {"x": MB6_X[1]}})
+        blurred = rgb16(doc.shot("blurred"))
+        worst, spread = gap16(blurred, reference), gap16(blurred, sharp)
+        check("MB6", worst <= 2 * 257 and spread > 8 * 257,
+              f"a still tilted camera in a flat nest moving x {MB6_X[0]} → {MB6_X[1]}: against "
+              f"encode(mean(decode(16 sharp))) worst {worst / 257:.2f}/255 (bound 2); from the "
+              f"sharp frame {spread / 257:.2f}/255 (above 8)")
+    finally:
+        doc.close()
+
+
+def blur_rows(client):
+    files = pictures()
+    for row, body in (("MB1", mb1), ("MB2", mb2), ("MB3", mb3), ("MB4", mb4), ("MB5", mb5),
+                      ("MB6", mb6)):
+        if row in selected:
+            attempt(lambda: body(client, files), row)
+
+
 # ---- ST2's probe rows ----------------------------------------------------------------------
 
 def build_probe(root=ROOT):
@@ -2058,8 +2366,9 @@ def main():
     if args.mutant:
         return run_mutant(args.mutant)
 
-    print(f"stage-3d — the smooth curve (ST1), a clip filmed in 3D (ST2), and nests, "
-          f"transitions and mattes with filmed clips (ST3) ({proof_app.config()} build)",
+    print(f"stage-3d — the smooth curve (ST1), a clip filmed in 3D (ST2), nests, transitions "
+          f"and mattes with filmed clips (ST3), depth of field (ST4) and camera motion blur "
+          f"(ST5) ({proof_app.config()} build)",
           flush=True)
     probe_rows()
     if selected & set(APP_ROWS):

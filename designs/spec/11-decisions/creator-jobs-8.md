@@ -52,7 +52,8 @@ anywhere, so nothing is keyed (CJ-3).
   clip ("clip 9 shows a nest and cannot take motion blur: set it on the clips inside") and on an
   adjustment clip ("clip 4 is an adjustment clip and cannot take motion blur"); 0 is always
   accepted. Show Ungraded and Show Selection keep `blur`: they change the grade, not the
-  placement.
+  placement. The nest refusal is amended by ST-12 as amended at ST5 (`stage-3d.md`): a nest clip
+  filmed in 3D takes `motion_blur` for its camera.
 - **CU-112 — One N, the canvas's frame.** One N, the core's `MOTION_BLUR_SAMPLES` (16, CU-110),
   serves the preview, `render_frame` and every export. The shutter is a fraction of one frame of
   the CANVAS's rate, whatever an export's `fps` override, so a frame's blur is the same at any

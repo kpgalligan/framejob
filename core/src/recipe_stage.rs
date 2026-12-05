@@ -7,14 +7,17 @@
 //! each level's [`StageLevel`] and hands [`StageLevel::object`] the shares
 //! it owns. A level carries its container's placement in the space of the
 //! level outside it (`frame`, `null` when no nest clip was entered), the
-//! camera's numbers in card millimetres, and, for an outermost level, the
-//! card's outline in canvas pixels ([`to_canvas`]).
+//! camera's numbers in card millimetres — one camera, or the sixteen
+//! sub-frame shots `recipe_stage_shutter.rs` answers when the camera or the
+//! placement moves across the shutter (ST-12 as amended at ST5) — and, for
+//! an outermost level, the card's outline in canvas pixels ([`to_canvas`]).
 
 use serde_json::{Map, Value};
 
 use crate::evaluate::{json, number};
 use crate::model::{BlendMode, StageDof};
 use crate::nest::{rotate, Frame};
+use crate::recipe_stage_shutter::StageShot;
 use crate::stage_camera::{card_mm, Camera};
 
 /// One level at one instant (module doc).
@@ -36,6 +39,9 @@ pub(crate) struct StageLevel {
     pub aperture: f64,
     pub dof: StageDof,
     pub camera: Camera,
+    /// The sixteen sub-frame shots across its clip's shutter (ST-12 as
+    /// amended at ST5), or empty: one camera, `camera`.
+    pub shots: Vec<StageShot>,
     /// The card's corners in CANVAS pixels, top-left origin (container
     /// pixels through `frame`); `None` when a corner is not in front of the
     /// camera, and for a level inside another (until ST7).
@@ -44,6 +50,31 @@ pub(crate) struct StageLevel {
 
 fn vector(v: [f64; 3]) -> Value {
     Value::Array(v.iter().map(|c| number(*c)).collect())
+}
+
+/// A container's placement as the recipe publishes it.
+fn placement(frame: &Frame) -> Value {
+    let mut placed = Map::new();
+    placed.insert("x".to_string(), number(frame.x));
+    placed.insert("y".to_string(), number(frame.y));
+    placed.insert("scale".to_string(), number(frame.scale));
+    placed.insert("rotation".to_string(), number(frame.rotation));
+    placed.insert(
+        "clip_rect".to_string(),
+        frame.clip_rect.map_or(Value::Null, |rect| json(&rect)),
+    );
+    Value::Object(placed)
+}
+
+/// One `cameras` entry's `{eye, right, up, forward, focus}`.
+fn camera_entry(camera: &Camera) -> Map<String, Value> {
+    let mut entry = Map::new();
+    entry.insert("eye".to_string(), vector(camera.eye));
+    entry.insert("right".to_string(), vector(camera.right));
+    entry.insert("up".to_string(), vector(camera.up));
+    entry.insert("forward".to_string(), vector(camera.forward));
+    entry.insert("focus".to_string(), number(camera.focus));
+    entry
 }
 
 /// The container pixel `point` (top-left origin) of a container of `size`
@@ -67,6 +98,22 @@ pub(crate) fn to_canvas(
 }
 
 impl StageLevel {
+    /// A sub-frame shot's `cameras` entry: the camera's keys, its `focal`
+    /// and `aperture`, then its `frame` only when the level's own `frame` is
+    /// not `null` (ST-7 as amended at ST5).
+    fn shot_entry(&self, shot: &StageShot) -> Value {
+        let mut entry = camera_entry(&shot.camera);
+        entry.insert("focal".to_string(), number(shot.focal));
+        entry.insert("aperture".to_string(), number(shot.aperture));
+        if self.frame.is_some() {
+            entry.insert(
+                "frame".to_string(),
+                shot.frame.as_ref().map_or(Value::Null, placement),
+            );
+        }
+        Value::Object(entry)
+    }
+
     /// The level's `stages` entry (spec §7.3): `opacity`, `blend`, `cut` and
     /// `transition` are the shares it owns (`recipe_stage_walk.rs`), and
     /// `dissolves` the count of its layers' routed dissolves outside it.
@@ -89,21 +136,7 @@ impl StageLevel {
         );
         out.insert(
             "frame".to_string(),
-            match self.frame {
-                Some(frame) => {
-                    let mut placed = Map::new();
-                    placed.insert("x".to_string(), number(frame.x));
-                    placed.insert("y".to_string(), number(frame.y));
-                    placed.insert("scale".to_string(), number(frame.scale));
-                    placed.insert("rotation".to_string(), number(frame.rotation));
-                    placed.insert(
-                        "clip_rect".to_string(),
-                        frame.clip_rect.map_or(Value::Null, |rect| json(&rect)),
-                    );
-                    Value::Object(placed)
-                }
-                None => Value::Null,
-            },
+            self.frame.as_ref().map_or(Value::Null, placement),
         );
         out.insert("opacity".to_string(), number(opacity));
         out.insert("blend".to_string(), json(&blend));
@@ -119,16 +152,15 @@ impl StageLevel {
         out.insert("focal".to_string(), number(self.focal));
         out.insert("aperture".to_string(), number(self.aperture));
         out.insert("dof".to_string(), json(&self.dof));
-        let mut camera = Map::new();
-        camera.insert("eye".to_string(), vector(self.camera.eye));
-        camera.insert("right".to_string(), vector(self.camera.right));
-        camera.insert("up".to_string(), vector(self.camera.up));
-        camera.insert("forward".to_string(), vector(self.camera.forward));
-        camera.insert("focus".to_string(), number(self.camera.focus));
-        out.insert(
-            "cameras".to_string(),
-            Value::Array(vec![Value::Object(camera)]),
-        );
+        let cameras = if self.shots.is_empty() {
+            vec![Value::Object(camera_entry(&self.camera))]
+        } else {
+            self.shots
+                .iter()
+                .map(|shot| self.shot_entry(shot))
+                .collect()
+        };
+        out.insert("cameras".to_string(), Value::Array(cameras));
         out.insert(
             "outline".to_string(),
             match self.outline {

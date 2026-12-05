@@ -93,15 +93,24 @@ extension MetalRenderer {
         }
 
         // (d) Filmed into a target the pass's size: through the lens when the level has an
-        // aperture (ST-7 as amended at ST4), else by the pinhole.
+        // aperture (ST-7 as amended at ST4) or, accumulated, sub-frame cameras (ST-12 as
+        // amended at ST5), one block per camera; else by the pinhole.
         guard let filmed = takeScratch(like: pass.target) else { throw StageError.noSurface }
         defer { giveScratch(filmed) }
         var f = Self.filmUniforms(level, canvas: canvas, destination: pass.target)
-        if level.aperture > 0 {
+        let shutter = level.dof == .accumulated && level.cameras.count > 1
+        if level.aperture > 0 || shutter {
+            let films =
+                shutter
+                ? level.cameras.indices.map {
+                    Self.filmUniforms(level, camera: $0, canvas: canvas, destination: pass.target)
+                } : [f]
+            let open = !shutter || level.cameras.contains { ($0.aperture ?? level.aperture) > 0 }
+            let rule = Self.stageSamples(
+                destinationWidth: pass.target.width, canvasWidth: canvas.width)
             try encodeStageDepth(
-                level, film: f, linear: linear, into: filmed,
-                samples: Self.stageSamples(
-                    destinationWidth: pass.target.width, canvasWidth: canvas.width),
+                level, films: films, linear: linear, into: filmed,
+                samples: Self.stageShutterSamples(rule, cameras: films.count, open: open),
                 buffer: pass.buffer)
         } else {
             var shot = DestinationPass(
@@ -152,11 +161,14 @@ extension MetalRenderer {
     }
 
     /// The film pass's block: the destination in canvas pixels, the container's placement and
-    /// clip rectangle (the identity on the timeline), the card, the level's first camera, and
-    /// its push, slide or wipe.
-    static func filmUniforms(_ level: RecipeStage, canvas: RecipeCanvas, destination: MTLTexture)
-        -> StageFilmUniforms
-    {
+    /// clip rectangle (the identity on the timeline), the card, the level's camera `index` (the
+    /// first by default) with its own focal and placement when it carries them (ST-12 as amended
+    /// at ST5), and its push, slide or wipe.
+    static func filmUniforms(
+        _ level: RecipeStage, camera index: Int = 0, canvas: RecipeCanvas,
+        destination: MTLTexture
+    ) -> StageFilmUniforms {
+        let shot = level.cameras.indices.contains(index) ? level.cameras[index] : nil
         var u = StageFilmUniforms()
         // A push or slide moves the filmed picture by the layer stage's offset in canvas
         // pixels, a slide's outgoing half not at all; a wipe's edge is drawn in the film, in
@@ -185,7 +197,7 @@ extension MetalRenderer {
         let size = level.sizeCG
         u.sizeWidth = Float(size.width)
         u.sizeHeight = Float(size.height)
-        if let frame = level.frame {
+        if let frame = shot?.frame ?? level.frame {
             u.frameX = Float(frame.x)
             u.frameY = Float(frame.y)
             u.frameScale = Float(max(frame.scale, 0.0001))
@@ -203,8 +215,8 @@ extension MetalRenderer {
             u.cardWidth = Float(level.card[0])
             u.cardHeight = Float(level.card[1])
         }
-        u.focal = Float(level.focal)
-        guard let camera = level.cameras.first else { return u }
+        u.focal = Float(shot?.focal ?? level.focal)
+        guard let camera = shot else { return u }
         let v = { (values: [Double], k: Int, fallback: Double) -> Float in
             Float(values.count > k ? values[k] : fallback)
         }

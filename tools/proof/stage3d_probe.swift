@@ -1,4 +1,4 @@
-// Road map "stage-3d" ST2 and ST4 (spec §11 ST-5, ST-10, ST-15): the probe of `stage3d_proof.py`'s U rows,
+// Road map "stage-3d" ST2, ST4 and ST5 (spec §11 ST-5, ST-10, ST-12, ST-15): the probe of `stage3d_proof.py`'s U rows,
 // compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
 // `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
 // `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
@@ -36,6 +36,13 @@
 //   {focus: null}}}`.
 // - U6 (ST4) `MetalRenderer.stageSamples` answers 256, 64, 32 and 256 for a pass 1, ½, ¼ and 2
 //   times its canvas's width (ST-10 as amended at ST4).
+// - U7 (ST5) `MetalRenderer.stageShutterSamples` answers 256, 256, 128, 32 and 16 for (256, 1
+//   camera, open), (256, 16, open), (114, 16, open), (32, 16, open) and (256, 16, closed)
+//   (ST-10 as amended at ST5).
+// - U8 (ST5) the 3D Camera section's note (`VideoPane.stageCameraNote`) is nil for a filmed clip
+//   at Accumulated with Motion Blur 50 %, the sentence at Gathered with 50 %, nil at Gathered
+//   with 0; `VideoPane.motionBlurApplies` is false over a flat nest, true over a filmed nest and
+//   false over an adjustment clip (ST-12 as amended at ST5).
 
 import AppKit
 
@@ -57,7 +64,7 @@ guard arguments.count == 2,
     let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
     let workPath = request["work"] as? String
 else {
-    for id in ["U1", "U2", "U3", "U4", "U5", "U6"] {
+    for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"] {
         row(id, false, "the request could not be read")
     }
     printJSON(["rows": rows])
@@ -508,6 +515,77 @@ do {
     }
     row("U6", answers == [256, 64, 32, 256],
         "widths 1, ½, ¼ and 2 times the canvas's: \(answers) (256, 64, 32, 256)")
+}
+
+// ---- U7 -------------------------------------------------------------------------------------
+
+do {
+    let asked: [(Int, Int, Bool)] = [
+        (256, 1, true), (256, 16, true), (114, 16, true), (32, 16, true), (256, 16, false),
+    ]
+    let answers = asked.map {
+        MetalRenderer.stageShutterSamples($0.0, cameras: $0.1, open: $0.2)
+    }
+    row("U7", answers == [256, 256, 128, 32, 16],
+        "(256, 1, open), (256, 16, open), (114, 16, open), (32, 16, open), (256, 16, closed): "
+            + "\(answers) (256, 256, 128, 32, 16)")
+}
+
+// ---- U8 -------------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 2) {
+    let filmed = ids[0]
+    var problems: [String] = []
+    func snapshot(_ id: UInt32) -> ClipSnapshot? {
+        document.project.snapshot.clips.first { $0.id == id }
+    }
+    func note(_ id: UInt32) -> String? {
+        guard let clip = snapshot(id) else { return "no clip" }
+        return VideoPane.stageCameraNote(clips: [clip], shown: clip.videoProps)
+    }
+    let states: [([String: Any], String?)] = [
+        (["stage": ["dof": "accumulated"], "motion_blur": 0.5], nil),
+        (["stage": ["dof": "gathered"], "motion_blur": 0.5], VideoPane.gatheredBlurNote),
+        (["stage": ["dof": "gathered"], "motion_blur": 0.0], nil),
+    ]
+    for (patch, want) in states {
+        document.performGroupedEdit("Video", [.setVideoRaw(clips: [filmed], patch: patch)])
+        let got = note(filmed)
+        if got != want { problems.append("\(patch): note \(got ?? "nil")") }
+    }
+    document.performGroupedEdit("Nest", [.nest(clips: [ids[1]])])
+    let nest = document.project.snapshot.clips.first { $0.source.nestID != nil }?.id
+    if let nest {
+        if VideoPane.motionBlurApplies(to: [snapshot(nest)].compactMap { $0 }) {
+            problems.append("a flat nest takes motion blur")
+        }
+        document.performGroupedEdit(
+            "Video", [.setVideoRaw(clips: [nest], patch: ["stage": [String: Any]()])])
+        if !VideoPane.motionBlurApplies(to: [snapshot(nest)].compactMap { $0 }) {
+            problems.append("a filmed nest does not take motion blur")
+        }
+    } else {
+        problems.append("no nest clip")
+    }
+    let tracks = document.project.snapshot.tracks.count
+    document.performGroupedEdit("Track", [.addTrack(index: tracks)])
+    if let track = document.project.snapshot.tracks.last?.id {
+        let before = Set(document.project.snapshot.clips.map(\.id))
+        document.performGroupedEdit(
+            "Adjustment", [.addAdjustmentClip(track: track, at: 0, duration: second)])
+        let made = document.project.snapshot.clips.filter { !before.contains($0.id) }
+        if made.count != 1 || VideoPane.motionBlurApplies(to: made) {
+            problems.append("adjustment clips \(made.map(\.id)) take motion blur")
+        }
+    }
+    row("U8", problems.isEmpty,
+        problems.isEmpty
+            ? "note nil at Accumulated 50 %, the sentence at Gathered 50 %, nil at Gathered 0; "
+                + "Motion Blur greyed over a flat nest, enabled over a filmed nest, greyed over "
+                + "an adjustment clip"
+            : problems.joined(separator: "; "))
+} else {
+    row("U8", false, "the fixture could not be made")
 }
 
 finish()

@@ -74,6 +74,11 @@ builds them, and which bind once it has.
   target's two numbers 0, framing 1, tilt, turn and roll 0 (the lens never counts). The shutter's
   times, brightness, exposure, shoulder and bloom join the rule with the phases that add them
   (ST5, ST6).
+  **Amended at ST5** (road map "stage-3d", before the code): neutral is the instant AND, when
+  ST-12's shutter applies (as amended at ST5, (a)), every sub-frame time it reads: a level whose
+  stage is neutral at the instant but not at one of those times is filmed, so a move that starts
+  inside the shutter blurs from its first frame. `films` (`recipe_stage_shutter.rs`) is the one
+  answer for the levels and for a dissolve's routing.
 - **ST-5 — The group is `video.stage`, written only when set and then with every key; its
   presence and `dof` are the base's at every time; every number animates.** Keys, units, ranges
   and defaults (`set_video` refuses a value outside its range in the caller's own number, and an
@@ -177,6 +182,13 @@ builds them, and which bind once it has.
   depth, so the card is sharp at any f-number and any focus (ST-4) — whatever the roll; `dof` is
   `accumulated` or `gathered`. Swift films a level through the lens when `aperture` is above 0 and
   through ST2's pinhole otherwise, and derives neither number.
+  **Amended at ST5** (road map "stage-3d", before the code): `cameras` is one entry `{eye, right,
+  up, forward, focus}`, exactly as before, or sixteen entries `{eye, right, up, forward, focus,
+  focal, aperture}`, each followed by `frame` (`{x, y, scale, rotation, clip_rect}`) only when the
+  level's own `frame` is not `null` — the sub-frame cameras of ST-12 as amended at ST5. The level's
+  own `focal`, `aperture`, `frame`, `opacity` and `outline` stay the instant's. `surface` is 2 when
+  the smallest framing over the listed cameras (or the instant, with one) is below 0.75. A level is
+  filmed through the lens when `aperture` is above 0 or it lists more than one camera.
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -282,6 +294,11 @@ builds them, and which bind once it has.
   **Amended at ST4** (road map "stage-3d", before the code): N = min(256, max(32, round(256 ×
   r²))), r the pass's width over its canvas's width, which passes 1 only on a card drawn inside a
   doubled card; capped so a nested doubled level costs no more than a canvas-sized one.
+  **Amended at ST5** (road map "stage-3d", before the code): with one camera the accumulated method
+  draws the rule's N; with C > 1 sub-frame cameras it draws C when every camera's `aperture` is 0
+  (each sample a pinhole, so one per camera), and otherwise N rounded up to a multiple of C, so
+  every camera draws the same number of lens samples (`stageShutterSamples`): 256 at canvas size,
+  128 for N = 114 at C = 16. The rule's N itself is unchanged.
 - **ST-11 — Depth of field is a parameter with two methods, both premultiplied, and accumulated
   is the default (the owner: the method is a parameter).** *Accumulated* averages N renders from
   lens points on a golden-angle disc, aimed through the fixed focal plane, in `rgba32Float`:
@@ -317,6 +334,35 @@ builds them, and which bind once it has.
   i mod 16, so blur costs no extra samples. The card's own 2D motion inside the plane stays the
   inner layer's `blur` (CU-111, unchanged). A nest clip filmed in 3D may take `motion_blur`, for
   its camera; CU-111's refusal stands for a nest clip that is not (amends CU-111).
+  **Amended at ST5** (road map "stage-3d", before the code): (a) The shutter is the LEVEL's clip's
+  (a nest level's, the nest clip's): its fraction is that clip's evaluated `motion_blur` at the
+  instant, only when the evaluated stage's `dof` is `accumulated`; its times are that clip's clip
+  time plus `shutter_offsets(canvas.fps, fraction)`, each clamped into the clip's `[0, duration −
+  1]`. It is free of the instance, so every layer of a nest and a routed dissolve's partner get one
+  answer. (b) "The card's placement" is the level's `frame` (the flat nests, or the outer card's
+  nest clip, moving around it); 2D motion on the card stays the layers' `blur`. (c) Sixteen
+  cameras are listed when any sub-frame shot differs from the first (`Camera` by `==`, `focal`,
+  `aperture`, and `frame` by `recipe_blur.rs`'s `same_place`, two `null`s equal); otherwise one,
+  the instant's, and the entry's text is unchanged. (d) Each sub-frame entry carries its own
+  `focal`, `aperture` and `frame`: a lens change at one framing moves the eye and the focal
+  together, and the aperture is exactly 0 only at the sub-frame times that are head-on. (e) A
+  level's transition, matte cut and dissolves do not sharpen it: the film pass plays them on every
+  sample at the instant's values (CU-111's list is the layer's). (f) Swift films a level that lists
+  more than one camera under `accumulated` through the lens path, sample i from camera i mod C with
+  that camera's focus and aperture; the sample count is ST-10 as amended at ST5. (g) A nest clip
+  takes `motion_blur` above 0 only while it holds a base stage: `check_motion_blur_clip` refuses a
+  nest without one in CU-111's sentence, unchanged. `set_video` that removes a nest's stage (`stage:
+  null`) and does not name `motion_blur` also sets `motion_blur` to 0, so un-filming a blurred nest
+  is one step from every door (the menu, the checkbox, Reset, MCP); a patch naming `motion_blur`
+  above 0 with `stage: null` is refused in CU-111's sentence whatever the stored value; `paste`,
+  which has no patch, is refused as before. A nest clip with no base stage evaluates `motion_blur`
+  to 0 whatever an action's end says (`actions_clamp.rs`'s `clamp_video`, beside its `blend`), so an
+  end left from when it was filmed is read as the flat nest refusal means. (h) The sub-frame cameras
+  are averaged in the film pass's own light (ST-8: decoded, over reference white) before the
+  composite, so the blurred frame is the mean of its sixteen sharp frames in linear light only
+  where the film and the composite share one space (`canvas.blending` `linear`, HD-16); on an
+  encoded canvas a blurred card's edge is neither mean, as a layer's blurred edge is not (F7 (b)'s
+  rule, at an edge). The phase's proof scores its references on a linear canvas for that reason.
 - **ST-13 — The light is fixed to the stage and has few controls; the finish is exposure and a
   shoulder; bloom is a parameter; all of it behaves alike in SDR and HLG.** The light (the
   owner's acceptance) is a direction (around, height) with a softness, a strength and a colour:

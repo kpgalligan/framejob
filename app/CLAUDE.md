@@ -533,15 +533,17 @@ detail there.
   `StageDepthPipelines.swift` · `StageSurfaces.swift` · `Compositor+Stage.swift` ·
   `Compositor+StageDepth.swift` · `VideoPane+StageCamera.swift` ·
   `EditorViewController+Stage.swift` — Film in 3D (formats 45 and 46, road map "stage-3d" ST2,
-  ST3, ST4, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-15). Rust decides the camera; nothing
-  here computes one, and the lens or the pinhole is chosen by `aperture > 0` alone.
+  ST3, ST4, ST5, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-12, ST-15). Rust decides the camera;
+  nothing here computes one, and the lens or the pinhole is chosen by `aperture > 0`, or, under
+  `accumulated`, more than one camera listed (ST5's sub-frame cameras).
   `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageDepth`,
   `StageProps` with `focus`, `fNumber` and `dof`, lenient with the core's defaults;
   `VideoProps.stage`), `StagePatch` (the sparse write `VideoPatch.stage` carries, a `T??`:
   `.some(nil)` writes null, an empty patch writes `{}`, on at the defaults; its `focus` a
   `StageFocusPatch`, `.follows` writing null; `animatable` the patch less `dof`) and `ClipSnapshot.canBeFilmed` (not an adjustment clip; a nest clip is filmed
   as one card). `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage` with its
-  `transition` and `dissolves`, `RecipeStageFrame`, `RecipeStageCamera`; `FrameRecipe.stages`,
+  `transition` and `dissolves`, `RecipeStageFrame`, `RecipeStageCamera` with a sub-frame
+  camera's optional `focal`, `aperture` and `frame`; `FrameRecipe.stages`,
   `RecipeLayer.stage`; `aperture` and `dof`). `StagePipelines.swift` the
   per-frame object on `MetalRenderer` (`stage`, guarded in its init): the decode, film and
   composite pipelines on `framejob_shadow_vertex` — all three fragments in `Compositor.metal`,
@@ -562,9 +564,11 @@ detail there.
   (× `surface`, long edge ≤ 8,192), so a level inside it is filmed onto it and a dissolve inside
   it mixed on it, decoded into a mipmapped twin in light over reference white, filmed into a
   target the pass's size (a push or slide's offset, a wipe's edge in the container's box) — by the
-  pinhole, or through the lens when the level's `aperture` is above 0
-  (`Compositor+StageDepth.swift`: `stageSamples`, ST-10's N; `stageLensPoint`;
-  `encodeStageDepth`, accumulated or gathered, every target from `stage.surfaces`) —
+  pinhole, or through the lens when the level's `aperture` is above 0 or, accumulated, it lists
+  sub-frame cameras, one `filmUniforms(_:camera:…)` block per camera
+  (`Compositor+StageDepth.swift`: `stageSamples`, ST-10's N; `stageShutterSamples`, the count
+  over C cameras; `stageLensPoint`; `encodeStageDepth`, accumulated — sample i from camera
+  i mod C, its focus and aperture — or gathered, every target from `stage.surfaces`) —
   composited with the level's opacity, blend, cut and fade — and `takeScratch(like:)` /
   `giveScratch`, the matte pool's composite at the pool's size, a `StageSurfaces` texture
   otherwise, which `drawBlurred` and a routed dissolve's halves also take their targets from.
@@ -576,7 +580,8 @@ detail there.
   through `ops(video:)`, enabled when every clip has a base stage, then the lens rows (ST4):
   Focus (Follows Target, Point — Point keys the evaluated target), Focus X and Y, f-number and
   Depth of Field; `structural(video:for:)` sends `stage.dof` to the base whatever is selected,
-  and turns Follows Target over a base focus point into the shown target as a point.
+  and turns Follows Target over a base focus point into the shown target as a point; the
+  section's note (`stageCameraNote`, ST5) under Gathered with Motion Blur on.
   `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
   Background, no key) and `validateStageAction`, one chain line in the frozen
   `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`'s
@@ -2121,7 +2126,8 @@ the key map behind it.
   after Layout when `allHideable` (its entry under `HideSilent.swift`); +`Transform` — the
   Transform section, a pure move out of `VideoPane.swift` (road map creator-jobs CU11b's toll),
   with the Motion Blur row (`video.motion_blur` %, after Blend, greyed by `motionBlurApplies`
-  on nest and adjustment clips, spec §11 CU-118 (b));
+  on a nest clip with no base stage and an adjustment clip, spec §11 CU-118 (b), ST-12 as
+  amended at ST5);
   +`Transition`,
   +`Motion`, +`Obscure` — the Obscure section, a pure move; +`Filters` — the
   Filters section, a pure move; +`Speed` — the
