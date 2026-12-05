@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_017BS1JUiSdEopwJJPoHm9J7",
+  "agent_id": "adc12f1b719a840ed",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage click zoom",
+  "token_usage": {
+    "input_tokens": 8,
+    "cache_creation_tokens": 40983,
+    "cache_read_tokens": 115382,
+    "output_tokens": 1006,
+    "api_call_count": 4
+  },
+  "started_at": "2026-12-05T14:40:43.817148-05:00",
+  "completed_at": "2026-12-05T14:40:53.372332-05:00"
+}

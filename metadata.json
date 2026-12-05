@@ -1,0 +1,86 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M93Z63P4SR754GXCK4TBAWNK",
+  "strategy": "manual-commit",
+  "branch": "click-zoom-amount",
+  "checkpoints_count": 9,
+  "files_touched": [
+    "app/CLAUDE.md",
+    "app/Sources/AgentCatalog+Recording.swift",
+    "app/Sources/AgentCatalog+RecordingArguments.swift",
+    "app/Sources/AgentServer+LandRecording.swift",
+    "app/Sources/AgentServer+Recording.swift",
+    "app/Sources/AgentServer+RecordingArguments.swift",
+    "app/Sources/AgentServer+RecordingCamera.swift",
+    "app/Sources/AgentServer+RecordingPolish.swift",
+    "app/Sources/RecorderPanelController+Polish.swift",
+    "app/Sources/RecordingPolish+Follow.swift",
+    "app/Sources/RecordingSetup.swift",
+    "designs/screens/16-recorder-panel.md",
+    "designs/spec/07.4-swift-file-map.md",
+    "designs/spec/07.9d-agent-recording.md",
+    "designs/spec/07.9k-agent-dev-tools-continued.md",
+    "designs/spec/11-decisions/README.md",
+    "designs/spec/11-decisions/creator-jobs-14.md",
+    "designs/spec/README.md",
+    "docs/manual-checks.md",
+    "docs/site/src/assets/screens/16-recorder-panel.panel.dark.webp",
+    "docs/site/src/assets/screens/16-recorder-panel.panel.light.webp",
+    "docs/site/src/content/docs/mcp/record-screen.mdx",
+    "docs/site/src/content/docs/mcp/tools-recording.mdx",
+    "docs/site/src/content/docs/recording/auto-zoom.mdx",
+    "docs/site/src/content/docs/recording/record-shortcuts.mdx",
+    "docs/site/src/content/docs/recording/recorder-panel.mdx",
+    "docs/site/src/content/docs/recording/when-it-lands.mdx",
+    "docs/site/src/content/docs/reference/remembered-choices.mdx",
+    "docs/site/src/data/features.json",
+    "tools/proof/README.md",
+    "tools/proof/audio_ap6c_proof.py",
+    "tools/proof/camera_recording_proof.py",
+    "tools/proof/cu10_probe.py",
+    "tools/proof/cu10_probe.swift",
+    "tools/proof/cu10_proof.py",
+    "tools/proof/harness/main.swift",
+    "tools/proof/recording_probe.py",
+    "tools/proof/recording_proof.py",
+    "tools/proof/screens.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 72,
+    "cache_creation_tokens": 333726,
+    "cache_read_tokens": 4440142,
+    "output_tokens": 14092,
+    "api_call_count": 26,
+    "subagent_tokens": {
+      "input_tokens": 490,
+      "cache_creation_tokens": 1355942,
+      "cache_read_tokens": 36374704,
+      "output_tokens": 160930,
+      "api_call_count": 241
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 570,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 570,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
