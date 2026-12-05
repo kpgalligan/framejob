@@ -16,6 +16,10 @@ every source, of the bridging header and each header it reaches by a quoted
 link input, four toolchain variables and the tree's path (`#file` embeds it). An entry is reused only when its binary still
 hashes to its manifest's digest, and is delivered to the caller's own path and
 name (a bare binary's defaults domain and `proof_defaults.py --ran` are that name).
+`build()` refuses the default staticlib when a file it is built from is newer than it
+(`stale_library`, over cargo's dep-info `libframejob_core.d` and the vendored tiny-skia
+source): `cargo test --release` rebuilds the core in target/release/deps and leaves this
+copy as it was, so the build would link the old core; `make rust` clears it.
 Every child runs under `bounded.run`, in its own process group; README: the selftest.
 """
 
@@ -42,6 +46,16 @@ CACHE = ROOT / "tools/proof/work/swift-build"
 KEEP_ENTRIES = 32
 BRIDGING = ROOT / "app/Bridging/FrameJob-Bridging-Header.h"
 LIBRARY = ROOT / "core/target/release/libframejob_core.a"
+# Cargo's dep-info for the library (Make syntax: `<target>: <prereq> …`, `\ ` a space): every
+# file cargo compiled into the core and `graphic` crates, `include_str!`'s files with the `*.rs`,
+# and no manifest, lock or vendored example. Cargo rewrites the library only when it recompiles,
+# and it recompiles exactly when one of these (or the vendored source) moves, so `make rust`
+# always clears the stale-core refusal, and a manifest-only edit cargo ignores never trips it.
+LIBRARY_DEPINFO = ROOT / "core/target/release/libframejob_core.d"
+# The vendored crate is not in the core's dep-info: every `*.rs` under each folder counts. Every
+# file under tiny-skia's src is compiled today (45 of 45 against its own dep-info, 2026-12-05);
+# a file added there but left out of its build would keep the refusal naming it after `make rust`.
+VENDOR_INPUTS = (ROOT / "graphic/vendor/tiny-skia/src",)
 # The bundled encoders (road map "codec-export" C0): `make codecs` installs them, and
 # every swiftc line that compiles app/Sources finds their headers and links them.
 CODECS = ROOT / "build/codecs"
@@ -120,6 +134,50 @@ def _headers(header):
         for name in INCLUDE.findall(path.read_text(errors="replace")):
             queue.append((path.parent / name).resolve())
     return seen
+
+
+def library_inputs(depinfo=None, vendor=None):
+    """The files the core library is built from: `depinfo`'s prerequisites (default
+    LIBRARY_DEPINFO; a missing one contributes nothing, a listed path that no longer exists
+    is skipped) and every `*.rs` under `vendor`'s folders (default VENDOR_INPUTS)."""
+    depinfo = Path(depinfo if depinfo is not None else LIBRARY_DEPINFO)
+    vendor = VENDOR_INPUTS if vendor is None else vendor
+    found = []
+    try:
+        text = depinfo.read_text(errors="replace")
+    except OSError:
+        text = ""
+    for line in text.replace("\\\n", " ").splitlines():
+        line = line.replace("\\ ", "\0")
+        if ":" not in line:
+            continue
+        cut = line.find(": ")
+        prereqs = line[cut + 2:] if cut >= 0 else line[line.index(":") + 1:]
+        found += [Path(word.replace("\0", " ")) for word in prereqs.split()]
+    for folder in vendor:
+        found += sorted(Path(folder).rglob("*.rs"))
+    return [path for path in found if path.exists()]
+
+
+def stale_library(library, inputs=None):
+    """None when no input (default `library_inputs()`) is newer than `library`, else the
+    refusal naming the newest. `cargo test --release` rebuilds the core in
+    target/release/deps without refreshing target/release's copy, which `build()` links."""
+    inputs = library_inputs() if inputs is None else inputs
+    built, newest, when = Path(library).stat().st_mtime, None, 0.0
+    for path in inputs:
+        try:
+            mtime = Path(path).stat().st_mtime
+        except OSError:
+            continue
+        if mtime > built and mtime > when:
+            newest, when = path, mtime
+    if newest is None:
+        return None
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(when))
+    return (f"{_label(library)} is older than {_label(newest)} (modified {stamp}) — run "
+            "`make rust` first (`cargo test` rebuilds the core in target/release/deps without "
+            "refreshing this copy)")
 
 
 def codec_args():
@@ -216,6 +274,8 @@ def build(*, sources: Sequence, output, defines: Sequence[str] = (), optimize: b
     if not library.exists():
         raise SwiftBuildFailed(f"{library} is missing — run `cd core && cargo build --release` "
                                "first")
+    if library.resolve() == LIBRARY.resolve() and (stale := stale_library(library)):
+        raise SwiftBuildFailed(stale)  # an explicit other library is the caller's to vouch for
     absent = [str(p) for p in CODEC_ARCHIVES + (CODEC_STAMP,) if not p.exists()]
     if absent:
         raise SwiftBuildFailed(f"{', '.join(absent)} missing — run `make codecs` first")
@@ -323,12 +383,13 @@ def own_lines(folder=None):
 
 
 def selftest():
-    global CACHE, CODEC_ARCHIVES, CODEC_STAMP
+    global CACHE, CODEC_ARCHIVES, CODEC_STAMP, LIBRARY, LIBRARY_DEPINFO, VENDOR_INPUTS
     scratch = ROOT / "tools/proof/work/swift-build-selftest"
     shutil.rmtree(scratch, ignore_errors=True)
     (scratch / "src").mkdir(parents=True)
     saved, CACHE = CACHE, scratch / "cache"
     saved_codecs = (CODEC_ARCHIVES, CODEC_STAMP)
+    saved_library = (LIBRARY, LIBRARY_DEPINFO, VENDOR_INPUTS)
     results, names = [], []
 
     def row(name, ok, detail):
@@ -376,6 +437,58 @@ def selftest():
             f"changed for {len(changes) - len(unchanged)}/{len(changes)} "
             f"(unchanged: {unchanged or 'none'}); another -o folder and -j keep the key: {same}")
         CODEC_ARCHIVES, CODEC_STAMP = saved_codecs  # the B rows link the real ones
+
+        # The S rows: the stale-core refusal over a scratch library, dep-info and inputs.
+        core = scratch / "stale"
+        (core / "src").mkdir(parents=True)
+        (core / "vendor/src").mkdir(parents=True)
+        (core / "vendor/examples").mkdir(parents=True)
+        listed_rs, listed_js = core / "src/lib.rs", core / "src/the stdlib.js"
+        vendored, manifest = core / "vendor/src/pixmap.rs", core / "Cargo.toml"
+        example, stale_lib = core / "vendor/examples/demo.rs", core / "libframejob_core.a"
+        depinfo = core / "libframejob_core.d"
+        for path in (listed_rs, listed_js, vendored, manifest, example, stale_lib):
+            path.write_text(path.name)
+        escaped = str(listed_js).replace(" ", "\\ ")
+        depinfo.write_text(f"{core / 'libframejob_core.rlib'}: {listed_rs} {escaped}\n")
+        LIBRARY, LIBRARY_DEPINFO, VENDOR_INPUTS = stale_lib, depinfo, (core / "vendor/src",)
+        then = time.time() - 1000
+        inputs = (listed_rs, listed_js, vendored, manifest, example)
+
+        def aged(*newer):
+            for path in inputs:
+                os.utime(path, (then, then))
+            os.utime(stale_lib, (then + 100, then + 100))
+            for path in newer:
+                os.utime(path, (then + 200, then + 200))
+            return stale_library(stale_lib)
+
+        counted = library_inputs()
+        answer = aged()
+        row("S0", answer is None and counted == [listed_rs, listed_js, vendored],
+            f"CONTROL: a library newer than every input is not refused ({answer}); the inputs "
+            f"are the dep-info's and the vendored source: {[_label(p) for p in counted]}")
+        answer = aged(listed_rs)
+        row("S1", answer is not None and _label(listed_rs) in answer and "make rust" in answer,
+            f"a listed .rs newer than the library: {answer}")
+        answer = aged(listed_js)
+        row("S2", answer is not None and _label(listed_js) in answer,
+            f"a listed .js newer than the library: {answer}")
+        answer = aged(manifest, example)
+        row("S3", answer is None, f"a manifest and an unlisted vendored .rs newer than the "
+            f"library are not counted: {answer}")
+        sentence = aged(listed_rs)
+        before = sorted(CACHE.iterdir()) if CACHE.is_dir() else []
+        target = scratch / "out" / "stale-binary"
+        try:
+            build(sources=[a], output=target, timeout=300)
+            row("S4", False, "a stale default library built")
+        except SwiftBuildFailed as error:
+            after = sorted(CACHE.iterdir()) if CACHE.is_dir() else []
+            row("S4", sentence is not None and str(error) == sentence and error.log is None
+                and before == after and not target.exists(),
+                f"raised before swiftc (no log, no entry, no binary): {error}")
+        LIBRARY, LIBRARY_DEPINFO, VENDOR_INPUTS = saved_library  # the B rows link the real one
 
         program = write("main.swift", 'print("swift_build selftest \\(20 + 22)")\n')
         out = scratch / "out" / "selftest-binary"
@@ -445,6 +558,7 @@ def selftest():
     finally:
         CACHE = saved
         CODEC_ARCHIVES, CODEC_STAMP = saved_codecs
+        LIBRARY, LIBRARY_DEPINFO, VENDOR_INPUTS = saved_library
     ok = bool(results) and all(results)
     print(f"{sum(results)}/{len(results)} rows pass")
     print("PASS" if ok else "FAIL")
@@ -453,7 +567,8 @@ def selftest():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="the probe builder (B88)")
-    parser.add_argument("--selftest", action="store_true", help="K0, K1, B1–B6, G0, G1")
+    parser.add_argument("--selftest", action="store_true",
+                        help="K0, K1, B1–B6, S0–S4, G0, G1")
     sub = parser.add_subparsers(dest="command")
     b = sub.add_parser("build", help="build SOURCE… (the entry last) to --output")
     b.add_argument("--output", required=True)

@@ -5,7 +5,8 @@ in 3D and films it: a keyframed thin-lens camera, a key light on the card's
 glass, depth of field done two ways, bloom and a film finish, in linear light
 at 16-bit float as the app's compositor works. It answers one question for the
 owner's eyes: does it look good, and how good can the depth of field and bloom
-be made? It judges by no spec §11 rule. Its record is `designs/stage-3d.md`.
+be made? It judges by no spec §11 rule. Its record is ST0's in `archive/stage-3d.md`,
+condensed in `designs/adr/stage-3d.md`.
 
 ## Run it
 

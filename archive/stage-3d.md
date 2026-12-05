@@ -8,7 +8,8 @@ recommendations accepted, and the road map built straight through. The worktree 
 `designs/spec/11-decisions/stage-3d.md` (ST-1…ST-15, recorded at ST0 before any product code),
 each with its row in `11-decisions/README.md`. This file holds the plan and, as phases land,
 each phase's record. Line counts and line numbers are `wc -l` and `grep -n` at `ed3be87b`; a
-phase re-reads them at its start, because other sessions land on main between phases.
+phase re-reads them at its start, because other sessions land on main between phases. Closed
+2026-12-05 (ST8); condensed in `designs/adr/stage-3d.md`.
 
 ## Goal
 
@@ -374,7 +375,7 @@ was written, but for the verdict now given and one note on the jitter.
 
 **The question.** The owner asked for a "3D track": not a full 3D scene, but another track
 rendered in 3D space with basic camera animation and lighting, in the manner of the launch video
-Alasdair Monk made for his app Rex (<https://x.com/almonk/status/2128782424326738428>,
+Alasdair Monk made for the app Rex (<https://x.com/almonk/status/2128782424326738428>,
 2026-12-04). The owner's worry was the depth of field and the bloom. Before any product design,
 the spike asked one thing for the owner's eyes: does a Frame Job picture, put on a card in 3D and
 filmed by an animated camera with a key light, depth of field and bloom, look good, and how good
@@ -1260,7 +1261,95 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
   and point root `CLAUDE.md`'s "Where to look" at the ADR. Candidates already known: "Later
   rounds" below.
 - **Verification:** `spec_index_proof.py`, `name_residue.py`, `docs_site_proof.py`; `make gate`.
-- **Record:** *(empty)*
+- **Record:**
+  - **The close (2026-12-05), on `10af03d3`, uncommitted; no toll, no new §11 decision.** Six
+    issues filed, each `ai-drafted` and `low-priority`, none duplicating an open one (`gh issue
+    list --state all --search` for each found none): the five "Later rounds" below, each with
+    `enhancement` and reviewed against the tree — #643 the reference's subpixel display-pixels
+    mask and cursor macro look, #644 more than one card in one level, a floor and shadows cast
+    by the card, #645 a card seen from behind (`model_stage.rs`'s `STAGE_ANGLE_MAX` 85), #646
+    blend modes on a nest clip filmed in 3D (`edit_props.rs`'s `check_blend`), #647 a preview
+    that draws fewer lens samples while playing (`Compositor+StageDepth.swift`'s
+    `stageSamples`) — and #648, `assistant_lane_proof.py` L3's one "B frontmost false" in ST1's
+    fix-pass gate (host window ordering suspected, not reproduced). #642 stays as filed. ST7's
+    review nits: (a) `CanvasLayerBox.bounds` answers `.null` for a filmed box with no `quad`
+    (drawn and hit nowhere, ST-15 as amended at ST7 (d)), whose infinite edges
+    `CanvasSnapper.tick` maps to 0, a landmark already, so snapping offers nothing for it
+    (`CanvasSnapper.candidates`, `CanvasSessions.swift` and `PreviewCanvasView.swift`
+    untouched); (b) `VideoPane.structureSignature`'s transition part carries whether the stored
+    curve is `smooth` (one line, line-neutral at 423), so the Transition section's Curve list is
+    rebuilt when the stored curve becomes or stops being `smooth` — ST1's owed "a hand-written
+    smooth transition shows Linear" closed with it, the Speed half having closed at ST7 (U11);
+    (c) and 6: `core/tests/stage_aim.rs` 406 → 258 and `stage_nest.rs` 564 → 361 by pure moves of
+    every non-test item into `core/tests/common/stage_aim_fixture.rs` (154) and
+    `stage_nest_fixture.rs` (209), included by `#[path]` beside `mod common;`, `pub` added and
+    nothing else; the twelve and nine tests unchanged in name, body and order (checked chunk by
+    chunk against `10af03d3`). Proof: `stage3d_probe.swift`'s U13 (A4 (b)'s quarter clip with its
+    quad taken away: null bounds, exactly the canvas landmarks; CONTROL with the quad, its
+    edges) and U14 (a hand-written package whose transition curve is `smooth`: five titles with
+    Smooth last and shown; the signature moves at `linear`; four after the rebuild — the popup's
+    shown title read by drawing it beside a popup made with each index, since its `read` closure
+    called through reflection answered 6930127688 on the first run); `stage3d_proof.py`'s
+    `PROBE_ROWS`, `VIDEO_PANE_SWIFT` and mutants `nil-quad-bounds-flat` (U13) and
+    `transition-curves-built-once` (U14).
+  - **`swift_build.py`'s stale core** (item 8). The defect: the key hashes the staticlib's
+    bytes, so a reuse is sound, but `build()` links whatever
+    `core/target/release/libframejob_core.a` holds, and `cargo test --release` rebuilds the core
+    in `target/release/deps/` without refreshing that copy — ST4's cache manifests of 2026-12-04
+    keyed the library as ST3's bytes (`7d5265a0…`) at 19:59, 20:07 and 20:09 and as the new
+    (`385c0889…`) from 20:38. Observed with `ls -liT`: before, the `.a` inode 759693189 at
+    00:53:59, `deps/libframejob_core-b185b3dd601c30c3.a` 759063486 at 00:53:59, the dep-info
+    `.d` at 03:19:42; after `touch core/src/lib.rs` and `cargo test --release --test stage_aim`
+    (`Compiling framejob-core`), the deps `.a` a new inode at 03:57:59 and the `.a` still
+    759693189 at 00:53:59, the `.d` unchanged; after `make rust` (`Finished` in 0.05 s, nothing
+    compiled) the `.a` a fresh copy (inode 759720164) keeping the deps file's 03:57:59 and the
+    `.d` rewritten at 03:58:05; after a comment appended to `core/Cargo.toml` and `make rust`
+    (0.03 s, nothing compiled) the `.a` copied again (759720187) with its mtime still 03:57:59,
+    the manifest at 03:58:14 (then `git checkout core/Cargo.toml`). So a manifest counted
+    against the `.a` could never be cleared, and the `.d`'s own mtime moves on every build. The
+    fix: `build()`, linking the default library, raises `SwiftBuildFailed` before the key when
+    `stale_library` finds an input newer than it — the prerequisites of the dep-info
+    `core/target/release/libframejob_core.d` (every file cargo compiled into the core and
+    `graphic`, the three `include_str!` `.js` files with the `*.rs`, no manifest or lock) and
+    every `*.rs` under `graphic/vendor/tiny-skia/src` (`VENDOR_INPUTS`); the sentence names the
+    library, the newest input, its time and `make rust`. On the tree: 265 inputs, None; after
+    `touch core/src/lib.rs` the refusal naming `core/src/lib.rs`; after `make rust` None again.
+    An explicit other `library=` is not checked. Selftest rows S0 (CONTROL) a library newer than
+    every input, S1 a listed `.rs` newer, S2 a listed `.js` newer (its dep-info path written
+    with a `\ ` escape), S3 a `Cargo.toml` and an unlisted vendored example newer (not counted),
+    S4 `build()` raising that sentence with no log, entry or binary.
+  - **Documents.** `designs/adr/stage-3d.md` (new); this record and the head's closing sentence;
+    then this file moved unchanged to `archive/stage-3d.md` with its `archive/INDEX.md` row, and
+    the live paths repointed: `designs/spec/11-decisions/stage-3d.md` line 7 (line count
+    unchanged), `tools/proof/README.md`'s seven "recorded runs" lines,
+    `tools/proof/stage3d_spike/README.md` and `stage3d_spike.py`'s docstring. Root `CLAUDE.md`'s
+    "Where to look" gains the `stage-3d` entry and `make test`'s `swift_build.py --selftest`
+    parenthesis the stale-core refusal; `app/CLAUDE.md`'s `CanvasLayerBox.swift` entry `bounds`;
+    `tools/proof/README.md`'s swift_build section (the refusal, S0–S4) and a section "Road map
+    "stage-3d" ST8". `wc -l`: `CanvasLayerBox.swift` 306 → 309, `VideoPane.swift` 423,
+    `VideoPane+Transition.swift` 131 → 132, `swift_build.py` 494 → 607 (a proof instrument, held
+    to no cap), `stage3d_probe.swift` 1258 → 1412.
+  - **Checks.** `cargo test --release --test stage_aim --test stage_nest` 12 + 9 green; `cargo
+    fmt --check` in `core/` and `make lint` clean; `make typecheck` 0 errors and the 4 baseline
+    warnings; `swift_build.py typecheck tools/proof/stage3d_probe.swift` clean;
+    `swift_build.py --selftest` 15/15 (K0, K1, S0–S4, B1–B6, G0, G1); the hand mutant
+    `stale-library-ignored` (`stale_library` answering None) failed S1, S2 and S4, 12/15, exit 1,
+    and was restored byte for byte. Debug probe, `stage3d_proof.py --only
+    A4,U11,U12,U13,U14` 5/5. Mutants, each once, both CAUGHT (exit 1): `nil-quad-bounds-flat`
+    (U13: no quad, bounds (480, 270, 160, 90) and candidates [0, 213, 320, 427, 480, 560, 640] /
+    [0, 120, 180, 240, 270, 315, 360] against the landmarks) and `transition-curves-built-once`
+    (U14: the signature unchanged at `linear`). `mutant_anchors.py` PASS (2341 mutants, 2338
+    anchors exactly once); the document checks (`spec_index_proof.py`, `docs_site_proof.py`,
+    `name_residue.py`, `git grep -n "designs/stage-3d.md"` printing only the archived file's own
+    lines) after the move. The close's final checks — `make gate`, and on its Release build
+    `RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py --only
+    Z1,A1,A2,A3,A4,U11,U12,U13,U14` — ran after this record was written: `make gate` PASS (names
+    2 s, typecheck 8 s, fmt 4 s, lint 9 s, test 288 s, app 223 s; 535 s), the Release run 9/9 with
+    Z1's `Frame Job: ` grep empty on both instance logs. The review passed with two nits; the
+    one on `VENDOR_INPUTS`' comment was answered (all 45 files under tiny-skia's `src` are in
+    its own dep-info, so the claim holds today and the comment says what a left-out file would
+    do).
+  - **Owed.** S3D-1…S3D-10 in `docs/manual-checks.md`, the owner's; #642–#648 open.
 
 ## Later rounds (not built)
 

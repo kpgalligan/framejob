@@ -65,7 +65,7 @@ final class VideoPane: InspectorPaneView {
         parts.append("o\(binding.videoProps.obscure.count)")
         if binding.isSingle, let clip = binding.primary {
             parts.append(clip.actions.map { String($0.id) }.joined(separator: "."))
-            parts.append(overlap(before: clip) != nil ? "transition" : "-")
+            parts.append(overlap(before: clip) == nil ? "-" : "transition-\(clip.transitionIn?.curve == .smooth)")
         }
         return parts.joined(separator: "|")
     }

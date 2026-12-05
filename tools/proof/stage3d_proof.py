@@ -6,7 +6,9 @@ ST-14 as amended at ST3) — and ST4 — depth of field (format 46, ST-5, ST-6, 
 ST-11 as amended at ST4) — and ST5 — camera motion blur (ST-4, ST-7, ST-10 and ST-12 as amended
 at ST5) — and ST6 — the light, bloom and the finish (format 47, ST-4, ST-5, ST-7 and ST-13 as
 amended at ST6) — and ST7 — aim on the canvas (`add_camera_action`, the aim mode, a filmed clip's
-box on its card; ST-7, ST-9 and ST-15 as amended at ST7).
+box on its card; ST-7, ST-9 and ST-15 as amended at ST7) — and ST8 — the close's two nits (a
+filmed box with no quad offers no snap edges; the Transition section's curve list follows the
+stored curve).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -210,7 +212,9 @@ over a base point and over a `null` base) and U6 the sample rule's four answers;
 action and on the base, Reset, and nothing from any door on a clip with no base stage); ST7's A4
 the filmed boxes against `aim_request`'s oracle quads, A5 the region and aim modes following the
 playhead and the refusal, A6 the gesture's op, A7 the menu item's validation, U11 the lane's
-`curveChoices` and U12 `Curve.transitionCases(stored:)`.
+`curveChoices` and U12 `Curve.transitionCases(stored:)`; ST8's U13 a filmed box with no quad
+offering no snap edges and U14 the Transition section's Curve list rebuilt when the stored curve
+stops being `smooth`.
 
 `--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
 `roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
@@ -231,9 +235,9 @@ unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flip
 `knee-straddles-threshold`, `spill-unclipped`) builds a mutant app from a tree copy and runs those
 rows on it; one named for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`,
 `follows-removes`, `samples-not-multiple`, and ST7's `filmed-box-flat-hit`, `filmed-box-whole-card`,
-`zoom-region-on-filmed`, `aim-sync-refresh-only`, `lane-curves-built-once`) builds the probe from a
-mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
-performed exits 2.
+`zoom-region-on-filmed`, `aim-sync-refresh-only`, `lane-curves-built-once`, and ST8's
+`nil-quad-bounds-flat`, `transition-curves-built-once`) builds the probe from a mutated tree copy.
+CAUGHT exits 1, SURVIVED exits 0, a control that could not be performed exits 2.
 """
 
 import argparse
@@ -278,7 +282,7 @@ APP_ROWS = (["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS +
 # The rows that build the base's app (once, for all of them).
 BASE_ROWS = {"SM6", "D1", "D8", "L8"}
 PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "A4", "A5", "A6",
-              "A7", "U11", "U12"]
+              "A7", "U11", "U12", "U13", "U14"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -311,6 +315,7 @@ BOX_SWIFT = "app/Sources/CanvasLayerBox.swift"
 STAGE_AIM_SWIFT = "app/Sources/EditorViewController+StageAim.swift"
 CANVAS_SWIFT = "app/Sources/EditorViewController+Canvas.swift"
 LANE_SWIFT = "app/Sources/ActionLaneView.swift"
+VIDEO_PANE_SWIFT = "app/Sources/VideoPane.swift"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -542,6 +547,13 @@ MUTANTS = {
         "        syncStageAim()\n", "")]),
     "lane-curves-built-once": (["U11"], [(
         LANE_SWIFT, "        if let shown = action,\n", "        if false, let shown = action,\n")]),
+    "nil-quad-bounds-flat": (["U13"], [(
+        BOX_SWIFT, "return filmed ? .null : rect", "return rect")]),
+    "transition-curves-built-once": (["U14"], [(
+        VIDEO_PANE_SWIFT,
+        'parts.append(overlap(before: clip) == nil ? "-" : '
+        '"transition-\\(clip.transitionIn?.curve == .smooth)")',
+        'parts.append(overlap(before: clip) != nil ? "transition" : "-")')]),
 }
 # The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
 TEST_FILE = {

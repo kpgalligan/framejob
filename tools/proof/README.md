@@ -1644,7 +1644,7 @@ under a wall-clock bound).
 ```
 python3 tools/proof/swift_build.py build --output PATH [--define D]… [--force] SOURCE…   # entry last; last stdout line is PATH
 python3 tools/proof/swift_build.py typecheck [--define D]… [--sources DIR] PROBE.swift…  # seconds; no link
-python3 tools/proof/swift_build.py --selftest                                           # K0, K1, B1–B6, G0, G1 (make test)
+python3 tools/proof/swift_build.py --selftest                                           # K0, K1, B1–B6, S0–S4, G0, G1 (make test)
 ```
 
 From Python, `swift_build.build(sources=…, output=…, defines=…, optimize=…,
@@ -1659,7 +1659,9 @@ is a folder's `*.swift` but `main.swift`, sorted.
   core/target/release -lframejob_core -Xcc -I build/codecs/include
   build/codecs/lib/libSvtAv1Enc.a build/codecs/lib/libvpx.a <sources, entry
   last> [link args] -o <tmp>/link/<the caller's file name>`. A missing
-  staticlib is refused, naming `cd core && cargo build --release`; a missing
+  staticlib is refused, naming `cd core && cargo build --release`; so is the
+  default staticlib when any file it is built from is newer than it, naming
+  that file, its time and `make rust` (below); a missing
   encoder archive or `build/codecs/stamp.json` is refused, naming `make codecs`
   (road map "codec-export" C0, spec §11 CX-4: the bridging header includes the
   encoders' headers, so every line over `app/Sources` finds them and links the
@@ -1675,6 +1677,25 @@ is a folder's `*.swift` but `main.swift`, sorted.
   `DEVELOPER_DIR`, `SDKROOT`, `TOOLCHAINS` and `MACOSX_DEPLOYMENT_TARGET`
   variables, and the tree's own path (`#file` embeds it). Nothing about it is
   an mtime: a `touch` rebuilds nothing, and any byte change rebuilds.
+- **The stale-core refusal** (road map "stage-3d" ST8): the key hashes the
+  staticlib's bytes, so a reuse is never wrong, but `build()` links whatever
+  `core/target/release/libframejob_core.a` holds, and `cargo test --release`
+  rebuilds the core in `target/release/deps/` without refreshing that copy
+  (ST4's first probe build linked ST3's core: the cache manifests of
+  2026-12-04 keyed the library's old bytes at 19:59, 20:07 and 20:09, the new
+  from 20:38). So `build()`, linking the default library, first raises
+  `SwiftBuildFailed` when any input is newer than it (`stale_library`): the
+  prerequisites of cargo's dep-info `core/target/release/libframejob_core.d`
+  (every file cargo compiled into the core and `graphic` crates, the three
+  `include_str!` `.js` files with the `*.rs`, and no manifest, lock or
+  vendored example) and every `*.rs` under `graphic/vendor/tiny-skia/src`
+  (`VENDOR_INPUTS`, not in the dep-info). Cargo rewrites the library only
+  when it recompiles, which it does exactly when one of these moves, so `make
+  rust` clears it (every file under tiny-skia's `src` is compiled today, 45 of
+  45 against its own dep-info; one added there but left out of its build
+  would keep the refusal naming it), and a manifest-only edit cargo ignores
+  (the `.a`'s mtime unchanged across it) is never counted. An explicit other `library=`
+  is not checked. `make test` runs `make rust` before any probe build.
 - **The cache** is `work/swift-build/<key>/` (`binary`, `manifest.json`,
   `build.log`), built in a `tmp-<pid>-<hex>` folder, delivered from there and
   renamed into place (a racing loser discards its own). A reuse re-hashes its
@@ -1735,7 +1756,15 @@ tampered with fails its digest and is rebuilt (the instrument's own first run
 caught the rebuild landing beside the tampered entry and the tampered binary
 still being delivered); B4 a type error raises, naming the file; B5 an entry
 folder with a broken manifest and no binary is replaced by a fresh build,
-never delivered and never a crash. G0 (CONTROL) the guard flags a synthetic
+never delivered and never a crash. The S rows run over a scratch library,
+dep-info (one path written with a `\ ` escape) and inputs aged by `os.utime`,
+with `LIBRARY`, `LIBRARY_DEPINFO` and `VENDOR_INPUTS` swapped and restored: S0
+(CONTROL) a library newer than every input is not refused, and the inputs are
+the dep-info's and the vendored source; S1 a listed `.rs` newer than the
+library is refused, naming it and `make rust`; S2 a listed `.js` likewise; S3 a
+`Cargo.toml` and an unlisted vendored `.rs` newer than it are not counted; S4
+`build()` with the stale default library raises that sentence and runs no
+swiftc (no log, no entry, no binary). G0 (CONTROL) the guard flags a synthetic
 Python text holding a `"swiftc"` argv and the bridging header (its name,
 `-import-objc-header` or `BRIDGING`), one naming it through
 `swift_build.BRIDGING`, and shell `xcrun swiftc …` and `xcrun -sdk macosx
@@ -33698,7 +33727,7 @@ RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py      # SM6 builds the 
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST1 record.
+The recorded runs are in `archive/stage-3d.md`'s ST1 record.
 
 ## Road map "stage-3d" ST2 — a clip filmed in 3D (`stage3d_proof.py` F1–F9, U1–U3; `stage3d_probe.swift`; eight mutants; `core/tests/stage_model.rs`, `stage_camera.rs`, `stage_recipe.rs`, `schema_v45.rs`; spec §11 ST-2…ST-8, ST-10, ST-14, ST-15)
 
@@ -33741,7 +33770,7 @@ RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST2 record.
+The recorded runs are in `archive/stage-3d.md`'s ST2 record.
 
 ## Road map "stage-3d" ST3 — nests, transitions and mattes with filmed clips (`stage3d_proof.py` N1–N10, U4; nine mutants; `core/tests/stage_nest.rs`, `stage_transitions.rs`; spec §11 ST-7, ST-8, ST-14 as amended at ST3)
 
@@ -33791,7 +33820,7 @@ RC_PROOF_APP=release python3 tools/proof/matte_proof.py
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST3 record.
+The recorded runs are in `archive/stage-3d.md`'s ST3 record.
 
 ## Road map "stage-3d" ST4 — depth of field (`stage3d_proof.py` D1–D8, U5, U6; `stage3d_probe.swift`; eleven mutants; `core/tests/stage_focus.rs`, `schema_v46.rs`; spec §11 ST-5, ST-6, ST-7, ST-10, ST-11 as amended at ST4)
 
@@ -33840,7 +33869,7 @@ RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py           # D1, D8 and
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST4 record.
+The recorded runs are in `archive/stage-3d.md`'s ST4 record.
 
 ## Road map "stage-3d" ST5 — camera motion blur (`stage3d_proof.py` MB1–MB6, U7, U8; `stage3d_probe.swift`; ten mutants; `core/tests/stage_blur.rs`; spec §11 ST-4, ST-7, ST-10, ST-12 as amended at ST5)
 
@@ -33886,7 +33915,7 @@ RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST5 record.
+The recorded runs are in `archive/stage-3d.md`'s ST5 record.
 
 ## Road map "stage-3d" ST6 — the light, bloom and the finish (`stage3d_proof.py` L1–L8, U9, U10; `stage3d_probe.swift`; ten mutants; `core/tests/stage_look.rs`, `schema_v47.rs`; spec §11 ST-4, ST-5, ST-7, ST-8, ST-13 as amended at ST6)
 
@@ -33925,7 +33954,7 @@ RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py           # L8 builds 
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST6 record.
+The recorded runs are in `archive/stage-3d.md`'s ST6 record.
 
 ## Road map "stage-3d" ST7 — aim on the canvas (`stage3d_proof.py` A1–A7, U11, U12; `stage3d_probe.swift`; eleven mutants; `core/tests/stage_aim.rs`, `stage_nest.rs`; spec §11 ST-7, ST-9, ST-13, ST-15 as amended at ST7)
 
@@ -33968,4 +33997,27 @@ make app-debug && python3 tools/proof/stage3d_proof.py --only Z1,A1,A2,A3,A4,A5,
 python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/stage-3d.md`'s ST7 record.
+The recorded runs are in `archive/stage-3d.md`'s ST7 record.
+
+## Road map "stage-3d" ST8 — the close (`stage3d_proof.py` U13, U14; two mutants; `swift_build.py` S0–S4; spec §11 ST-15 as amended at ST7)
+
+The same script and probe. U13 and U14 are probe rows; no app.
+
+| Row | Claim |
+|---|---|
+| U13 | A4 (b)'s quarter-size filmed clip (`scale` 0.25, `x` 240, `y` 135) with its `quad` taken away: `bounds` is null and `CanvasSnapper.candidates` is exactly the canvas landmarks (0, ⅓, ½, ⅔, 1 of each axis through `CanvasSnapper.tick`); CONTROL: with its quad the box adds its quad's bounds' edges, and the candidates are more than the landmarks |
+| U14 | a hand-written package (the doors refuse `smooth` on a transition) whose later clip's transition curve is `smooth`: the Transition section's Curve popup lists five titles with Smooth last and shows it (the popup drawn alone with each index read, compared byte for byte, because its `read` closure called through reflection answers garbage); after `set_transition_style {curve: linear}` and `binding.invalidate()` the pane's `structureSignature` differs, and after `rebuild(); refresh()` the popup lists the four without Smooth |
+
+The mutants: `nil-quad-bounds-flat` (a filmed box with no quad back to its flat rectangle) → U13
+and `transition-curves-built-once` (the signature's transition part without the curve) → U14,
+each a probe from a mutated tree. The hand mutant `stale-library-ignored` (no table):
+`stale_library` answering None, then `swift_build.py --selftest` fails S1, S2 and S4 and exits 1.
+
+```sh
+python3 tools/proof/swift_build.py --selftest
+python3 tools/proof/stage3d_proof.py --only A4,U11,U12,U13,U14   # the probe, no app
+python3 tools/proof/stage3d_proof.py --mutant nil-quad-bounds-flat
+python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
+```
+
+The recorded runs are in `archive/stage-3d.md`'s ST8 record.

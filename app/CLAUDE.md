@@ -1928,7 +1928,8 @@ the key map behind it.
   clip's one box from the recipe's `nest`, hit on the pictures inside it. A box
   is `filmed` when a level of the recipe is its clip's (ST7): its `quad` is its
   cropped rectangle through `CardProjection` (`CanvasLayerBox+Outline.swift`),
-  `corners` and `contains` read it, and `takesHandles` (`!locked && !filmed`) is
+  `corners`, `contains` and `bounds` read it (a filmed box with no quad has
+  `.null` bounds, which snapping skips), and `takesHandles` (`!locked && !filmed`) is
   what `PreviewCanvasView`'s handles, cursor rects, inline editor, crop
   (`primaryRefusesCrop`), region grips and Show Subjects read; a nest picture
   carries the quad of a layer drawn into a level.

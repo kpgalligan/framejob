@@ -1,5 +1,5 @@
-// Road map "stage-3d" ST2, ST4, ST5, ST6 and ST7 (spec §11 ST-5, ST-9, ST-10, ST-12, ST-13, ST-15):
-// the probe of `stage3d_proof.py`'s U rows and ST7's A4–A7,
+// Road map "stage-3d" ST2, ST4, ST5, ST6, ST7 and ST8 (spec §11 ST-5, ST-9, ST-10, ST-12, ST-13,
+// ST-15): the probe of `stage3d_proof.py`'s U rows and ST7's A4–A7,
 // compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
 // `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
 // `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
@@ -80,6 +80,12 @@
 // - U11 (ST7) `ActionLaneView.curveChoices`: five with `smooth` for a hand-written smooth Speed
 //   action, five for a plain action, four once its end gains a speed and `refresh()` runs.
 // - U12 (ST7) `Curve.transitionCases(stored: .smooth)` ends in `smooth`; `(stored: .linear)` has none.
+// - U13 (ST8) A4 (b)'s quarter-size filmed clip with its `quad` taken away: `bounds` is null and
+//   `CanvasSnapper.candidates` is exactly the canvas landmarks; CONTROL: with its quad the box
+//   adds its quad's bounds' edges (ST-15 as amended at ST7 (d)).
+// - U14 (ST8) a hand-written file whose later clip's transition curve is `smooth`: the Transition
+//   section's Curve popup lists five with Smooth last and shows it; after `set_transition_style
+//   {curve: linear}` the pane's `structureSignature` moves, and the rebuilt popup lists four.
 
 import AppKit
 
@@ -102,7 +108,7 @@ guard arguments.count == 2,
     let workPath = request["work"] as? String
 else {
     for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "A4", "A5", "A6",
-               "A7", "U11", "U12"] {
+               "A7", "U11", "U12", "U13", "U14"] {
         row(id, false, "the request could not be read")
     }
     printJSON(["rows": rows])
@@ -1253,6 +1259,154 @@ do {
     let linear = Curve.transitionCases(stored: .linear)
     row("U12", smooth.last == .smooth && !linear.contains(.smooth),
         "stored smooth \(smooth); stored linear \(linear)")
+}
+
+// ---- U13, U14 (ST8) -------------------------------------------------------------------------
+
+do {
+    var problems: [String] = []
+    let b = aimRequest["a4b"] as? [String: Any] ?? [:]
+    if let document = aimDocument(), aimClip(document, track: 0) != nil,
+        let front = aimClip(document, track: 1, video: [
+            "scale": 0.25, "x": 240, "y": 135, "stage": b["stage"] ?? [:]]),
+        let controller = aimEditor(document, [front], at: second),
+        let canvas = controller.previewCanvas, let filmed = canvas.box(for: front)
+    {
+        let width = CGFloat(filmed.canvas.width), height = CGFloat(filmed.canvas.height)
+        let landmarksX = Set([0, width / 3, width / 2, width * 2 / 3, width].map(CanvasSnapper.tick))
+        let landmarksY = Set([0, height / 3, height / 2, height * 2 / 3, height].map(CanvasSnapper.tick))
+        // CONTROL: with its quad, the box offers its quad's bounds' edges.
+        let quadBounds = filmed.bounds
+        let control = CanvasSnapper.candidates(boxes: [filmed], excluding: [], canvas: filmed.canvas)
+        let edgesX = Set([quadBounds.minX, quadBounds.midX, quadBounds.maxX].map(CanvasSnapper.tick))
+        let edgesY = Set([quadBounds.minY, quadBounds.midY, quadBounds.maxY].map(CanvasSnapper.tick))
+        if filmed.quad == nil || quadBounds.isNull || !edgesX.isSubset(of: Set(control.xs))
+            || !edgesY.isSubset(of: Set(control.ys)) || Set(control.xs) == landmarksX
+        {
+            problems.append("the control: quad \(described(filmed.quad)), bounds \(quadBounds), "
+                + "candidates \(control.xs) / \(control.ys)")
+        }
+        var unfilmable = filmed
+        unfilmable.quad = nil
+        let none = CanvasSnapper.candidates(
+            boxes: [unfilmable], excluding: [], canvas: unfilmable.canvas)
+        if !unfilmable.bounds.isNull || Set(none.xs) != landmarksX || Set(none.ys) != landmarksY
+            || none.xs.count != landmarksX.count || none.ys.count != landmarksY.count
+        {
+            problems.append("no quad: bounds \(unfilmable.bounds), candidates \(none.xs) / \(none.ys) "
+                + "against \(landmarksX.sorted()) / \(landmarksY.sorted())")
+        }
+        closeEditor(document, controller)
+    } else {
+        problems.append("the fixture could not be made")
+    }
+    row("U13", problems.isEmpty,
+        problems.isEmpty
+            ? "with its quad the box adds its quad's edges; with none its bounds are null and the "
+                + "candidates are exactly the canvas landmarks"
+            : problems.joined(separator: "; "))
+}
+
+func mirrored<T>(_ object: Any, _ name: String) -> T? {
+    Mirror(reflecting: object).children.first { $0.label == name }?.value as? T
+}
+
+/// `view` drawn by `cacheDisplay` at `size`, as PNG bytes.
+func drawn(_ view: NSView, _ size: NSSize) -> Data? {
+    view.setFrameSize(size)
+    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    return rep.representation(using: .png, properties: [:])
+}
+
+/// The Transition section's Curve popup on `pane`'s Clip sub-tab: its titles and the one shown.
+/// The shown title is the one whose popup, drawn alone with that index read, draws byte for
+/// byte as this one does (its `read` closure called through reflection answers garbage).
+func transitionCurve(_ pane: ClipPane) -> (items: [String], shown: String?)? {
+    guard let section = pane.sections.first(where: { $0.id == "video.transition" }),
+        let row = labelled(section, "Curve"),
+        let popup = walk(row).lazy.compactMap({ $0 as? OptionPopupControl }).first,
+        let items: [String] = mirrored(popup, "items")
+    else { return nil }
+    let size = NSSize(width: InspectorMetrics.popupWidth, height: DS.controlHeight)
+    guard let picture = drawn(popup, size) else { return (items, nil) }
+    let shown = items.indices.first { index in
+        let alone = OptionPopupControl(
+            width: size.width, items: items, read: { index }, write: { _ in }, enabled: { true },
+            onEdit: {})
+        return drawn(alone, size) == picture
+    }
+    return (items, shown.map { items[$0] })
+}
+
+if let (document, ids) = makeDocument(clips: 1) {
+    var problems: [String] = []
+    let first = ids[0]
+    let track = document.project.snapshot.tracks[0].id
+    let media = document.project.snapshot.media.first?.id ?? 0
+    apply(document, "trim_end", ["clip": first, "to": 4 * second])
+    apply(document, "add_clip", ["track": track, "media": media, "at": 4 * second])
+    let later = document.project.snapshot.clips.first { $0.track == track && $0.id != first }?.id ?? 0
+    apply(document, "set_transition_duration", ["clip": later, "duration": second])
+    apply(document, "set_transition", ["clip": later, "kind": "cross_dissolve"])
+    // A hand-written file's smooth transition curve: the doors refuse it, so it is written in.
+    var smoothDocument: ProjectDocument?
+    if document.project.snapshot.clip(later)?.transitionIn != nil,
+        var json = (try? JSONSerialization.jsonObject(with: Data(document.project.json.utf8)))
+            as? [String: Any], var clips = json["clips"] as? [[String: Any]]
+    {
+        for index in clips.indices where (clips[index]["id"] as? NSNumber)?.uint32Value == later {
+            var transition = clips[index]["transition_in"] as? [String: Any] ?? [:]
+            transition["curve"] = "smooth"
+            clips[index]["transition_in"] = transition
+        }
+        json["clips"] = clips
+        let package = work.appendingPathComponent("u14.framejob", isDirectory: true)
+        try? FileManager.default.removeItem(at: package)
+        try? FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: json) {
+            try? data.write(to: package.appendingPathComponent("project.json"))
+            let read = ProjectDocument()
+            if (try? read.read(from: package, ofType: ProjectDocument.projectTypeIdentifier)) != nil {
+                documents.append(read)
+                smoothDocument = read
+            }
+        }
+    }
+    if let smoothDocument, smoothDocument.project.snapshot.clip(later)?.transitionIn?.curve == .smooth {
+        let pane = clipPane(smoothDocument, [later], action: nil)
+        pane.choose(.clip)
+        pane.rebuild()
+        pane.refresh()
+        let smooth = Curve.smooth.displayName
+        let before = transitionCurve(pane)
+        if before?.items.count != 5 || before?.items.last != smooth || before?.shown != smooth {
+            problems.append("stored smooth: \(String(describing: before))")
+        }
+        let signature = pane.structureSignature
+        apply(smoothDocument, "set_transition_style", ["clip": later, "curve": "linear"])
+        pane.binding.invalidate()
+        let stored = smoothDocument.project.snapshot.clip(later)?.transitionIn?.curve
+        if stored != .linear { problems.append("set_transition_style left \(String(describing: stored))") }
+        if pane.structureSignature == signature {
+            problems.append("the signature did not change: \(signature)")
+        }
+        pane.rebuild()
+        pane.refresh()
+        let after = transitionCurve(pane)
+        if after?.items.count != 4 || after?.items.contains(smooth) != false {
+            problems.append("after linear: \(String(describing: after))")
+        }
+    } else {
+        problems.append("the hand-written file could not be read with a smooth transition")
+    }
+    row("U14", problems.isEmpty,
+        problems.isEmpty
+            ? "five with Smooth last and shown for the stored smooth curve; the signature moved at "
+                + "linear and the rebuilt popup lists four"
+            : problems.joined(separator: "; "))
+} else {
+    row("U14", false, "the fixture could not be made")
 }
 
 finish()

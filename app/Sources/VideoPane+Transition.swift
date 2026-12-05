@@ -39,6 +39,7 @@ extension VideoPane {
         let binding = self.binding
         let kinds = TransitionKind.allCases
         let items = ["None"] + kinds.map { $0.displayName }
+        /// Rebuilt through `VideoPane.structureSignature` when the stored curve becomes or stops being `smooth`.
         let curves = Curve.transitionCases(
             stored: binding.snapshot.clip(clip)?.transitionIn?.curve ?? .linear)
         /// The overlap read fresh: changing the duration MOVES the clip

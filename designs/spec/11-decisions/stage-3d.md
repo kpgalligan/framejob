@@ -4,7 +4,7 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 These were recorded at ST0, before any product code, from the owner's answers of 2026-12-04
-(`designs/stage-3d.md`, "The owner's decisions") and the road map's design. The look spike that
+(`archive/stage-3d.md`, "The owner's decisions") and the road map's design. The look spike that
 preceded them (`tools/proof/stage3d_spike/`, ST0's record) is a look reference and judges by no
 entry here. ST-1 and the parts of ST-4, ST-11 and ST-13 marked as the owner's are the owner's
 words; the rest are the road map's answers, which the owner may change before the phase that

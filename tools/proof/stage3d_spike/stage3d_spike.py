@@ -4,8 +4,8 @@ keyframed thin-lens camera with a key light, depth of field done two ways
 (accumulated over the lens and gathered from a circle of confusion), bloom and
 a film finish, in linear-light 16-bit float. For the owner's EYES: it writes
 videos, pass pictures, a variants grid and GPU timings, and judges nothing by a
-spec §11 rule. Its record is `designs/stage-3d.md`; how to run it is this
-folder's README.md.
+spec §11 rule. Its record is ST0's in `archive/stage-3d.md`, condensed in
+`designs/adr/stage-3d.md`; how to run it is this folder's README.md.
 
     python3 tools/proof/stage3d_spike/stage3d_spike.py [--picture FILE] [--picture-scale 2]
         [--move FILE] [--size 1080|2160] [--run NAME]

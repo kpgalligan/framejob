@@ -115,10 +115,13 @@ struct CanvasLayerBox {
     }
 
     /// The axis-aligned bounds of the ROTATED box — what snapping and the
-    /// visible-extent tests use, so a turned clip still offers sane edges.
+    /// visible-extent tests use, so a turned clip still offers sane edges. A filmed box's are
+    /// its `quad`'s, and with no quad (drawn and hit nowhere, ST-15 as amended at ST7 (d)) they
+    /// are `.null`: its edges are infinite, which `CanvasSnapper.tick` maps to 0, a landmark
+    /// already, so snapping offers nothing for a box nobody can see.
     var bounds: CGRect {
         let points = corners
-        guard let first = points.first else { return rect }
+        guard let first = points.first else { return filmed ? .null : rect }
         var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
         for point in points.dropFirst() {
             minX = min(minX, point.x)
