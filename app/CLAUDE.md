@@ -4541,13 +4541,18 @@ free.
   the screen paths and clips, `isReady` (the speed-up's speech; its first
   wait starts `generateCaches()`), the pure `decide` and the sentences;
   `+Follow` the panel's follow (a 0.5 s default-mode timer per landing, never
-  joined, ended before the last run, the sheets' remembered values, commits
+  joined, ended before the last run, the sheets' remembered values with Auto
+  Zoom's `zoom` the choice's `autoZoomZoom` (spec §11 CU-140), commits
   through `performGroupedEdit`, a crossing refused, refusals at the
   inspector's foot); `RecorderPanelController+Polish` the "When it lands:"
   boxes, their keys and gates (Show shortcuts and Speed up typing only with
-  Record shortcuts); `AgentServer+RecordingPolish` `record_screen`'s three
-  booleans and refusals and the tool door, `polishLanded`, through each
-  tool's `(document:clips:settings:)` body at the tools' defaults.
+  Record shortcuts), and the Zoom pop-up beside Zoom in on clicks (125%…400%,
+  live only with the box ticked, its own key `FrameJobRecordingAutoZoomZoom`
+  written only when it changes, CU-140); `AgentServer+RecordingPolish`
+  `record_screen`'s three booleans, `auto_zoom_zoom` and their refusals and
+  the tool door, `polishLanded`, through each tool's
+  `(document:clips:settings:)` body at the tools' defaults, Auto Zoom at the
+  choice's zoom.
 - `RecordingCutout.swift` — the cutout follow-up (road map creator-jobs CO8,
   spec §11 CO-81): the segments' camera paths, the open container's clips of
   them that can be cut out and have none, one base `set_video {cutout}` each

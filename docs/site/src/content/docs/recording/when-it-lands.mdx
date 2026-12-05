@@ -18,7 +18,7 @@ The boxes on the recorder panel run the clean-up you'd otherwise do by hand. The
 
 <Shot
   name="16-recorder-panel.panel"
-  alt="The New Recording panel. Under the Layout row, Remove the camera's background when it lands is greyed out. Under Microphone, Enhance the microphone when it lands is greyed out. Under When it lands, Zoom in on clicks is ticked, Show shortcuts is ticked and greyed out, and Speed up typing is unticked and greyed out."
+  alt="The New Recording panel. Under the Layout row, Remove the camera's background when it lands is greyed out. Under Microphone, Enhance the microphone when it lands is greyed out. Under When it lands, Zoom in on clicks is ticked with its zoom menu beside it showing 200%, Show shortcuts is ticked and greyed out, and Speed up typing is unticked and greyed out."
 />
 
 ## Choose what runs
@@ -33,7 +33,9 @@ Tick the boxes on the panel before you press Record.
 | **Show shortcuts** | **Clip ▸ Add Shortcut Overlays** | The screen clips | On | The source is a display or a window, with **Record shortcuts** ticked |
 | **Speed up typing** | **Clip ▸ Speed Up Typing…** | The screen clips | Off | The source is a display or a window, with **Record shortcuts** ticked |
 
-A greyed box keeps its value for next time, and every box is greyed while a recording is under way. The panel remembers all five between uses.
+Beside **Zoom in on clicks**, a menu sets how far it zooms in: 125%, 150%, 175%, 200%, 250%, 300% or 400%, starting at 200%. It's greyed while the box is unticked or greyed.
+
+A greyed box or menu keeps its value for next time, and every box is greyed while a recording is under way. The panel remembers all five boxes and the zoom between uses.
 
 The screen clips are the clips of each stretch's movie that has a [cursor file](/recording/cursor-files/). No other clip is touched, and a voice-over or a camera on its own has none.
 
@@ -77,7 +79,9 @@ If a second recording lands in the same project while the first is still waiting
 
 ## Zoom in on clicks
 
-**Zoom in on clicks** runs [Auto Zoom](/recording/auto-zoom/) with the values the Auto Zoom sheet last used. **Zoom on typing** is turned on when the recording has typing, and off when it hasn't.
+**Zoom in on clicks** runs [Auto Zoom](/recording/auto-zoom/) with the values the Auto Zoom sheet last used, except **Zoom**, which comes from the menu beside the box. At 200% the zoomed region is half the picture's width, and at 125% it's four fifths. **Zoom on typing** is turned on when the recording has typing, and off when it hasn't.
+
+The menu doesn't change the Auto Zoom sheet's own **Zoom**, and the sheet doesn't change the menu.
 
 ## Show shortcuts
 
@@ -116,13 +120,14 @@ A cursor file that can't be read is reported the same way, and none of the steps
 
 ## With an agent
 
-`record_screen` can run the same steps, through its `camera_cutout`, `enhance`, `auto_zoom`, `shortcut_overlays` and `speed_up_typing` arguments, with some differences:
+`record_screen` can run the same steps, through its `camera_cutout`, `enhance`, `auto_zoom`, `shortcut_overlays` and `speed_up_typing` arguments, and `auto_zoom_zoom` for the zoom menu. There are some differences:
 
 - Every step is off unless the agent asks for it, **Zoom in on clicks** included.
 - Every step needs the recording placed on the timeline, so none works with `place: false`.
 - `enhance` needs `microphone: true` or a voice-over.
 - `shortcut_overlays` and `speed_up_typing` need `keys: "shortcuts"`.
-- `auto_zoom`, `shortcut_overlays` and `speed_up_typing` can't be used with a voice-over or a camera on its own.
+- `auto_zoom_zoom` is a number from 1.25 to 4, 2 if it's left out, and needs `auto_zoom: true`.
+- `auto_zoom`, `shortcut_overlays`, `speed_up_typing` and `auto_zoom_zoom` can't be used with a voice-over or a camera on its own.
 - Enhance Voice runs at −16 LUFS, not at the Normalize row's target. The agent can call [`enhance_voice`](/mcp/tools-audio/#enhance_voice) afterwards for another target.
 - The other steps use the tools' own defaults, never the values a sheet remembers.
 - A speed-up that leaves a clip silent above ×12 is applied, and the agent is told.

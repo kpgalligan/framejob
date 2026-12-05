@@ -57,7 +57,7 @@ extension AgentServer {
         }
         // CU10 (spec §11 CU-102 (c)): Record shortcuts and the polish, a screen's only.
         let keys = try enumArg(a, "keys", RecordingKeys.self)
-        for name in ["keys"] + RecordingPolish.Command.allCases.map(\.rawValue)
+        for name in ["keys"] + RecordingPolish.Command.allCases.map(\.rawValue) + ["auto_zoom_zoom"]
         where a[name] != nil && !(a[name] is NSNull) && movie == nil {
             throw ToolError(
                 message: "\(name) cannot be given without movie — a voice-over has no screen "
@@ -83,6 +83,8 @@ extension AgentServer {
             }
         }
         let polish = try recordingPolish(a, place: place ?? true, keys: keys ?? .off)
+        // CU-140 (f): its amount, refused as record_screen refuses it.
+        let autoZoomZoom = try recordingAutoZoomZoom(a, asked: polish)
         // CO8 (spec §11 CO-83 (c)): a camera beside the screen, `+LandRecordingCamera.swift`.
         let camera = try landRecordingCamera(a, movie: movie, place: place ?? true)
         let voices = try voice.map(landRecordingProbe)
@@ -99,6 +101,7 @@ extension AgentServer {
         choice.showClicks = showClicks ?? false
         choice.keys = keys ?? .off
         choice.autoZoom = polish.contains(.autoZoom)
+        choice.autoZoomZoom = autoZoomZoom
         choice.shortcutOverlays = polish.contains(.shortcutOverlays)
         choice.speedUpTyping = polish.contains(.speedUpTyping)
         choice.camera = camera.map { _ in Self.landRecordingCameraID }
@@ -251,7 +254,9 @@ extension AgentServer {
                 + "ripples as a recording does (spec CU-31); keys is its Record shortcuts, and "
                 + "auto_zoom, shortcut_overlays and speed_up_typing its When it lands boxes, run "
                 + "after the landing (and any enhance) as record_screen's are, refused as "
-                + "record_screen refuses them (spec CU-102); camera, with movie, is that "
+                + "record_screen refuses them (spec CU-102), and auto_zoom_zoom its Zoom pop-up, "
+                + "how far auto_zoom zooms in, refused as record_screen refuses it (spec "
+                + "CU-140); camera, with movie, is that "
                 + "segment's camera file at camera_offset, landed in camera_layout and, with "
                 + "camera_cutout, cut out, as record_screen's (spec CO-83). Each file is probed "
                 + "as a recording's are. "
@@ -267,8 +272,9 @@ extension AgentServer {
                 + "path that will not probe, movie with other than one voice file, place with "
                 + "door panel, door panel while the recorder or the panel is not idle, "
                 + "follow_wait with door tool or outside 0…330, cursor, cursor_mode, "
-                + "show_clicks, keys, auto_zoom, shortcut_overlays, speed_up_typing or camera "
-                + "without movie, camera_offset, camera_layout or camera_cutout without camera, "
+                + "show_clicks, keys, auto_zoom, shortcut_overlays, speed_up_typing, "
+                + "auto_zoom_zoom or camera without movie, camera_offset, camera_layout or "
+                + "camera_cutout without camera, "
                 + "camera_layout or camera_cutout: true with place: false, a cursor file that "
                 + "does not attach (it will not open, or its movie_size is not the "
                 + "movie's).",
@@ -307,6 +313,11 @@ extension AgentServer {
                     "type": "boolean",
                     "description": "with movie only: Zoom in on clicks when it lands (default "
                         + "false); needs place.",
+                ],
+                "auto_zoom_zoom": [
+                    "type": "number",
+                    "description": "with movie only: how far Zoom in on clicks zooms in, "
+                        + "1.25–4 (default 2); needs auto_zoom.",
                 ],
                 "shortcut_overlays": [
                     "type": "boolean",

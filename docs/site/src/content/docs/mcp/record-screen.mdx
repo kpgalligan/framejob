@@ -65,7 +65,7 @@ An argument the source can't use isn't ignored. The call stops with a message na
 | `camera_layout`, `camera_cutout` | Yes, with `camera` | No | No |
 | `display`, `window`, `size`, `include_framejob_windows` | Yes | No | No |
 | `system_audio`, `show_clicks`, `cursor`, `keys` | Yes | No | No |
-| `auto_zoom`, `shortcut_overlays`, `speed_up_typing` | Yes | No | No |
+| `auto_zoom`, `shortcut_overlays`, `speed_up_typing`, `auto_zoom_zoom` | Yes | No | No |
 
 ## The arguments
 
@@ -197,6 +197,8 @@ These arguments run a command over the recording once it has landed. Each is its
 
 All default to `false`. The last three are the panel's **When it lands:** boxes, **Zoom in on clicks**, **Show shortcuts** and **Speed up typing**. `enhance` is its **Enhance the microphone when it lands** box. See [Polish when a recording lands](/recording/when-it-lands/).
 
+`auto_zoom_zoom` is how far `auto_zoom` zooms in, a number from 1.25 to 4 and 2 when it's left out. It's the panel's zoom menu beside **Zoom in on clicks**, where 200% is 2. It needs `auto_zoom: true`, and a value outside 1.25 to 4 stops the call with "auto_zoom_zoom is 5; it runs 1.25–4.".
+
 The screen clips are the clips of the recording's movies that have a cursor file. `enhance` never touches the picture, a camera or the system audio.
 
 ### What they wait for
@@ -210,12 +212,12 @@ The call stays open while these run, and `project` in the answer is read after t
 
 ### The values they use
 
-They run at the tools' own defaults, never at what the sheets last remembered.
+They run at the tools' own defaults, never at what the sheets last remembered. The one exception is `auto_zoom`'s zoom, which is `auto_zoom_zoom`.
 
 | Step | Values |
 | --- | --- |
 | `enhance` | −16 LUFS. Call [`enhance_voice`](/mcp/tools-audio/#enhance_voice) afterwards for another target. |
-| `auto_zoom` | Zoom 2×, Arrive 0.6 s, Stay 2.5 s, Follow the cursor while zoomed on, Zoom on typing on, Replace existing zooms off, Motion blur 50 %. |
+| `auto_zoom` | Zoom `auto_zoom_zoom` (2× when it's left out), Arrive 0.6 s, Stay 2.5 s, Follow the cursor while zoomed on, Zoom on typing on, Replace existing zooms off, Motion blur 50 %. |
 | `shortcut_overlays` | Bottom, dark, 1.5 s. |
 | `speed_up_typing` | ×4 for stretches of 3 s or more, Keep pitch on. A speed-up that leaves a clip silent above ×12 is applied, and says so in `audio_note`. |
 
@@ -261,7 +263,7 @@ Frame Job checks a call in a fixed order and stops at the first problem. The cal
 4. `rate` or `size` outside its values.
 5. `keys` or `cursor` outside its values.
 6. `enhance` without a microphone, then with `place: false`.
-7. `auto_zoom`, `shortcut_overlays` and `speed_up_typing`, in that order, each with `place: false`, and the last two without `keys: "shortcuts"`.
+7. `auto_zoom`, `shortcut_overlays` and `speed_up_typing`, in that order, each with `place: false`, and the last two without `keys: "shortcuts"`, then `auto_zoom_zoom` outside 1.25 to 4 and then without `auto_zoom: true`.
 8. `camera_layout` outside its values, then `camera_layout` and `camera_cutout: true` with `place: false`.
 9. The Microphone permission.
 10. The Input Monitoring permission.

@@ -25,11 +25,12 @@ extension AgentServer {
                     + "screen). With voice_over, "
                     + "display, window, system_audio, show_clicks, size, "
                     + "include_framejob_windows, auto_zoom, shortcut_overlays, "
-                    + "speed_up_typing, keys, cursor and microphone: false are "
+                    + "speed_up_typing, auto_zoom_zoom, keys, cursor and microphone: false are "
                     + "refused by name; with camera, display, window, system_audio, "
                     + "show_clicks, size, include_framejob_windows, keys, cursor, auto_zoom, "
-                    + "shortcut_overlays, speed_up_typing, camera_layout, camera_cutout and "
-                    + "rate are; camera, camera_format, camera_layout and camera_cutout are "
+                    + "shortcut_overlays, speed_up_typing, auto_zoom_zoom, camera_layout, "
+                    + "camera_cutout and rate are; camera, camera_format, camera_layout and "
+                    + "camera_cutout are "
                     + "refused with voice_over.",
             ],
             "camera": [
@@ -181,6 +182,13 @@ extension AgentServer {
                     + "as its own undo step Auto Zoom (default false); the answer gains auto_zoom "
                     + "(auto_zoom's own answer) or auto_zoom_error. Refused with place: false, "
                     + "and with source voice_over and camera.",
+            ],
+            "auto_zoom_zoom": [
+                "type": "number",
+                "description": "How far auto_zoom zooms in, × the clip's own scale: 1.25–4, 2 by "
+                    + "default — auto_zoom's zoom; the panel's Zoom pop-up beside Zoom in on "
+                    + "clicks. Refused outside 1.25–4, then without auto_zoom: true, and with "
+                    + "source voice_over and camera.",
             ],
             "shortcut_overlays": [
                 "type": "boolean",

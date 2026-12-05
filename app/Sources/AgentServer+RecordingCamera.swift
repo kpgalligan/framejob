@@ -33,8 +33,8 @@ extension AgentServer {
     /// format's rate.
     static let cameraRefusedArguments = [
         "display", "window", "system_audio", "show_clicks", "size", "include_framejob_windows",
-        "keys", "cursor", "auto_zoom", "shortcut_overlays", "speed_up_typing", "camera_layout",
-        "camera_cutout", "rate",
+        "keys", "cursor", "auto_zoom", "shortcut_overlays", "speed_up_typing", "auto_zoom_zoom",
+        "camera_layout", "camera_cutout", "rate",
     ]
 
     /// `camera` (CAM-4 point 1): a device's `uniqueID` or name, trimmed; nil

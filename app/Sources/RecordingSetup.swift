@@ -140,6 +140,9 @@ struct RecordingChoice: Equatable {
     /// The polish on landing (spec §11 CU-100…CU-102): Auto Zoom, Add Shortcut Overlays and
     /// Speed Up Typing over the landed screen clips, each its own undo step after the landing.
     var autoZoom: Bool = false
+    /// How far Zoom in on clicks zooms (spec §11 CU-140): Auto Zoom's `zoom`, read only with
+    /// `autoZoom`.
+    var autoZoomZoom: Double = AutoZoomSettings().zoom
     var shortcutOverlays: Bool = false
     var speedUpTyping: Bool = false
     /// The camera beside the screen's layout and its cutout on landing (spec §11 CO-80…CO-82).

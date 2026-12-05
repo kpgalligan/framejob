@@ -31,10 +31,23 @@ Rows:
   Q7  #458: a document with a top-level clip of a screen media with a cursor file and a nest,
       the nest open: `screenClips` and `RecordingEnhance.present` with the landing's scope (nil)
       still find the landed clip, `isBusy` is true, and both `decide`s answer wait, not drop.
+  Q8  spec §11 CU-140: the Zoom pop-up in Zoom in on clicks' grid row (found by walking up from
+      the box, as Q1's label check does, CU-141), its seven titles 125%…400% and values, its
+      action `autoZoomLevelChanged:` on the panel; an absent key reads 200%; ticking boxes leaves
+      the key absent; choosing 150% writes 1.5 and the choice's `autoZoomZoom` is 1.5; a stored
+      3 restores 300%, a stored 1.8 or "x" reads 200%; live only idle with a display and the box
+      ticked (Microphone Only, Camera, a countdown and the box off grey it), greyed keeping it.
+  Q9  `recordingAutoZoomZoom`: absent and null read 2; 1.25, 1.5 and 4 with auto_zoom read
+      themselves; 1.2 and 4.5 the range sentence, 1.5 without auto_zoom the needs sentence, 5
+      without auto_zoom the range first, exact; "x" refused; `recordingSourceKind` refuses it by
+      name with voice_over (after speed_up_typing, before keys) and with camera.
 
 Mutants (spec §11 CU-103): `place-admitted` and `keys-admitted` (Q6), `enhance-ignored` and
 `ready-ignored` (Q5), `absent-zoom-off` (Q2) and `shortcuts-without-keys` (Q3); #458's
 `open-container` (Q7), `RecordingEnhance.container(of:scope:)` answering the open container.
+CU-141's four: `zoom-popup-ignored` (Q8, `applyPolish` gives the choice 2),
+`zoom-written-on-any-change` (Q8, `persistPolish` writes the pop-up's key), `zoom-range-admitted`
+and `zoom-without-auto-zoom` (Q9).
 
 Exit (rule R): a plain run exits 0 iff every row passed and 1 when a row failed; a build
 failure is B0's FAIL there. A `--mutant` run exits 1 when every row the mutant names failed
@@ -53,11 +66,11 @@ import swift_build
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/cu10-probe"
-ROWS = ["B0", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"]
-SWIFT_ROWS = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"]
+ROWS = ["B0", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9"]
+SWIFT_ROWS = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9"]
 WALL = 120
 
-# name: (the rows it must fail, [(file, before, after), ...]) — spec §11 CU-103.
+# name: (the rows it must fail, [(file, before, after), ...]) — spec §11 CU-103, CU-141.
 MUTANTS = {
     "place-admitted": (["Q6"], [
         ("AgentServer+RecordingPolish.swift",
@@ -90,6 +103,23 @@ MUTANTS = {
          "        if document.scope == scope { return document.editedProject }\n"
          "        return scope.flatMap { document.project.scoped($0) } ?? document.project\n",
          "        return document.editedProject\n")]),
+    "zoom-popup-ignored": (["Q8"], [
+        ("RecorderPanelController+Polish.swift",
+         "        choice.autoZoomZoom = polishBoxes.autoZoomZoom\n",
+         "        choice.autoZoomZoom = 2\n")]),
+    "zoom-written-on-any-change": (["Q8"], [
+        ("RecorderPanelController+Polish.swift",
+         "        defaults.set(polishBoxes.speedUpTyping.state == .on, forKey: Self.speedUpTypingKey)\n",
+         "        defaults.set(polishBoxes.speedUpTyping.state == .on, forKey: Self.speedUpTypingKey)\n"
+         "        defaults.set(polishBoxes.autoZoomZoom, forKey: Self.autoZoomZoomKey)\n")]),
+    "zoom-range-admitted": (["Q9"], [
+        ("AgentServer+RecordingPolish.swift",
+         "        guard zoom.isFinite, (1.25...4).contains(zoom) else {\n",
+         "        guard true else {\n")]),
+    "zoom-without-auto-zoom": (["Q9"], [
+        ("AgentServer+RecordingPolish.swift",
+         "        guard asked.contains(.autoZoom) else {\n",
+         "        guard true else {\n")]),
 }
 
 

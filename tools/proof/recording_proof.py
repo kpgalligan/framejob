@@ -453,6 +453,7 @@ APP_STATE_TOOLS = {
     "switch_angle",
     "switch_by_speaker",
     "make_vertical_version",
+    "relay_captions",
 }
 
 # `record_screen`'s own arguments (road map 3, R1d), as declared; `project`
@@ -473,6 +474,8 @@ RECORD_PROPERTIES = {
     "keys", "cursor",
     # Road map "creator-jobs" CU10 (spec §11 CU-102): the polish on landing.
     "auto_zoom", "shortcut_overlays", "speed_up_typing",
+    # Spec §11 CU-140: how far the landing's Auto Zoom zooms.
+    "auto_zoom_zoom",
     # Road map "creator-jobs" CO8 (spec §11 CO-83): the camera's layout and cutout.
     "camera_layout", "camera_cutout",
 }

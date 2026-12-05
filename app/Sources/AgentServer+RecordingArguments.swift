@@ -34,7 +34,7 @@ extension AgentServer {
     /// picture or the stream reads.
     static let voiceOverScreenOnlyArguments = [
         "display", "window", "system_audio", "show_clicks", "size", "include_framejob_windows",
-        "auto_zoom", "shortcut_overlays", "speed_up_typing",
+        "auto_zoom", "shortcut_overlays", "speed_up_typing", "auto_zoom_zoom",
         "keys", "cursor",
     ]
 

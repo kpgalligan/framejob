@@ -232,6 +232,7 @@ PINS = [(key, _plist(value)) for key, value in [
     ("FrameJobRecordingAutoZoom", True),
     ("FrameJobRecordingShortcutOverlays", True),
     ("FrameJobRecordingSpeedUpTyping", False),
+    ("FrameJobRecordingAutoZoomZoom", 2.0),
     ("FrameJobRecordingCameraLayout", "corner_square"),
     ("FrameJobRecordingCameraCutout", False),
     ("FrameJobCaptionEngine", "apple"),

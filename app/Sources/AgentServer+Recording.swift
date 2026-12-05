@@ -24,14 +24,16 @@ import ScreenCaptureKit
 /// missing or outside 1…600, then `source` (its value; the camera's
 /// strangers, `camera_layout` and `camera_cutout` among them, spec §11
 /// CO-83 (a); for `voice_over`
-/// the screen-only arguments given, `keys`, `cursor` and the polish's three
-/// among them, then `microphone: false`), `display` with `window`, a `rate` or `size` outside the
+/// the screen-only arguments given, `keys`, `cursor`, the polish's three and
+/// `auto_zoom_zoom` among them, then `microphone: false`), `display` with
+/// `window`, a `rate` or `size` outside the
 /// vocabulary, a `keys` outside its vocabulary (spec §11 CU-62), a `cursor`
 /// outside its vocabulary (spec §11 CU-36 (e)), `enhance:
 /// true` without a microphone and then with `place: false` (spec §11 AU-69),
 /// `auto_zoom`, `shortcut_overlays` and `speed_up_typing` in that order, each
 /// with `place: false` and the last two without `keys: "shortcuts"` (road map
-/// creator-jobs CU10, spec §11 CU-102 (b)), a `camera_layout` outside its
+/// creator-jobs CU10, spec §11 CU-102 (b)), then `auto_zoom_zoom` outside 1.25–4 and then
+/// without `auto_zoom: true` (spec §11 CU-140 (e)), a `camera_layout` outside its
 /// vocabulary and then, with `place: false`, a `camera_layout` given and a
 /// `camera_cutout: true` (CO8, spec §11 CO-83 (b)),
 /// `microphone: true` (implied by a voice-over) with the Microphone grant
@@ -143,6 +145,8 @@ extension AgentServer {
         let enhance = try recordingEnhance(a, microphone: microphone, place: place)
         // CU-102 (b): the polish on landing, after `enhance`, before any grant.
         let polish = try recordingPolish(a, place: place, keys: keys)
+        // CU-140 (e): its amount, right after the three booleans, before any grant.
+        let autoZoomZoom = try recordingAutoZoomZoom(a, asked: polish)
         // CO-83 (b): the camera's layout and cutout, after the polish, before any grant.
         let cameraLanding = try recordingCameraLanding(a, place: place)
         let folder = try recordingFolder(a)
@@ -210,6 +214,7 @@ extension AgentServer {
             destination: destination, folder: folder ?? RecordingFiles.folder(),
             camera: cameraPick?.id, cameraFormat: cameraPick?.format, enhanceMicrophone: enhance,
             keys: keys, cursor: cursor, autoZoom: polish.contains(.autoZoom),
+            autoZoomZoom: autoZoomZoom,
             shortcutOverlays: polish.contains(.shortcutOverlays),
             speedUpTyping: polish.contains(.speedUpTyping), cameraLayout: cameraLanding.layout,
             cameraCutout: cameraLanding.cutout)

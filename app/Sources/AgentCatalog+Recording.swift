@@ -224,14 +224,15 @@ extension AgentServer {
             + "add_shortcut_overlays and speed_up_typing over the recording's SCREEN clips (each "
             + "segment's movie whose media has a cursor file) after the landing and after any "
             + "enhance, in that order, each as its OWN undo step named Auto Zoom, Add Shortcut "
-            + "Overlays and Speed Up Typing, with those tools' defaults and no from or to. "
+            + "Overlays and Speed Up Typing, with those tools' defaults and no from or to, "
+            + "except that auto_zoom zooms by auto_zoom_zoom (default 2, its zoom). "
             + "speed_up_typing waits for the clips' speech to be detected, up to 5 minutes. The "
             + "answer then also carries each one's own answer under its name, or a sentence "
             + "under <name>_error saying why it did not run (no screen clip with a cursor file, "
             + "the project busy or the speech not detected within 5 minutes, the call stopped, "
             + "or the tool's own refusal); project is read after them. The recorder panel's When "
-            + "it lands boxes — Zoom in on clicks, Show shortcuts and Speed up typing — do the "
-            + "same."
+            + "it lands boxes — Zoom in on clicks with its Zoom pop-up, Show shortcuts and "
+            + "Speed up typing — do the same."
         return [
             // MARK: Recording
             //
@@ -284,7 +285,8 @@ extension AgentServer {
                     + "both given, a rate or size outside the vocabulary, enhance: true "
                     + "without a microphone and then with place: false, auto_zoom, "
                     + "shortcut_overlays and speed_up_typing each with place: false and the "
-                    + "last two without keys: shortcuts, a camera_layout outside the "
+                    + "last two without keys: shortcuts, then auto_zoom_zoom outside "
+                    + "1.25–4 and then without auto_zoom: true, a camera_layout outside the "
                     + "vocabulary, camera_layout and then camera_cutout: true with place: false, "
                     + "microphone: true "
                     + "without the Microphone grant, a project naming nothing open), then for "

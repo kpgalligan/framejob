@@ -2,8 +2,9 @@
 // are needed for (spec §11 CU-100…CU-103): the recorder panel's "When it lands:" rows (Q1), their
 // keys' absent readings, persist and restore (Q2), their enabling and `applyPolish`'s gates (Q3),
 // `RecordingPolish.commands(of:)`'s order (Q4), `decide`'s arms (Q5), `record_screen`'s
-// polish refusals and stranger lists (Q6), and the follow-ups' clips read in the landing's
-// container while a nest is open (Q7, #458).
+// polish refusals and stranger lists (Q6), the follow-ups' clips read in the landing's
+// container while a nest is open (Q7, #458), the Zoom pop-up beside Zoom in on clicks (Q8, spec
+// §11 CU-140) and `auto_zoom_zoom`'s refusals (Q9).
 //
 // Compiled AS `main.swift` over every file in `app/Sources` but the app's own `main.swift`,
 // against `libframejob_core.a`, through `swift_build.py`:
@@ -11,7 +12,7 @@
 //   cu10_probe <work dir>
 //
 // The panel is `RecorderPanelController.shared`, NEVER shown, under doors that read nothing true
-// and ask nothing: no prompt, no System Settings, no camera or microphone opens. The eighteen
+// and ask nothing: no prompt, no System Settings, no camera or microphone opens. The nineteen
 // `FrameJobRecording…` values are put back as they were. The answer is one JSON object on
 // stdout, `{"rows": [...]}`, each row `{"id", "pass", "detail"}`; `cu10_probe.py` scores them.
 import AppKit
@@ -171,6 +172,60 @@ do {
         + "refuse the three by name")
 }
 
+// MARK: - Q9: auto_zoom_zoom (CU-140 (e))
+
+do {
+    var problems: [String] = []
+    let server = AgentServer.shared
+    func zoom(_ a: [String: Any], _ asked: [RecordingPolish.Command]) -> String {
+        do {
+            return "ok: \(try server.recordingAutoZoomZoom(a, asked: asked))"
+        } catch let error as AgentServer.ToolError {
+            return error.message
+        } catch {
+            return "\(error)"
+        }
+    }
+    func kind(_ a: [String: Any]) -> String {
+        do {
+            return "ok: " + (try server.recordingSourceKind(a)).rawValue
+        } catch let error as AgentServer.ToolError {
+            return error.message
+        } catch {
+            return "\(error)"
+        }
+    }
+    let needs = "auto_zoom_zoom sets how far auto_zoom zooms in, so it needs auto_zoom: true."
+    func range(_ v: String) -> String { "auto_zoom_zoom is \(v); it runs 1.25–4." }
+    expect(&problems, "absent", zoom([:], []), "ok: 2.0")
+    expect(&problems, "null", zoom(["auto_zoom_zoom": NSNull()], []), "ok: 2.0")
+    for v in [1.25, 1.5, 4.0] {
+        expect(&problems, "\(v) with auto_zoom", zoom(["auto_zoom_zoom": v], [.autoZoom]),
+               "ok: \(v)")
+    }
+    expect(&problems, "1.2", zoom(["auto_zoom_zoom": 1.2], [.autoZoom]), range("1.2"))
+    expect(&problems, "4.5", zoom(["auto_zoom_zoom": 4.5], [.autoZoom]), range("4.5"))
+    expect(&problems, "1.5 without auto_zoom", zoom(["auto_zoom_zoom": 1.5], []), needs)
+    expect(&problems, "1.5 with the other two only",
+           zoom(["auto_zoom_zoom": 1.5], [.shortcutOverlays, .speedUpTyping]), needs)
+    expect(&problems, "5 without auto_zoom (range first)", zoom(["auto_zoom_zoom": 5], []),
+           range("5"))
+    let typed = zoom(["auto_zoom_zoom": "x"], [.autoZoom])
+    if typed.hasPrefix("ok") { problems.append("\"x\": admitted (\(typed))") }
+    let voice = " cannot be given — a voice-over records the microphone alone."
+    expect(&problems, "voice_over with auto_zoom_zoom",
+           kind(["source": "voice_over", "speed_up_typing": true, "auto_zoom_zoom": 1.5,
+                 "keys": "shortcuts"]),
+           "With source voice_over, speed_up_typing, auto_zoom_zoom, keys" + voice)
+    let camera = kind(["source": "camera", "auto_zoom_zoom": 1.5])
+    if !camera.contains("auto_zoom_zoom") || camera.hasPrefix("ok") {
+        problems.append("camera with auto_zoom_zoom: \(camera)")
+    }
+    row("Q9", problems, "auto_zoom_zoom: absent and null 2; 1.25…4 with auto_zoom; outside the "
+        + "range refused first, then without auto_zoom, in CU-140 (e)'s sentences; a stranger "
+        + "with voice_over and camera")
+}
+
 // MARK: - Q7: the follow-ups read the landing's container (#458)
 
 do {
@@ -237,10 +292,17 @@ func sealed() -> RecorderGrantDoors {
         cameraStatus: { .denied }, requestCamera: { _ in })
 }
 
-func gridRow(of view: NSView) -> Int? {
+/// The grid `view` sits in, walking up through a row's stack (CU-141).
+func grid(of view: NSView) -> NSGridView? {
     var parent = view.superview
     while let p = parent, !(p is NSGridView) { parent = p.superview }
-    guard let grid = parent as? NSGridView, let cell = grid.cell(for: view), let r = cell.row
+    return parent as? NSGridView
+}
+
+func gridRow(of view: NSView) -> Int? {
+    var cellView = view
+    while let p = cellView.superview, !(p is NSGridView) { cellView = p }
+    guard let grid = grid(of: view), let cell = grid.cell(for: cellView), let r = cell.row
     else { return nil }
     return grid.index(of: r)
 }
@@ -257,6 +319,7 @@ let keys = [
     RecorderPanelController.cursorKey, RecorderPanelController.autoZoomKey,
     RecorderPanelController.shortcutOverlaysKey, RecorderPanelController.speedUpTypingKey,
     RecorderPanelController.cameraLayoutKey, RecorderPanelController.cameraCutoutKey,
+    RecorderPanelController.autoZoomZoomKey,
 ]
 let polishKeys = [
     RecorderPanelController.autoZoomKey, RecorderPanelController.shortcutOverlaysKey,
@@ -303,7 +366,7 @@ do {
            rowsOf, note.map { n in [n + 1, n + 2, n + 3].map { "\($0)" } } ?? ["no note row"])
     expect(&problems, "Rate after them", rate.map { "\($0)" } ?? "nil",
            note.map { "\($0 + 4)" } ?? "no note row")
-    if let grid = boxes.autoZoom.superview as? NSGridView, let r = gridRow(of: boxes.autoZoom) {
+    if let grid = grid(of: boxes.autoZoom), let r = gridRow(of: boxes.autoZoom) {
         let label = grid.cell(atColumnIndex: 0, rowIndex: r).contentView as? NSTextField
         expect(&problems, "label", label?.stringValue ?? "nil", "When it lands:")
         for box in [boxes.shortcutOverlays, boxes.speedUpTyping] {
@@ -406,6 +469,86 @@ do {
     panel.restoreChoices()
     row("Q3", problems, "Zoom in on clicks live idle with a screen source, the other two only with "
         + "Record shortcuts too; greyed keep their values; applyPolish gates the choice the same")
+}
+
+// MARK: - Q8: the Zoom pop-up (CU-140 (a)…(d))
+
+do {
+    var problems: [String] = []
+    let level = boxes.autoZoomLevel
+    let zoomKey = RecorderPanelController.autoZoomZoomKey
+    func storedZoom() -> String {
+        UserDefaults.standard.object(forKey: zoomKey).map { "\($0)" } ?? "absent"
+    }
+    func choose(_ value: Double) {
+        level.select(level.itemArray.first {
+            ($0.representedObject as? NSNumber)?.doubleValue == value
+        })
+        panel.autoZoomLevelChanged(level)
+    }
+    expect(&problems, "in the box's grid row", gridRow(of: level).map { "\($0)" } ?? "nil",
+           gridRow(of: boxes.autoZoom).map { "\($0)" } ?? "the box has no row")
+    if level.superview !== boxes.autoZoom.superview || grid(of: level) == nil {
+        problems.append("the pop-up is not beside the box in one row")
+    }
+    expect(&problems, "not one of all", boxes.all.contains { $0 === level }, false)
+    expect(&problems, "titles", level.itemTitles,
+           ["125%", "150%", "175%", "200%", "250%", "300%", "400%"])
+    expect(&problems, "values",
+           level.itemArray.map { ($0.representedObject as? NSNumber)?.doubleValue ?? -1 },
+           [1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0])
+    expect(&problems, "action", level.action.map { NSStringFromSelector($0) } ?? "nil",
+           "autoZoomLevelChanged:")
+    if (level.target as AnyObject?) !== panel { problems.append("the pop-up's target") }
+    UserDefaults.standard.removeObject(forKey: zoomKey)
+    panel.restoreChoices()
+    expect(&problems, "absent reads", level.titleOfSelectedItem ?? "nil", "200%")
+    expect(&problems, "absent value", boxes.autoZoomZoom, 2.0)
+    pick(displayRow())
+    tick(boxes.autoZoom, false)
+    tick(boxes.autoZoom, true)
+    tick(boxes.speedUpTyping, true)
+    tick(boxes.speedUpTyping, false)
+    expect(&problems, "ticking boxes leaves the key", storedZoom(), "absent")
+    choose(1.5)
+    expect(&problems, "150% writes", storedZoom(), "1.5")
+    expect(&problems, "the choice", panel.currentChoice().autoZoomZoom, 1.5)
+    for (value, want) in [(3.0 as Any, "300%"), (1.8 as Any, "200%"), ("x" as Any, "200%")] {
+        level.selectItem(at: 0)
+        UserDefaults.standard.set(value, forKey: zoomKey)
+        panel.restoreChoices()
+        expect(&problems, "stored \(value) restores", level.titleOfSelectedItem ?? "nil", want)
+    }
+    pick(displayRow())
+    choose(2.5)
+    tick(boxes.autoZoom, true)
+    expect(&problems, "display, box on: enabled", level.isEnabled, true)
+    tick(boxes.autoZoom, false)
+    expect(&problems, "box off: enabled", level.isEnabled, false)
+    expect(&problems, "box off keeps", level.titleOfSelectedItem ?? "nil", "250%")
+    tick(boxes.autoZoom, true)
+    for (name, tag) in [("Microphone Only", RecorderPanelController.voiceOverTag),
+                        ("Camera", RecorderPanelController.cameraTag)] {
+        panel.sourcePopup.selectItem(withTag: tag)
+        panel.refreshSizeNote()
+        panel.syncControlsEnabled()
+        expect(&problems, "\(name): enabled", level.isEnabled, false)
+        expect(&problems, "\(name): kept", level.titleOfSelectedItem ?? "nil", "250%")
+    }
+    pick(displayRow())
+    panel.phase = .countdown(3)
+    panel.syncControlsEnabled()
+    expect(&problems, "counting down: enabled", level.isEnabled, false)
+    panel.phase = .idle
+    panel.syncControlsEnabled()
+    expect(&problems, "idle again: enabled", level.isEnabled, true)
+    expect(&problems, "kept through it all", panel.currentChoice().autoZoomZoom, 2.5)
+    UserDefaults.standard.removeObject(forKey: zoomKey)
+    for key in polishKeys { UserDefaults.standard.removeObject(forKey: key) }
+    panel.restoreChoices()
+    row("Q8", problems, "the Zoom pop-up beside Zoom in on clicks: seven levels 125%…400%, 200% "
+        + "when absent or stale, its key written only by its own change, the choice's zoom, live "
+        + "only idle with a screen source and the box ticked, greyed keeping its value")
 }
 
 for (key, value) in zip(keys, originals) {

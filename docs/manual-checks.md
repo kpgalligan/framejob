@@ -370,6 +370,12 @@ the same way.
 - **Expect:** the bar opens above the text with the cursor in its field; every match is marked in yellow and the current one more strongly, with an outline, the words still easy to read in both looks; the count reads like "3 of 12" and nothing in the bar is cut off or overlaps at the narrowest width; Return, ⇧Return, › and ‹ move the current match and the text scrolls to it, the cursor staying in the field; the range and the playhead never move; Esc closes the bar, and Space, J, K and L work at once; the click selects the word and leaves the bar, the first Esc clears the selection and the second closes the bar; ⌘Return selects the current match's word (shaded on the timeline as the range), the playhead jumps to it, the bar stays open and ⌫ deletes the word as one Delete Words step, which ⌘Z puts back; on the Media tab ⌘F puts the cursor in Search by name with its text selected, typing narrows the list, Return leaves the field and Space plays; ⌘Return in the first project's canvas text starts a new line there, and the second project's transcript selects nothing and its playhead does not move.
 - **Source:** #434, spec §11 TX-37; #559, #560, spec §11 TX-43, TX-45; #603, spec §11 TX-48.
 
+**JOB-68 — Zoom in on clicks at a smaller Zoom**
+- **Do:** Open File ▸ New Recording… (⌥⌘N) with a display as the Source, once in the light look and once in the dark. Look at the "When it lands:" row, untick Zoom in on clicks and tick it again. Then set the pop-up beside it to 150% and make a real recording of a minute or so with several clicks; set it to 125% and make a second one of the same work. Play each landed clip.
+- **Expect:** the pop-up sits beside Zoom in on clicks on the same line, reads 200% the first time, is greyed while the box is unticked and keeps its value; it reopens on the level you chose; each recording lands with its Auto Zoom step, and the 150% and 125% zooms are visibly shallower than 200%, the 125% one the shallowest, still following the clicks.
+- **Answer:** which level reads best for a tutorial?
+- **Source:** spec §11 CU-140, CU-141.
+
 ## Clip tab and action lane
 
 Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Action, ⌥⌘K).

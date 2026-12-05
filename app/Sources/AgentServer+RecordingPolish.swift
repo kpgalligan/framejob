@@ -5,7 +5,8 @@ import Foundation
 /// refusals, and the tool door's follow-up after `land` and any Enhance Voice — the panel's
 /// "When it lands:" boxes without the panel. Every command is its tool's own body
 /// (`autoZoom(document:clips:settings:)` and the two beside it) at the tools' defaults, since a
-/// tool reads no `UserDefaults`, each its own undo step.
+/// tool reads no `UserDefaults`, each its own undo step — but Auto Zoom's `zoom` is the
+/// choice's, `auto_zoom_zoom` (spec §11 CU-140 (d), (e)), the panel's Zoom pop-up.
 extension AgentServer {
 
     /// The three booleans (default false), in the order auto_zoom, shortcut_overlays,
@@ -26,6 +27,31 @@ extension AgentServer {
         }
         return asked
     }
+
+    /// `auto_zoom_zoom` (CU-140 (e)), default 2, read after the three booleans: its type, then
+    /// outside 1.25…4 (or not finite), then given without `auto_zoom: true` in `asked`. A JSON
+    /// null is not given (`scalarArg`'s rule).
+    func recordingAutoZoomZoom(_ a: [String: Any], asked: [RecordingPolish.Command]) throws
+        -> Double
+    {
+        guard let zoom = try doubleArg(a, "auto_zoom_zoom") else { return AutoZoomSettings().zoom }
+        guard zoom.isFinite, (1.25...4).contains(zoom) else {
+            throw ToolError(message: Self.autoZoomZoomOutOfRange(zoom))
+        }
+        guard asked.contains(.autoZoom) else {
+            throw ToolError(message: Self.autoZoomZoomNeedsAutoZoom)
+        }
+        return zoom
+    }
+
+    /// CU-140 (e)'s range sentence.
+    static func autoZoomZoomOutOfRange(_ v: Double) -> String {
+        "auto_zoom_zoom is \(SpeedUpTyping.plain(v)); it runs 1.25–4."
+    }
+
+    /// CU-140 (e)'s sentence for `auto_zoom_zoom` without `auto_zoom: true`.
+    static let autoZoomZoomNeedsAutoZoom =
+        "auto_zoom_zoom sets how far auto_zoom zooms in, so it needs auto_zoom: true."
 
     /// CU-102 (b)'s `place` sentences.
     static func polishNeedsPlace(_ command: RecordingPolish.Command) -> String {
@@ -107,7 +133,8 @@ extension AgentServer {
                 fail { RecordingPolish.notReadySentence($0, tool: true) }
             case .run(let ran, let clips):
                 do {
-                    let answer = try polish(ran, document: document, clips: clips)
+                    let answer = try polish(
+                        ran, document: document, clips: clips, zoom: result.choice.autoZoomZoom)
                     fields[ran.rawValue] = Self.resultObject(answer) ?? answer
                 } catch let error as ToolError {
                     fields[ran.rawValue + "_error"] = error.message
@@ -121,13 +148,17 @@ extension AgentServer {
         onMain { RecordingPolish.forgetWait(document) }
     }
 
-    /// One command through its tool's body at the tools' defaults. SERVER THREAD.
+    /// One command through its tool's body at the tools' defaults, Auto Zoom at `zoom`, the
+    /// choice's (CU-140 (d)). SERVER THREAD.
     private func polish(
-        _ command: RecordingPolish.Command, document: ProjectDocument, clips: [UInt32]
+        _ command: RecordingPolish.Command, document: ProjectDocument, clips: [UInt32],
+        zoom: Double
     ) throws -> String {
         switch command {
         case .autoZoom:
-            return try autoZoom(document: document, clips: clips, settings: AutoZoomSettings())
+            var settings = AutoZoomSettings()
+            settings.zoom = zoom
+            return try autoZoom(document: document, clips: clips, settings: settings)
         case .shortcutOverlays:
             return try addShortcutOverlays(
                 document: document, clips: clips, settings: ShortcutOverlaySettings())

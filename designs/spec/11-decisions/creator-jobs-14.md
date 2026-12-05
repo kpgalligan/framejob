@@ -144,3 +144,63 @@ guard (no owner choice).
   carries forty-seven. JOB-67 adds the real keys' check: ⌘Return in one project's canvas text
   editor while a second project's find field holds the keys.
   Amends TX-43 (the key-equivalent door asks for the key window) and TX-47 (F17 (h), the count).
+
+## The recorder's Zoom in on clicks amount (2026-12-05)
+
+Recorded before the code. The owner's ask: Zoom in on clicks zooms too far at Auto Zoom's 200%,
+so the recorder panel says how far.
+
+- **CU-140 — A Zoom pop-up beside "Zoom in on clicks", the zoom the landed recording's Auto Zoom
+  plans at.**
+  - (a) **The pop-up** sits beside the box in the same grid row (`sheetRow([autoZoom,
+    autoZoomLevel])`), its seven items titled `"\(Int((v*100).rounded()))%"` for 1.25, 1.5,
+    1.75, 2, 2.5, 3 and 4, each carrying `NSNumber(value: v)` and read from `selectedItem`, never
+    by index (`+Rows`' rule). Percent, because the owner says 200% and Follow Subject's Zoom is in
+    % (VR-29). It belongs to `RecorderPolishBoxes` but not to its `all`, which stays the three
+    boxes. Its accessibility label is "Zoom in on clicks amount"; its tooltip says it is Auto
+    Zoom's Zoom.
+  - (b) **Live only while idle with a screen source AND the box ticked**; greyed, it keeps its
+    value.
+  - (c) **Its own key**, `FrameJobRecordingAutoZoomZoom`, the panel's nineteenth, a Double:
+    absent, non-finite or not one of the seven reads 2. It is written ONLY when the pop-up
+    changes (`autoZoomLevelChanged(_:)`, then `controlChanged`), never by `persistChoices`, so no
+    other control, and no probe that ticks a box, writes it; restored on show. It is not the Auto
+    Zoom sheet's `FrameJobAutoZoomZoom`: the sheet keeps its own Zoom, in ×.
+  - (d) **The choice carries it** as `RecordingChoice.autoZoomZoom` (default
+    `AutoZoomSettings().zoom`, 2), read only with `autoZoom`. The panel's follow plans with Auto
+    Zoom's remembered sheet values but `zoom` = `result.choice.autoZoomZoom` (amends CU-101 (g));
+    the tool door with `AutoZoomSettings()` but `zoom` = the choice's (amends CU-100's and CU-101
+    (j)'s "tools' defaults").
+  - (e) **`record_screen`'s `auto_zoom_zoom`**, a number, default 2, read right after the three
+    polish booleans and before any grant: `doubleArg`'s own type refusal, then outside 1.25…4 (or
+    non-finite) "auto_zoom_zoom is <v>; it runs 1.25–4." (`SpeedUpTyping.plain(v)`), then given
+    without `auto_zoom: true` "auto_zoom_zoom sets how far auto_zoom zooms in, so it needs
+    auto_zoom: true."; a JSON null is not given. With `voice_over` and `camera` it is a stranger
+    refused by name, after `speed_up_typing` in both lists (amends CU-102 (b)).
+  - (f) **`land_recording`'s same argument**, refused without `movie` with the other polish names
+    ("auto_zoom_zoom cannot be given without movie — a voice-over has no screen clips."), then
+    the same refusals; its choice carries it, so the panel door's zoom comes from the argument,
+    not the pop-up (amends CU-102 (c)).
+  - (g) **No core change**: `plan_zooms` already takes `zoom` in 1.25–4
+    (`core/src/cursor_zoom.rs`).
+- **CU-141 — The proof.** `tools/proof/cu10_probe.py`: **Q8** the panel, never shown — the pop-up
+  in the box's grid row, the seven titles and values, its action `autoZoomLevelChanged:` on the
+  panel; an absent key reads 2; ticking a box leaves the key absent; choosing 150% writes 1.5 and
+  `currentChoice().autoZoomZoom` is 1.5; a stored 3 restores 300%, a stored 1.8 and a stored "x"
+  read 200%; enabled only idle with a display and the box ticked (Microphone Only, Camera, a
+  countdown and the box off grey it), greyed keeping its value. **Q9** `recordingAutoZoomZoom`:
+  absent and null read 2; 1.25, 1.5 and 4 with auto_zoom read themselves; 1.2 and 4.5 the range
+  sentence exactly; 1.5 with none asked the needs sentence exactly; 5 with none asked the range
+  first; `"x"` refused; `recordingSourceKind` refuses it by name with voice_over (after
+  speed_up_typing, before keys) and with camera. Q1 finds the "When it lands:" label by walking up
+  from the box to its grid (as `gridRow(of:)`), since the box now sits in a row stack. Mutants
+  `zoom-popup-ignored` (Q8), `zoom-written-on-any-change` (Q8), `zoom-range-admitted` (Q9) and
+  `zoom-without-auto-zoom` (Q9). `tools/proof/cu10_proof.py`: **P8** the tool door with
+  `auto_zoom: true, auto_zoom_zoom: 1.5` — the answer holds `auto_zoom`, the undo top is "Auto
+  Zoom", and the project equals a fresh landing with none plus `auto_zoom {clips, zoom: 1.5}` by
+  hand and differs from one at 2; **P8b** the same through the panel door; **P9** `auto_zoom_zoom:
+  5` and `auto_zoom_zoom` without `auto_zoom` refused in the exact sentences through
+  `land_recording` and `record_screen` (before any grant), and with `source: voice_over` by name,
+  the project unchanged. Mutants `tool-zoom-default` (P8) and `panel-zoom-remembered` (P8b).
+  `recording_probe.py` 5d's harness keys are nineteen. JOB-68 is the person's check: a real
+  recording at 150% and at 125%.

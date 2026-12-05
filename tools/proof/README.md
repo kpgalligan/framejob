@@ -30909,22 +30909,24 @@ python3 tools/proof/creator_spike/mouth_spike.py
 
 The recorded runs are in `designs/creator-jobs.md`'s SW8 record. Person check: JOB-55.
 
-## Road map "creator-jobs" CU10 — the recorder polishes on landing (`cu10_probe.py` B0, Q1–Q7 with `cu10_probe.swift`; `cu10_proof.py` Z0, P1, P1b, P2, P3, P4, P5; nine mutants; spec §11 CU-100…CU-103, #458)
+## Road map "creator-jobs" CU10 — the recorder polishes on landing (`cu10_probe.py` B0, Q1–Q9 with `cu10_probe.swift`; `cu10_proof.py` Z0, P1, P1b, P2, P3, P4, P5, P6, P7, P8, P8b, P9; seventeen mutants; spec §11 CU-100…CU-103, #458, CU-140, CU-141)
 
 **Ungranted, no app.** `cu10_probe.py` builds `cu10_probe.swift` from `app/Sources` on
 `cu3c_probe.py`'s shape and exit rule R (`--sources`, `--mutant`, `--only`). The panel is
-`RecorderPanelController.shared`, never shown, under `sealed()` doors, and the eighteen
+`RecorderPanelController.shared`, never shown, under `sealed()` doors, and the nineteen
 `FrameJobRecording…` values are put back as they were.
 
 | Row | What it holds |
 |---|---|
-| Q1 | "When it lands:" with Zoom in on clicks, then Show shortcuts and Speed up typing unlabelled under it, directly after the Record shortcuts note and before Rate; each box `controlChanged:` on the panel, its tooltip naming its step |
+| Q1 | "When it lands:" with Zoom in on clicks, then Show shortcuts and Speed up typing unlabelled under it, directly after the Record shortcuts note and before Rate; each box `controlChanged:` on the panel, its tooltip naming its step; the label's grid found by walking up from the box, which sits in a row stack beside its Zoom pop-up (CU-141) |
 | Q2 | the three keys absent read on, on, off; a change writes all three; stored values restore |
 | Q3 | Zoom in on clicks live idle with a screen source, the other two only with Record shortcuts; greyed boxes keep their values; `applyPolish` gates the choice the same; Microphone Only, Camera and a countdown grey all three |
 | Q4 | `RecordingPolish.commands(of:)` in `allCases` order; the titles; `RecordingChoice()` asks none |
 | Q5 | `decide`: drop with no clips, wait while enhancing (past the limit too), run when ready and not busy, wait at 299 s, give up at 300 s |
 | Q6 | `recordingPolish`'s refusals in CU-102 (b)'s sentences and order, exact; `recordingSourceKind` refusing the three with voice_over (in `voiceOverScreenOnlyArguments` order) and camera |
 | Q7 | (#458) a `ProjectDocument` with a top-level clip of a screen media with a cursor file and a nest, the nest open: `screenClips` and `RecordingEnhance.present` with the landing's scope (nil) still find the landed clip, `isBusy` is true, and both `decide`s answer wait, not drop |
+| Q8 | (CU-140) the Zoom pop-up in Zoom in on clicks' grid row, its seven titles 125%…400% and values, `autoZoomLevelChanged:` on the panel; an absent key reads 200%; ticking boxes leaves the key absent; choosing 150% writes 1.5 and the choice's `autoZoomZoom` is 1.5; a stored 3 restores 300%, a stored 1.8 or "x" reads 200%; live only idle with a display and the box ticked (Microphone Only, Camera, a countdown and the box off grey it), greyed keeping its value |
+| Q9 | (CU-140 (e)) `recordingAutoZoomZoom`: absent and null read 2; 1.25, 1.5 and 4 with auto_zoom read themselves; 1.2 and 4.5 the range sentence, 1.5 without auto_zoom the needs sentence, 5 without auto_zoom the range first, exact; "x" refused; `recordingSourceKind` refusing it with voice_over (after speed_up_typing, before keys) and camera |
 
 `recording_probe.py`'s 5d and D3 count sixteen keys and 7c's arguments gain the three;
 `camera_recording_probe.swift`'s P3 and its box row count sixteen.
@@ -30948,14 +30950,26 @@ their own instance with P1b's pins and `-RCDevMeasureHandBackHold 2`, the Measur
 hand-back held 2 s past the sheet), the spoken voice, no nest, the panel door with `follow_wait`:
 P6 `enhance` alone answers `enhance_pending` false and undo reads Enhance Voice, Add Recording
 straight after the answer; P7 `enhance` and `auto_zoom` answers both pendings false and undo
-reads Auto Zoom, Enhance Voice, Add Recording.
+reads Auto Zoom, Enhance Voice, Add Recording. P8 (CU-141): the tool door with `auto_zoom` and
+`auto_zoom_zoom: 1.5` answers `auto_zoom`, undo reads Auto Zoom, Add Recording, and `get_project`
+equals a package landed with none and given `auto_zoom {clips, zoom: 1.5}` by hand, and differs
+from one at 2. P8b (P1b's instance, Auto Zoom's remembered Zoom pinned at 2): the same through the
+panel door with `follow_wait`, equal to P8's 1.5 hand-run. P9: `auto_zoom_zoom: 5` and
+`auto_zoom_zoom` without `auto_zoom` refused in CU-140 (e)'s sentences through `land_recording`
+and `record_screen` (before any grant), and with `source: voice_over` by name; the project
+unchanged.
 
 Mutants (each must fail its row): `cu10_probe.py --mutant place-admitted` and `keys-admitted`
 (Q6), `enhance-ignored` and `ready-ignored` (Q5), `absent-zoom-off` (Q2),
 `shortcuts-without-keys` (Q3), `open-container` (Q7: `RecordingEnhance.container(of:scope:)`
-answers the open container); `cu10_proof.py --mutant wrong-order` and `one-step` (P1),
+answers the open container), CU-141's `zoom-popup-ignored` (Q8: `applyPolish` gives the choice
+2), `zoom-written-on-any-change` (Q8: `persistPolish` writes the pop-up's key),
+`zoom-range-admitted` and `zoom-without-auto-zoom` (Q9); `cu10_proof.py --mutant wrong-order` and
+`one-step` (P1),
 `polish-ignores-measuring` (P7: the polish's follow reads only Enhance's timer) and
-`wait-ignores-measuring` (P6: `follow_wait` reads only Enhance's timer), each on
+`wait-ignores-measuring` (P6: `follow_wait` reads only Enhance's timer), CU-141's
+`tool-zoom-default` (P8: the tool door's Auto Zoom ignores the choice's zoom) and
+`panel-zoom-remembered` (P8b: the panel's follow keeps Auto Zoom's remembered Zoom), each on
 a `tree_copy.py` copy whose app it builds; and by hand `open-container` again for P5 (edited into
 the tree, `make app-debug`, `--only P5` fails, the file restored).
 

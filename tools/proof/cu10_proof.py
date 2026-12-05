@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Road map "creator-jobs" CU10 — the recorder polishes on landing (spec §11 CU-100…CU-103).
+"""Road map "creator-jobs" CU10 — the recorder polishes on landing (spec §11 CU-100…CU-103, and
+CU-140, CU-141: the Zoom in on clicks amount).
 
     python3 tools/proof/cu10_proof.py [SOCKET] [--only P1,P2,…] [--mutant NAME] [--app PATH]
 
@@ -43,11 +44,23 @@ Rows:
   the measurement, not only the follow's timer. P7 `enhance: true, auto_zoom: true`:
   `enhance_pending` and `polish_pending` false and undo reads "Auto Zoom", "Enhance Voice", "Add
   Recording" — the polish did not commit inside the hold.
+- P8 (CU-141) the door tool with `auto_zoom: true, auto_zoom_zoom: 1.5`: the answer holds an
+  `auto_zoom` object; undo reads "Auto Zoom", then "Add Recording"; `get_project` (before the
+  undos) equals a fresh package landed with none and given `auto_zoom {clips, zoom: 1.5}` by
+  hand, and differs from one given `auto_zoom {clips}` at 2.
+- P8b the same through the door panel with `follow_wait: 330`, on P1b's instance (Auto Zoom's
+  remembered Zoom pinned at 2): `polish_pending` false, the same undo names and the same
+  project as P8's 1.5 hand-run.
+- P9 `auto_zoom_zoom: 5, auto_zoom: true` and `auto_zoom_zoom: 1.5` alone refused in CU-140
+  (e)'s exact sentences through `land_recording` (with movie) and `record_screen` (before any
+  grant); `auto_zoom_zoom` with `source: voice_over` refused by name; the project unchanged.
 
 `--mutant NAME` edits a `tree_copy.py` copy, builds its app and runs the mutant's rows on it:
 `wrong-order` (the commands reversed) and `one-step` (the tool door's three runs inside one undo
 group), both P1; #546's `polish-ignores-measuring` (the polish's follow reads only Enhance's
-timer, P7) and `wait-ignores-measuring` (`follow_wait` reads only Enhance's timer, P6).
+timer, P7) and `wait-ignores-measuring` (`follow_wait` reads only Enhance's timer, P6); CU-141's
+`tool-zoom-default` (the tool door's Auto Zoom ignores the choice's zoom, P8) and
+`panel-zoom-remembered` (the panel's follow keeps Auto Zoom's remembered Zoom, P8b).
 CAUGHT exits 1, SURVIVED exits 0, a control that could not be performed exits 2.
 """
 
@@ -74,11 +87,12 @@ KEEP = {"media"}
 CALL_BOUND = 600
 BUILD_BOUND = 1500
 W, H = 640, 360
-PLAIN = ["P1", "P2", "P3", "P4"]
-PANEL = ["P1b"]
+PLAIN = ["P1", "P2", "P3", "P4", "P8", "P9"]
+PANEL = ["P1b", "P8b"]
 NESTED = ["P5"]
 HELD = ["P6", "P7"]
 ROWS = ["Z0"] + PLAIN + PANEL + NESTED + HELD
+ZOOMED_STEPS = ["Auto Zoom", "Add Recording"]
 ENHANCED_STEPS = ["Enhance Voice", "Add Recording"]
 NESTED_STEPS = ["Auto Zoom"] + ENHANCED_STEPS
 SPOKEN = ("This is the voice of a screen recording. Each sentence is spoken clearly, so the "
@@ -99,6 +113,10 @@ SENTENCES = {
     "voice": "With source voice_over, auto_zoom cannot be given — a voice-over records the "
              "microphone alone.",
     "movie": "auto_zoom cannot be given without movie — a voice-over has no screen clips.",
+    "zoom_range": "auto_zoom_zoom is 5; it runs 1.25–4.",
+    "zoom_needs": "auto_zoom_zoom sets how far auto_zoom zooms in, so it needs auto_zoom: true.",
+    "zoom_voice": "With source voice_over, auto_zoom_zoom cannot be given — a voice-over records "
+                  "the microphone alone.",
 }
 
 POLISH_FILE = "app/Sources/RecordingPolish.swift"
@@ -133,6 +151,12 @@ MUTANTS = {
         "RecordingPolish.isPending(document)\n",
         "                    RecordingEnhance.isPending(document) || "
         "RecordingPolish.isPending(document)\n")]),
+    "tool-zoom-default": (["P8"], [(
+        TOOL_FILE, "            settings.zoom = zoom\n",
+        "            settings.zoom = AutoZoomSettings().zoom\n")]),
+    "panel-zoom-remembered": (["P8b"], [(
+        FOLLOW_FILE, "                settings.zoom = zoom\n",
+        "                _ = zoom\n")]),
 }
 
 results = {}
@@ -360,6 +384,78 @@ def p1b(client, files):
           f"P1's {same}")
 
 
+zoom_hand = {}
+
+
+def zoom_by_hand(client, rec, zoom):
+    """A fresh package landed with no polish, then `auto_zoom` by hand on its screen clips at
+    `zoom` (None: the tool's default, 2); kept per zoom for this run."""
+    if zoom in zoom_hand:
+        return zoom_hand[zoom]
+    doc = Doc(client, f"zoom-hand-{zoom or 'default'}")
+    try:
+        doc.call("land_recording", **rec)
+        clips = screen_clips(doc.state(), rec["movie"])
+        doc.call("auto_zoom", clips=clips, **({"zoom": zoom} if zoom is not None else {}))
+        zoom_hand[zoom] = doc.state()
+        return zoom_hand[zoom]
+    finally:
+        doc.close()
+
+
+def p8(client, files, door):
+    """CU-141: `auto_zoom_zoom: 1.5` reaches the landing's Auto Zoom through `door`."""
+    row = "P8" if door == "tool" else "P8b"
+    rec = recording(files)
+    doc = Doc(client, row.lower())
+    extra = {} if door == "tool" else {"door": "panel", "follow_wait": 330}
+    try:
+        answer = doc.call("land_recording", auto_zoom=True, auto_zoom_zoom=1.5, **extra, **rec)
+        landed = doc.state()
+        names = doc.undo_names(2)
+    finally:
+        doc.close()
+    hand = zoom_by_hand(client, rec, 1.5)
+    default = zoom_by_hand(client, rec, None)
+    same, differs = landed == hand, landed != default
+    if door == "tool":
+        told = isinstance(answer.get("auto_zoom"), dict) and not answer.get("auto_zoom_error")
+        what = f"answer auto_zoom {told} (error {answer.get('auto_zoom_error')!r})"
+    else:
+        told = answer.get("polish_pending") is False
+        what = f"polish_pending {answer.get('polish_pending')}"
+    check(row, told and names == ZOOMED_STEPS and same and differs,
+          f"{what}; undo {names}; get_project equal to auto_zoom at 1.5 by hand {same}, "
+          f"different from at 2 {differs}")
+
+
+def p9(client, files):
+    """CU-141: `auto_zoom_zoom`'s refusals through both tools, before any grant."""
+    rec = recording(files)
+    doc = Doc(client, "p9")
+    try:
+        before = doc.state()
+        rows = [
+            ("land_recording 5", "zoom_range",
+             lambda: doc.call("land_recording", auto_zoom=True, auto_zoom_zoom=5, **rec)),
+            ("land_recording without auto_zoom", "zoom_needs",
+             lambda: doc.call("land_recording", auto_zoom_zoom=1.5, **rec)),
+            ("record_screen 5", "zoom_range",
+             lambda: doc.call("record_screen", seconds=1, auto_zoom=True, auto_zoom_zoom=5)),
+            ("record_screen without auto_zoom", "zoom_needs",
+             lambda: doc.call("record_screen", seconds=1, auto_zoom_zoom=1.5)),
+            ("record_screen voice_over", "zoom_voice",
+             lambda: doc.call("record_screen", seconds=1, source="voice_over",
+                              auto_zoom_zoom=1.5)),
+        ]
+        for name, want, body in rows:
+            said = refusal(body)
+            check("P9", said == SENTENCES[want], f"{name}: {said!r}")
+        check("P9", doc.state() == before, "the project unchanged by the five refusals")
+    finally:
+        doc.close()
+
+
 def spoken_recording(files):
     """`recording` with the spoken voice as its microphone; None when `say` cannot make it."""
     spoken = spoken_voice()
@@ -476,6 +572,17 @@ def plain_rows(client, files):
         attempt(lambda: p1_p2(client, files), *({"P1", "P2"} & selected))
     if {"P3", "P4"} & selected:
         attempt(lambda: p3_p4(client, files), *({"P3", "P4"} & selected))
+    if "P8" in selected:
+        attempt(lambda: p8(client, files, "tool"), "P8")
+    if "P9" in selected:
+        attempt(lambda: p9(client, files), "P9")
+
+
+def panel_rows(client, files):
+    if "P1b" in selected:
+        attempt(lambda: p1b(client, files), "P1b")
+    if "P8b" in selected:
+        attempt(lambda: p8(client, files, "panel"), "P8b")
 
 
 def own_instances(binary, files):
@@ -483,7 +590,7 @@ def own_instances(binary, files):
     answers the tags that did not."""
     deaf = []
     launches = [
-        (PANEL, PANEL_ARGS, "panel", lambda c: attempt(lambda: p1b(c, files), "P1b")),
+        (PANEL, PANEL_ARGS, "panel", lambda c: panel_rows(c, files)),
         (NESTED, PANEL_ARGS, "nested", lambda c: attempt(lambda: p5(c, files), "P5")),
         (HELD, HELD_ARGS, "held", lambda c: attempt(lambda: p6_p7(c, files), *HELD)),
     ]

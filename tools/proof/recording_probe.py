@@ -1112,7 +1112,8 @@ rows at Microphone Only (screens + 4 since CR1c's Camera row, whose key makes
 too" key its ten, spec §11 CAM-11; road map "audio" AP6 part 3's "Enhance the microphone
 when it lands" key its eleven, spec §11 AU-69; road map "creator-jobs" CU6's Record
 shortcuts key its twelve, spec §11 CU-62; CU3c's Cursor key its thirteen, spec §11
-CU-36; CU10's three "When it lands:" keys its fourteenth to sixteenth, spec §11 CU-102; CO8's Layout and Remove-background keys its seventeenth and eighteenth, spec §11 CO-82), 7c's arguments gain `source` (and,
+CU-36; CU10's three "When it lands:" keys its fourteenth to sixteenth, spec §11 CU-102; CO8's Layout and Remove-background keys its seventeenth and eighteenth, spec §11 CO-82; the
+Zoom pop-up's key beside Zoom in on clicks its nineteenth, spec §11 CU-140), 7c's arguments gain `source` (and,
 with camera-recording CR1b, spec §11 CAM-4, `camera`, and CR2a's `camera_format`; D10's vocabulary
 sentence lists `screen, voice_over, camera` since) and 7d's
 phrases `voice_over` and `Microphone Only`. Measured 2026-10-02, each
@@ -3760,7 +3761,7 @@ func chrome(_ request: [String: Any]) -> [String: Any] {
                     "topKept": abs(grown.maxY - before.maxY) < 0.5,
                     "back": abs(back.height - before.height) < 0.5,
                     "noteShown": noteShownWhileSet, "noteHiddenAfter": panel.noteLabel.isHidden]
-    // The eighteen keys the harness pins are the panel's own, by name.
+    // The nineteen keys the harness pins are the panel's own, by name.
     out["keys"] = [RecorderPanelController.displayKey, RecorderPanelController.microphoneKey,
                    RecorderPanelController.systemAudioKey, RecorderPanelController.showClicksKey,
                    RecorderPanelController.rateKey, RecorderPanelController.sizeKey,
@@ -3773,7 +3774,8 @@ func chrome(_ request: [String: Any]) -> [String: Any] {
                    RecorderPanelController.shortcutOverlaysKey,
                    RecorderPanelController.speedUpTypingKey,
                    RecorderPanelController.cameraLayoutKey,
-                   RecorderPanelController.cameraCutoutKey]
+                   RecorderPanelController.cameraCutoutKey,
+                   RecorderPanelController.autoZoomZoomKey]
 
     // AccentButton stores its fill.
     let plain = AccentButton(title: "x", symbol: nil, fallback: "", tooltip: "", action: nil)
@@ -7749,8 +7751,8 @@ def section_chrome(binary, sources):
     check("5d: … and setNote(\"\") hides it and shrinks the window back",
           rf.get("back") is True and rf.get("noteHiddenAfter") is True, f"{rf}")
     keys = answer.get("keys") or []
-    check("5d: eighteen distinct FrameJobRecording… keys",
-          len(set(keys)) == 18 and all(k.startswith("FrameJobRecording") for k in keys), f"{keys}")
+    check("5d: nineteen distinct FrameJobRecording… keys",
+          len(set(keys)) == 19 and all(k.startswith("FrameJobRecording") for k in keys), f"{keys}")
     harness = open(HARNESS_MAIN).read()
     # The pins are spelled as string LITERALS in the harness, not as
     # `RecorderPanelController.<key>`, so that a tree from before the recorder
@@ -7758,7 +7760,7 @@ def section_chrome(binary, sources):
     # (the phase-5 cross-build); the probe reads the constants' VALUES off the
     # app and looks for each of those strings in the harness's text.
     check("5d: the harness pins every one of them by VALUE",
-          len(keys) == 18 and all(f'"{k}"' in harness for k in keys), f"{keys}")
+          len(keys) == 19 and all(f'"{k}"' in harness for k in keys), f"{keys}")
     print("  5e — AccentButton(fill:) and RecorderStatusItem.label")
     a = answer.get("accent") or {}
     check("5e: AccentButton's default fill is DS.accent", a.get("defaultIsAccent") is True, f"{a}")
@@ -8820,7 +8822,7 @@ FILE_GROUP_ORDER = [
 # document, so the catalog is the ops less these plus the app-state tools.
 OPS_WITHOUT_TOOLS = {"keep_range"}
 RECORD_SCREEN_ARGUMENTS = [
-    "auto_zoom", "camera", "camera_cutout", "camera_format", "camera_layout", "cursor", "display",
+    "auto_zoom", "auto_zoom_zoom", "camera", "camera_cutout", "camera_format", "camera_layout", "cursor", "display",
     "enhance",
     "include_framejob_windows", "keys", "microphone", "path", "place", "project", "rate", "seconds",
     "shortcut_overlays", "show_clicks", "size", "source", "speed_up_typing", "system_audio",

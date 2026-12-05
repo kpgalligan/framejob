@@ -15893,7 +15893,7 @@
     {
      "id": "rec-polish-zoom",
      "name": "Zoom in on clicks",
-     "summary": "After the recording lands, runs Auto Zoom on its screen clips.",
+     "summary": "After the recording lands, runs Auto Zoom on its screen clips, zooming in by the menu beside the box, 125% to 400%.",
      "page": "recording/when-it-lands",
      "anchor": "zoom-in-on-clicks",
      "where": "New Recording panel ▸ When it lands ▸ Zoom in on clicks"
@@ -19291,7 +19291,7 @@
     {
      "id": "mcp-record-after-landing",
      "name": "After-landing steps",
-     "summary": "auto_zoom, shortcut_overlays and speed_up_typing run those tools on the screen clips after the landing, each its own undo step.",
+     "summary": "auto_zoom, shortcut_overlays and speed_up_typing run those tools on the screen clips after the landing, each its own undo step; auto_zoom_zoom sets how far auto_zoom zooms in.",
      "page": "mcp/record-screen",
      "anchor": "run-steps-after-it-lands",
      "where": "Recorder panel ▸ When it lands:",

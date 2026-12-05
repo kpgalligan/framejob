@@ -8,7 +8,8 @@ import AppKit
 /// the step acts. A refusal from one run moves on to the next command, whose clock starts then.
 ///
 /// The panel's settings are what each menu door would use (CU-101 (g)): Auto Zoom's remembered
-/// sheet values with Zoom on typing on whenever the files hold typing, the overlays' defaults
+/// sheet values with Zoom on typing on whenever the files hold typing and its zoom the panel's
+/// Zoom pop-up's, carried by the choice (CU-140 (d)), the overlays' defaults
 /// and Speed Up Typing's remembered sheet values. Nothing here asks: a plan with no ops and a
 /// `.drop` are quiet, and a refusal, a give-up or a read failure is said at the inspector's foot
 /// (`projectDocumentDidRefuse`), with no beep and no sheet (CU-101 (h)). A timer is not an
@@ -19,6 +20,8 @@ extension RecordingPolish {
         weak var document: ProjectDocument?
         let paths: [String]
         let scope: UInt32?
+        /// The choice's Zoom in on clicks amount (CU-140 (d)).
+        let autoZoomZoom: Double
         var commands: [Command]
         var started = Date()
         var enhancing = false
@@ -27,10 +30,14 @@ extension RecordingPolish {
         var reading = false
         var timer: Timer?
 
-        init(document: ProjectDocument, paths: [String], scope: UInt32?, commands: [Command]) {
+        init(
+            document: ProjectDocument, paths: [String], scope: UInt32?, autoZoomZoom: Double,
+            commands: [Command]
+        ) {
             self.document = document
             self.paths = paths
             self.scope = scope
+            self.autoZoomZoom = autoZoomZoom
             self.commands = commands
         }
     }
@@ -48,7 +55,7 @@ extension RecordingPolish {
         let id = minted
         let follow = Follow(
             document: document, paths: screenPaths(of: result), scope: document.scope,
-            commands: asked)
+            autoZoomZoom: result.choice.autoZoomZoom, commands: asked)
         follows[id] = follow
         // `scheduledTimer` adds it in the DEFAULT mode: it waits out a drag.
         follow.timer = Timer.scheduledTimer(withTimeInterval: checkInterval, repeats: true) {
@@ -112,7 +119,10 @@ extension RecordingPolish {
             follow.commands.removeFirst()
             follow.started = Date()
             if follow.commands.isEmpty { end(id, document) }
-            if let reason = run(ran, clips: ids, tracks: follow.tracks ?? [:], in: document) {
+            if let reason = run(
+                ran, clips: ids, tracks: follow.tracks ?? [:], zoom: follow.autoZoomZoom,
+                in: document)
+            {
                 refuse(ran, reason, in: document)
             }
         }
@@ -169,9 +179,10 @@ extension RecordingPolish {
     // MARK: - The three runs
 
     /// Plans `command` over `clips` and commits it as one grouped step; nil when it applied or
-    /// had nothing to do, else the sentence to say. Main.
+    /// had nothing to do, else the sentence to say. Auto Zoom plans at `zoom`, the choice's
+    /// (CU-140 (d)). Main.
     private static func run(
-        _ command: Command, clips ids: [UInt32], tracks: [UInt32: ReelCursor],
+        _ command: Command, clips ids: [UInt32], tracks: [UInt32: ReelCursor], zoom: Double,
         in document: ProjectDocument
     ) -> String? {
         let snapshot = document.editedProject.snapshot
@@ -180,6 +191,7 @@ extension RecordingPolish {
             switch command {
             case .autoZoom:
                 var settings = AutoZoomSettings.remembered(.standard)
+                settings.zoom = zoom
                 settings.typing = AutoZoom.hasTyping(tracks)
                 let plan = try AutoZoom.plan(
                     clips, tracks: tracks, project: document.editedProject, settings: settings,

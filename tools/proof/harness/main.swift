@@ -411,6 +411,8 @@ enum Harness {
             "FrameJobRecordingAutoZoom": true,
             "FrameJobRecordingShortcutOverlays": true,
             "FrameJobRecordingSpeedUpTyping": false,
+            // Zoom in on clicks' amount (spec §11 CU-140 (c)), at its absent-key reading: 200%.
+            "FrameJobRecordingAutoZoomZoom": 2.0,
             // The camera's Layout and Remove-background box (road map creator-jobs CO8, spec §11
             // CO-82), at their absent-key readings: Corner, off.
             "FrameJobRecordingCameraLayout": "corner_square",
