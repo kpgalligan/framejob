@@ -1,4 +1,4 @@
-// Road map "stage-3d" ST2 (spec §11 ST-5, ST-15): the probe of `stage3d_proof.py`'s U rows,
+// Road map "stage-3d" ST2 and ST4 (spec §11 ST-5, ST-10, ST-15): the probe of `stage3d_proof.py`'s U rows,
 // compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
 // `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
 // `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
@@ -26,6 +26,16 @@
 //   commits exactly one edit, "Film in 3D", of one `set_video {stage: {}}` naming only the
 //   other clip — the clips Clip ▸ Film in 3D takes; with only the behind clip selected it is
 //   disabled and a press commits nothing.
+// - U5 (ST4) the section's lens rows: with no action selected, Focus ▸ Point on a clip with an
+//   off-centre target commits one `set_video` whose focus is the target's two numbers; with an
+//   action selected, f-number's quick 5.6 commits one `set_action_end {video: {stage:
+//   {f_number: 5.6}}}` and Depth of Field ▸ Gathered one BASE `set_video {stage: {dof:
+//   "gathered"}}`; with an action selected over a BASE focus point and an end moving the target,
+//   Follows Target commits exactly one `set_action_end` whose focus is the shown target's two
+//   numbers and no `set_video`, and over a `null` base one `set_action_end {video: {stage:
+//   {focus: null}}}`.
+// - U6 (ST4) `MetalRenderer.stageSamples` answers 256, 64, 32 and 256 for a pass 1, ½, ¼ and 2
+//   times its canvas's width (ST-10 as amended at ST4).
 
 import AppKit
 
@@ -47,7 +57,9 @@ guard arguments.count == 2,
     let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
     let workPath = request["work"] as? String
 else {
-    for id in ["U1", "U2", "U3", "U4"] { row(id, false, "the request could not be read") }
+    for id in ["U1", "U2", "U3", "U4", "U5", "U6"] {
+        row(id, false, "the request could not be read")
+    }
     printJSON(["rows": rows])
     exit(0)
 }
@@ -376,6 +388,126 @@ if let (document, ids) = makeDocument(clips: 2), let event = click {
             : problems.joined(separator: "; "))
 } else {
     row("U4", false, "the fixture could not be made")
+}
+
+// ---- U5 -------------------------------------------------------------------------------------
+
+/// Picks item `index` of the popup in `section`'s row labelled `label`.
+func pick(_ section: InspectorSection?, _ label: String, _ index: Int) -> Bool {
+    guard let section, let found = labelled(section, label),
+        let popup = walk(found).lazy.compactMap({ $0 as? OptionPopupControl }).first
+    else { return false }
+    let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    item.tag = index
+    _ = popup.perform(NSSelectorFromString("itemPicked:"), with: item)
+    return true
+}
+
+func stageSection(_ pane: ClipPane) -> InspectorSection? {
+    pane.sections.first { $0.id == "video.stage_camera" }
+}
+
+if let (document, ids) = makeDocument(clips: 4) {
+    var problems: [String] = []
+    let (plain, keyed, pointed, nulled) = (ids[0], ids[1], ids[2], ids[3])
+    let offCentre = StagePatch(targetX: 0.2, targetY: -0.1, tilt: 20)
+    for clip in ids {
+        document.performGroupedEdit(
+            "Film", [.setVideo(clips: [clip], patch: VideoPatch(stage: .some(offCentre)))])
+    }
+    document.performGroupedEdit(
+        "Point", [.setVideo(clips: [pointed], patch: VideoPatch(
+            stage: .some(StagePatch(focus: .point(x: 0.3, y: 0.2)))))])
+    for clip in [keyed, pointed, nulled] {
+        document.performGroupedEdit("Action", [.addAction(clip: clip, at: second, duration: second)])
+    }
+    func action(_ clip: UInt32) -> UInt32? { document.project.snapshot.clip(clip)?.actions.first?.id }
+    if let a = action(pointed) {
+        document.performGroupedEdit("End", [.setActionEnd(
+            clip: pointed, action: a,
+            patch: ActionPatch(video: VideoPatch(stage: .some(StagePatch(targetX: 0.25)))))])
+    }
+    if let a = action(nulled) {
+        document.performGroupedEdit("End", [.setActionEnd(
+            clip: nulled, action: a,
+            patch: ActionPatch(video: VideoPatch(stage: .some(
+                StagePatch(focus: .point(x: 0.1, y: 0.1))))))])
+    }
+    func stagePatch(_ op: [String: Any], end: Bool) -> [String: Any]? {
+        let patch = op["patch"] as? [String: Any]
+        return (end ? (patch?["video"] as? [String: Any]) : patch)?["stage"] as? [String: Any]
+    }
+    // Point, no action selected.
+    applying = false
+    sent = []
+    var picked = pick(stageSection(clipPane(document, [plain], action: nil)), "Focus", 1)
+    var op = only()
+    if !picked || op["op"] as? String != "set_video"
+        || !same(stagePatch(op, end: false)?["focus"], ["x": 0.2, "y": -0.1])
+    {
+        problems.append("Point committed \(commits())")
+    }
+    // f-number and Depth of Field, an action selected.
+    let keyedPane = clipPane(document, [keyed], action: action(keyed))
+    sent = []
+    if let section = stageSection(keyedPane), let row = labelled(section, "f-number"),
+        let field = walk(row).lazy.compactMap({ $0 as? OptionFieldControl }).first
+    {
+        let item = NSMenuItem(title: "5.6", action: nil, keyEquivalent: "")
+        item.tag = 2
+        _ = field.perform(NSSelectorFromString("quickPicked:"), with: item)
+    }
+    op = only()
+    if op["op"] as? String != "set_action_end" || op["off"] != nil
+        || !same(op["patch"], ["video": ["stage": ["f_number": 5.6]]])
+    {
+        problems.append("f-number committed \(commits())")
+    }
+    sent = []
+    picked = pick(stageSection(keyedPane), "Depth of Field", 1)
+    op = only()
+    if !picked || op["op"] as? String != "set_video" || !same(op["clips"], [NSNumber(value: keyed)])
+        || !same(op["patch"], ["stage": ["dof": "gathered"]])
+    {
+        problems.append("Depth of Field committed \(commits())")
+    }
+    // Follows Target over a base point: the shown target (0.25, −0.1) keyed as the point.
+    sent = []
+    picked = pick(stageSection(clipPane(document, [pointed], action: action(pointed))), "Focus", 0)
+    op = only()
+    if !picked || op["op"] as? String != "set_action_end"
+        || !same(op["patch"], ["video": ["stage": ["focus": ["x": 0.25, "y": -0.1]]]])
+    {
+        problems.append("Follows Target over a base point committed \(commits())")
+    }
+    // Over a null base: the end's point removed.
+    sent = []
+    picked = pick(stageSection(clipPane(document, [nulled], action: action(nulled))), "Focus", 0)
+    op = only()
+    if !picked || op["op"] as? String != "set_action_end" || op["off"] != nil
+        || !same(op["patch"], ["video": ["stage": ["focus": NSNull()]]])
+    {
+        problems.append("Follows Target over a null base committed \(commits())")
+    }
+    applying = true
+    row("U5", problems.isEmpty,
+        problems.isEmpty
+            ? "Point → set_video focus (0.2, −0.1); f-number → set_action_end {f_number: 5.6}; "
+                + "Depth of Field → base set_video {dof}; Follows Target over a base point → "
+                + "set_action_end focus (0.25, −0.1); over a null base → set_action_end focus null"
+            : problems.joined(separator: "; "))
+} else {
+    row("U5", false, "the fixture could not be made")
+}
+
+// ---- U6 -------------------------------------------------------------------------------------
+
+do {
+    let answers = [1920, 960, 480, 3840].map {
+        MetalRenderer.stageSamples(destinationWidth: $0, canvasWidth: 1920)
+    }
+    row("U6", answers == [256, 64, 32, 256],
+        "widths 1, ½, ¼ and 2 times the canvas's: \(answers) (256, 64, 32, 256)")
 }
 
 finish()

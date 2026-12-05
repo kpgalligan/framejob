@@ -1,12 +1,12 @@
 ---
 title: Film in 3D
-description: Put a clip on a card in 3D and film it with a camera that tilts, turns, rolls, frames and changes lens around it.
+description: Put a clip on a card in 3D and film it with a camera that tilts, turns, rolls, frames, changes lens and focuses around it.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import AtAGlance from '@components/AtAGlance.astro';
 
-Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, and change the lens. Around the card the frame is transparent, so the tracks behind show through.
+Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, change the lens, and focus it with a depth of field you set. Around the card the frame is transparent, so the tracks behind show through.
 
 <AtAGlance menu="Clip ▸ Film in 3D" where="Clip tab ▸ Picture ▸ 3D Camera" tools="set_video" />
 
@@ -41,6 +41,23 @@ The card is the clip's whole canvas, so a small picture-in-picture clip is a sma
 
 **Reset** in the section's header turns Film in 3D off.
 
+## Focus and depth of field
+
+Seen at an angle, the card is nearer the camera at one edge than the other, so a real lens can't keep all of it sharp. The camera focuses on one point of the card, and the card blurs smoothly away from it, more the wider the lens opens.
+
+| Control | What it does | Range | Default |
+| --- | --- | --- | --- |
+| **Focus** | **Follows Target** focuses on the point the camera looks at. **Point** focuses on a point of its own, starting at the target so nothing jumps. | Follows Target, Point | Follows Target |
+| **Focus X**, **Focus Y** | The focus point, as a percentage of the picture's width and height from its center, like the target. Greyed while the focus follows the target. | −50% to 50% | the target |
+| **f-number** | The lens's opening. A lower number blurs more away from the focus; a higher one keeps more of the card sharp. | 1 to 22 | 2.8 |
+| **Depth of Field** | How the blur is drawn. **Accumulated** films the card from many points across the lens and averages them: exact. **Gathered** blurs one sharp picture by how far each point is from the focus: faster, and a little softer where the blur changes quickly. | Accumulated, Gathered | Accumulated |
+
+- Straight on (Tilt and Turn both 0°) every point of the card is the same distance from the camera, so the card is sharp at any focus and f-number, and the clip still looks exactly as it does flat while the camera is at its default.
+- The card is a fixed physical size, so an f-number blurs the same at any canvas size, in the preview and in an export.
+- The blurred edge of the card fades into the tracks behind with no dark or bright rim.
+- Depth of Field belongs to the clip, like Film in 3D: it changes the clip whatever is selected, and an action can't change it.
+- The preview's speed control, View ▸ Preview Quality, also sets how many samples the blur takes at Half and Quarter, so it keeps up there and looks the same, only coarser.
+
 ## Film a nest as one card
 
 A [nest](/editing/nests/) clip can be filmed in 3D too. Every track inside it is drawn on one card, the size of the canvas the nest clip sits in, and the camera films that card. Group several tracks with **Nest**, then turn on Film in 3D on the nest clip to move them in 3D together.
@@ -71,6 +88,22 @@ A clip filmed in 3D inside a filmed nest is a card on the nest's card: it's film
 Every camera value animates. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
 
 Film in 3D itself belongs to the clip, so the checkbox and **Reset** change the clip whatever is selected, and an action can't turn it on or off.
+
+### Rack focus
+
+A rack focus pulls the focus from one part of the card to another over an action:
+
+<Steps>
+
+1. Add an action and select it.
+
+2. Set **Focus** to **Point**, then move **Focus X** and **Focus Y** to where the focus should end.
+
+</Steps>
+
+The focus moves over the action from where it was. If it was following the target, it starts at the target. **f-number** animates too.
+
+To pull the focus back to the target in a later action, select that action and choose **Focus ▸ Follows Target**: when the clip's own focus is a point, the action ends on a point at the target, and **Focus** then reads **Point**. A focus point set with one coordinate takes the other as 0%.
 
 ## Good to know
 

@@ -113,6 +113,22 @@ extension InspectorBinding {
             base.stage = patch.stage
             animatable.stage = nil
         }
+        // Depth of field's method is the clip's too (ST-5 as amended at ST4): an end refuses
+        // `dof`, so it lands on the base whatever is selected. An end's null focus is a removal,
+        // so Follows Target over a BASE focus point keys the shown target as the point instead;
+        // over a null base it stays the end's removal of its own point.
+        if case .some(.some(var part)) = animatable.stage {
+            if let dof = part.dof {
+                base.stage = .some(StagePatch(dof: dof))
+                part.dof = nil
+            }
+            if part.focus == .follows, clip.video?.stage?.focus != nil,
+                let shown = video(clip).stage?.target
+            {
+                part.focus = .point(x: shown.x, y: shown.y)
+            }
+            animatable.stage = part.isEmpty ? nil : .some(part)
+        }
         // A cursor's `smoothing` and `hide_idle` are the clip's (spec §11 CU-30, CU-40): the
         // recipe reads them from the BASE, so an end carrying them would have no effect. Two
         // independent rules. (a) The clip's own keys go to the base; only the other six stay

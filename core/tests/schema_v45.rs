@@ -84,7 +84,12 @@ fn a_stage_round_trips_byte_for_byte_after_hide_silent() {
         45,
         json!({"hide_silent": {"media": 1}, "stage": stage.clone()}),
     ));
-    assert_eq!(at(&opened.value(), "/clips/0/video/stage"), &stage);
+    // Format 46's three lens keys read as their defaults (ST-5 as amended at ST4).
+    let mut read = stage.clone();
+    read["focus"] = Value::Null;
+    read["f_number"] = json!(2.8);
+    read["dof"] = json!("accumulated");
+    assert_eq!(at(&opened.value(), "/clips/0/video/stage"), &read);
     let once = opened.to_json();
     let order = [
         "\"hide_silent\"",
@@ -111,6 +116,7 @@ fn a_partial_stage_reads_the_defaults() {
     assert_eq!(
         at(&opened.value(), "/clips/0/video/stage"),
         &json!({"target": {"x": 0.0, "y": 0.0}, "framing": 1.0, "tilt": 5.0,
-                "turn": 0.0, "roll": 0.0, "lens": 50.0})
+                "turn": 0.0, "roll": 0.0, "lens": 50.0, "focus": null, "f_number": 2.8,
+                "dof": "accumulated"})
     );
 }

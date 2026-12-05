@@ -2613,6 +2613,69 @@ fragment float4 framejob_stage_decode_fragment(ShadowVaryings in [[stage_in]],
     return float4(half4(float4(c * a, a)));
 }
 
+// The film's geometry, shared by the pinhole and the lens (ST-11 as amended at
+// ST4), each step in the pinhole's own order so its output is unchanged.
+//
+// The destination pixel `position` in canvas pixels, tested against the
+// container's clip rectangle (`clipped`), moved by a push or slide, then in
+// the container's pixels through the inverse of its placement.
+static inline float2 stageContainerPixel(float2 position, constant StageFilmUniforms &u,
+                                         thread bool &clipped) {
+    float2 px = canvasPixels(position, float2(u.canvasPerDestX, u.canvasPerDestY));
+    float2 canvasCentre = float2(u.canvasWidth, u.canvasHeight) * 0.5;
+    clipped = false;
+    if (u.clipEnabled > 0.5) {
+        float2 rel = rotate2(px - float2(u.clipX, u.clipY), -u.clipRotation);
+        clipped = abs(rel.x) > u.clipW * 0.5 || abs(rel.y) > u.clipH * 0.5;
+    }
+    // A push or slide moves the filmed picture inside its clip rectangle, as a
+    // flat layer moves inside its nest's: off the canvas pixel after the
+    // rectangle's test, before the inverse placement, so nothing is resampled.
+    px -= float2(u.offsetX, u.offsetY);
+    float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
+    return rotate2(px - canvasCentre - float2(u.frameX, u.frameY), -u.frameRotation)
+        / max(u.frameScale, 1e-4) + size * 0.5;
+}
+
+// The pinhole's ray through the container pixel `q`: forward times the lens in
+// frame widths, plus the pixel's place on the frame along right and up. Its
+// forward component is `focal`, so a point `k × dir` from the eye lies at view
+// depth `k × focal`.
+static inline float3 stageRay(float2 q, constant StageFilmUniforms &u) {
+    float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
+    float fx = q.x / size.x - 0.5;
+    float fy = (size.y * 0.5 - q.y) / size.x;
+    return u.focal * float3(u.forwardX, u.forwardY, u.forwardZ)
+        + fx * float3(u.rightX, u.rightY, u.rightZ) + fy * float3(u.upX, u.upY, u.upZ);
+}
+
+// A ray from `origin` along `dir` meeting the card's plane z = 0, as the uv of
+// the card; `t` is the ray's parameter at the hit and `parallel` says it never
+// meets the plane (its denominator guarded).
+static inline float2 stageCardUV(float3 origin, float3 dir, constant StageFilmUniforms &u,
+                                 thread float &t, thread bool &parallel) {
+    parallel = abs(dir.z) < 1e-9;
+    t = -origin.z / (parallel ? 1e-9 : dir.z);
+    float3 hit = origin + t * dir;
+    float2 card = max(float2(u.cardWidth, u.cardHeight), float2(1e-6));
+    return float2(hit.x / card.x + 0.5, 0.5 - hit.y / card.y);
+}
+
+// A wipe's factor at the container pixel `q` (ST-8 as amended at ST3), the
+// layer stage's rule with the container pixel in place of the layer's box, so
+// it meets a flat partner's edge in the same container.
+static inline float stageWipeFactor(float2 q, constant StageFilmUniforms &u) {
+    float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
+    float2 at = q / size;
+    float axis = abs(u.wipeDirY) > abs(u.wipeDirX) ? at.y : at.x;
+    if (u.wipeDirX < 0.0 || u.wipeDirY < 0.0) {
+        axis = 1.0 - axis;
+    }
+    float p = clamp(u.wipeProgress, 0.0, 1.0);
+    float edge = smoothstep(p - 0.005, p + 0.005, axis);
+    return u.wipeIncoming > 0.5 ? (1.0 - edge) : edge;
+}
+
 // The level filmed: the destination pixel in canvas pixels, then in the
 // container's pixels through the inverse of its placement (transparent
 // outside its clip rectangle), then the camera's ray through it meeting the
@@ -2626,30 +2689,13 @@ fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
                                              constant StageFilmUniforms &u [[buffer(0)]],
                                              texture2d<float> linearSurface [[texture(0)]],
                                              sampler samp [[sampler(0)]]) {
-    float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));
-    float2 canvasCentre = float2(u.canvasWidth, u.canvasHeight) * 0.5;
-    bool clipped = false;
-    if (u.clipEnabled > 0.5) {
-        float2 rel = rotate2(px - float2(u.clipX, u.clipY), -u.clipRotation);
-        clipped = abs(rel.x) > u.clipW * 0.5 || abs(rel.y) > u.clipH * 0.5;
-    }
-    // A push or slide moves the filmed picture inside its clip rectangle, as a
-    // flat layer moves inside its nest's: off the canvas pixel after the
-    // rectangle's test, before the inverse placement, so nothing is resampled.
-    px -= float2(u.offsetX, u.offsetY);
-    float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
-    float2 q = rotate2(px - canvasCentre - float2(u.frameX, u.frameY), -u.frameRotation)
-        / max(u.frameScale, 1e-4) + size * 0.5;
-    float fx = q.x / size.x - 0.5;
-    float fy = (size.y * 0.5 - q.y) / size.x;
+    bool clipped;
+    float2 q = stageContainerPixel(in.position.xy, u, clipped);
     float3 eye = float3(u.eyeX, u.eyeY, u.eyeZ);
-    float3 dir = u.focal * float3(u.forwardX, u.forwardY, u.forwardZ)
-        + fx * float3(u.rightX, u.rightY, u.rightZ) + fy * float3(u.upX, u.upY, u.upZ);
-    bool parallel = abs(dir.z) < 1e-9;
-    float t = -eye.z / (parallel ? 1e-9 : dir.z);
-    float3 hit = eye + t * dir;
-    float2 card = max(float2(u.cardWidth, u.cardHeight), float2(1e-6));
-    float2 uv = float2(hit.x / card.x + 0.5, 0.5 - hit.y / card.y);
+    float3 dir = stageRay(q, u);
+    float t;
+    bool parallel;
+    float2 uv = stageCardUV(eye, dir, u, t, parallel);
     float2 uvDx = dfdx(uv);
     float2 uvDy = dfdy(uv);
     if (clipped || parallel || t <= 0.0
@@ -2657,21 +2703,192 @@ fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
         return float4(0.0);
     }
     float4 c = linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy));
-    // A wipe's edge in the container's own box (ST-8 as amended at ST3), the
-    // layer stage's rule with the container pixel in place of the layer's
-    // box, so it meets a flat partner's edge in the same container.
     if (u.wipe > 0.5) {
-        float2 at = q / size;
-        float axis = abs(u.wipeDirY) > abs(u.wipeDirX) ? at.y : at.x;
-        if (u.wipeDirX < 0.0 || u.wipeDirY < 0.0) {
-            axis = 1.0 - axis;
-        }
-        float p = clamp(u.wipeProgress, 0.0, 1.0);
-        float edge = smoothstep(p - 0.005, p + 0.005, axis);
-        c *= u.wipeIncoming > 0.5 ? (1.0 - edge) : edge;
+        c *= stageWipeFactor(q, u);
     }
     // Rounded to nearest, as the decode's output is.
     return float4(half4(c));
+}
+
+// MARK: - Depth of field (spec §11 ST-11 as amended at ST4)
+
+// The lens block, at `buffer(1)` of the five depth-of-field passes, mirrored by
+// `StageLensUniforms` in `StageDepthPipelines.swift` FIELD FOR FIELD: 8
+// floats, 32 bytes. `lensX`, `lensY` are this sample's lens point in card mm
+// along the camera's right and up; `focus` the focus distance and `aperture`
+// the opening's radius, card mm; `pxPerFrame` the destination pixels across
+// one frame width; `cocCap` the largest circle of confusion, `taps` N and
+// `tile` the tile's side, destination pixels.
+struct StageLensUniforms {
+    float lensX;
+    float lensY;
+    float focus;
+    float aperture;
+    float pxPerFrame;
+    float cocCap;
+    float taps;
+    float tile;
+};
+
+// The golden angle, π(3 − √5): the lens points' and the taps' spiral.
+constant float kStageGoldenAngle = 2.39996322972865332;
+
+// The circle of confusion at the destination pixel `position`, in destination
+// pixels: the thin lens's `aperture × focal × pxPerFrame × |1/z − 1/focus|`,
+// capped, `z` the pinhole ray's view depth where it meets the card's plane.
+// `inverseDepth` answers 1/z, 0 where the ray meets no plane in front. Depth
+// is analytic — one plane — so no pass stores it.
+static inline float stageCoc(float2 position, constant StageFilmUniforms &u,
+                             constant StageLensUniforms &l, thread float &inverseDepth) {
+    bool clipped;
+    float2 q = stageContainerPixel(position, u, clipped);
+    float3 eye = float3(u.eyeX, u.eyeY, u.eyeZ);
+    float t;
+    bool parallel;
+    stageCardUV(eye, stageRay(q, u), u, t, parallel);
+    inverseDepth = (parallel || t <= 0.0) ? 0.0 : 1.0 / (t * max(u.focal, 1e-6));
+    float r = l.aperture * u.focal * l.pxPerFrame
+        * abs(inverseDepth - 1.0 / max(l.focus, 1e-6));
+    return min(r, l.cocCap);
+}
+
+// One accumulated sample: the ray from the lens point `eye + lensX·right +
+// lensY·up` aimed at the pinhole ray's point at the focus distance, `eye +
+// (focus ÷ focal)·dir`, sampled as the pinhole samples (clip, push or slide
+// and wipe alike), premultiplied and NOT rounded: the additive pipeline sums N
+// of them at 1/N each in `rgba32Float`.
+fragment float4 framejob_stage_lens_fragment(ShadowVaryings in [[stage_in]],
+                                             constant StageFilmUniforms &u [[buffer(0)]],
+                                             constant StageLensUniforms &l [[buffer(1)]],
+                                             texture2d<float> linearSurface [[texture(0)]],
+                                             sampler samp [[sampler(0)]]) {
+    bool clipped;
+    float2 q = stageContainerPixel(in.position.xy, u, clipped);
+    float3 eye = float3(u.eyeX, u.eyeY, u.eyeZ);
+    float3 offset = l.lensX * float3(u.rightX, u.rightY, u.rightZ)
+        + l.lensY * float3(u.upX, u.upY, u.upZ);
+    float3 aim = (l.focus / max(u.focal, 1e-6)) * stageRay(q, u);
+    float t;
+    bool parallel;
+    float2 uv = stageCardUV(eye + offset, aim - offset, u, t, parallel);
+    float2 uvDx = dfdx(uv);
+    float2 uvDy = dfdy(uv);
+    if (clipped || parallel || t <= 0.0
+        || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        return float4(0.0);
+    }
+    float4 c = linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy));
+    if (u.wipe > 0.5) {
+        c *= stageWipeFactor(q, u);
+    }
+    return c;
+}
+
+// The accumulation (already the mean: each sample was added at 1/N) into the
+// filmed target, rounded to nearest half as the film's output is.
+fragment float4 framejob_stage_resolve_fragment(ShadowVaryings in [[stage_in]],
+                                                texture2d<float> accumulated [[texture(0)]]) {
+    return float4(half4(accumulated.read(uint2(in.position.xy))));
+}
+
+// Each tile's largest circle of confusion: the maximum of `stageCoc` over the
+// tile's four corners, since 1/z is affine across the frame for a plane and
+// |affine| is largest at a corner of a rectangle.
+fragment float4 framejob_stage_tiles_fragment(ShadowVaryings in [[stage_in]],
+                                              constant StageFilmUniforms &u [[buffer(0)]],
+                                              constant StageLensUniforms &l [[buffer(1)]]) {
+    float tile = max(l.tile, 1.0);
+    float2 origin = floor(in.position.xy) * tile;
+    float m = 0.0;
+    float unused;
+    for (int k = 0; k < 4; k++) {
+        float2 corner = origin + tile * float2(float(k & 1), float(k >> 1));
+        m = max(m, stageCoc(corner, u, l, unused));
+    }
+    return float4(m, 0.0, 0.0, 1.0);
+}
+
+// The 9 × 9 maximum of the tiles, so a tap's disc reaching a pixel from a
+// neighbouring tile is gathered there.
+fragment float4 framejob_stage_dilate_fragment(ShadowVaryings in [[stage_in]],
+                                               texture2d<float> tiles [[texture(0)]]) {
+    int2 c = int2(in.position.xy);
+    int w = int(tiles.get_width());
+    int h = int(tiles.get_height());
+    float m = 0.0;
+    for (int dy = -4; dy <= 4; dy++) {
+        for (int dx = -4; dx <= 4; dx++) {
+            int2 at = c + int2(dx, dy);
+            if (at.x >= 0 && at.y >= 0 && at.x < w && at.y < h) {
+                m = max(m, tiles.read(uint2(at)).r);
+            }
+        }
+    }
+    return float4(m, 0.0, 0.0, 1.0);
+}
+
+// The gathered method's pixel: N taps on the golden-angle disc of the dilated
+// tile radius, read from the mipmapped pinhole picture at the taps' spacing. A
+// tap counts when its own circle reaches this pixel; a tap farther than the
+// pixel spreads no wider than the pixel's own circle; each counts by its area
+// share over its own disc's area, the pixel itself first. Colour and coverage
+// are summed together, PREMULTIPLIED, so a defocused edge fades with no
+// fringe. The clip rectangle and the wipe apply to the gathered pixel.
+fragment float4 framejob_stage_gather_fragment(ShadowVaryings in [[stage_in]],
+                                               constant StageFilmUniforms &u [[buffer(0)]],
+                                               constant StageLensUniforms &l [[buffer(1)]],
+                                               texture2d<float> pinhole [[texture(0)]],
+                                               texture2d<float> dilated [[texture(1)]],
+                                               sampler samp [[sampler(0)]]) {
+    float2 pix = in.position.xy;
+    float2 size = float2(pinhole.get_width(), pinhole.get_height());
+    uint tile = uint(max(l.tile, 1.0));
+    uint2 at = uint2(pix);
+    float wide = dilated.read(min(at / tile, uint2(dilated.get_width() - 1,
+                                                   dilated.get_height() - 1))).r;
+    float4 sum = pinhole.read(at, 0);
+    if (wide >= 0.5) {
+        float pixelInverseDepth;
+        float rc = stageCoc(pix, u, l, pixelInverseDepth);
+        int taps = max(int(l.taps + 0.5), 1);
+        float share = M_PI_F * wide * wide / float(taps);
+        float lod = log2(max(sqrt(share), 1.0));
+        float rcFloor = max(rc, 0.5);
+        float w0 = share / (M_PI_F * rcFloor * rcFloor);
+        sum *= w0;
+        float weights = w0;
+        for (int i = 0; i < taps; i++) {
+            float rad = wide * sqrt((float(i) + 0.5) / float(taps));
+            float angle = float(i) * kStageGoldenAngle;
+            float2 tap = pix + rad * float2(cos(angle), sin(angle));
+            if (tap.x < 0.0 || tap.y < 0.0 || tap.x >= size.x || tap.y >= size.y) {
+                continue;
+            }
+            float tapInverseDepth;
+            float rt = stageCoc(tap, u, l, tapInverseDepth);
+            if (tapInverseDepth < pixelInverseDepth) {
+                rt = min(rt, rc);
+            }
+            float reach = clamp(rt - rad + 0.5, 0.0, 1.0);
+            if (reach <= 0.0) {
+                continue;
+            }
+            float rtFloor = max(rt, 0.5);
+            float w = reach * share / (M_PI_F * rtFloor * rtFloor);
+            sum += pinhole.sample(samp, tap / size, level(lod)) * w;
+            weights += w;
+        }
+        sum /= weights;
+    }
+    bool clipped;
+    float2 q = stageContainerPixel(pix, u, clipped);
+    if (clipped) {
+        return float4(0.0);
+    }
+    if (u.wipe > 0.5) {
+        sum *= stageWipeFactor(q, u);
+    }
+    return float4(half4(sum));
 }
 
 // The filmed picture laid on the pass once: straight colour, times reference

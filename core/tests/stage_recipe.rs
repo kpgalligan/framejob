@@ -141,6 +141,8 @@ fn the_filmed_layer_is_drawn_on_its_card_and_the_level_composites_it() {
             "surface",
             "card",
             "focal",
+            "aperture",
+            "dof",
             "cameras",
             "outline"
         ]

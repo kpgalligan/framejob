@@ -24,7 +24,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`04.1-toolbar.md`](04.1-toolbar.md) | 30 | The toolbar. |
 | [`04.2-preview-canvas.md`](04.2-preview-canvas.md) | 201 | The preview canvas: selection, handles, crop and region modes, on-canvas text, snapping, Show Ungraded and the scopes panel (its two slots, their sizes and the four scopes drawn). |
 | [`04.3a-inspector-clip-tab.md`](04.3a-inspector-clip-tab.md) | 146 | The inspector's tab strip and its Clip tab: the sub-tabs and pinned block, the selection header and name field, sections, row marks, Reset/Clear, the note on the section list, and the controls the sections use (Rasterize's `OptionControls`). |
-| [`04.3b-inspector-clip-sections.md`](04.3b-inspector-clip-sections.md) | 381 | The Clip tab's sections: every video section. |
+| [`04.3b-inspector-clip-sections.md`](04.3b-inspector-clip-sections.md) | 390 | The Clip tab's sections: every video section. |
 | [`04.3c-inspector-media-document-assistant.md`](04.3c-inspector-media-document-assistant.md) | 251 | The inspector's Media tab (find band, rows, drags, Consolidate, import), the File menu's caption commands (Import, Generate and Export Captions), the Document tab and the Assistant tab. |
 | [`04.3d-inspector-clip-sections-audio-text-shape.md`](04.3d-inspector-clip-sections-audio-text-shape.md) | 247 | The Clip tab's audio, text and shape sections (continues §4.3b). |
 | [`04.3e-inspector-transcript-tab.md`](04.3e-inspector-transcript-tab.md) | 174 | The inspector's Transcript tab (road map "creator-jobs" TX2a, TX2b, TX3a, TX1b, TX3b): the timeline's words in paragraphs, the bar (Words from, Language, the status with Stop or Read, the notes), the highlight that follows the playhead, a click to seek, the keys, selecting words as the in/out range and deleting them as one "Delete Words" (where a cut falls, the refusals), pause tokens shortened as one "Delete Pause", the reading on this Mac and the rebuilds. |
@@ -33,15 +33,15 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`05.1-time.md`](05.1-time.md) | 32 | Ticks (600 000 per second), frame rates, snapping to the grid, frames timecode. |
 | [`05.2a-project-schema-canvas-media-video.md`](05.2a-project-schema-canvas-media-video.md) | 471 | The project JSON schema (format version 34): what a patch means, the example document, `source`, `canvas`, `media[]`, `graphic`, an action end's graphic and speed, `enabled`, and every `video.*` field. |
 | [`05.2b-project-schema-audio-text-shape-tracks.md`](05.2b-project-schema-audio-text-shape-tracks.md) | 318 | The schema's `audio.*`, `text.*` and `shape.*` fields, `actions[].end` and `transition_in`, a clip's `name` and `label`, `tracks[].solo` and `matte`, `nests`, ids, and what is not in the model. |
-| [`05.2c-project-schema-stage.md`](05.2c-project-schema-stage.md) | 40 | §5.2 continued: Film in 3D, `video.stage` (format 45) — its keys, ranges and defaults, the card, neutral, the refusals and how actions treat it. |
+| [`05.2c-project-schema-stage.md`](05.2c-project-schema-stage.md) | 51 | §5.2 continued: Film in 3D, `video.stage` (format 45) — its keys, ranges and defaults, the card, neutral, the refusals and how actions treat it. |
 | [`05.3-placement.md`](05.3-placement.md) | 92 | Where a layer lands on the canvas: position, scale, crop, regions, reflection, motion, nests flattened. |
-| [`05.4-actions.md`](05.4-actions.md) | 221 | Actions (keyframed segments): the five curves and `smooth`'s chain, what they target, how lists interpolate, a stored `null` as off. |
+| [`05.4-actions.md`](05.4-actions.md) | 231 | Actions (keyframed segments): the five curves and `smooth`'s chain, what they target, how lists interpolate, a stored `null` as off. |
 | [`05.5-purity-and-undo.md`](05.5-purity-and-undo.md) | 40 | An edit's three answers, purity, undo. |
 | [`05.6-persistence.md`](05.6-persistence.md) | 374 | The package on disk: Consolidate, bookmarks, reversed assets, ramp audio, isolated voice, voiced sound, caches and their markers, transcripts, the analysis cache. |
 | **§6 — Edit operations: exact semantics** | | |
 | [`06a-edit-operations-shared-rules.md`](06a-edit-operations-shared-rules.md) | 127 | The rules every op shares: caller ticks snapped to the frame grid, an omitted argument against `null`, a linked pair moving as one in time (format 28, AU-90…AU-96), a cut judged by the overlap rule on what it would store (#427), how to read a "refuses", the one way a patch is read, and the `scope` envelope key (the view project, the eleven ops that are an error with a scope, the checks on the merged parent). |
 | [`06b-edit-operations-clips.md`](06b-edit-operations-clips.md) | 428 | Every clip op: add, insert and overwrite, the two backgrounds; move and the overlap rule; the trims, roll, slip, rate stretch, speed and reverse; split, the ripple deletes and range cuts; freeze, detach, duplicate, `copy_pieces`, paste and paste attributes; nest and unnest; `retime_range`. The patch ops are §6e and the transition ops §6d. |
-| [`06e-edit-operations-clip-patches.md`](06e-edit-operations-clip-patches.md) | 119 | The clip patch ops, continuing §6b and §6b's until #548: `set_video`, `set_audio`, `set_text` and `set_shape` (the patch merged into the base props, their refusals), `set_graphic`, `set_clip` (a clip's name and label) and `set_enabled`. |
+| [`06e-edit-operations-clip-patches.md`](06e-edit-operations-clip-patches.md) | 123 | The clip patch ops, continuing §6b and §6b's until #548: `set_video`, `set_audio`, `set_text` and `set_shape` (the patch merged into the base props, their refusals), `set_graphic`, `set_clip` (a clip's name and label) and `set_enabled`. |
 | [`06d-edit-operations-transitions.md`](06d-edit-operations-transitions.md) | 73 | The transition ops, continuing §6b: `set_transition`, `set_transition_duration`, `add_transition` (handles and the ripple form) and `set_transition_style`. |
 | [`06c-edit-operations-actions-tracks-media.md`](06c-edit-operations-actions-tracks-media.md) | 450 | The action ops (the zoom action, the camera layout switch, end patches and `off`); the track, marker, canvas and media ops; and the op table's two halves (the arguments half is `core/src/op_table.rs`). |
 | **§7 — Architecture: Rust decides, AVFoundation and Metal do** | | |
@@ -50,11 +50,11 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.2-composition-plan.md`](07.2-composition-plan.md) | 338 | The composition plan: A/B assignment, speed and freeze, audio envelopes, the tap's isolation and voice pass, instructions. |
 | [`07.3-frame-recipe.md`](07.3-frame-recipe.md) | 474 | The per-frame recipe the compositor draws: layers, mattes, nests, the cursor, cutout and blur keys. |
 | [`07.3b-frame-recipe-options.md`](07.3b-frame-recipe-options.md) | 108 | §7.3 continued: the recipe options — burn-in, ungraded, selection and behind, the SDR version — and how an option reaches a frame. |
-| [`07.3c-frame-recipe-stage.md`](07.3c-frame-recipe-stage.md) | 70 | §7.3 continued: the 3D levels — walk-levels and chains, what a layer and its levels each own, a layer's `stage`, the recipe's `stages` and a card's `mattes` entry. |
+| [`07.3c-frame-recipe-stage.md`](07.3c-frame-recipe-stage.md) | 75 | §7.3 continued: the 3D levels — walk-levels and chains, what a layer and its levels each own, a layer's `stage`, the recipe's `stages` and a card's `mattes` entry. |
 | [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 112 | The spec's Swift file map (app/CLAUDE.md is the live one). |
 | [`07.5a-compositor-step-0-output.md`](07.5a-compositor-step-0-output.md) | 205 | The Metal compositor's pixel formats, step 0 (per composition) and camera log, the request and the scopes' tap (the shown set, the kernels, the counting rule), the HLG working space, the output pass and linear light. |
 | [`07.5b-compositor-passes-grades.md`](07.5b-compositor-passes-grades.md) | 442 | The compositor's per-layer passes and pipelines, the cursor and the cutout, the adjustment pass and its qualifier, the encoded-sRGB blend, transitions, mattes, tone, wheels, curves, looks and `.cube` LUTs, and the frame budget. |
-| [`07.5c-compositor-stage.md`](07.5c-compositor-stage.md) | 55 | §7.5 continued: Film in 3D's pass — the card's surface, the decode, the film, the composite and the scratch targets. |
+| [`07.5c-compositor-stage.md`](07.5c-compositor-stage.md) | 82 | §7.5 continued: Film in 3D's pass — the card's surface, the decode, the film, the composite and the scratch targets. |
 | [`07.6-playback-update-rules.md`](07.6-playback-update-rules.md) | 70 | What playback does after every edit: rebuild or refresh. |
 | [`07.7-import.md`](07.7-import.md) | 275 | `MediaImporter.probe`, the formats import accepts, the cursor file attached at import and relink, the WebM/Matroska rewrap and its PQ copy's HDR10 fields, its copy's progress window, the copy's original, and the opt-in ffmpeg step's original and checked VP9 copy. |
 | [`07.8-export.md`](07.8-export.md) | 342 | Export: the presets and settings, writers, formats, Quality, each codec's row (ProRes 4444, HEVC with alpha and 10-bit, AV1, AV1 and VP9 in WebM, VP9 alpha), and the queue's encoder memory and time estimate. |
@@ -76,7 +76,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 340 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 28675 in 84 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 28721 in 84 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

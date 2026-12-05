@@ -84,7 +84,11 @@ means this file. The rules every op shares are §6a.
   `behind_subject` on the same clip either way (`clip 3 cannot be both filmed in 3D and put
   behind a subject`) are each an **error**, from `set_video`, `paste` and `paste_attributes`
   alike. A nest clip takes it (road map "stage-3d" ST3): its tracks are filmed as one card
-  (§7.3c).
+  (§7.3c). Format 46 adds `focus` (`null`, the target, or a point `{x, y}`), `f_number` (1–22)
+  and `dof` (`accumulated`, `gathered`), each range refused the same way (`video.stage.f_number
+  must be between 1 and 22, not 23`); `set_action_end` refuses an end naming `video.stage.dof`
+  (`video.stage.dof is not an animation target`), and a `null` focus there removes the end's
+  point (§5.4's rack focus).
   `audio.voice` (format version 34, §11 AU-140) merges the same way, and as `video.look` does, a voice
   merged over nothing must name `kind`: `{"voice": {"amount": 0.5}}` on a clip with no voice is an
   **error**, ``bad value at "voice" in an audio patch: missing field `kind` ``.

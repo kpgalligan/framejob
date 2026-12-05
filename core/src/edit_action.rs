@@ -51,6 +51,7 @@ use crate::model::{Action, Curve, Project};
 use crate::model_graphic::{check_count, check_schema};
 use crate::outcome::Outcome;
 use crate::speed_map::end_speed;
+use crate::stage_check::check_stage_end;
 use crate::time::{Ticks, TIMESCALE};
 
 /// Default duration for `add_action`: one second of animation, the length
@@ -325,6 +326,7 @@ impl Project {
             }
         }
         check_cutout_end(patch)?;
+        check_stage_end(patch)?;
         check_end_patch(patch)?;
         let graphic = match patch.get("graphic") {
             Some(body) => Some(read_graphic_end(target, body, schema)?),

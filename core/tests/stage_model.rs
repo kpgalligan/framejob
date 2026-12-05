@@ -49,7 +49,8 @@ fn an_empty_stage_writes_the_six_defaults_in_order_and_null_removes_it() {
     assert_eq!(
         filmed.value()["clips"][0]["video"]["stage"],
         json!({ "target": { "x": 0.0, "y": 0.0 }, "framing": 1.0, "tilt": 0.0,
-                "turn": 0.0, "roll": 0.0, "lens": 50.0 })
+                "turn": 0.0, "roll": 0.0, "lens": 50.0, "focus": null, "f_number": 2.8,
+                "dof": "accumulated" })
     );
     let text = filmed.to_json();
     let keys = [
@@ -59,6 +60,9 @@ fn an_empty_stage_writes_the_six_defaults_in_order_and_null_removes_it() {
         "\"turn\"",
         "\"roll\"",
         "\"lens\"",
+        "\"focus\"",
+        "\"f_number\"",
+        "\"dof\"",
     ];
     let places: Vec<usize> = keys
         .iter()

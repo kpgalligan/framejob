@@ -92,18 +92,27 @@ extension MetalRenderer {
             blit.endEncoding()
         }
 
-        // (d) Filmed into a target the pass's size.
+        // (d) Filmed into a target the pass's size: through the lens when the level has an
+        // aperture (ST-7 as amended at ST4), else by the pinhole.
         guard let filmed = takeScratch(like: pass.target) else { throw StageError.noSurface }
         defer { giveScratch(filmed) }
-        var shot = DestinationPass(
-            buffer: pass.buffer, target: filmed, clear: clear, pipeline: stage.film,
-            sampler: stage.sampler)
-        guard let film = shot.open() else { throw StageError.noSurface }
         var f = Self.filmUniforms(level, canvas: canvas, destination: pass.target)
-        film.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
-        film.setFragmentTexture(linear, index: 0)
-        film.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-        shot.suspend()
+        if level.aperture > 0 {
+            try encodeStageDepth(
+                level, film: f, linear: linear, into: filmed,
+                samples: Self.stageSamples(
+                    destinationWidth: pass.target.width, canvasWidth: canvas.width),
+                buffer: pass.buffer)
+        } else {
+            var shot = DestinationPass(
+                buffer: pass.buffer, target: filmed, clear: clear, pipeline: stage.film,
+                sampler: stage.sampler)
+            guard let film = shot.open() else { throw StageError.noSurface }
+            film.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
+            film.setFragmentTexture(linear, index: 0)
+            film.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            shot.suspend()
+        }
 
         // (e) Laid on the pass once.
         guard let out = pass.open() else { throw StageError.noSurface }

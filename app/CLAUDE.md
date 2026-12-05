@@ -530,24 +530,30 @@ detail there.
   and `expand`. `ProjectDocument.importMedia` and
   `AgentServer+MediaFolder.swift` (`import_media` on a folder) share it.
 - `StageProps.swift` · `FrameRecipe+Stage.swift` · `StagePipelines.swift` ·
-  `StageSurfaces.swift` · `Compositor+Stage.swift` · `VideoPane+StageCamera.swift` ·
-  `EditorViewController+Stage.swift` — Film in 3D (format 45, road map "stage-3d" ST2, ST3,
-  spec §11 ST-5, ST-7, ST-8, ST-15). Rust decides the camera; nothing here computes one.
-  `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageProps`, lenient
-  with the core's defaults; `VideoProps.stage`), `StagePatch` (the sparse write
-  `VideoPatch.stage` carries, a `T??`: `.some(nil)` writes null, an empty patch writes `{}`, on
-  at the defaults) and `ClipSnapshot.canBeFilmed` (not an adjustment clip; a nest clip is filmed
+  `StageDepthPipelines.swift` · `StageSurfaces.swift` · `Compositor+Stage.swift` ·
+  `Compositor+StageDepth.swift` · `VideoPane+StageCamera.swift` ·
+  `EditorViewController+Stage.swift` — Film in 3D (formats 45 and 46, road map "stage-3d" ST2,
+  ST3, ST4, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-15). Rust decides the camera; nothing
+  here computes one, and the lens or the pinhole is chosen by `aperture > 0` alone.
+  `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageDepth`,
+  `StageProps` with `focus`, `fNumber` and `dof`, lenient with the core's defaults;
+  `VideoProps.stage`), `StagePatch` (the sparse write `VideoPatch.stage` carries, a `T??`:
+  `.some(nil)` writes null, an empty patch writes `{}`, on at the defaults; its `focus` a
+  `StageFocusPatch`, `.follows` writing null; `animatable` the patch less `dof`) and `ClipSnapshot.canBeFilmed` (not an adjustment clip; a nest clip is filmed
   as one card). `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage` with its
   `transition` and `dissolves`, `RecipeStageFrame`, `RecipeStageCamera`; `FrameRecipe.stages`,
-  `RecipeLayer.stage`). `StagePipelines.swift` the
+  `RecipeLayer.stage`; `aperture` and `dof`). `StagePipelines.swift` the
   per-frame object on `MetalRenderer` (`stage`, guarded in its init): the decode, film and
   composite pipelines on `framejob_shadow_vertex` — all three fragments in `Compositor.metal`,
   because every probe's `default.metallib` is that file alone — the uniform mirrors (the film's
   push or slide offset and wipe, the composite's fade), the
-  trilinear sampler (anisotropy 16, clamp to zero), the frame's levels by id (`beginFrame`, from
-  `encodeMattes`' first line) and `StageError`. `StageSurfaces.swift` the pool keyed by size and
-  mips, working format, render target and shader read/write, released after
-  `MattePool.keepFrames` untaken frames. `Compositor+Stage.swift` `encodeStage` — `encodeLayers`
+  trilinear sampler (anisotropy 16, clamp to zero), `depth` (`StageDepthPipelines.swift`:
+  `StageLensUniforms` and depth of field's five pipelines — lens samples into `rgba32Float` at
+  the encoder's blend colour, resolve, tiles and dilate into `r16Float`, gather — so
+  `MetalRenderer.swift` takes no line), the frame's levels by id (`beginFrame`, from
+  `encodeMattes`' first line) and `StageError`. `StageSurfaces.swift` the pool keyed by size,
+  pixel format (working format unless a depth pass asks) and mips, render target and shader
+  read/write, released after `MattePool.keepFrames` untaken frames. `Compositor+Stage.swift` `encodeStage` — `encodeLayers`
   sends the contiguous run of layers whose `stage[filmed]` names one level there once the
   dissolve depth has passed the level's `dissolves` (ST-8 as amended at ST3): the level's
   coverage (`MatteCoverage.texture(cut:)`; the level's cut joins `MattePlan`), the run drawn by
@@ -555,7 +561,10 @@ detail there.
   background, range and blending) on a surface of the container's size at the pass's scale
   (× `surface`, long edge ≤ 8,192), so a level inside it is filmed onto it and a dissolve inside
   it mixed on it, decoded into a mipmapped twin in light over reference white, filmed into a
-  target the pass's size (a push or slide's offset, a wipe's edge in the container's box),
+  target the pass's size (a push or slide's offset, a wipe's edge in the container's box) — by the
+  pinhole, or through the lens when the level's `aperture` is above 0
+  (`Compositor+StageDepth.swift`: `stageSamples`, ST-10's N; `stageLensPoint`;
+  `encodeStageDepth`, accumulated or gathered, every target from `stage.surfaces`) —
   composited with the level's opacity, blend, cut and fade — and `takeScratch(like:)` /
   `giveScratch`, the matte pool's composite at the pool's size, a `StageSurfaces` texture
   otherwise, which `drawBlurred` and a routed dissolve's halves also take their targets from.
@@ -564,11 +573,14 @@ detail there.
   `set_video` step "Film in 3D"; `structural(video:for:)` sends a null stage, or any write to a
   clip with no base stage, to the base; it reads and turns on the selection less any clip put
   behind a subject, as the menu item does, and is disabled with none) and the camera rows
-  through `ops(video:)`, enabled when every clip has a base stage.
+  through `ops(video:)`, enabled when every clip has a base stage, then the lens rows (ST4):
+  Focus (Follows Target, Point — Point keys the evaluated target), Focus X and Y, f-number and
+  Depth of Field; `structural(video:for:)` sends `stage.dof` to the base whatever is selected,
+  and turns Follows Target over a base focus point into the shown target as a point.
   `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
   Background, no key) and `validateStageAction`, one chain line in the frozen
-  `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`
-  only when the cut's end names it; `AgentCatalog+VideoPatch.swift`'s `stageClause` is the MCP
+  `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`'s
+  `animatable` keys only when the cut's end names it, nothing when none is left; `AgentCatalog+VideoPatch.swift`'s `stageClause` is the MCP
   mirror (the handler sends the patch to the core unread).
 - `AnalysisStamp.swift` · `AnalysisStore.swift` · `AnalysisLane.swift` ·
   `AnalysisFrames.swift` · `AnalysisFrames+Picture.swift` · `AnalysisFrames+InputPass.swift` ·

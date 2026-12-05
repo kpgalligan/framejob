@@ -40,7 +40,7 @@ use crate::nest::Instance;
 use crate::recipe_dissolve::FrameTransitions;
 use crate::recipe_matte::FrameMattes;
 use crate::recipe_stage::{to_canvas, StageLevel};
-use crate::stage_camera::{camera, focal, outline};
+use crate::stage_camera::{aperture, camera, focal, outline};
 use crate::time::Ticks;
 
 /// One instance's filmed walk-levels, ascending, and the walk-level of the
@@ -366,6 +366,8 @@ impl Project {
                 1
             },
             focal,
+            aperture: aperture(&stage),
+            dof: stage.dof,
             camera,
             outline: outer
                 .is_none()

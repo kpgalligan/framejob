@@ -40,6 +40,7 @@ use crate::actions_graphic::evaluate_graphic;
 pub(crate) use crate::actions_json::{color_json, video_json, wheels_json};
 use crate::actions_qualifier::{align_hue_center, lerp_hue_center};
 use crate::actions_smooth::{neighbours, smooth_lerp, smooth_progress, Neighbour};
+use crate::actions_stage::{align_focus, follow_focus};
 use crate::edit_adjustment::{clamp_adjustment, is_adjustment};
 use crate::model::{
     Action, AudioProps, Clip, Curve, GraphicProps, Project, ShapeProps, Source, TextProps,
@@ -396,6 +397,17 @@ impl Project {
             align_identity_curves(&mut state, &mut target);
             // The hue centre the short way round (spec §11 GR-13).
             align_hue_center(&mut state, &mut target);
+            // A rack focus: the neighbours' far states from the unaligned
+            // pair, then the pair's focus made comparable (ST-5 at ST4).
+            let mut after_state = after.map(|a| merge(&target, &a.end));
+            if align_focus(&mut state, &mut target) {
+                for far in [before_state.as_mut(), after_state.as_mut()]
+                    .into_iter()
+                    .flatten()
+                {
+                    follow_focus(far);
+                }
+            }
             let elapsed = clip_t.saturating_sub(action.start) as f64;
             let progress = elapsed / action.duration as f64;
             let smooth = action.curve == Curve::Smooth;
@@ -405,7 +417,6 @@ impl Project {
                 ease(action.curve, progress)
             };
             let mut lerped = if smooth {
-                let after_state = after.map(|a| merge(&target, &a.end));
                 let b = Neighbour::of(before, before_state.as_ref());
                 let n = Neighbour::of(after, after_state.as_ref());
                 smooth_lerp(&state, &target, action.duration, b, n, progress)

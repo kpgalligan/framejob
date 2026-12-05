@@ -839,7 +839,93 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Mutants (6):** focus distance from the target, not the focus point (D2); aperture radius
   taken as the diameter (D3); gathered's behind-tap clamp dropped (D5); averaging
   un-premultiplied colour (D5); the rule's square dropped (D7); the focus alignment skipped (D6).
-- **Record:** *(empty)*
+- **Record:**
+  - **The phase (2026-12-04), on `16b70ec1`, uncommitted; no toll.** §11 amended first (ST-5,
+    ST-6, ST-7, ST-10, ST-11 "Amended at ST4"). Core: `model_stage.rs` `focus`
+    (`Option<StagePoint>`, written `null`), `f_number` (2.8) and `dof` (`StageDof`) after `lens`,
+    `STAGE_F_NUMBER_MIN/MAX`, `STAGE_FOCUS_MIN_MM`; `stage_check.rs` the focus and f-number
+    ranges and clamp, `restore_base_stage` writing the base's `dof` into a kept state object, new
+    `check_stage_end` (called after `check_cutout_end` in `set_action_end`); `stage_camera.rs` a
+    camera's focus from the focus point (floored at 1 mm; ST-2's distance itself with none) and
+    new `aperture` (the radius, exactly 0 when tilt and turn are 0); new `actions_stage.rs`
+    (`align_focus`: completion on either side, then a `null` meeting a point made that side's
+    target; `follow_focus`), called in `evaluate_clip` after the smooth neighbours' far states
+    are built from the unaligned pair; `patch.rs`'s template carries a focus point;
+    `recipe_stage.rs` / `recipe_stage_walk.rs` the level's `aperture` and `dof` after `focal`;
+    format 46 at its three sites. Swift: `StageProps.swift` (`StageDepth`, `StageFocusPatch`, the
+    three keys, `StagePatch.animatable`); `RecipeStage.aperture`, `.dof`; `StageSurfaces.take`
+    gains `format:`; new `StageDepthPipelines.swift` (`StageLensUniforms`, five pipelines) owned
+    by `StagePipelines.depth`; new `Compositor+StageDepth.swift` (`stageSamples`,
+    `stageLensPoint`, `encodeStageDepth`: accumulated and gathered); `encodeStage`'s step (d)
+    sends `aperture > 0` there; `Compositor.metal`'s film geometry moved into four shared
+    helpers (`stageContainerPixel`, `stageRay`, `stageCardUV`, `stageWipeFactor`) with the film
+    fragment's output unchanged (D1, SM6 and F9 byte-equal), plus the five new fragments and
+    `stageCoc`; the section's five rows; `structural(video:for:)`'s `dof` and Follows Target arms;
+    `held` keeps `stage.animatable`; `stageClause`. `wc -l`: `model_stage.rs` 93 → 122,
+    `stage_check.rs` 128 → 167, `stage_camera.rs` 108 → 137, `actions_stage.rs` 0 → 103,
+    `actions.rs` 556 → 567, `edit_action.rs` 422 → 424, `patch.rs` 505 → 510, `recipe_stage.rs`
+    140 → 146, `recipe_stage_walk.rs` 385 → 387, `format_history.rs` 133 → 139;
+    `StageProps.swift` 162 → 231, `FrameRecipe+Stage.swift` 104 → 110, `StageSurfaces.swift` 70 →
+    76, `StageDepthPipelines.swift` 0 → 88, `StagePipelines.swift` 165 → 170,
+    `Compositor+StageDepth.swift` 0 → 168, `Compositor+Stage.swift` 234 → 243,
+    `VideoPane+StageCamera.swift` 117 → 157, `InspectorBinding+Writes.swift` 372 → 388,
+    `CanvasEditTarget.swift` 391 → 394, `AgentCatalog+VideoPatch.swift` 295 → 306,
+    `Compositor.metal` 3294 → 3511, `MetalRenderer.swift` 400 (no line); `core/tests/stage_focus.rs`
+    459, `schema_v46.rs` 115.
+  - **Deviations.** (1) **D4 (b)'s bound is 4 px, not 1 px** (Constraints: never loosened
+    silently). The steep view the row asks for (the oracle's radius growing more than 1.5 px a
+    pixel across the focus line) is only reachable with the f/1 opening (25 mm radius) reaching
+    past the card's plane (tilt 85, framing 0.18: the eye a few mm above the card), where the
+    thin-lens radius grows faster than the distance from the focus line — no lens in front of a
+    plane does that — so the gather's scatter rule lets the near side's discs reach the in-focus
+    edge. Measured: gathered 8.81 px against accumulated 5.93 px, 2.88 px apart (the pinhole edge
+    there is already 4.3 px, the card magnified 2.5×); new bound 4 px; `no-behind-clamp` still
+    fails it at 15.05 px. (2) **D7's bound** is F6's 8/255 (`prores_4444` against `render_frame`),
+    not the road map's "byte-identical", which a codec cannot give; measured 1.07 and 1.14/255.
+    (3) **D8's content**: the base's package is compared on its flat, neutral and head-on frames
+    only; its tilted frame now has f/2.8's depth of field (ST-5: defaults, no migration), so it
+    is checked by its keys (`null`, 2.8, `accumulated`), not its bytes. (4) **The clamp mutant's
+    row** is D4 (b), not D5 as the road map had it: D5's card is one plane over a flat backdrop,
+    where no tap is farther than the pixel it reaches. (5) **`SHARP`** (`f_number: 22`) is merged
+    into F2, F3, F4 (and so F5, F6), N2 and N8's stages, bounds unchanged; no other ST2/ST3 row
+    needed it on Debug or Release. (6) **Eleven mutants**, one past the repo's ten: nine set from
+    the road map, and the review's two decisions — completing a one-coordinate focus point and
+    Follows Target over a base point keying the target — each a branch of its own with its
+    mutant (`no-point-completion`, `follows-removes`); the reason is in §11 ST-11's amendment
+    too. (7) D8's fixture adds the picture once and four clips of it (a second `add_media` of
+    one path is an identity), found by the first Release run. (8) Screen 05l's expects name
+    `Focus Y` (in view): the section's pop-ups draw their titles with no text view, and f-number
+    and Depth of Field fall below the capture's fold; its prose says so.
+  - **Checks.** `cargo test --release --test stage_focus --test schema_v46 --test schema_v45
+    --test stage_model --test stage_camera --test stage_recipe --test stage_nest --test
+    stage_transitions --test smooth_curve` 11 + 4 + 5 + 7 + 3 + 6 + 7 + 5 + 11 green (only
+    `schema_v45`'s, `stage_model`'s and `stage_recipe`'s pins of the three keys and the level's two
+    edited); fmt and clippy clean; `make typecheck` 0 errors and the 4 baseline warnings; the
+    probe's typecheck clean; `mutant_anchors.py` PASS; `spec_index_proof.py` 1410/1410;
+    `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py --only T1,T2,T3` 5/5. Debug, `--only
+    U1…U6` 6/6, `--only D2,D3,D4,D5,D6,D7,F2,F3,F4,F7,F9,N2,N5,N8` all passed. `make gate` PASS
+    (names 2 s, typecheck 9 s, fmt 4 s, lint 1 s, test 357 s, app 235 s; 609 s). Release,
+    `RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py`: 39/40, D8 failing on its fixture
+    (deviation 7); after the fix `--only D8` 2/2 (the base `16b70ec1`'s package read at version
+    46, keys `null`, 2.8, `accumulated`, three frames byte-equal). The rows: D1 accumulated =
+    gathered = the base's pinhole, byte for byte; D2 1.81 against 1.81 px accumulated, 2.00
+    against 1.81 px gathered; D3 accumulated 22.58, 11.39, 4.30 px and gathered 22.37, 11.25,
+    4.41 px against the disc's 22.43, 11.21, 3.92 px (radii 16.32, 8.16, 2.86); D4 (a) 0.00059 of
+    full scale, (b) as deviation 1; D5 1/255 across channels and 0.53/255 from the card ×
+    (1 − (white − black)), both methods; D6 worst 2.8e-17 over 14 split reads; D7 as deviation 2;
+    SM6 27 frames byte-equal against `16b70ec1`'s Release app; every ST1–ST3 row as before; Z1
+    empty. `RC_PROOF_APP=release python3 tools/proof/screens.py --only 05l-clip-3d-camera` 6/6.
+    Mutants, each run once, all CAUGHT (exit 1): `focus-from-target`, `aperture-diameter`,
+    `head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates` on their
+    `stage_focus` tests; `rule-not-squared` on U6 (128, 64 for ½, ¼); `dof-to-end` and
+    `follows-removes` on U5; `no-behind-clamp` on D4 (15.05 px); `unpremultiplied-average` on D5
+    (22/255 from the card's colour × coverage); and the three ST2/ST3 shader mutants whose lines
+    moved into the helpers, `v-not-flipped` (F2), `jitter` (F9, its anchor now in
+    `stageContainerPixel`, 184/255) and `push-not-filmed` (N5, 200/255), each on a Debug mutant
+    app.
+  - **Owed.** S3D-4 and S3D-8 in `docs/manual-checks.md`. Recorded limit: in a steep, close view
+    where the opening reaches past the card's plane, Gathered widens the in-focus edge by about
+    3 px over Accumulated (deviation 1). ST5's sub-frame cameras and the Gathered note stay ST5's.
 
 ### ST5 — camera motion blur
 

@@ -255,22 +255,33 @@ governs a module now.
   is `model_props.rs`'s; the copy drops it too. `cutout_check.rs` also holds hide while
   silent's checks (format 43, spec §11 CO-92): `check_hide_silent`,
   `Project::check_hide_silent_clip` and `restore_base_video_keys` (`video_gate.rs`'s entry).
-- `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `recipe_stage.rs` ·
-  `recipe_stage_walk.rs` — Film in 3D (format 45, road map "stage-3d" ST2, ST3, spec §11
-  ST-2…ST-7, ST-14). `model_stage.rs` `Stage`
+- `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `actions_stage.rs` ·
+  `recipe_stage.rs` · `recipe_stage_walk.rs` — Film in 3D (formats 45 and 46, road map
+  "stage-3d" ST2, ST3, ST4, spec §11 ST-2…ST-7, ST-14). `model_stage.rs` `Stage`
   (`video.stage`, after `hide_silent`, written only when set, every key written, `{}` the
-  defaults) with `StagePoint`, the `STAGE_*` ranges, the card's 320 mm and the sensor's 36 mm,
+  defaults; format 46's `focus` (`null` or a `StagePoint`), `f_number` and `dof` (`StageDof`)
+  after `lens`) with `StagePoint`, the `STAGE_*` ranges (`STAGE_F_NUMBER_*`, and
+  `STAGE_FOCUS_MIN_MM`, the focus distance's 1 mm floor), the card's 320 mm and the sensor's 36 mm,
   `STAGE_DOUBLE_BELOW` and `is_neutral` (exact equality on target, framing, tilt, turn and roll;
-  the lens never counts), re-exported through `model_props.rs`. `stage_check.rs` `check_stage`
-  (one line in `check_video`), `clamp_stage` (one line in `clamp_video`, NaN to the default),
+  the lens, focus, f-number and method never count), re-exported through `model_props.rs`.
+  `stage_check.rs` `check_stage` (one line in `check_video`), `clamp_stage` (one line in
+  `clamp_video`, NaN to the default),
   `check_stage_clip` (one line in `settle_video` after `check_behind_subject_clip`: an
   adjustment clip and `behind_subject` either way refused; a nest clip takes it, ST3) and
   `restore_base_stage` (one line in `restore_base_video_keys`: no base stage, no key; an object
-  kept; anything else the base's whole); `edit_action_end.rs`'s `not_a_target` refuses `off`
-  naming it, and `patch.rs`'s template carries it. `stage_camera.rs` is pure: `Camera`,
-  `card_mm`, `focal`, `camera` (ST-2's eye, basis and focus distance) and `outline` (the card's
-  corners in container pixels, `None` behind the camera); the inverse lands with its caller in
-  ST7. `recipe_stage_walk.rs` (ST3, ST-7 and ST-14 as amended at ST3): `Project::films` (a
+  kept, the base's `dof` written into it; anything else the base's whole) and `check_stage_end`
+  (one line in `set_action_end` after `check_cutout_end`: an end naming `video.stage.dof` is an
+  `Err`); `edit_action_end.rs`'s `not_a_target` refuses `off` naming it, and `patch.rs`'s
+  template carries it with a focus point, so the walk reads inside `focus`. `stage_camera.rs`
+  is pure: `Camera`, `card_mm`, `focal`, `camera` (ST-2's eye, basis and focus distance — the
+  focus point's view depth floored at 1 mm, ST-2's distance itself with none), `aperture` (the
+  opening's radius `lens ÷ (2 × f_number)`, exactly 0 when tilt and turn are 0) and `outline`
+  (the card's corners in container pixels, `None` behind the camera); the inverse lands with
+  its caller in ST7. `actions_stage.rs` (ST4) is a rack focus in the evaluator: `align_focus`
+  (one call in `evaluate_clip` beside `align_identity_curves`, after the smooth neighbours' far
+  states are built from the unaligned pair: a focus point missing `x` or `y` completed with 0
+  on either side, then a `null` or absent focus meeting a point made that side's own `target`)
+  and `follow_focus` (each neighbour far state, when the pair holds a point). `recipe_stage_walk.rs` (ST3, ST-7 and ST-14 as amended at ST3): `Project::films` (a
   clip's evaluated stage off neutral, `None` unevaluated with no base stage), `frame_filmed`
   (each instance's filmed WALK-LEVELS, below its matte level: `Filmed`), `frame_stages` (after
   the mattes, the filmed levels and the transitions: level ids by key, dense, first seen; each
@@ -278,7 +289,8 @@ governs a module now.
   `LayerStage` — its chain, its space, `own`, and its share of the matte cut, the transition
   and the forced `normal` by walk-level range) and `stage_mattes` (`"stage"` after `mode` on a
   `mattes` entry drawn on a card). `recipe_stage.rs` `StageLevel`, `StageLevel::object` (one
-  `stages` entry, with `transition` and `dissolves`) and `to_canvas`. `recipe.rs`'s
+  `stages` entry, with `transition` and `dissolves`, and format 46's `aperture` and `dof` after
+  `focal`) and `to_canvas`. `recipe.rs`'s
   `frame_recipe_opts` runs mattes → `frame_filmed` → `frame_transitions` → `frame_stages` →
   `stage_mattes`; `layer` reads the `LayerStage` (`LayerRoles.stage`), places the layer through
   `frame_in` from its space (the fold stopped at its innermost level; a filmed own clip at

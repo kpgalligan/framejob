@@ -437,6 +437,16 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Expect:** the recording and its title move together as one tilted card; where the title overlaps the recording neither shows through the other, and the 60 % applies to the card as a whole over the track behind; the title's Multiply darkens only the recording under it, not the track behind the card. Across the dissolve each side fades as one picture with no dip or flash; the push moves the filmed card out as the other clip arrives with no gap or seam between them; the wipe's edge is one straight line across the frame meeting the other clip with no gap; with both clips filmed the dissolve stays even. The preview and the export look alike.
 - **Source:** road map "stage-3d" ST3 (spec §11 ST-14, ST-8 as amended at ST3); `stage3d_proof.py` N1–N10 measure the isolation, the placement and each transition, this is the look on a real recording.
 
+**S3D-4 — Depth of field reads as a lens, and a rack focus pulls cleanly**
+- **Do:** 1. On a real recording with fine detail over a track with a picture, turn on Film in 3D and set Tilt 40°, Framing 70 %. 2. In the 3D Camera section set f-number 1.4, then 2.8, then 11, looking at the card's near and far edges each time. 3. Set Focus to Point and move Focus Y toward the card's near edge, then its far edge. 4. Set Depth of Field to Gathered and repeat 2. 5. Return Focus to Follows Target, add an action ending 2 s later, select it and set Focus to Point with Focus Y near the far edge; play the action. 6. Export a few seconds and play the file; repeat 1–2 in an HLG project.
+- **Expect:** the part of the card at the focus is sharp and the card blurs smoothly away from it, more at f/1.4 than at f/2.8, almost nothing at f/11; the card's blurred edge fades into the track behind with no dark or bright rim; moving the focus moves the sharp band along the card; Gathered looks like Accumulated, a touch softer where the blur changes fastest; head-on (Tilt and Turn 0) the card is sharp at any setting; the rack focus slides the sharp band from the target to the far edge with no jump at either end; the export matches the preview, and HLG's colours match the flat picture's.
+- **Source:** road map "stage-3d" ST4 (spec §11 ST-5, ST-6, ST-7, ST-11 as amended at ST4); `stage3d_proof.py` D1–D8 measure the bytes, the widths and the focus values, this is the look on a real recording.
+
+**S3D-8 — Depth of field at each Preview Quality keeps up**
+- **Do:** 1. In a 1080p project, film a clip at Tilt 30°, Framing 80 %, f-number 1.4, Depth of Field Accumulated. 2. Play it at Preview Quality Full, Half and Quarter (View ▸ Preview Quality), watching for dropped frames; scrub it. 3. Switch to Gathered and repeat. 4. Repeat Full in a 4K project.
+- **Expect:** at Half and Quarter playback keeps up with both methods and the blur looks the same as at Full, only coarser; at Full in 1080p Gathered keeps up and Accumulated may drop frames on a slower Mac; 4K at Full may drop frames (the risk spec §11 ST-10 accepts); nothing flickers or changes look between methods while scrubbing.
+- **Source:** road map "stage-3d" ST4 (spec §11 ST-10 as amended at ST4); `stage3d_proof.py` U6 checks the sample rule, this is the speed on the owner's Mac.
+
 ## Chrome and looks
 
 **CH-1 — The zoom slider and square controls**

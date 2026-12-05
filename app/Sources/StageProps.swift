@@ -2,8 +2,8 @@ import Foundation
 
 // MARK: - Film in 3D in the model
 
-// The read-only mirror of `core/src/model_stage.rs` (format 45, road map
-// "stage-3d" ST2, spec §11 ST-5), and the sparse patch the 3D Camera section
+// The read-only mirror of `core/src/model_stage.rs` (formats 45 and 46, road map
+// "stage-3d" ST2 and ST4, spec §11 ST-5), and the sparse patch the 3D Camera section
 // and Clip ▸ Film in 3D write. **Rust decides the camera**: the eye, the
 // basis and the outline are `core/src/stage_camera.rs`'s, published in the
 // recipe's `stages` (`FrameRecipe+Stage.swift`); nothing here computes one.
@@ -28,7 +28,19 @@ struct StagePoint: Codable, Equatable {
     }
 }
 
-/// A clip's `video.stage` (ST-5): its presence is the clip's base value at
+/// Depth of field's method (`video.stage.dof`, ST-11): the base's at every time.
+enum StageDepth: String, Codable {
+    case accumulated, gathered
+}
+
+/// A sparse patch's `focus` (ST-5 as amended at ST4): `.follows` writes `null` (the target),
+/// `.point` a sparse `{x, y}`, each coordinate only when set.
+enum StageFocusPatch: Equatable {
+    case follows
+    case point(x: Double?, y: Double?)
+}
+
+/// A clip's `video.stage` (ST-5): its presence and its `dof` are the clip's base values at
 /// every time; every number animates in an action.
 struct StageProps: Codable, Equatable {
     var target: StagePoint
@@ -42,6 +54,11 @@ struct StageProps: Codable, Equatable {
     var roll: Double
     /// mm on a 36 mm-wide sensor, 12…200.
     var lens: Double
+    /// The point the lens focuses on; nil follows the target.
+    var focus: StagePoint?
+    /// f-stops, 1…22.
+    var fNumber: Double
+    var dof: StageDepth
 
     /// The core's ranges (`STAGE_*` in `model_stage.rs`).
     static let targetMax = 0.5
@@ -49,10 +66,12 @@ struct StageProps: Codable, Equatable {
     static let angleMax = 85.0
     static let rollMax = 180.0
     static let lensRange = 12.0...200.0
+    static let fNumberRange = 1.0...22.0
 
     init(
         target: StagePoint = StagePoint(), framing: Double = 1, tilt: Double = 0,
-        turn: Double = 0, roll: Double = 0, lens: Double = 50
+        turn: Double = 0, roll: Double = 0, lens: Double = 50, focus: StagePoint? = nil,
+        fNumber: Double = 2.8, dof: StageDepth = .accumulated
     ) {
         self.target = target
         self.framing = framing
@@ -60,6 +79,9 @@ struct StageProps: Codable, Equatable {
         self.turn = turn
         self.roll = roll
         self.lens = lens
+        self.focus = focus
+        self.fNumber = fNumber
+        self.dof = dof
     }
 
     init(from decoder: Decoder) throws {
@@ -70,6 +92,9 @@ struct StageProps: Codable, Equatable {
         turn = c.lenient(.turn, 0)
         roll = c.lenient(.roll, 0)
         lens = c.lenient(.lens, 50)
+        focus = c.lenient(.focus)
+        fNumber = c.lenient(.fNumber, 2.8)
+        dof = c.lenient(.dof, StageDepth.accumulated)
     }
 }
 
@@ -85,10 +110,14 @@ struct StagePatch: Codable, Equatable {
     var turn: Double?
     var roll: Double?
     var lens: Double?
+    var focus: StageFocusPatch?
+    var fNumber: Double?
+    var dof: StageDepth?
 
     init(
         targetX: Double? = nil, targetY: Double? = nil, framing: Double? = nil,
-        tilt: Double? = nil, turn: Double? = nil, roll: Double? = nil, lens: Double? = nil
+        tilt: Double? = nil, turn: Double? = nil, roll: Double? = nil, lens: Double? = nil,
+        focus: StageFocusPatch? = nil, fNumber: Double? = nil, dof: StageDepth? = nil
     ) {
         self.targetX = targetX
         self.targetY = targetY
@@ -97,10 +126,20 @@ struct StagePatch: Codable, Equatable {
         self.turn = turn
         self.roll = roll
         self.lens = lens
+        self.focus = focus
+        self.fNumber = fNumber
+        self.dof = dof
+    }
+
+    /// This patch less `dof`, the one key an action's end refuses (ST-5 as amended at ST4).
+    var animatable: StagePatch {
+        var next = self
+        next.dof = nil
+        return next
     }
 
     private enum Keys: String, CodingKey {
-        case target, framing, tilt, turn, roll, lens, x, y
+        case target, framing, tilt, turn, roll, lens, focus, fNumber, dof, x, y
     }
 
     init(from decoder: Decoder) throws {
@@ -113,6 +152,15 @@ struct StagePatch: Codable, Equatable {
         turn = c.lenient(.turn)
         roll = c.lenient(.roll)
         lens = c.lenient(.lens)
+        if c.contains(.focus) {
+            if let point = try? c.nestedContainer(keyedBy: Keys.self, forKey: .focus) {
+                focus = .point(x: point.lenient(.x), y: point.lenient(.y))
+            } else {
+                focus = .follows
+            }
+        }
+        fNumber = c.lenient(.fNumber)
+        dof = c.lenient(.dof)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -127,11 +175,21 @@ struct StagePatch: Codable, Equatable {
         try c.encodeIfPresent(turn, forKey: .turn)
         try c.encodeIfPresent(roll, forKey: .roll)
         try c.encodeIfPresent(lens, forKey: .lens)
+        switch focus {
+        case .none: break
+        case .follows: try c.encodeNil(forKey: .focus)
+        case .point(let x, let y):
+            var point = c.nestedContainer(keyedBy: Keys.self, forKey: .focus)
+            try point.encodeIfPresent(x, forKey: .x)
+            try point.encodeIfPresent(y, forKey: .y)
+        }
+        try c.encodeIfPresent(fNumber, forKey: .fNumber)
+        try c.encodeIfPresent(dof, forKey: .dof)
     }
 
     var isEmpty: Bool {
         targetX == nil && targetY == nil && framing == nil && tilt == nil && turn == nil
-            && roll == nil && lens == nil
+            && roll == nil && lens == nil && focus == nil && fNumber == nil && dof == nil
     }
 
     /// The set keys under the model's names, `target`'s two nested.
@@ -146,6 +204,17 @@ struct StagePatch: Codable, Equatable {
         if let turn { d["turn"] = turn }
         if let roll { d["roll"] = roll }
         if let lens { d["lens"] = lens }
+        switch focus {
+        case .none: break
+        case .follows: d["focus"] = NSNull()
+        case .point(let x, let y):
+            var point: [String: Any] = [:]
+            if let x { point["x"] = x }
+            if let y { point["y"] = y }
+            d["focus"] = point
+        }
+        if let fNumber { d["f_number"] = fNumber }
+        if let dof { d["dof"] = dof.rawValue }
         return d
     }
 }

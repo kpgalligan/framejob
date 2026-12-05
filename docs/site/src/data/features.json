@@ -3479,6 +3479,38 @@
      "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Lens"
     },
     {
+     "id": "film-in-3d-focus",
+     "name": "3D camera focus",
+     "summary": "Focus on the target or on a point of the card; the card blurs away from it.",
+     "page": "canvas/film-in-3d",
+     "anchor": "focus-and-depth-of-field",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Focus, Focus X, Focus Y"
+    },
+    {
+     "id": "film-in-3d-f-number",
+     "name": "3D camera f-number",
+     "summary": "Open or close the lens to blur more or less of the card away from the focus.",
+     "page": "canvas/film-in-3d",
+     "anchor": "focus-and-depth-of-field",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ f-number"
+    },
+    {
+     "id": "film-in-3d-depth-of-field",
+     "name": "Depth of field methods",
+     "summary": "Draw the blur exactly from many lens samples (Accumulated) or faster from one sharp picture (Gathered).",
+     "page": "canvas/film-in-3d",
+     "anchor": "focus-and-depth-of-field",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Depth of Field"
+    },
+    {
+     "id": "film-in-3d-rack-focus",
+     "name": "Rack focus",
+     "summary": "Pull the focus from one part of the card to another over an action.",
+     "page": "canvas/film-in-3d",
+     "anchor": "rack-focus",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Focus"
+    },
+    {
      "id": "film-in-3d-nest",
      "name": "Film a nest in 3D",
      "summary": "Film every track of a nest as one card, the nest's opacity on the whole card and its blends inside it.",

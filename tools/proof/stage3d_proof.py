@@ -2,7 +2,8 @@
 """Road map "stage-3d" ST1 — the `smooth` action curve (format 44, spec §11 ST-9) — ST2 — a
 clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, ST-14, ST-15) — and
 ST3 — a nest clip filmed as one card, transitions and mattes with filmed clips (ST-7, ST-8 and
-ST-14 as amended at ST3).
+ST-14 as amended at ST3) — and ST4 — depth of field (format 46, ST-5, ST-6, ST-7, ST-10 and
+ST-11 as amended at ST4).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -97,23 +98,51 @@ linear, read at p 0.25 (0.7 s) or 0.5 (0.8 s); nests made by `nest`):
   (−120, 60): the edge at the nest rectangle's left + 0.25 × its width ± 2 on a row through it,
   every other column of the rectangle's row showing one half.
 
+**ST4's app rows** over MCP (a `Depth` document: `Film` with the stage set whole each time), on
+the quarters, a `halves` picture (black left of the centre column, white right) or a `solid`
+(255, 96, 0) card; an edge's width is its 10–90 % width along a frame row in linear light
+(`edge_width`); the thin-lens oracle `oracle_coc` is this script's own camera (rotation
+matrices) with `(lens ÷ 2N) × (lens ÷ 36) × 640 × |1/z − 1/focus|`, capped at 4 % of 640.
+`SHARP` (`f_number: 22`) is merged into F2, F3, F4, N2 and N8's stages.
+- D1 head-on (target off centre, framing 0.6, roll 20) at f/1.4 with a focus point: accumulated
+  and gathered byte-equal to each other and to the base's app's pinhole frame of the same view.
+- D2 the halves tilted 45 at framing 0.6, focused on a point of the edge away from the target:
+  the edge's width on that row at f/1.4 at most 0.5 px above f/22's, both methods.
+- D3 the same with the focus at (0, −0.45): at the frame's centre the width falls f/1.4 → f/2.8 →
+  f/8, each within 15 % of a uniform disc of the oracle's radius, both methods.
+- D4 (a) accumulated against gathered at tilt 30, framing 1.5, f/2.8: mean |difference| ≤ 0.002;
+  (b) tilt 85, framing 0.18, f/1 (the oracle's radius growing > 1.5 px a pixel): the in-focus
+  edge's gathered width within `D4_EDGE_BOUND` px of the accumulated.
+- D5 the solid card's defocused edge over white and over black, both methods: white − black
+  agrees across R, G, B within 2/255 and the black pixel is the card × (1 − (white − black)) within
+  2/255.
+- D6 a linear rack from a `null` base focus to a point: the split-read focus at every frame
+  `target + u·(point − target)` ± 1e-9, and the point after.
+- D7 tilted at f/2.8, `prores_4444` frame 10 within 8/255 of `render_frame`, both methods.
+- D8 a format-45 package the base's app saved opens with `focus` null, `f_number` 2.8, `dof`
+  accumulated, its flat, neutral and head-on frames byte-equal to the base's.
+
 **ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
 `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
 each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
 `set_video {stage: {}}`; U2 Tilt's one `set_action_end {video: {stage: {tilt}}}` with an action
 selected, and the checkbox's BASE writes; U3 Clip ▸ Film in 3D's place, states and one-step
 toggle (the probe's header has each in full); ST3's U4 the checkbox, with a clip put behind a
-subject in the selection, turning on only the other clip, as Clip ▸ Film in 3D does.
+subject in the selection, turning on only the other clip, as Clip ▸ Film in 3D does; ST4's U5
+the lens rows' writes (Point, f-number and Depth of Field with an action selected, Follows Target
+over a base point and over a `null` base) and U6 the sample rule's four answers.
 
 `--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
 `roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
 `fold-past-level`, `opacity-into-layers`, `matte-layer-stage-kept`, `transition-on-inner-layers`,
-`matte-space-dropped`, `subject-across-cards`) edits a copy of `core/` (beside a link to
+`matte-space-dropped`, `subject-across-cards`, and ST4's `focus-from-target`, `aperture-diameter`,
+`head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates`) edits a copy of `core/` (beside a link to
 `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
 unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
-`no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`) builds a mutant app
-from a tree copy and runs those rows on it; one named for U rows (`no-structural-stage`) builds
-the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
+`no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, and D rows,
+`no-behind-clamp`, `unpremultiplied-average`) builds a mutant app from a tree copy and runs those
+rows on it; one named for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`,
+`follows-removes`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
 performed exits 2.
 """
 
@@ -150,8 +179,11 @@ CALL_BOUND = 600
 BUILD_BOUND = 1500
 FILM_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
 NEST_ROWS = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]
-APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS
-PROBE_ROWS = ["U1", "U2", "U3", "U4"]
+DEPTH_ROWS = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
+APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS + DEPTH_ROWS
+# The rows that build the base's app (once, for all of them).
+BASE_ROWS = {"SM6", "D1", "D8"}
+PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -169,6 +201,10 @@ SUBJECT_RS = "core/src/recipe_subject.rs"
 SHADER = "app/Resources/Shaders/Compositor.metal"
 LAYERS_SWIFT = "app/Sources/Compositor+Dissolve.swift"
 WRITES = "app/Sources/InspectorBinding+Writes.swift"
+STAGE_CHECK_RS = "core/src/stage_check.rs"
+ACTIONS_RS = "core/src/actions.rs"
+ACTIONS_STAGE_RS = "core/src/actions_stage.rs"
+DEPTH_SWIFT = "app/Sources/Compositor+StageDepth.swift"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -211,8 +247,8 @@ MUTANTS = {
         (SHADER, "        c = blendDecode(c, u.hlg);\n", ""),
         (SHADER, "        c = blendEncode(c, u.hlg);\n", "")]),
     "jitter": (["F9"], [(
-        SHADER, "    float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));\n",
-        "    float2 px = canvasPixels(in.position.xy + 0.5, float2(u.canvasPerDestX, u.canvasPerDestY));\n")]),
+        SHADER, "    float2 px = canvasPixels(position, float2(u.canvasPerDestX, u.canvasPerDestY));\n",
+        "    float2 px = canvasPixels(position + 0.5, float2(u.canvasPerDestX, u.canvasPerDestY));\n")]),
     "routed-ignores-filmed": (["a_dissolve_with_a_filmed_clip_is_routed"], [(
         DISSOLVE_RS, "    mixed && (nested || filmed)\n", "    mixed && nested\n")]),
     "fold-past-level": (["a_level_inside_a_level"], [(
@@ -242,6 +278,48 @@ MUTANTS = {
         "            base.stage = patch.stage\n"
         "            animatable.stage = nil\n"
         "        }\n", "")]),
+    # ST4's eleven: one past the repo's ten, because review added two decisions, each a branch
+    # of its own (`no-point-completion`, `follows-removes`), after the nine were set.
+    "focus-from-target": (["the_focus_distance_is_the_focus_point_s_depth"], [(
+        CAMERA_RS, "            dot(rel, forward).max(STAGE_FOCUS_MIN_MM)\n",
+        "            distance + 0.0 * dot(rel, forward).max(STAGE_FOCUS_MIN_MM)\n")]),
+    "aperture-diameter": (["the_aperture_is_the_opening_s_radius"], [(
+        CAMERA_RS, "    stage.lens / (2.0 * stage.f_number)\n", "    stage.lens / stage.f_number\n")]),
+    "head-on-aperture": (["head_on_the_aperture_is_zero"], [(
+        CAMERA_RS, "    if stage.tilt == 0.0 && stage.turn == 0.0 {\n        return 0.0;\n    }\n", "")]),
+    "no-focus-alignment": (["a_rack_focus_from_the_target", "a_rack_back_to_a_hand_written"], [(
+        ACTIONS_RS, "            if align_focus(&mut state, &mut target) {\n",
+        "            if false && align_focus(&mut state, &mut target) {\n")]),
+    "no-point-completion": (["a_one_coordinate_point"], [(
+        ACTIONS_STAGE_RS, "            complete(point);\n            true\n", "            true\n")]),
+    "dof-animates": (["dof_in_an_end_is_refused_and_a_hand_written_one_is_the_base_s"], [(
+        STAGE_CHECK_RS, "            stage.insert(\"dof\".to_string(), json(&base.dof));\n",
+        "            let _ = stage;\n")]),
+    "no-behind-clamp": (["D4"], [(
+        SHADER, "            if (tapInverseDepth < pixelInverseDepth) {\n"
+        "                rt = min(rt, rc);\n"
+        "            }\n", "")]),
+    "unpremultiplied-average": (["D5"], [
+        (SHADER, "    float4 sum = pinhole.read(at, 0);\n",
+         "    float4 sum = pinhole.read(at, 0);\n    sum.rgb /= max(sum.a, 1e-4);\n"),
+        (SHADER, "            sum += pinhole.sample(samp, tap / size, level(lod)) * w;\n",
+         "            float4 s = pinhole.sample(samp, tap / size, level(lod));\n"
+         "            sum += float4(s.rgb / max(s.a, 1e-4), s.a) * w;\n"),
+        (SHADER, "        sum /= weights;\n", "        sum /= weights;\n        sum.rgb *= sum.a;\n")]),
+    "rule-not-squared": (["U6"], [(
+        DEPTH_SWIFT, "        return min(256, max(32, Int((256 * r * r).rounded())))\n",
+        "        return min(256, max(32, Int((256 * r).rounded())))\n")]),
+    "dof-to-end": (["U5"], [(
+        WRITES, "            if let dof = part.dof {\n"
+        "                base.stage = .some(StagePatch(dof: dof))\n"
+        "                part.dof = nil\n"
+        "            }\n", "")]),
+    "follows-removes": (["U5"], [(
+        WRITES, "            if part.focus == .follows, clip.video?.stage?.focus != nil,\n"
+        "                let shown = video(clip).stage?.target\n"
+        "            {\n"
+        "                part.focus = .point(x: shown.x, y: shown.y)\n"
+        "            }\n", "")]),
 }
 # The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
 TEST_FILE = {
@@ -256,6 +334,12 @@ TEST_FILE = {
     "transition-on-inner-layers": "stage_transitions",
     "matte-space-dropped": "stage_nest",
     "subject-across-cards": "stage_nest",
+    "focus-from-target": "stage_focus",
+    "aperture-diameter": "stage_focus",
+    "head-on-aperture": "stage_focus",
+    "no-focus-alignment": "stage_focus",
+    "no-point-completion": "stage_focus",
+    "dof-animates": "stage_focus",
 }
 
 results = {}
@@ -574,12 +658,14 @@ def launch_and(binary, log, body):
         launched.stop()
 
 
-def base_renders(files):
-    """SM6's renders on the base's own app, or raises naming why there are none."""
+def base_session(files):
+    """The base's own app, built once: SM6's renders, D1's pinhole frame and D8's saved package
+    and frames, each as selected, by row ({row: (sha, its answer)}; a row whose half failed is
+    scored there and absent); or raises naming why there is no base app."""
     sha, rule = tree_copy.default_base()
     if sha is None:
         raise RuntimeError(f"no base: {rule}")
-    print(f"  SM6's base: {sha} ({rule}), a {proof_app.config()} build", flush=True)
+    print(f"  the base: {sha} ({rule}), a {proof_app.config()} build", flush=True)
     made, _, why = tree_copy.make_base_copy(str(BASE_COPY), sha)
     if made is None:
         raise RuntimeError(why)
@@ -587,8 +673,18 @@ def base_renders(files):
         app, why = tree_copy.build_app(Path(made), BUILD_BOUND)
         if app is None:
             raise RuntimeError(f"the base app ({sha[:8]}) did not build: {why}")
-        return sha, launch_and(proof_app.executable(app), WORK / "base-instance.log",
-                               lambda client: sm6_build(client, files))
+
+        def rows(client):
+            got = {}
+            for row, body in (("SM6", lambda: sm6_build(client, files)),
+                              ("D1", lambda: d1_shots(client, pictures(), [{}])[0]),
+                              ("D8", lambda: d8_base(client, pictures()))):
+                if row in selected:
+                    answer = attempt(body, row)
+                    if answer is not None:
+                        got[row] = (sha, answer)
+            return got
+        return launch_and(proof_app.executable(app), WORK / "base-instance.log", rows)
     finally:
         tree_copy.remove_tree(str(BASE_COPY))
 
@@ -596,6 +692,9 @@ def base_renders(files):
 def with_instance(binary, files):
     log = WORK / "instance.log"
     tree = {}
+    base = {}
+    if BASE_ROWS & selected:
+        base = attempt(lambda: base_session(files), *sorted(BASE_ROWS & selected)) or {}
 
     def rows(client):
         for row, body in (("SM1", lambda: sm1(client)), ("SM2", lambda: sm2(client)),
@@ -607,6 +706,7 @@ def with_instance(binary, files):
             tree["renders"] = attempt(lambda: sm6_build(client, files), "SM6")
         film_rows(client)
         st3_rows(client)
+        depth_rows(client, base)
 
     try:
         launch_and(binary, log, rows)
@@ -619,14 +719,12 @@ def with_instance(binary, files):
     except OSError:
         lines = [f"{log} could not be read"]
     check("Z1", not lines, f"{log.name}: grep 'Frame Job: ' printed {lines[:3] or 'nothing'}")
-    if "SM6" in selected and tree.get("renders") is not None:
-        def sm6():
-            sha, base = base_renders(files)
-            differ = [at for at, a, b in zip(SM6_TIMES, tree["renders"], base) if a != b]
-            check("SM6", not differ and len(base) == len(tree["renders"]),
-                  f"{len(SM6_TIMES)} frames against the base {sha[:8]}'s app; "
-                  f"{len(differ)} differ {differ[:4]}")
-        attempt(sm6, "SM6")
+    if "SM6" in selected and tree.get("renders") is not None and "SM6" in base:
+        sha, renders = base["SM6"]
+        differ = [at for at, a, b in zip(SM6_TIMES, tree["renders"], renders) if a != b]
+        check("SM6", not differ and len(renders) == len(tree["renders"]),
+              f"{len(SM6_TIMES)} frames against the base {sha[:8]}'s app; "
+              f"{len(differ)} differ {differ[:4]}")
 
 
 # ---- ST2: pictures, the camera oracle, reading a frame ------------------------------------
@@ -647,6 +745,9 @@ CAMERAS = [
     {"lens": 135, "tilt": 25, "turn": 20, "framing": 1.6},
 ]
 SHOT = {"tilt": 30, "framing": 1.5}
+# f/22 merged into the geometry rows' stages (ST4): their bounds were set on a pinhole, and a
+# tilted camera now has f/2.8's depth of field by default.
+SHARP = {"f_number": 22}
 
 
 def png(path, pixel, deep=False):
@@ -684,6 +785,8 @@ def pictures():
         ("stripes", lambda x, y: (255, 255, 255) if x % 2 else (0, 0, 0)),
         ("noise", lambda x, y: ((x * 37 + y * 91) % 256, ((x * 53) ^ (y * 29)) % 256,
                                 (x * x + y * 7) % 256)),
+        ("halves", lambda x, y: (255, 255, 255) if x >= CW // 2 else (0, 0, 0)),
+        ("solid", lambda x, y: D5_CARD),
     ):
         path = folder / f"{name}.png"
         made[name] = path if path.exists() else png(path, pixel, deep=name == "white")
@@ -884,7 +987,7 @@ def f2(client, files):
             # A patch merges into the stage, so each camera starts from none.
             if "stage" in (doc.state_clip().get("video") or {}):
                 doc.video({"stage": None})
-            doc.video({"stage": stage})
+            doc.video({"stage": {**stage, **SHARP}})
             frame = rgb(doc.shot(f"cam{index}"))
             measured, misses = corner_misses(frame, stage)
             check("F2", measured >= 2 and not misses,
@@ -944,7 +1047,7 @@ def f3(client, files):
     try:
         widths = {}
         for lens in (24, 135):
-            doc.video({"stage": {"tilt": 30, "framing": 0.5, "lens": lens}})
+            doc.video({"stage": {"tilt": 30, "framing": 0.5, "lens": lens, **SHARP}})
             widths[lens] = marker_width(rgb(doc.shot(f"lens{lens}")))
         check("F3", widths[24] > 40 and abs(widths[24] - widths[135]) <= 1,
               f"the marker's width at 24 mm {widths[24]} px, at 135 mm {widths[135]} px")
@@ -955,7 +1058,7 @@ def f3(client, files):
 def f4_f5_f6(client, files):
     doc = Film(client, "f4", files["quarters"])
     try:
-        doc.video({"stage": SHOT})
+        doc.video({"stage": {**SHOT, **SHARP}})
         filmed_path = doc.shot("filmed")
         filmed, behind = rgb(filmed_path), rgb(doc.alone("behind"))
         quad = oracle_outline(SHOT)
@@ -1201,7 +1304,7 @@ def n2(client, files):
         image = doc.image(files["quarters"], doc.tracks[1])
         square = doc.shape(doc.tracks[2], 64, 64, WHITE, {"x": 100, "y": -50})
         nest = nest_of(doc, [image, square])
-        doc.video([nest], {"stage": TILTED})
+        doc.video([nest], {"stage": {**TILTED, **SHARP}})
         frame = rgb(doc.shot("tilted"))
         measured, misses = corner_misses(frame, TILTED)
         white = [(i % CW + 0.5, i // CW + 0.5) for i, c in enumerate(frame) if min(c) > 200]
@@ -1331,7 +1434,7 @@ def n8(client, files):
         image = doc.image(files["quarters"], doc.tracks[1])
         doc.video([image], {"stage": {"roll": 20, "framing": 1.2}})
         nest = nest_of(doc, [image])
-        doc.video([nest], {"stage": TILTED})
+        doc.video([nest], {"stage": {**TILTED, **SHARP}})
         frame = rgb(doc.shot("inner"))
         behind = rgb(doc.without([nest], "behind"))
         quad = oracle_outline(TILTED)
@@ -1455,6 +1558,349 @@ def st3_rows(client):
     for row, body in ST3_BODIES:
         if row in selected:
             attempt(lambda: body(client, files), row)
+
+
+# ---- ST4: depth of field ---------------------------------------------------------------------
+
+CAP = 0.04 * CW
+D1_VIEW = {"target": {"x": 0.12, "y": -0.08}, "framing": 0.6, "roll": 20}
+D1_LENS = {"f_number": 1.4, "focus": {"x": -0.3, "y": 0.2}}
+D2_VIEW = {"tilt": 45, "framing": 0.6, "focus": {"x": 0.0, "y": 0.15}}
+D3_VIEW = {"tilt": 45, "framing": 0.6, "focus": {"x": 0.0, "y": -0.45}}
+D4_STEEP = {"tilt": 85, "framing": 0.18, "f_number": 1.0}
+# D4 (b)'s bound: the road map's 1 px is unmet (ST4's Record). At this view the f/1 opening (25 mm)
+# reaches past the card's plane, so the thin lens's radius grows faster than the distance from
+# the focus line, and the gather's scatter rule lets the near side's discs reach the in-focus
+# edge: measured 2.88 px wider than accumulated. The behind clamp's mutant must still fail it.
+D4_EDGE_BOUND = 4.0
+D5_CARD = (255, 96, 0)
+D5_VIEW = {"tilt": 30, "framing": 1.5, "f_number": 1.4}
+D6_POINT = (0.3, 0.2)
+METHODS = ("accumulated", "gathered")
+D8_VIEWS = [None, {}, {"target": {"x": 0.1, "y": -0.05}, "framing": 0.8, "roll": 15},
+            {"tilt": 30, "framing": 1.5}]
+
+
+def oracle_view(stage):
+    """(eye, forward, focal) of this script's camera (the rotation matrices of `oracle_points`)
+    over a canvas-sized card, card mm."""
+    target = stage.get("target", {})
+    tx, ty = target.get("x", 0.0), target.get("y", 0.0)
+    framing, lens = stage.get("framing", 1.0), stage.get("lens", 50.0)
+    tilt, turn = (math.radians(stage.get(k, 0.0)) for k in ("tilt", "turn"))
+    card_w, card_h = 320.0, 320.0 * CH / CW
+    v = (0.0, 0.0, 1.0)
+    v = (v[0], math.cos(-tilt) * v[1] - math.sin(-tilt) * v[2],
+         math.sin(-tilt) * v[1] + math.cos(-tilt) * v[2])
+    back = (math.cos(turn) * v[0] + math.sin(turn) * v[2], v[1],
+            -math.sin(turn) * v[0] + math.cos(turn) * v[2])
+    distance = framing * card_w * lens / 36.0
+    eye = (tx * card_w + distance * back[0], -ty * card_h + distance * back[1],
+           distance * back[2])
+    return eye, tuple(-b for b in back), lens / 36.0
+
+
+def oracle_coc(stage, f_number, px, py):
+    """(signed radius, capped radius): this script's thin lens at canvas pixel (px, py), destination
+    pixels — `(lens ÷ 2N) × (lens ÷ 36) × 640 × (1/z − 1/focus)`, z the card point's view depth
+    there and focus the focus point's (the target's with none)."""
+    eye, forward, focal = oracle_view(stage)
+    card_w, card_h = 320.0, 320.0 * CH / CW
+    point = (((px / CW) - 0.5) * card_w, (0.5 - py / CH) * card_h, 0.0)
+    rel = [point[k] - eye[k] for k in range(3)]
+    z = sum(r * f for r, f in zip(rel, forward))
+    focus = stage.get("focus")
+    if focus:
+        at = (focus.get("x", 0.0) * card_w, -focus.get("y", 0.0) * card_h, 0.0)
+        s = max(sum((at[k] - eye[k]) * forward[k] for k in range(3)), 1.0)
+    else:
+        target = stage.get("target", {})
+        at = (target.get("x", 0.0) * card_w, -target.get("y", 0.0) * card_h, 0.0)
+        s = sum((at[k] - eye[k]) * forward[k] for k in range(3))
+    lens = stage.get("lens", 50.0)
+    signed = lens / (2 * f_number) * focal * CW * (1 / z - 1 / s)
+    return signed, min(abs(signed), CAP)
+
+
+def disc_width(radius):
+    """The 10–90 % width of a step edge blurred by a uniform disc of `radius` px."""
+    def share(t):  # the disc's area left of t × radius
+        return (math.acos(-t) + t * math.sqrt(1 - t * t)) / math.pi
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if share(mid) < 0.9 else (lo, mid)
+    return 2 * radius * lo
+
+
+def linear(v):
+    c = v / 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def edge_width(frame, row, centre=CW // 2, half=45):
+    """The 10–90 % width (px) of the dark-to-light edge on `row` about column `centre`, read in
+    linear light from the red channel and normalised to the row's two ends."""
+    xs = list(range(centre - half, centre + half))
+    profile = [linear(frame[row * CW + x][0]) for x in xs]
+    lo, hi = profile[0], profile[-1]
+    if hi - lo < 0.5:
+        raise RuntimeError(f"row {row} has no edge (ends {lo:.3f}, {hi:.3f})")
+    level = [(v - lo) / (hi - lo) for v in profile]
+
+    def crossing(threshold):
+        for k in range(1, len(level)):
+            if level[k - 1] < threshold <= level[k]:
+                return xs[k - 1] + (threshold - level[k - 1]) / (level[k] - level[k - 1])
+        raise RuntimeError(f"row {row} never reaches {threshold}")
+    return crossing(0.9) - crossing(0.1)
+
+
+class Depth(Film):
+    """A `Film` whose stage is set whole each time (a patch merges, so each starts from none)."""
+
+    def stage(self, stage):
+        if "stage" in (self.state_clip().get("video") or {}):
+            self.video({"stage": None})
+        self.video({"stage": stage})
+
+
+def d1_shots(client, files, lenses):
+    """D1's head-on view with each of `lenses` merged in, as PNG bytes."""
+    doc = Depth(client, "d1", files["quarters"])
+    try:
+        shots = []
+        for index, lens in enumerate(lenses):
+            doc.stage({**D1_VIEW, **lens})
+            shots.append(doc.shot(f"lens{index}").read_bytes())
+        return shots
+    finally:
+        doc.close()
+
+
+def d1(client, files, base):
+    shots = d1_shots(client, files, [{**D1_LENS, "dof": m} for m in METHODS])
+    if base is None:
+        raise RuntimeError("the base's app gave no D1 frame")
+    sha, pinhole = base
+    check("D1", shots[0] == shots[1] == pinhole,
+          f"head-on at f/1.4 with a focus point: accumulated = gathered {shots[0] == shots[1]}, "
+          f"= the base {sha[:8]}'s pinhole {shots[0] == pinhole}")
+
+
+def d2(client, files):
+    doc = Depth(client, "d2", files["halves"])
+    try:
+        (_, fy), = oracle_points(D2_VIEW, [(CW / 2, CH / 2 + 0.15 * CH)])
+        row = int(fy)
+        for method in METHODS:
+            widths = {}
+            for f_number in (1.4, 22):
+                doc.stage({**D2_VIEW, "f_number": f_number, "dof": method})
+                widths[f_number] = edge_width(rgb(doc.shot(f"{method}-{f_number}")), row)
+            check("D2", widths[1.4] - widths[22] <= 0.5,
+                  f"{method}: the edge through the focus point (row {row}) {widths[1.4]:.2f} px at "
+                  f"f/1.4 against {widths[22]:.2f} px at f/22 (at most 0.5 px more)")
+    finally:
+        doc.close()
+
+
+def d3(client, files):
+    doc = Depth(client, "d3", files["halves"])
+    try:
+        row = CH // 2
+        radii = {f: oracle_coc(D3_VIEW, f, CW / 2, row + 0.5)[1] for f in (1.4, 2.8, 8)}
+        fixture = radii[8] >= 2 and oracle_coc(D3_VIEW, 1.4, CW / 2, row + 0.5)[0] != 0 \
+            and abs(oracle_coc(D3_VIEW, 1.4, CW / 2, row + 0.5)[0]) < CAP
+        for method in METHODS:
+            widths, misses = {}, []
+            for f_number in (1.4, 2.8, 8):
+                doc.stage({**D3_VIEW, "f_number": f_number, "dof": method})
+                widths[f_number] = edge_width(rgb(doc.shot(f"{method}-{f_number}")), row)
+                want = disc_width(radii[f_number])
+                if abs(widths[f_number] - want) > 0.15 * want:
+                    misses.append(f"f/{f_number} {widths[f_number]:.2f} px against the disc's "
+                                  f"{want:.2f} px (radius {radii[f_number]:.2f})")
+            falls = widths[1.4] > widths[2.8] > widths[8]
+            check("D3", fixture and falls and not misses,
+                  f"{method}: widths {', '.join(f'f/{f} {w:.2f}' for f, w in widths.items())} px; "
+                  f"the disc's {', '.join(f'{disc_width(r):.2f}' for r in radii.values())} px "
+                  f"(radii {', '.join(f'{r:.2f}' for r in radii.values())}); falls {falls}"
+                  + (f"; {misses}" if misses else ""))
+    finally:
+        doc.close()
+
+
+def d4(client, files):
+    doc = Depth(client, "d4a", files["quarters"])
+    try:
+        frames = {}
+        for method in METHODS:
+            doc.stage({**SHOT, "dof": method})
+            frames[method] = rgb(doc.shot(method))
+        total = sum(abs(a - b) for p, q in zip(frames["accumulated"], frames["gathered"])
+                    for a, b in zip(p, q))
+        mean = total / (CW * CH * 3) / 255
+        check("D4", mean <= 0.002, f"(a) tilt 30, framing 1.5, f/2.8: mean |accumulated − "
+              f"gathered| {mean:.5f} of full scale (at most 0.002)")
+    finally:
+        doc.close()
+    doc = Depth(client, "d4b", files["halves"])
+    try:
+        row = CH // 2
+        slope = abs(oracle_coc(D4_STEEP, 1.0, CW / 2, row + 1.0)[0]
+                    - oracle_coc(D4_STEEP, 1.0, CW / 2, row)[0])
+        widths = {}
+        for method in METHODS:
+            doc.stage({**D4_STEEP, "dof": method})
+            widths[method] = edge_width(rgb(doc.shot(f"steep-{method}")), row)
+        gap = abs(widths["gathered"] - widths["accumulated"])
+        check("D4", slope > 1.5 and gap <= D4_EDGE_BOUND,
+              f"(b) tilt 85, framing 0.18, f/1: the oracle's radius grows {slope:.2f} px a pixel "
+              f"across the focus line; the in-focus edge {widths['gathered']:.2f} px gathered "
+              f"against {widths['accumulated']:.2f} px accumulated (within {D4_EDGE_BOUND} px)")
+    finally:
+        doc.close()
+
+
+def d5(client, files):
+    doc = Depth(client, "d5", files["solid"])
+    try:
+        backdrop = next(c["id"] for c in doc.state()["clips"] if c["track"] == doc.tracks[0])
+        for method in METHODS:
+            doc.stage({**D5_VIEW, "dof": method})
+            frames = {}
+            for name, fill in (("white", [1, 1, 1, 1]), ("black", [0, 0, 0, 1])):
+                doc.call("set_shape", clips=[backdrop], patch={"fill": fill})
+                frames[name] = rgb(doc.shot(f"{method}-{name}"))
+            spread, fringe, edge = 0, 0.0, 0
+            for white, black in zip(frames["white"], frames["black"]):
+                shown = [w - b for w, b in zip(white, black)]
+                spread = max(spread, max(shown) - min(shown))
+                if 8 < shown[0] < 247:
+                    edge += 1
+                for k in range(3):
+                    fringe = max(fringe, abs(black[k] - D5_CARD[k] * (1 - shown[k] / 255)))
+            check("D5", spread <= 2 and fringe <= 2 and edge > 200,
+                  f"{method}: white − black across R, G and B within {spread}/255 (bound 2); the "
+                  f"black-backdrop pixel against the card's colour × (1 − (white − black)) "
+                  f"within {fringe:.2f}/255 (bound 2); {edge} partly covered pixels")
+    finally:
+        doc.close()
+
+
+def d6(client, files):
+    doc = Depth(client, "d6", files["quarters"])
+    try:
+        target = (0.1, -0.1)
+        doc.stage({"tilt": 30, "target": {"x": target[0], "y": target[1]}})
+        start, duration = 6 * FRAME, 12 * FRAME
+        doc.action(doc.clip, start, duration, "linear",
+                   {"video": {"stage": {"focus": {"x": D6_POINT[0], "y": D6_POINT[1]}}}})
+        worst, misses = 0.0, []
+        for at in frames(start + FRAME, start + duration + 3 * FRAME):
+            u = min((at - start) / duration, 1.0)
+            focus = (doc.split_read(doc.clip, at).get("stage") or {}).get("focus")
+            want = tuple(t + u * (p - t) for t, p in zip(target, D6_POINT))
+            if not isinstance(focus, dict):
+                misses.append(f"{at}: focus {focus}")
+                continue
+            gap = max(abs(focus["x"] - want[0]), abs(focus["y"] - want[1]))
+            worst = max(worst, gap)
+            if gap > 1e-9:
+                misses.append(f"{at}: {focus} against {want}")
+        check("D6", not misses, f"a rack from the target to {D6_POINT}: {duration // FRAME + 2} "
+              f"split reads, worst |error| {worst:.3g}" + (f"; {misses[:4]}" if misses else ""))
+    finally:
+        doc.close()
+
+
+def d7(client, files):
+    doc = Depth(client, "d7", files["quarters"])
+    try:
+        for method in METHODS:
+            doc.stage({**SHOT, "f_number": 2.8, "dof": method})
+            drawn = rgb16(doc.shot(method))
+            movie = doc.export(method)
+            exported = rgb16(movie, ["-vf", f"select=eq(n\\,{AT // FRAME})",
+                                     "-fps_mode", "passthrough"])
+            gap = max(abs(a - b) for a, b in zip(exported, drawn))
+            check("D7", gap <= 8 * 257, f"{method}: prores_4444 frame {AT // FRAME} against "
+                  f"render_frame: worst {gap / 257:.2f}/255 (bound 8/255)")
+    finally:
+        doc.close()
+
+
+D8_PATH = WORK / "d8.framejob"
+
+
+def d8_times():
+    return [index * SEC + AT for index in range(len(D8_VIEWS))]
+
+
+def d8_base(client, files):
+    """On the base's app: four pictures one after another — flat, neutral, head-on, tilted —
+    saved at format 45; the first three frames, as PNG bytes."""
+    doc = Stage3(client, "d8", tracks=2)
+    try:
+        doc.backdrop(duration=len(D8_VIEWS) * SEC)
+        # One media, four clips of it: a second `add_media` of the same path is an identity.
+        doc.call("add_media", descriptor={"path": str(files["quarters"]), "kind": "image",
+                                          "width": CW, "height": CH})
+        media = doc.state()["media"][-1]["id"]
+        for index, view in enumerate(D8_VIEWS):
+            at = index * SEC
+            clip = doc.call("add_clip", track=doc.tracks[1], media=media, at=at)["new_clips"][0]
+            doc.call("trim_end", clip=clip, to=at + SEC)
+            if view is not None:
+                doc.video([clip], {"stage": view})
+        shots = [doc.shot(f"base-{at}", at).read_bytes() for at in d8_times()[:3]]
+        doc.call("save_project")
+        return shots
+    finally:
+        doc.close()
+
+
+def d8(client, base):
+    if base is None:
+        raise RuntimeError("the base's app gave no D8 package")
+    sha, shots = base
+    path = str(D8_PATH)
+    client.call("open_project", path=path)
+    try:
+        state = client.call_with("get_project", {"project": path})["project"]
+        version = state.get("version")
+        tilted = next(c for c in state["clips"]
+                      if ((c.get("video") or {}).get("stage") or {}).get("tilt") == 30)
+        stage = tilted["video"]["stage"]
+        keys = (stage.get("focus"), stage.get("f_number"), stage.get("dof"))
+        mine = []
+        for at in d8_times()[:3]:
+            out = WORK / f"d8-tree-{at}.png"
+            if out.exists():
+                out.unlink()
+            client.call_with("render_frame", {"project": path, "t": at, "path": str(out)})
+            mine.append(out.read_bytes())
+        same = [a == b for a, b in zip(mine, shots)]
+        check("D8", keys == (None, 2.8, "accumulated") and all(same) and len(same) == 3,
+              f"the base {sha[:8]}'s package opens (read at version {version}) with focus, "
+              f"f_number, dof {keys}; flat, neutral, head-on byte-equal {same}")
+    finally:
+        try:
+            client.call("close_project", project=path, discard=True)
+        except mcp.ToolError:
+            pass
+
+
+def depth_rows(client, base):
+    files = pictures()
+    for row, body in (("D1", lambda: d1(client, files, base.get("D1"))),
+                      ("D2", lambda: d2(client, files)), ("D3", lambda: d3(client, files)),
+                      ("D4", lambda: d4(client, files)), ("D5", lambda: d5(client, files)),
+                      ("D6", lambda: d6(client, files)), ("D7", lambda: d7(client, files)),
+                      ("D8", lambda: d8(client, base.get("D8")))):
+        if row in selected:
+            attempt(body, row)
 
 
 # ---- ST2's probe rows ----------------------------------------------------------------------

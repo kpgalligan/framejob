@@ -1,7 +1,7 @@
 //! The 3D camera (spec §11 ST-2, ST-6, ST-7): pure functions from an
 //! evaluated [`Stage`] and its container canvas's size to the camera's eye,
-//! basis and focus distance in card millimetres, and the card's outline as
-//! that camera films it.
+//! basis and focus distance in card millimetres, the lens opening
+//! ([`aperture`]), and the card's outline as that camera films it.
 //!
 //! ### The frame
 //!
@@ -23,8 +23,17 @@
 //! w·fy)`, top-left origin. At the neutral camera the card fills the frame
 //! exactly, which is what ST-4's flat default rests on. The inverse (a
 //! canvas point to the card's plane) lands with its caller in ST7.
+//!
+//! ### The lens (ST-6 and ST-7 as amended at ST4)
+//!
+//! The focus distance is the target's distance `d` when no focus point is
+//! set, and otherwise the focus point's view depth `(F − eye)·forward`,
+//! floored at `STAGE_FOCUS_MIN_MM`. The opening's radius is `lens ÷ (2 ×
+//! f_number)` mm, and exactly 0 head-on (tilt and turn both 0): every card
+//! point is then at the focus distance's plane, so nothing blurs, and the
+//! pinhole's exact bytes stand (ST-4).
 
-use crate::model::{Stage, STAGE_CARD_MM, STAGE_SENSOR_MM};
+use crate::model::{Stage, STAGE_CARD_MM, STAGE_FOCUS_MIN_MM, STAGE_SENSOR_MM};
 
 /// One camera in card millimetres (ST-7): its eye, its unit right, up and
 /// forward axes, and the distance from the eye to the target along forward.
@@ -62,13 +71,33 @@ pub(crate) fn camera(stage: &Stage, size: (f64, f64)) -> Camera {
     let out = [cos_tilt * sin_turn, sin_tilt, cos_tilt * cos_turn];
     let right0 = [cos_turn, 0.0, -sin_turn];
     let up0 = [-sin_tilt * sin_turn, cos_tilt, -sin_tilt * cos_turn];
+    let eye: [f64; 3] = std::array::from_fn(|k| target[k] + distance * out[k]);
+    let forward = out.map(|v| -v);
+    let focus = match stage.focus {
+        None => distance,
+        Some(point) => {
+            let at = [point.x * card_w, -point.y * card_h, 0.0];
+            let rel = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
+            dot(rel, forward).max(STAGE_FOCUS_MIN_MM)
+        }
+    };
     Camera {
-        eye: std::array::from_fn(|k| target[k] + distance * out[k]),
+        eye,
         right: std::array::from_fn(|k| cos_roll * right0[k] + sin_roll * up0[k]),
         up: std::array::from_fn(|k| cos_roll * up0[k] - sin_roll * right0[k]),
-        forward: out.map(|v| -v),
-        focus: distance,
+        forward,
+        focus,
     }
+}
+
+/// The lens opening's RADIUS in card mm, `lens ÷ (2 × f_number)`; exactly 0
+/// when tilt and turn are both exactly 0, whatever the roll, focus and
+/// f-number (module doc).
+pub(crate) fn aperture(stage: &Stage) -> f64 {
+    if stage.tilt == 0.0 && stage.turn == 0.0 {
+        return 0.0;
+    }
+    stage.lens / (2.0 * stage.f_number)
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {

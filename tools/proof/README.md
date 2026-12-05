@@ -33792,3 +33792,52 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST3 record.
+
+## Road map "stage-3d" ST4 — depth of field (`stage3d_proof.py` D1–D8, U5, U6; `stage3d_probe.swift`; eleven mutants; `core/tests/stage_focus.rs`, `schema_v46.rs`; spec §11 ST-5, ST-6, ST-7, ST-10, ST-11 as amended at ST4)
+
+The same script and launch. Each D row's fixture is a `Depth` document (`Film` with the stage set
+whole each time) on a 640 × 360 picture: the quarters, a `halves` picture (black left of the
+centre column, white right of it, so tilted only its edge stays the frame's centre column), or a
+`solid` (255, 96, 0) card. Widths are 10–90 % widths of that edge along a frame row, read in
+linear light (the sRGB EOTF of the red channel) and normalised to the row's ends at ±45 px. The
+thin-lens oracle (`oracle_coc`) is the script's own: the camera by rotation matrices (as
+`oracle_points`), z the card point's view depth, the focus the point's depth, the radius
+`(lens ÷ 2N) × (lens ÷ 36) × 640 × |1/z − 1/focus|` capped at 4 % of 640; `disc_width` the
+10–90 % width of a step under a uniform disc of that radius. ST2's and ST3's geometry rows take
+`SHARP` (`f_number: 22`) in F2, F3, F4 (and so F5, F6), N2 and N8, their bounds unchanged, since
+a tilted camera now has f/2.8's depth of field.
+
+| Row | Claim |
+|---|---|
+| D1 | a head-on view (target (0.12, −0.08), framing 0.6, roll 20) at f/1.4 with a focus point: accumulated and gathered `render_frame` PNGs byte-equal to each other and to the base's app (`tree_copy.default_base()`, built once for SM6, D1 and D8) rendering the view without the lens keys |
+| D2 | the halves at tilt 45, framing 0.6, focus (0, 0.15) on the edge: the edge's width on the focus point's row at f/1.4 at most 0.5 px above its width at f/22, both methods |
+| D3 | the halves at tilt 45, framing 0.6, focus (0, −0.45): at the frame's centre the edge's width falls f/1.4 → f/2.8 → f/8, each within 15 % of the disc's for the oracle's radius (f/8 ≥ 2 px, f/1.4 under the cap), both methods |
+| D4 | (a) the quarters at tilt 30, framing 1.5, f/2.8: mean \|accumulated − gathered\| ≤ 0.002 of full scale; (b) the halves at tilt 85, framing 0.18, f/1, the oracle's radius growing more than 1.5 px a pixel across the focus line: the in-focus edge's gathered width within 4 px of the accumulated (the road map's 1 px unmet, ST4's record) |
+| D5 | the solid card at tilt 30, framing 1.5, f/1.4 over a white and a black backdrop (`set_shape {fill}`), both methods: at every pixel white − black agrees across R, G and B within 2/255, and the black pixel equals the card's colour × (1 − (white − black)) within 2/255; no division by coverage |
+| D6 | a linear action from a `null` base focus to (0.3, 0.2) on a target (0.1, −0.1): the split-read focus at every frame equals `target + u·(point − target)` ± 1e-9, and the point after |
+| D7 | the quarters at tilt 30, framing 1.5, f/2.8: `prores_4444` frame 10 within 8/255 of `render_frame`, both methods |
+| D8 | a format-45 package the base's app saves (flat, neutral, head-on and tilted pictures one after another) opens holding `focus` null, `f_number` 2.8, `dof` accumulated, and its flat, neutral and head-on frames byte-equal to the base's |
+| U5 | `stage3d_probe.swift`: Focus ▸ Point's one `set_video` with the target's two numbers; with an action selected, f-number's `set_action_end` and Depth of Field's base `set_video`; Follows Target over a base focus point one `set_action_end` with the shown target, over a `null` base one with `focus: null` |
+| U6 | `stageSamples` answers 256, 64, 32 and 256 for widths 1, ½, ¼ and 2 times the canvas's |
+
+The mutants: `focus-from-target` and `aperture-diameter` and `head-on-aperture`
+(`stage_camera.rs`) → `stage_focus`'s `the_focus_distance_is…`, `the_aperture_is…` and
+`head_on_the_aperture_is_zero…`; `no-focus-alignment` (`actions.rs`'s call) → its rack tests;
+`no-point-completion` (`actions_stage.rs`'s completion) → its one-coordinate tests;
+`dof-animates` (`stage_check.rs`'s `dof` restore) → `dof_in_an_end…`, each by `cargo test
+--release --test stage_focus` on a copy of `core/`; `no-behind-clamp` → D4 and
+`unpremultiplied-average` (the gather averaging straight colour, re-premultiplied by the mean
+alpha) → D5, each on a mutant app; `rule-not-squared` (`Compositor+StageDepth.swift`) → U6, and
+`dof-to-end` and `follows-removes` (`InspectorBinding+Writes.swift`'s two arms) → U5, each on a
+probe from a mutated copy. Eleven, one past the repo's ten, for the review's two branches.
+ST2's `jitter` anchor moved into `stageContainerPixel`.
+
+```sh
+cd core && cargo test --release --test stage_focus --test schema_v46 --test schema_v45 --test stage_model --test stage_recipe
+python3 tools/proof/stage3d_proof.py --only U1,U2,U3,U4,U5,U6       # the probe, no app
+make app-debug && python3 tools/proof/stage3d_proof.py --only D2,D3,D4,D5,D6,D7,F2,F3,F4,F7,F9,N2,N5,N8
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py           # D1, D8 and SM6 build the base's app
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST4 record.

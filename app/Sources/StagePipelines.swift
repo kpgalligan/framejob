@@ -4,7 +4,8 @@ import Metal
 /// a per-frame object on `MetalRenderer` as `InputStage` is: the decode, film and composite
 /// pipelines on `framejob_shadow_vertex`'s full-frame quad, the trilinear anisotropic sampler
 /// the film reads the card with, the surfaces' pool, and this frame's levels by id, set by
-/// `beginFrame` from the recipe's `stages`. All three fragments live in `Compositor.metal`,
+/// `beginFrame` from the recipe's `stages`, and depth of field's pipelines (`depth`, ST4). All
+/// its fragments live in `Compositor.metal`,
 /// because `MetalRenderer.init?` guards on every pipeline and a probe's `default.metallib` is
 /// that file alone. Drawn by `Compositor+Stage.swift`.
 
@@ -110,6 +111,8 @@ final class StagePipelines {
     let composite: MTLRenderPipelineState
     /// Trilinear, anisotropic, transparent outside the card: the film's read of the surface.
     let sampler: MTLSamplerState
+    /// Depth of field's five pipelines (ST-11 as amended at ST4).
+    let depth: StageDepthPipelines
     let surfaces: StageSurfaces
     /// This frame's levels by id.
     private var levels: [Int: RecipeStage] = [:]
@@ -139,12 +142,14 @@ final class StagePipelines {
                 descriptor: MetalRenderer.pipelineDescriptor(
                     label: "Frame Job 3D, composite", vertex: quad, fragment: compositeFragment,
                     blending: false)),
-            let sampler = device.makeSamplerState(descriptor: descriptor)
+            let sampler = device.makeSamplerState(descriptor: descriptor),
+            let depth = StageDepthPipelines(device: device, library: library)
         else { return nil }
         self.decode = decode
         self.film = film
         self.composite = composite
         self.sampler = sampler
+        self.depth = depth
         self.surfaces = StageSurfaces(device: device)
     }
 

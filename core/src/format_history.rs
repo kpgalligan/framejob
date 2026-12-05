@@ -130,4 +130,10 @@
 //! when set, every key always; no migration. The bump is so an older build
 //! refuses a filmed clip's file instead of drawing it flat and dropping the
 //! key on save.
-//! Every number from 46 up, 1014 included, is newer than this build.
+//!
+//! Version 46 is depth of field (spec §11 ST-5 as amended at ST4):
+//! `video.stage` gains `focus` (`null`, the target, or `{x, y}`), `f_number`
+//! and `dof` (`accumulated` or `gathered`) after `lens`; no migration. The
+//! bump is so an older build refuses a file with a lens instead of filming
+//! it sharp and dropping the keys on save.
+//! Every number from 47 up, 1014 included, is newer than this build.

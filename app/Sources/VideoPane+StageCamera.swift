@@ -1,7 +1,8 @@
 import AppKit
 
-/// The Picture sub-tab's 3D Camera section (road map "stage-3d" ST2, spec §11 ST-15), right
-/// after Transform: Film in 3D, then the camera's target, framing, angles and lens. The
+/// The Picture sub-tab's 3D Camera section (road map "stage-3d" ST2, ST4, spec §11 ST-15), right
+/// after Transform: Film in 3D, then the camera's target, framing, angles and lens, then the
+/// lens's focus (follows the target, or a point), f-number and depth of field's method. The
 /// checkbox and Reset are the clip's — one base `set_video` named "Film in 3D" whatever is
 /// selected, since the group's presence is the base's at every time (ST-5) and
 /// `structural(video:for:)` sends a `stage` null, or any write to a clip with no base stage,
@@ -9,6 +10,9 @@ import AppKit
 /// any clip put behind a subject, which a stage refuses (ST-14), and it is disabled with none.
 /// The camera rows write a sparse `StagePatch` through the inspector's one rule: the selected
 /// action's end, else the base; they are enabled when every selected clip has a base stage.
+/// Focus ▸ Point keys the evaluated target as the point, so nothing jumps; Follows Target writes
+/// the null, which `structural(video:for:)` turns into the shown target over a base focus point
+/// with an action selected (ST-5 as amended at ST4); Depth of Field always lands on the base.
 /// Rust decides what the camera films; nothing here computes it.
 extension VideoPane {
 
@@ -59,6 +63,8 @@ extension VideoPane {
         let target = StageProps.targetMax * 100
         let framing = StageProps.framingRange
         let lens = StageProps.lensRange
+        let fNumber = StageProps.fNumberRange
+        let focusOn: () -> Bool = { cameraOn() && stage().focus != nil }
         return InspectorSection(
             id: "video.stage_camera", title: "3D Camera",
             summary: { anyOn() ? "on" : "off" },
@@ -112,6 +118,40 @@ extension VideoPane {
                     read: { stage().lens },
                     ops: { camera(StagePatch(lens: $0)) },
                     mixed: { binding.mixedVideo { $0.stage?.lens } }, enabled: cameraOn),
+                inspectorPopupRow(
+                    "Focus", binding, name: "3D Focus", items: ["Follows Target", "Point"],
+                    read: { stage().focus == nil ? 0 : 1 },
+                    ops: { index in
+                        let target = stage().target
+                        return camera(
+                            StagePatch(
+                                focus: index == 1 ? .point(x: target.x, y: target.y) : .follows))
+                    },
+                    mixed: { binding.mixedVideo { $0.stage?.focus == nil } }, enabled: cameraOn),
+                inspectorValueRow(
+                    "Focus X", binding, name: "3D Focus X", unit: "%", decimals: 1,
+                    min: -target, max: target, quick: [-25, 0, 25],
+                    read: { (stage().focus?.x ?? stage().target.x) * 100 },
+                    ops: { camera(StagePatch(focus: .point(x: $0 / 100, y: nil))) },
+                    mixed: { binding.mixedVideo { $0.stage?.focus?.x } }, enabled: focusOn),
+                inspectorValueRow(
+                    "Focus Y", binding, name: "3D Focus Y", unit: "%", decimals: 1,
+                    min: -target, max: target, quick: [-25, 0, 25],
+                    read: { (stage().focus?.y ?? stage().target.y) * 100 },
+                    ops: { camera(StagePatch(focus: .point(x: nil, y: $0 / 100))) },
+                    mixed: { binding.mixedVideo { $0.stage?.focus?.y } }, enabled: focusOn),
+                inspectorValueRow(
+                    "f-number", binding, name: "3D f-number", decimals: 1,
+                    min: fNumber.lowerBound, max: fNumber.upperBound, quick: [1.4, 2.8, 5.6, 11],
+                    read: { stage().fNumber },
+                    ops: { camera(StagePatch(fNumber: $0)) },
+                    mixed: { binding.mixedVideo { $0.stage?.fNumber } }, enabled: cameraOn),
+                inspectorPopupRow(
+                    "Depth of Field", binding, name: "3D Depth of Field",
+                    items: ["Accumulated", "Gathered"],
+                    read: { stage().dof == .gathered ? 1 : 0 },
+                    ops: { camera(StagePatch(dof: $0 == 1 ? .gathered : .accumulated)) },
+                    mixed: { binding.mixedVideo { $0.stage?.dof } }, enabled: cameraOn),
             ])
     }
 }

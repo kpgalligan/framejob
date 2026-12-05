@@ -281,18 +281,23 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 | `turn` | Degrees. Above 0 the camera is to the picture's right. | −85 to 85 | 0 |
 | `roll` | Degrees. Above 0 the picture turns clockwise. | −180 to 180 | 0 |
 | `lens` | Millimetres on a 36 mm sensor. The camera's distance follows it, so the target keeps its size at any lens. | 12 to 200 | 50 |
+| `focus` | `null` focuses on the target. `{x, y}` focuses on that point of the picture, in the same fractions as `target`; a point naming one coordinate takes the other as 0. | −0.5 to 0.5 each | `null` |
+| `f_number` | The lens's f-stop. Lower blurs more away from the focus. | 1 to 22 | 2.8 |
+| `dof` | Depth of field's method: `"accumulated"` (exact) or `"gathered"` (faster). | — | `"accumulated"` |
 
 ```json
 { "stage": { "tilt": 20, "turn": -25, "framing": 1.3 } }
 ```
 
-With the target at the centre, framing 1 and no tilt, turn or roll, the clip draws exactly as it does flat, whatever the lens.
+With the target at the center, framing 1 and no tilt, turn or roll, the clip draws exactly as it does flat, whatever the lens. With tilt and turn both 0 the card is sharp at any `focus` and `f_number`.
 
 On a nest clip, every track inside the nest is filmed as one card: the nest's opacity applies to the filmed card, and a blend inside it blends only with the card. See [Film a nest as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
 
-It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D") and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90".
+It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D") and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90" or "video.stage.f_number must be between 1 and 22, not 23".
 
-**In an action.** Every number animates in an action's end, for example `set_action_end {video: {stage: {tilt: 30}}}`. Whether the clip is filmed is the clip's own: on a clip with no `stage`, an action's `stage` does nothing, and `off` can't name it ("video.stage cannot be keyed off at an action's end; set_video {stage: null} removes it").
+**In an action.** Every number animates in an action's end, for example `set_action_end {video: {stage: {tilt: 30}}}`. Whether the clip is filmed is the clip's own: on a clip with no `stage`, an action's `stage` does nothing, and `off` can't name it ("video.stage cannot be keyed off at an action's end; set_video {stage: null} removes it"). `dof` is the clip's own too: an action's end naming it is refused ("video.stage.dof is not an animation target").
+
+**Rack focus.** An action whose end names a focus point, `set_action_end {video: {stage: {focus: {x: 0.2, y: -0.3}}}}`, moves the focus there from where it was, from the target when it followed it. A `null` focus in an end patch removes the end's point, as every `null` there does, so an end can't key "follows the target": to pull the focus back, name a point at the target.
 
 ## `color`
 

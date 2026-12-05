@@ -108,12 +108,30 @@ builds them, and which bind once it has.
   refuses `video.stage` in its own sentence ("video.stage cannot be keyed off at an action's
   end; set_video {stage: null} removes it"). An action end's `stage` on a clip with no base stage
   does nothing: the evaluator removes the key, as the presence is the base's.
+  **Amended at ST4** (road map "stage-3d", before the code): the lens keys are format 46, written
+  after `lens` as `focus` (`null`, or `{x, y}`), `f_number` and `dof`. `set_action_end` refuses an
+  end whose `video.stage` names `dof` ("video.stage.dof is not an animation target"), and the
+  evaluator puts the base's `dof` back over a hand-written one. A `null` focus in an end patch is a
+  removal, as every `null` there is (`edit_action_end.rs`'s `prune_removed`), so the op cannot key
+  "follows the target": a rack back to the target is keyed by a point ON the target; a
+  hand-written end whose focus is `null` aligns to that end's own target. A focus point naming one
+  coordinate holds the other as 0, during an action as at rest: the evaluator completes it (the
+  missing key as 0.0, what `StagePoint` decodes it to) on either side before it interpolates, then
+  reads a `null` meeting a point as that side's target. A smooth action's neighbours' far states
+  read a `null` focus as their own target when the action's pair holds a point. The inspector's
+  `Follows Target` with an action selected over a clip whose BASE focus is a point keys the shown
+  target as the point (one `set_action_end`, no base write), and the pop-up then reads `Point`;
+  over a `null` base it is the end's removal of its own point.
 - **ST-6 — The card has a fixed physical size: 320 mm across the container canvas's width, its
   height by the canvas's aspect; the sensor is 36 mm across the frame's width.** So an f-number
   blurs alike at any resolution and in preview and export (the owner's recommendation), and the
   spike's calibration carries over (its card was 317.5 mm). The aperture's diameter is
   `lens ÷ f_number`; the focus distance is the view depth of the focus point; the frame is the
   container canvas's shape, so the card fills it exactly at the neutral camera.
+  **Amended at ST4** (road map "stage-3d", before the code): the focus distance is the focus
+  point's view depth `(F − eye)·forward`, F the point on the card in mm (`[x · card width, −y ·
+  card height, 0]`), floored at 1 mm (`STAGE_FOCUS_MIN_MM`); with no focus point it is ST-2's
+  distance `d` itself, bit for bit.
 - **ST-7 — Rust decides the camera; the recipe carries numbers Metal needs, in units free of
   resolution.** The camera maths is `core/src/stage_camera.rs` (pure functions of the evaluated
   `Stage` and the container's size); `core/src/recipe_stage.rs` answers the levels. Each recipe
@@ -153,6 +171,12 @@ builds them, and which bind once it has.
   the layer's routed dissolves at walk-levels ≤ k, which are mixed outside the level; `outline`
   is ST2's for level 0 and `null` for a level inside another until ST7. A `mattes` entry gains
   `stage`, the ids of its members' chain, after `mode`, only when that chain is not empty.
+  **Amended at ST4** (road map "stage-3d", before the code): a level carries `aperture` and `dof`,
+  both after `focal`. `aperture` is the lens opening's RADIUS in card mm, `lens ÷ (2 × f_number)`,
+  and exactly 0 when tilt and turn are both exactly 0 — head-on every card point lies at one view
+  depth, so the card is sharp at any f-number and any focus (ST-4) — whatever the roll; `dof` is
+  `accumulated` or `gathered`. Swift films a level through the lens when `aperture` is above 0 and
+  through ST2's pinhole otherwise, and derives neither number.
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -255,6 +279,9 @@ builds them, and which bind once it has.
   destination's size, `Compositor+Uniforms.swift:15-23`). Measured by the spike on an M2 Max:
   256 accumulated samples 16.5 ms at 1080p and 67 ms at 4K, gathered 7.4 and 33.6 ms. Risk
   accepted: a 4K project at Full previews a strongly blurred card below real time.
+  **Amended at ST4** (road map "stage-3d", before the code): N = min(256, max(32, round(256 ×
+  r²))), r the pass's width over its canvas's width, which passes 1 only on a card drawn inside a
+  doubled card; capped so a nested doubled level costs no more than a canvas-sized one.
 - **ST-11 — Depth of field is a parameter with two methods, both premultiplied, and accumulated
   is the default (the owner: the method is a parameter).** *Accumulated* averages N renders from
   lens points on a golden-angle disc, aimed through the fixed focal plane, in `rgba32Float`:
@@ -264,6 +291,25 @@ builds them, and which bind once it has.
   taps whose taps behind a pixel are clamped to its radius; both gather premultiplied colour and
   coverage together, so a defocused edge fades over what is behind with no dark or bright
   fringe. The spike measured the two within 0.00036 mean (0.12 at most, along sharp edges).
+  **Amended at ST4** (road map "stage-3d", before the code): *accumulated* draws N lens points
+  `aperture × (√((i + 0.5) ÷ N) at angle i × π(3 − √5))` in the camera's right and up, each ray from
+  `eye + lens point` aimed at `eye + (focus ÷ focal) × dir` (`dir` the pinhole ray), sampled as the
+  pinhole samples (clip, push or slide offset and wipe alike, no rounding), added in `rgba32Float`
+  at 1/N each and resolved into the filmed target rounded to the nearest half. *Gathered* films the
+  pinhole picture (clip and wipe off) into a mipmapped surface; each pixel's circle of confusion is
+  analytic, `aperture × focal × pxPerFrame × |1/z − 1/focus|` destination pixels (z the pinhole
+  ray's view depth at the card's plane, 1/z = 0 where it meets none in front), capped at 0.04 ×
+  pxPerFrame, `pxPerFrame` the destination pixels across one frame width, so no circle-of-confusion
+  target exists; tiles of `max(1, ceil(cap ÷ 4))` pixels take that radius's maximum over their four
+  corners (1/z is affine across the frame for a plane), dilated 9 × 9; the gather sums N
+  premultiplied taps on the same golden-angle disc of the dilated radius, each counted when its own
+  radius reaches the pixel, a tap farther than the pixel clamped to the pixel's radius, weighed by
+  its area share over its own disc's area; the clip rectangle and the wipe apply to the gathered
+  pixel, rounded to the nearest half. Every lens sample, tap, sum and resolve is premultiplied. The
+  phase's proof carries eleven mutants, one past the repo's ten: nine were set from the road map,
+  and its review added two decisions, each a branch of its own — completing a one-coordinate focus
+  point (`no-point-completion`) and `Follows Target` over a base focus point keying the target as a
+  point (`follows-removes`) — so each new branch has its mutant.
 - **ST-12 — Camera motion blur comes from the accumulated method's time samples and the clip's
   existing `video.motion_blur`; the gathered method draws none.** With `motion_blur` above 0 and
   the camera (or the card's placement) moving across the shutter, the level lists 16 sub-frame

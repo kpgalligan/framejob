@@ -13,7 +13,7 @@
 use serde_json::{Map, Value};
 
 use crate::evaluate::{json, number};
-use crate::model::BlendMode;
+use crate::model::{BlendMode, StageDof};
 use crate::nest::{rotate, Frame};
 use crate::stage_camera::{card_mm, Camera};
 
@@ -31,6 +31,10 @@ pub(crate) struct StageLevel {
     pub surface: u8,
     /// The lens in frame widths.
     pub focal: f64,
+    /// The lens opening's radius in card mm, 0 head-on (ST-7 as amended at
+    /// ST4), and depth of field's method.
+    pub aperture: f64,
+    pub dof: StageDof,
     pub camera: Camera,
     /// The card's corners in CANVAS pixels, top-left origin (container
     /// pixels through `frame`); `None` when a corner is not in front of the
@@ -113,6 +117,8 @@ impl StageLevel {
             Value::Array(vec![number(card_w), number(card_h)]),
         );
         out.insert("focal".to_string(), number(self.focal));
+        out.insert("aperture".to_string(), number(self.aperture));
+        out.insert("dof".to_string(), json(&self.dof));
         let mut camera = Map::new();
         camera.insert("eye".to_string(), vector(self.camera.eye));
         camera.insert("right".to_string(), vector(self.camera.right));

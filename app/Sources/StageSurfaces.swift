@@ -1,11 +1,12 @@
 import Metal
 
-/// Film in 3D's offscreen surfaces (road map "stage-3d" ST2, spec §11 ST-8, ST-10): a pool
-/// keyed by size and by whether a texture is mipmapped, because a level's surface is its
+/// Film in 3D's offscreen surfaces (road map "stage-3d" ST2, ST4, spec §11 ST-8, ST-10, ST-11):
+/// a pool keyed by size, pixel format and whether a texture is mipmapped, because a level's surface is its
 /// container's size at the destination's scale (doubled below framing 0.75), not the
 /// destination's, and `MattePool`'s targets have neither mips nor `.shaderWrite`. Every
-/// texture is premultiplied, in the working format (`rgba16Float`, spec §11 PR-1), usable as a
-/// render target, read and written by a shader. Within a frame a texture is taken and given
+/// texture is premultiplied, in the working format (`rgba16Float`, spec §11 PR-1) unless a
+/// depth-of-field pass asks for its own (`rgba32Float` for the accumulation, `r16Float` for the
+/// tiles), usable as a render target, read and written by a shader. Within a frame a texture is taken and given
 /// back; a texture no frame has taken for `MattePool.keepFrames` frames is released when a
 /// frame begins. One renderer serves one serial render queue and waits for each frame's GPU
 /// work, so every texture is free again by the next frame.
@@ -13,6 +14,7 @@ final class StageSurfaces {
     private struct Entry {
         let texture: MTLTexture
         let mipmapped: Bool
+        let format: MTLPixelFormat
         var taken: Bool
         /// The frame that last took it.
         var used: Int
@@ -38,26 +40,30 @@ final class StageSurfaces {
         for index in entries.indices { entries[index].taken = false }
     }
 
-    /// A free texture `width` × `height`, with a full mip chain when `mipmapped`; made when
-    /// none is free. Nil only when Metal cannot make one.
-    func take(width: Int, height: Int, mipmapped: Bool) -> MTLTexture? {
+    /// A free texture `width` × `height` in `format`, with a full mip chain when `mipmapped`;
+    /// made when none is free. Nil only when Metal cannot make one.
+    func take(
+        width: Int, height: Int, mipmapped: Bool,
+        format: MTLPixelFormat = MetalRenderer.workingFormat
+    ) -> MTLTexture? {
         let width = max(1, width)
         let height = max(1, height)
         if let index = entries.firstIndex(where: {
-            !$0.taken && $0.mipmapped == mipmapped && $0.texture.width == width
-                && $0.texture.height == height
+            !$0.taken && $0.mipmapped == mipmapped && $0.format == format
+                && $0.texture.width == width && $0.texture.height == height
         }) {
             entries[index].taken = true
             entries[index].used = frame
             return entries[index].texture
         }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: MetalRenderer.workingFormat, width: width, height: height,
+            pixelFormat: format, width: width, height: height,
             mipmapped: mipmapped)
         descriptor.usage = [.renderTarget, .shaderRead, .shaderWrite]
         descriptor.storageMode = .private
         guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        entries.append(Entry(texture: texture, mipmapped: mipmapped, taken: true, used: frame))
+        entries.append(
+            Entry(texture: texture, mipmapped: mipmapped, format: format, taken: true, used: frame))
         return texture
     }
 

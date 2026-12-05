@@ -384,8 +384,11 @@ extension VideoPatch {
         next.behindSubject = kept(behindSubject, "behind_subject")
         next.motionBlur = kept(motionBlur, "motion_blur")
         next.hideSilent = kept(hideSilent, "hide_silent")
-        // A null stage sends nothing, as a null cutout does (spec §11 ST-5).
-        if case .some(.some) = stage { next.stage = kept(stage, "stage") }
+        // A null stage sends nothing, as a null cutout does (spec §11 ST-5); a stage sends its
+        // animatable keys, never `dof` (ST-5 as amended at ST4), and nothing when none is left.
+        if case .some(.some(let whole)) = stage, names.contains("stage"), !whole.animatable.isEmpty {
+            next.stage = .some(whole.animatable)
+        }
         return next
     }
 }

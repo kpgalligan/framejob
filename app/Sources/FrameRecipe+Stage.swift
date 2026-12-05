@@ -75,6 +75,10 @@ struct RecipeStage: Codable, Equatable {
     /// The card's width and height in mm.
     let card: [Double]
     let focal: Double
+    /// The lens opening's radius in card mm, 0 head-on: above 0 the level is filmed through the
+    /// lens by `dof`'s method, else by the pinhole (ST-7 as amended at ST4).
+    let aperture: Double
+    let dof: StageDepth
     let cameras: [RecipeStageCamera]
     let outline: [[Double]]?
 
@@ -93,6 +97,8 @@ struct RecipeStage: Codable, Equatable {
         surface = c.lenient(.surface, 1)
         card = c.lenient(.card, [320, 180])
         focal = c.lenient(.focal, 50.0 / 36.0)
+        aperture = c.lenient(.aperture, 0)
+        dof = c.lenient(.dof, StageDepth.accumulated)
         cameras = c.lenient(.cameras, [])
         outline = c.lenient(.outline)
     }
