@@ -18,9 +18,11 @@
 //!
 //! A clip with a base stage, not an adjustment clip, is filmed when its
 //! evaluated stage is not neutral at the instant, or, when the shutter
-//! applies, at any of its times — so a move that starts inside the shutter
-//! is filmed (and blurred) from its first frame. What it answers is always
-//! the instant's stage.
+//! applies, its camera is not neutral at any of its times — so a move that
+//! starts inside the shutter is filmed (and blurred) from its first frame.
+//! The look is the instant's (ST-4 as amended at ST6): a look that moves
+//! only inside the shutter does not film. What it answers is always the
+//! instant's stage.
 //!
 //! ### The shots
 //!
@@ -93,7 +95,7 @@ impl Project {
                 self.evaluate_clip(clip, time)
                     .video
                     .stage
-                    .is_some_and(|sampled| !sampled.is_neutral())
+                    .is_some_and(|sampled| !sampled.camera_is_neutral())
             })
             .then_some(stage)
     }

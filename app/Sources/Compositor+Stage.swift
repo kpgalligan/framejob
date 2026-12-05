@@ -8,10 +8,13 @@ import Metal
 /// draws its layers (`encodeLayers`, one stage depth deeper, so a level inside it is filmed onto
 /// it and a dissolve inside it is mixed on it), and every 2D key, shadow and blur keeps its
 /// meaning on the card; that surface is decoded into a mipmapped twin in linear light over
-/// reference white; the twin is filmed by the level's pinhole camera into a target the pass's
-/// size, a push, slide or wipe played there; and the filmed picture is laid on the pass once
-/// with the level's opacity, blend mode, matte cut and fade. Which layers are filmed, and every
-/// number of the camera, are the core's (`recipe_stage_walk.rs`, `recipe_stage.rs`,
+/// reference white, times the screen's brightness; the twin is filmed by the level's pinhole
+/// camera into a target the pass's size, the stage's light on its glass and a push, slide or
+/// wipe played there; bloom is run on the filmed picture (`Compositor+StageBloom.swift`); and
+/// the filmed picture is laid on the pass once with bloom, the exposure, the shoulder and the
+/// level's opacity, blend mode, matte cut and fade, bloom's spill added outside the card (ST-13
+/// as amended at ST6). Which layers are filmed, and every number of the camera and the look,
+/// are the core's (`recipe_stage_walk.rs`, `recipe_stage.rs`,
 /// `stage_camera.rs`); nothing here re-derives one. `encodeLayers` sends a run here.
 extension MetalRenderer {
     /// The longest edge a surface may take (ST-10).
@@ -80,6 +83,7 @@ extension MetalRenderer {
         var d = StageDecodeUniforms()
         d.hlg = canvas.output == .hlg ? 1 : 0
         d.linear = canvas.blending == .linear ? 1 : 0
+        d.brightness = Float(level.look.brightness)
         decoder.setFragmentBytes(&d, length: MemoryLayout<StageDecodeUniforms>.stride, index: 0)
         decoder.setFragmentTexture(surface, index: 0)
         decoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
@@ -98,6 +102,7 @@ extension MetalRenderer {
         guard let filmed = takeScratch(like: pass.target) else { throw StageError.noSurface }
         defer { giveScratch(filmed) }
         var f = Self.filmUniforms(level, canvas: canvas, destination: pass.target)
+        var light = Self.lightUniforms(level.look, canvas: canvas)
         let shutter = level.dof == .accumulated && level.cameras.count > 1
         if level.aperture > 0 || shutter {
             let films =
@@ -109,7 +114,7 @@ extension MetalRenderer {
             let rule = Self.stageSamples(
                 destinationWidth: pass.target.width, canvasWidth: canvas.width)
             try encodeStageDepth(
-                level, films: films, linear: linear, into: filmed,
+                level, films: films, light: light, linear: linear, into: filmed,
                 samples: Self.stageShutterSamples(rule, cameras: films.count, open: open),
                 buffer: pass.buffer)
         } else {
@@ -118,10 +123,19 @@ extension MetalRenderer {
                 sampler: stage.sampler)
             guard let film = shot.open() else { throw StageError.noSurface }
             film.setFragmentBytes(&f, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
+            film.setFragmentBytes(
+                &light, length: MemoryLayout<StageLightUniforms>.stride, index: 2)
             film.setFragmentTexture(linear, index: 0)
             film.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             shot.suspend()
         }
+
+        // Bloom on the filmed picture, when it mixes at all (ST-13 as amended at ST6 (c)).
+        let look = level.look
+        let bloomed =
+            try look.bloom.strength > 0
+            ? encodeStageBloom(look, filmed: filmed, buffer: pass.buffer) : nil
+        defer { bloomed.map { stage.surfaces.give($0) } }
 
         // (e) Laid on the pass once.
         guard let out = pass.open() else { throw StageError.noSurface }
@@ -133,6 +147,12 @@ extension MetalRenderer {
         c.linear = d.linear
         c.destWidth = Float(max(1, pass.target.width))
         c.destHeight = Float(max(1, pass.target.height))
+        if bloomed != nil {
+            c.bloom = Float(min(look.bloom.strength, 1))
+            c.threshold = Float(max(look.bloom.threshold, 0))
+        }
+        c.gain = Float(look.gain)
+        c.shoulder = Float(min(max(look.shoulder, 0), 1))
         // A fade through black or white plays at the composite (ST-8 as amended at ST3).
         if let transition = level.transition {
             c.transitionKind = TransitionCode.code(transition.kind)
@@ -143,8 +163,12 @@ extension MetalRenderer {
             }
         }
         out.setFragmentBytes(&c, length: MemoryLayout<StageCompositeUniforms>.stride, index: 0)
+        // The level's own film block, for the spill's clip rectangle and wipe.
+        var own = Self.filmUniforms(level, camera: nil, canvas: canvas, destination: pass.target)
+        out.setFragmentBytes(&own, length: MemoryLayout<StageFilmUniforms>.stride, index: 1)
         out.setFragmentTexture(filmed, index: 0)
         out.setFragmentTexture(cut, index: 1)
+        out.setFragmentTexture(bloomed ?? filmed, index: 2)
         out.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         // Back to the pass's own pipeline, so the next layer inherits the state
         // `DestinationPass.open()` promises.
@@ -163,12 +187,14 @@ extension MetalRenderer {
     /// The film pass's block: the destination in canvas pixels, the container's placement and
     /// clip rectangle (the identity on the timeline), the card, the level's camera `index` (the
     /// first by default) with its own focal and placement when it carries them (ST-12 as amended
-    /// at ST5), and its push, slide or wipe.
+    /// at ST5), and its push, slide or wipe. With `index` nil it is the level's own block: its
+    /// `frame` (the instant's, never a sub-frame shot's), clip rectangle, `focal` and transition,
+    /// and no camera axes (the composite's spill, ST-13 as amended at ST6 (e)).
     static func filmUniforms(
-        _ level: RecipeStage, camera index: Int = 0, canvas: RecipeCanvas,
+        _ level: RecipeStage, camera index: Int? = 0, canvas: RecipeCanvas,
         destination: MTLTexture
     ) -> StageFilmUniforms {
-        let shot = level.cameras.indices.contains(index) ? level.cameras[index] : nil
+        let shot = index.flatMap { level.cameras.indices.contains($0) ? level.cameras[$0] : nil }
         var u = StageFilmUniforms()
         // A push or slide moves the filmed picture by the layer stage's offset in canvas
         // pixels, a slide's outgoing half not at all; a wipe's edge is drawn in the film, in
@@ -232,6 +258,32 @@ extension MetalRenderer {
         u.forwardX = v(camera.forward, 0, 0)
         u.forwardY = v(camera.forward, 1, 0)
         u.forwardZ = v(camera.forward, 2, -1)
+        return u
+    }
+
+    /// The light block of a level's `look` (ST-13 as amended at ST6 (b)): the core's direction
+    /// and lobe, the colour as the canvas holds it (lifted to HLG in an HLG project, as an SDR
+    /// colour is), and the strength times the colour's alpha.
+    static func lightUniforms(_ look: RecipeStageLook, canvas: RecipeCanvas) -> StageLightUniforms {
+        let light = look.light
+        let value = { (values: [Double], k: Int, fallback: Double) -> Float in
+            Float(values.count > k ? values[k] : fallback)
+        }
+        var u = StageLightUniforms()
+        u.dirX = value(light.direction, 0, 0)
+        u.dirY = value(light.direction, 1, 0)
+        u.dirZ = value(light.direction, 2, 1)
+        u.sigma = Float(light.sigma)
+        var colour = SIMD3<Float>(
+            value(light.color, 0, 1), value(light.color, 1, 1), value(light.color, 2, 1))
+        if canvas.output == .hlg {
+            u.hlg = 1
+            colour = InputConversions.liftSDR(colour)
+        }
+        u.colorR = colour.x
+        u.colorG = colour.y
+        u.colorB = colour.z
+        u.strength = Float(max(light.strength, 0)) * value(light.color, 3, 1)
         return u
     }
 

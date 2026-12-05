@@ -3511,6 +3511,30 @@
      "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Focus"
     },
     {
+     "id": "film-in-3d-light",
+     "name": "3D light",
+     "summary": "A light fixed to the stage sheens the filmed card's glass as the camera moves, fading in as the camera leaves straight-on.",
+     "page": "canvas/film-in-3d",
+     "anchor": "light-and-finish",
+     "where": "Clip tab ▸ Picture ▸ 3D Look ▸ Light Around, Light Height, Light Softness, Light Strength, Light Color"
+    },
+    {
+     "id": "film-in-3d-bloom",
+     "name": "3D bloom",
+     "summary": "Raise the picture's brightness and let its brightest light glow, spilling past the card onto the tracks behind.",
+     "page": "canvas/film-in-3d",
+     "anchor": "light-and-finish",
+     "where": "Clip tab ▸ Picture ▸ 3D Look ▸ Brightness, Bloom, Threshold"
+    },
+    {
+     "id": "film-in-3d-exposure",
+     "name": "3D exposure and shoulder",
+     "summary": "Brighten or darken the filmed picture in stops and roll its highlights softly toward white, alike in SDR and HLG.",
+     "page": "canvas/film-in-3d",
+     "anchor": "light-and-finish",
+     "where": "Clip tab ▸ Picture ▸ 3D Look ▸ Exposure (EV), Shoulder"
+    },
+    {
      "id": "film-in-3d-nest",
      "name": "Film a nest in 3D",
      "summary": "Film every track of a nest as one card, the nest's opacity on the whole card and its blends inside it.",

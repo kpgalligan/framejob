@@ -2,9 +2,9 @@ import Foundation
 
 // MARK: - Film in 3D in the model
 
-// The read-only mirror of `core/src/model_stage.rs` (formats 45 and 46, road map
-// "stage-3d" ST2 and ST4, spec §11 ST-5), and the sparse patch the 3D Camera section
-// and Clip ▸ Film in 3D write. **Rust decides the camera**: the eye, the
+// The read-only mirror of `core/src/model_stage.rs` (formats 45–47, road map
+// "stage-3d" ST2, ST4 and ST6, spec §11 ST-5), and the sparse patch the 3D Camera and 3D Look
+// sections and Clip ▸ Film in 3D write; the look's own types are `StageLookProps.swift`'s. **Rust decides the camera**: the eye, the
 // basis and the outline are `core/src/stage_camera.rs`'s, published in the
 // recipe's `stages` (`FrameRecipe+Stage.swift`); nothing here computes one.
 // Every decode is lenient, the core's defaults standing in for a key that
@@ -59,6 +59,15 @@ struct StageProps: Codable, Equatable {
     /// f-stops, 1…22.
     var fNumber: Double
     var dof: StageDepth
+    /// The light fixed to the stage (format 47).
+    var light: StageLightProps
+    /// The picture's light, × reference white, 0…8.
+    var brightness: Double
+    var bloom: StageBloomProps
+    /// EV, −4…4.
+    var exposure: Double
+    /// The fraction of the output's range rolled toward its peak, 0…1.
+    var shoulder: Double
 
     /// The core's ranges (`STAGE_*` in `model_stage.rs`).
     static let targetMax = 0.5
@@ -71,7 +80,9 @@ struct StageProps: Codable, Equatable {
     init(
         target: StagePoint = StagePoint(), framing: Double = 1, tilt: Double = 0,
         turn: Double = 0, roll: Double = 0, lens: Double = 50, focus: StagePoint? = nil,
-        fNumber: Double = 2.8, dof: StageDepth = .accumulated
+        fNumber: Double = 2.8, dof: StageDepth = .accumulated,
+        light: StageLightProps = StageLightProps(), brightness: Double = 1,
+        bloom: StageBloomProps = StageBloomProps(), exposure: Double = 0, shoulder: Double = 0
     ) {
         self.target = target
         self.framing = framing
@@ -82,6 +93,11 @@ struct StageProps: Codable, Equatable {
         self.focus = focus
         self.fNumber = fNumber
         self.dof = dof
+        self.light = light
+        self.brightness = brightness
+        self.bloom = bloom
+        self.exposure = exposure
+        self.shoulder = shoulder
     }
 
     init(from decoder: Decoder) throws {
@@ -95,13 +111,19 @@ struct StageProps: Codable, Equatable {
         focus = c.lenient(.focus)
         fNumber = c.lenient(.fNumber, 2.8)
         dof = c.lenient(.dof, StageDepth.accumulated)
+        light = c.lenient(.light, StageLightProps())
+        brightness = c.lenient(.brightness, 1)
+        bloom = c.lenient(.bloom, StageBloomProps())
+        exposure = c.lenient(.exposure, 0)
+        shoulder = c.lenient(.shoulder, 0)
     }
 }
 
 /// A sparse stage: only the keys set are written, so each row of the 3D
 /// Camera section writes its own key — on the base a merge, inside an
 /// action an end naming that key alone. An empty patch writes `{}`, which
-/// turns the group on at its defaults (Film in 3D).
+/// turns the group on at its defaults (Film in 3D). `look` carries the 3D Look
+/// section's keys, written at the stage's own level.
 struct StagePatch: Codable, Equatable {
     var targetX: Double?
     var targetY: Double?
@@ -113,11 +135,13 @@ struct StagePatch: Codable, Equatable {
     var focus: StageFocusPatch?
     var fNumber: Double?
     var dof: StageDepth?
+    var look: StageLookPatch?
 
     init(
         targetX: Double? = nil, targetY: Double? = nil, framing: Double? = nil,
         tilt: Double? = nil, turn: Double? = nil, roll: Double? = nil, lens: Double? = nil,
-        focus: StageFocusPatch? = nil, fNumber: Double? = nil, dof: StageDepth? = nil
+        focus: StageFocusPatch? = nil, fNumber: Double? = nil, dof: StageDepth? = nil,
+        look: StageLookPatch? = nil
     ) {
         self.targetX = targetX
         self.targetY = targetY
@@ -129,6 +153,7 @@ struct StagePatch: Codable, Equatable {
         self.focus = focus
         self.fNumber = fNumber
         self.dof = dof
+        self.look = look
     }
 
     /// This patch less `dof`, the one key an action's end refuses (ST-5 as amended at ST4).
@@ -161,6 +186,8 @@ struct StagePatch: Codable, Equatable {
         }
         fNumber = c.lenient(.fNumber)
         dof = c.lenient(.dof)
+        let look = try StageLookPatch(from: decoder)
+        self.look = look.isEmpty ? nil : look
     }
 
     func encode(to encoder: Encoder) throws {
@@ -185,11 +212,13 @@ struct StagePatch: Codable, Equatable {
         }
         try c.encodeIfPresent(fNumber, forKey: .fNumber)
         try c.encodeIfPresent(dof, forKey: .dof)
+        try look?.encode(to: encoder)
     }
 
     var isEmpty: Bool {
         targetX == nil && targetY == nil && framing == nil && tilt == nil && turn == nil
             && roll == nil && lens == nil && focus == nil && fNumber == nil && dof == nil
+            && (look?.isEmpty ?? true)
     }
 
     /// The set keys under the model's names, `target`'s two nested.
@@ -215,6 +244,7 @@ struct StagePatch: Codable, Equatable {
         }
         if let fNumber { d["f_number"] = fNumber }
         if let dof { d["dof"] = dof.rawValue }
+        if let look { d.merge(look.dictionary) { _, new in new } }
         return d
     }
 }

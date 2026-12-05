@@ -91,7 +91,11 @@ means this file. The rules every op shares are §6a.
   and `dof` (`accumulated`, `gathered`), each range refused the same way (`video.stage.f_number
   must be between 1 and 22, not 23`); `set_action_end` refuses an end naming `video.stage.dof`
   (`video.stage.dof is not an animation target`), and a `null` focus there removes the end's
-  point (§5.4's rack focus).
+  point (§5.4's rack focus). Format 47 adds the look (§11 ST-5 as amended at ST6): `light`
+  (`{around, height, softness, strength, color}`), `brightness`, `bloom` (`{strength,
+  threshold}`), `exposure` and `shoulder`, `light` and `bloom` merging key by key, each range
+  refused the same way (`video.stage.brightness must be between 0 and 8, not 9`) and the colour
+  through `color_ok` (`video.stage.light.color must be between 0 and 1, not 2`).
   `audio.voice` (format version 34, §11 AU-140) merges the same way, and as `video.look` does, a voice
   merged over nothing must name `kind`: `{"voice": {"amount": 0.5}}` on a clip with no voice is an
   **error**, ``bad value at "voice" in an audio patch: missing field `kind` ``.

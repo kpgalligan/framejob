@@ -8,6 +8,9 @@
 //! fixture's red → blue middle `#8c53a2`, and arithmetic stated beside each
 //! assertion. The fixture's other two readers are `graphic/tests/stdlib.rs`
 //! and `core/tests/graphic_actions.rs`.
+//!
+//! The tenth colour key, `video.stage.light.color` (format 47, ST-5 as
+//! amended at ST6), is tested in `core/tests/stage_look.rs`.
 
 mod common;
 

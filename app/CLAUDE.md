@@ -529,26 +529,35 @@ detail there.
   order; hidden files left out; every other visible item named as skipped)
   and `expand`. `ProjectDocument.importMedia` and
   `AgentServer+MediaFolder.swift` (`import_media` on a folder) share it.
-- `StageProps.swift` · `FrameRecipe+Stage.swift` · `StagePipelines.swift` ·
-  `StageDepthPipelines.swift` · `StageSurfaces.swift` · `Compositor+Stage.swift` ·
-  `Compositor+StageDepth.swift` · `VideoPane+StageCamera.swift` ·
-  `EditorViewController+Stage.swift` — Film in 3D (formats 45 and 46, road map "stage-3d" ST2,
-  ST3, ST4, ST5, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-12, ST-15). Rust decides the camera;
-  nothing here computes one, and the lens or the pinhole is chosen by `aperture > 0`, or, under
+- `StageProps.swift` · `StageLookProps.swift` · `FrameRecipe+Stage.swift` ·
+  `StagePipelines.swift` · `StageDepthPipelines.swift` · `StageBloomPipelines.swift` ·
+  `StageSurfaces.swift` · `Compositor+Stage.swift` · `Compositor+StageDepth.swift` ·
+  `Compositor+StageBloom.swift` · `VideoPane+StageCamera.swift` · `VideoPane+StageLook.swift` ·
+  `EditorViewController+Stage.swift` — Film in 3D (formats 45–47, road map "stage-3d" ST2,
+  ST3, ST4, ST5, ST6, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-12, ST-13, ST-15). Rust decides
+  the camera and the look's numbers; nothing here computes one, and the lens or the pinhole is chosen by `aperture > 0`, or, under
   `accumulated`, more than one camera listed (ST5's sub-frame cameras).
   `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageDepth`,
   `StageProps` with `focus`, `fNumber` and `dof`, lenient with the core's defaults;
   `VideoProps.stage`), `StagePatch` (the sparse write `VideoPatch.stage` carries, a `T??`:
   `.some(nil)` writes null, an empty patch writes `{}`, on at the defaults; its `focus` a
   `StageFocusPatch`, `.follows` writing null; `animatable` the patch less `dof`) and `ClipSnapshot.canBeFilmed` (not an adjustment clip; a nest clip is filmed
-  as one card). `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage` with its
+  as one card); `StagePatch.look` (format 47) carries the 3D Look section's keys at the
+  stage's own level. `StageLookProps.swift` the look's mirror (`StageLightProps`,
+  `StageBloomProps`, the look's ranges on `StageProps`) and `StageLookPatch` (sparse, `defaults`
+  Reset's, encoded into the stage patch's own container). `FrameRecipe+Stage.swift` the recipe's
+  `stages` (`RecipeStage` with its
   `transition` and `dissolves`, `RecipeStageFrame`, `RecipeStageCamera` with a sub-frame
   camera's optional `focal`, `aperture` and `frame`; `FrameRecipe.stages`,
-  `RecipeLayer.stage`; `aperture` and `dof`). `StagePipelines.swift` the
+  `RecipeLayer.stage`; `aperture` and `dof`; `look`, a `RecipeStageLook` of `RecipeStageLight`
+  and `RecipeStageBloom`, lenient to no look). `StagePipelines.swift` the
   per-frame object on `MetalRenderer` (`stage`, guarded in its init): the decode, film and
   composite pipelines on `framejob_shadow_vertex` — all three fragments in `Compositor.metal`,
   because every probe's `default.metallib` is that file alone — the uniform mirrors (the film's
-  push or slide offset and wipe, the composite's fade), the
+  push or slide offset and wipe, the decode's brightness, `StageLightUniforms` at the film and
+  lens passes' `buffer(2)`, the composite's fade, bloom, threshold, gain and shoulder), `bloom`
+  (`StageBloomPipelines.swift`: `StageBloomUniforms` and bloom's threshold, down and up
+  pipelines), the
   trilinear sampler (anisotropy 16, clamp to zero), `depth` (`StageDepthPipelines.swift`:
   `StageLensUniforms` and depth of field's five pipelines — lens samples into `rgba32Float` at
   the encoder's blend colour, resolve, tiles and dilate into `r16Float`, gather — so
@@ -568,8 +577,13 @@ detail there.
   sub-frame cameras, one `filmUniforms(_:camera:…)` block per camera
   (`Compositor+StageDepth.swift`: `stageSamples`, ST-10's N; `stageShutterSamples`, the count
   over C cameras; `stageLensPoint`; `encodeStageDepth`, accumulated — sample i from camera
-  i mod C, its focus and aperture — or gathered, every target from `stage.surfaces`) —
-  composited with the level's opacity, blend, cut and fade — and `takeScratch(like:)` /
+  i mod C, its focus and aperture — or gathered, every target from `stage.surfaces`), each
+  sample lit by the light block (`lightUniforms`; `stageSheen` in the shader) — bloomed when
+  `look.bloom.strength` is above 0 (`Compositor+StageBloom.swift`: `stageBloomLevels`,
+  `encodeStageBloom`, the threshold, half-size chain and tent up to B) — composited with bloom,
+  the gain, the shoulder and the level's opacity, blend, cut and fade, bloom's spill added over
+  what is behind inside the level's own clip rectangle and wipe (`filmUniforms(level, camera:
+  nil, …)` at the composite's `buffer(1)`) — and `takeScratch(like:)` /
   `giveScratch`, the matte pool's composite at the pool's size, a `StageSurfaces` texture
   otherwise, which `drawBlurred` and a routed dissolve's halves also take their targets from.
   `VideoPane+StageCamera.swift` the 3D Camera section (`video.stage_camera`), registered in
@@ -582,6 +596,11 @@ detail there.
   Depth of Field; `structural(video:for:)` sends `stage.dof` to the base whatever is selected,
   and turns Follows Target over a base focus point into the shown target as a point; the
   section's note (`stageCameraNote`, ST5) under Gathered with Motion Blur on.
+  `VideoPane+StageLook.swift` the 3D Look section (`video.stage_look`, ST6), registered directly
+  after it under the same `allStageable`: the light (around, height, softness, strength, colour),
+  Brightness, Bloom, Threshold, Exposure (EV) and Shoulder, each a sparse `StagePatch(look:)`
+  through one gate that answers no ops unless `allFilmed` (the camera section's, no longer
+  private), so a row, a row's default and Reset write nothing on a clip with no base stage.
   `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
   Background, no key) and `validateStageAction`, one chain line in the frozen
   `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`'s

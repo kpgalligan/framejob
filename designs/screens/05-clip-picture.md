@@ -32,8 +32,9 @@ Blend ("Normal"), and two buttons, "Fit to Canvas" and "Fill Canvas". Then the
 3D CAMERA section, open (the catalog pins it open for `05l-clip-3d-camera`),
 summary "off": an unticked "Film in 3D" checkbox and Target X, its slider and
 "0.0%" field dimmed, the last row in view — the camera rows are enabled only on
-a clip filmed in 3D. The BEHIND SUBJECT and LAYOUT sections follow below the
-captured height. (The clip's colour controls are the Color sub-tab's,
+a clip filmed in 3D. The 3D LOOK section (pinned open for `05m-clip-3d-look`,
+its rows dimmed likewise), BEHIND SUBJECT and LAYOUT follow below the captured
+height. (The clip's colour controls are the Color sub-tab's,
 `05b-clip-color`.)
 
 In the light capture the inspector is white with black labels; the section

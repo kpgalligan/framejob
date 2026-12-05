@@ -24,6 +24,7 @@ An action can animate every value in the **Picture** sub-tab, apart from the few
 | --- | --- | --- |
 | [Transform](/canvas/transform/) | **Scale**, **Position X**, **Position Y**, **Rotation**, **Opacity**, [**Motion Blur**](/motion/motion-blur/) | **Blend** |
 | [3D Camera](/canvas/film-in-3d/) | **Target X**, **Target Y**, **Framing**, **Tilt**, **Turn**, **Roll**, **Lens**, **Focus X**, **Focus Y**, **f-number** | **Focus** |
+| [3D Look](/canvas/film-in-3d/#light-and-finish) | **Light Around**, **Light Height**, **Light Softness**, **Light Strength**, **Light Color**, **Brightness**, **Bloom**, **Threshold**, **Exposure (EV)**, **Shoulder** | |
 | [Behind Subject](/effects/text-behind-subject/) | | **Behind subject** |
 | [Crop](/canvas/crop/) | **Left**, **Top**, **Right**, **Bottom** | |
 | Corner Radius | **Radius** | |
@@ -122,7 +123,7 @@ A track's own volume, pan, compressor and limiter aren't part of a clip, so an a
 
 Every colour that ramps in an action blends through the OKLab colour space. It keeps the midpoints even and avoids the muddy middle of a straight RGB blend. Pure red to pure blue passes through `#8c53a2` halfway, for example, where a straight RGB blend would give the darker `#800080`.
 
-This covers the shadow, chroma key, text, outline, backdrop, word caption and graphic colours. A cursor's **Ripple color** doesn't ramp, and switches at the end. Opacity moves separately from the colour. A colour whose two ends are equal stays exact all the way through, and there's no setting for any of this.
+This covers the shadow, chroma key, 3D light, text, outline, backdrop, word caption and graphic colours. A cursor's **Ripple color** doesn't ramp, and switches at the end. Opacity moves separately from the colour. A colour whose two ends are equal stays exact all the way through, and there's no setting for any of this.
 
 Shape colours can't animate at all.
 

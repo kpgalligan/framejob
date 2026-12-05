@@ -1,14 +1,14 @@
 ---
 title: Film in 3D
-description: Put a clip on a card in 3D and film it with a camera that tilts, turns, rolls, frames, changes lens and focuses around it.
+description: Put a clip on a card in 3D and film it with a camera that tilts, turns, rolls, frames, changes lens and focuses around it, under a light with bloom and exposure.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import AtAGlance from '@components/AtAGlance.astro';
 
-Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, change the lens, and focus it with a depth of field you set. Around the card the frame is transparent, so the tracks behind show through.
+Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, change the lens, and focus it with a depth of field you set. A light fixed to the stage sheens the card's glass, and bloom, exposure and a shoulder finish the picture. Around the card the frame is transparent, so the tracks behind show through.
 
-<AtAGlance menu="Clip ▸ Film in 3D" where="Clip tab ▸ Picture ▸ 3D Camera" tools="set_video" />
+<AtAGlance menu="Clip ▸ Film in 3D" where="Clip tab ▸ Picture ▸ 3D Camera, 3D Look" tools="set_video" />
 
 ## Turn it on
 
@@ -24,7 +24,7 @@ A clip starts with the camera straight in front of the card, filling the frame, 
 
 **Clip ▸ Film in 3D** shows a check mark when every selected clip is filmed in 3D and a dash when some are. With every clip it can act on already filmed, it turns them all off. Otherwise it turns on only the ones without, and each clip already filmed keeps its camera.
 
-The camera rows stay greyed until every selected clip has Film in 3D on.
+The camera rows, and the **3D Look** section's rows, stay greyed until every selected clip has Film in 3D on.
 
 ## The camera
 
@@ -58,6 +58,30 @@ Seen at an angle, the card is nearer the camera at one edge than the other, so a
 - Depth of Field belongs to the clip, like Film in 3D: it changes the clip whatever is selected, and an action can't change it.
 - The preview's speed control, View ▸ Preview Quality, also sets how many samples the blur takes at Half and Quarter, so it keeps up there and looks the same, only coarser.
 
+## Light and finish
+
+The **3D Look** section, right after **3D Camera**, lights the card and finishes the filmed picture.
+
+| Control | What it does | Range | Default |
+| --- | --- | --- | --- |
+| **Light Around** | Where the light comes from around the card, in degrees from above, clockwise as you face the picture: 90° is from the right. | −180° to 180° | 45° |
+| **Light Height** | How high the light is above the card's surface: 90° is straight in front. | 0° to 90° | 35° |
+| **Light Softness** | How wide the light's reflection spreads. | 0% to 100% | 30% |
+| **Light Strength** | How bright the light is. 0% turns it off. | 0% to 400% | 100% |
+| **Light Color** | The light's colour. Its opacity scales its strength. | any colour | white |
+| **Brightness** | The picture's own light, like a screen's brightness. Above 100% its whites glow. | 0% to 800% | 100% |
+| **Bloom** | How much of a glow spreads around the brightest light. | 0% to 100% | 0% |
+| **Threshold** | How bright light must be to bloom: 100% is the picture's white. | 0% to 400% | 100% |
+| **Exposure (EV)** | Brightens or darkens the filmed picture in stops: +1 doubles its light. | −4 to 4 | 0 |
+| **Shoulder** | Rolls the brightest values softly toward the brightest the project can show, instead of clipping them. | 0% to 100% | 0% |
+
+- The light is fixed to the stage, not to the camera, so its reflection slides across the card's glass as the camera moves around. It adds a sheen and never dims the picture.
+- The sheen fades in as the camera leaves straight-on and is full from about 20° away. Straight on (Tilt and Turn both 0°) the light adds nothing, so a clip with only the light changed still looks exactly as it does flat.
+- Brightness, Bloom, Exposure and Shoulder away from their defaults film the clip even straight on with the camera at its default.
+- Bloom's glow spills past the card's edges onto the tracks behind, as light. It stays inside a nest's box and off the half of a wipe that has gone.
+- In an [HLG project](/hdr/dynamic-range/) the look reads the same as in SDR: an SDR picture's white stays the same white, the shoulder rolls toward the HLG peak, and HDR highlights keep their range.
+- **Reset** in the section's header puts every look value back to its default. On a clip without Film in 3D the section changes nothing.
+
 ## Film a nest as one card
 
 A [nest](/editing/nests/) clip can be filmed in 3D too. Every track inside it is drawn on one card, the size of the canvas the nest clip sits in, and the camera films that card. Group several tracks with **Nest**, then turn on Film in 3D on the nest clip to move them in 3D together.
@@ -85,7 +109,7 @@ A clip filmed in 3D inside a filmed nest is a card on the nest's card: it's film
 
 ## Move the camera over time
 
-Every camera value animates. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
+Every camera value animates, and so does every value in **3D Look**. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. **Light Color** changes through even, natural-looking colours on the way. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
 
 Film in 3D itself belongs to the clip, so the checkbox and **Reset** change the clip whatever is selected, and an action can't turn it on or off.
 
@@ -103,7 +127,7 @@ A rack focus pulls the focus from one part of the card to another over an action
 
 The focus moves over the action from where it was. If it was following the target, it starts at the target. **f-number** animates too.
 
-To pull the focus back to the target in a later action, select that action and choose **Focus ▸ Follows Target**: when the clip's own focus is a point, the action ends on a point at the target, and **Focus** then reads **Point**. A focus point set with one coordinate takes the other as 0%.
+To pull the focus back to the target in a later action, select that action and choose **Focus ▸ Follows Target**: when the clip's own focus is a point, the action ends on a point at the target, and **Focus** then reads **Point**. A focus point set with one coordinate over a focus that follows the target takes the other as 0%; over an existing point it keeps that point's other coordinate.
 
 ## Camera motion blur
 

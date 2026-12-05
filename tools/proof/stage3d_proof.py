@@ -4,7 +4,8 @@ clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, 
 ST3 — a nest clip filmed as one card, transitions and mattes with filmed clips (ST-7, ST-8 and
 ST-14 as amended at ST3) — and ST4 — depth of field (format 46, ST-5, ST-6, ST-7, ST-10 and
 ST-11 as amended at ST4) — and ST5 — camera motion blur (ST-4, ST-7, ST-10 and ST-12 as amended
-at ST5).
+at ST5) — and ST6 — the light, bloom and the finish (format 47, ST-4, ST-5, ST-7 and ST-13 as
+amended at ST6).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -146,6 +147,41 @@ canvas (ST-12 as amended at ST5, (h)). MB1, MB3 and MB5 stay on the default enco
 - MB6 a tilted, still camera on a clip inside a flat nest whose nest clip moves x −120 → 120:
   within 2/255 of its reference, and more than 8/255 from the sharp frame somewhere.
 
+**ST6's app rows** over MCP (a `Look` document, the stage set whole each time; `UNLIT`, `light:
+{strength: 0}`, is merged into D5's stage, the one earlier row the default light moves). The
+sheen oracle `oracle_sheen` is this script's own camera (rotation matrices) over a black card:
+`W × strength × alpha × (1.8 × lobe + 0.04)`, `W = 0.04 × ramp + 0.96 × m⁵` of the camera's axis
+(`ramp` the smooth step of its sine over sin 20°, `m = 1 + forward.z`), `lobe = exp(−½(φ ÷ σ)²)`, φ
+between the pixel's ray reflected in the card and the light's direction, σ = max(0.5°, 40° ×
+softness) (ST-13 as amended at ST6 (b)).
+- L1 head-on with the target moved (F9's whole-pixel target), light strength 4 against 0: the
+  `render_frame` PNGs byte-equal, accumulated and gathered.
+- L2 on the black card under `SHARP`: (a) the default light, the camera stepping toward its mirror
+  direction (¼, ½, ¾ and all the way): the centre reads the oracle ± 1/255 and grows; (b) strength
+  1, tilts 10°, 30°, 45° and 60° with no turn, the light at each axis's mirror direction (`around:
+  180, height: 90 − tilt`): the centre reads the oracle (linear 0.0377, 0.0737, 0.0774, 0.1288) ±
+  1/255.
+- L3 the black card, a 4° light from the right at 60°, the camera turned −30° and −15°: along the
+  centre row every column the oracle puts on the card reads it ± 2/255, and the brightest column
+  moves by more than 100 px (the light is the stage's).
+- L4 (a) bloom strength 0 with threshold 0.2, 1 and 3 byte-equal; (b) an SDR white card (unlit,
+  tilted), brightness 1, threshold 1, bloom 1 byte-equal to bloom 0.
+- L5 the `halves` picture (white right of the centre) head-on at framing 1.5: (a) brightness 2,
+  threshold 1, bloom 1 brightens the grey track behind just right of the card by more than 2/255
+  on average against bloom 0; (b) at brightness 8, the clip in a flat nest clip at scale 0.5:
+  every pixel outside the nest's box byte-equal to bloom 0's, one inside it beside the card
+  brighter; (c) at brightness 8, the clip wiping to the quarters at p 0.5: every column of the
+  removed half more than 6 px from the edge byte-equal to bloom 0's, the kept half changed.
+- L6 a 16-bit picture at linear 0.25 (left) and 0.5 (right), head-on, exposure 1, shoulder 0.3:
+  (a) the left reads 2 × its light ± 1/255 after encoding (below the knee); (b) the right reads the
+  shoulder of 1.0, `0.7 + 0.3 × (1 − e⁻¹)`, ± 1/255.
+- L7 an HLG project's white picture at tilt 20, framing 1.2: (a) at the look's defaults the
+  centre reads 0.75 signal ± 1/1023; (b) brightness 8, shoulder 0.3: the oracle's signal (the
+  shoulder toward the HLG peak, `1 ÷ stageWhite` reference whites) ± 1/1023, above 0.95; (c) L4
+  (b) in HLG.
+- L8 the base's format-46 package (D8's) opens with the look's defaults on its tilted clip, and its
+  flat, neutral and head-on frames byte-equal to the base's.
+
 **ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
 `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
 each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
@@ -156,7 +192,9 @@ subject in the selection, turning on only the other clip, as Clip ▸ Film in 3D
 the lens rows' writes (Point, f-number and Depth of Field with an action selected, Follows Target
 over a base point and over a `null` base) and U6 the sample rule's four answers; ST5's U7
 `stageShutterSamples`'s five answers and U8 the 3D Camera section's note in its three states and
-`motionBlurApplies` over a flat nest, a filmed nest and an adjustment clip.
+`motionBlurApplies` over a flat nest, a filmed nest and an adjustment clip; ST6's U9
+`stageBloomLevels`'s five answers and U10 the 3D Look section's place and writes (a row inside an
+action and on the base, Reset, and nothing from any door on a clip with no base stage).
 
 `--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
 `roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
@@ -164,14 +202,17 @@ over a base point and over a `null` base) and U6 the sample rule's four answers;
 `matte-space-dropped`, `subject-across-cards`, and ST4's `focus-from-target`, `aperture-diameter`,
 `head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates`, and ST5's
 `shutter-leading`, `gathered-blurred`, `neutral-instant-only`, `focal-not-sampled`,
-`frame-not-sampled`, `nest-blur-any-nest`, `unfilm-keeps-blur`) edits a copy of `core/` (beside a link to
+`frame-not-sampled`, `nest-blur-any-nest`, `unfilm-keeps-blur`, and ST6's `neutral-ignores-look`,
+`light-color-not-oklab`) edits a copy of `core/` (beside a link to
 `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
 unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
 `no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, D rows,
-`no-behind-clamp`, `unpremultiplied-average`, and MB rows, `camera-zero-only`,
-`pinhole-when-head-on`) builds a mutant app from a tree copy and runs those rows on it; one named
-for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`, `follows-removes`,
-`samples-not-multiple`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
+`no-behind-clamp`, `unpremultiplied-average`, MB rows, `camera-zero-only`,
+`pinhole-when-head-on`, and L rows, `fresnel-keeps-f0`, `light-in-camera-frame`,
+`threshold-not-over-white`, `shoulder-peak-one`, `spill-dropped`, `exposure-after-shoulder`,
+`knee-straddles-threshold`, `spill-unclipped`) builds a mutant app from a tree copy and runs those
+rows on it; one named for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`,
+`follows-removes`, `samples-not-multiple`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
 performed exits 2.
 """
 
@@ -210,11 +251,12 @@ FILM_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
 NEST_ROWS = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]
 DEPTH_ROWS = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
 BLUR_ROWS = ["MB1", "MB2", "MB3", "MB4", "MB5", "MB6"]
+LOOK_ROWS = ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"]
 APP_ROWS = (["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS + DEPTH_ROWS
-            + BLUR_ROWS)
+            + BLUR_ROWS + LOOK_ROWS)
 # The rows that build the base's app (once, for all of them).
-BASE_ROWS = {"SM6", "D1", "D8"}
-PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"]
+BASE_ROWS = {"SM6", "D1", "D8", "L8"}
+PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -240,6 +282,7 @@ STAGE_SWIFT = "app/Sources/Compositor+Stage.swift"
 SHUTTER_RS = "core/src/recipe_stage_shutter.rs"
 MOTION_BLUR_RS = "core/src/motion_blur.rs"
 EDIT_PROPS_RS = "core/src/edit_props.rs"
+ACTIONS_COLOR_RS = "core/src/actions_color.rs"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -386,6 +429,49 @@ MUTANTS = {
     "samples-not-multiple": (["U7"], [(
         DEPTH_SWIFT, "        return (samples + cameras - 1) / cameras * cameras\n",
         "        return samples\n")]),
+    # ST6's ten: the road map's six (`fresnel-keeps-f0` at L2 (b)'s 10° tilt, where Schlick's F
+    # unramped about doubles the reading; L1's head-on skip never reaches the weight), the
+    # knee, the spill's clip test, and two core tests.
+    "fresnel-keeps-f0": (["L2"], [(
+        SHADER, "    float ramp = s * s * (3.0 - 2.0 * s);\n", "    float ramp = 1.0;\n")]),
+    "light-in-camera-frame": (["L3"], [(
+        SHADER, "    float3 toward = float3(light.dirX, light.dirY, light.dirZ);\n",
+        "    float3 toward = light.dirX * float3(u.rightX, u.rightY, u.rightZ)"
+        " + light.dirY * float3(u.upX, u.upY, u.upZ)"
+        " - light.dirZ * float3(u.forwardX, u.forwardY, u.forwardZ);\n")]),
+    "threshold-not-over-white": (["L7"], [(
+        SHADER, "        float3 kept = stageBloomKept(c, u.threshold);\n",
+        "        float3 kept = stageBloomKept(c, u.threshold * stageWhite(u.hlg));\n")]),
+    "shoulder-peak-one": (["L7"], [(
+        SHADER, "        float peak = 1.0 / stageWhite(u.hlg);\n", "        float peak = 1.0;\n")]),
+    "spill-dropped": (["L5"], [(
+        SHADER, "            r = stageSpill(saturate(r), spill, u.hlg, u.linear);\n", "")]),
+    "exposure-after-shoulder": (["L6"], [(
+        SHADER, "    if (u.gain != 1.0) {\n"
+        "        c *= u.gain;\n"
+        "    }\n"
+        "    if (u.shoulder > 0.0) {\n"
+        "        float peak = 1.0 / stageWhite(u.hlg);\n"
+        "        c = stageShoulder(c, peak, u.shoulder);\n"
+        "    }\n",
+        "    if (u.shoulder > 0.0) {\n"
+        "        float peak = 1.0 / stageWhite(u.hlg);\n"
+        "        c = stageShoulder(c, peak, u.shoulder);\n"
+        "    }\n"
+        "    if (u.gain != 1.0) {\n"
+        "        c *= u.gain;\n"
+        "    }\n")]),
+    "knee-straddles-threshold": (["L4"], [(
+        SHADER, "    float e = b - threshold;\n", "    float e = b - threshold + w;\n")]),
+    "spill-unclipped": (["L5"], [(
+        SHADER, "        float inside = clipped ? 0.0 : 1.0;\n", "        float inside = 1.0;\n")]),
+    "neutral-ignores-look": (["a_head_on_look_off_its_default_publishes_a_level"], [(
+        STAGE_MODEL_RS, "            && self.brightness == 1.0\n"
+        "            && self.exposure == 0.0\n"
+        "            && self.shoulder == 0.0\n"
+        "            && self.bloom.strength == 0.0\n", "")]),
+    "light-color-not-oklab": (["the_light_s_colour_blends_in_oklab"], [(
+        ACTIONS_COLOR_RS, '    "/video/stage/light/color",\n', '    "/video/stage/light/colour",\n')]),
 }
 # The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
 TEST_FILE = {
@@ -413,6 +499,8 @@ TEST_FILE = {
     "frame-not-sampled": "stage_blur",
     "nest-blur-any-nest": "stage_blur",
     "unfilm-keeps-blur": "stage_blur",
+    "neutral-ignores-look": "stage_look",
+    "light-color-not-oklab": "stage_look",
 }
 
 results = {}
@@ -750,11 +838,17 @@ def base_session(files):
         def rows(client):
             got = {}
             for row, body in (("SM6", lambda: sm6_build(client, files)),
-                              ("D1", lambda: d1_shots(client, pictures(), [{}])[0]),
-                              ("D8", lambda: d8_base(client, pictures()))):
+                              ("D1", lambda: d1_shots(client, pictures(), [{}])[0])):
                 if row in selected:
                     answer = attempt(body, row)
                     if answer is not None:
+                        got[row] = (sha, answer)
+            # D8 and L8 open the one package the base saved.
+            saved = sorted({"D8", "L8"} & selected)
+            if saved:
+                answer = attempt(lambda: d8_base(client, pictures()), *saved)
+                if answer is not None:
+                    for row in saved:
                         got[row] = (sha, answer)
             return got
         return launch_and(proof_app.executable(app), WORK / "base-instance.log", rows)
@@ -781,6 +875,7 @@ def with_instance(binary, files):
         st3_rows(client)
         depth_rows(client, base)
         blur_rows(client)
+        look_rows(client, base)
 
     try:
         launch_and(binary, log, rows)
@@ -822,6 +917,9 @@ SHOT = {"tilt": 30, "framing": 1.5}
 # f/22 merged into the geometry rows' stages (ST4): their bounds were set on a pinhole, and a
 # tilted camera now has f/2.8's depth of field by default.
 SHARP = {"f_number": 22}
+# The light off, merged into the one earlier row the default light moves (D5, ST6): its bound was
+# set unlit, and a tilted card now has the stage's light on its glass by default.
+UNLIT = {"light": {"strength": 0}}
 
 
 def png(path, pixel, deep=False):
@@ -864,10 +962,12 @@ def pictures():
         ("quarters16", lambda x, y: tuple(257 * v for v in QUARTERS[
             ("red" if x < CW // 2 else "green") if y < CH // 2
             else ("yellow" if x < CW // 2 else "blue")])),
+        ("black", lambda x, y: (0, 0, 0)),
+        ("exposure16", lambda x, y: (L6_LEVELS[0] if x < CW // 2 else L6_LEVELS[1],) * 3),
     ):
         path = folder / f"{name}.png"
         made[name] = path if path.exists() else png(
-            path, pixel, deep=name in ("white", "quarters16"))
+            path, pixel, deep=name in ("white", "quarters16", "exposure16"))
     return made
 
 
@@ -1846,7 +1946,7 @@ def d5(client, files):
     try:
         backdrop = next(c["id"] for c in doc.state()["clips"] if c["track"] == doc.tracks[0])
         for method in METHODS:
-            doc.stage({**D5_VIEW, "dof": method})
+            doc.stage({**D5_VIEW, **UNLIT, "dof": method})
             frames = {}
             for name, fill in (("white", [1, 1, 1, 1]), ("black", [0, 0, 0, 1])):
                 doc.call("set_shape", clips=[backdrop], patch={"fill": fill})
@@ -2211,6 +2311,380 @@ def blur_rows(client):
             attempt(lambda: body(client, files), row)
 
 
+# ---- ST6: the light, bloom and the finish --------------------------------------------------
+
+SIN20 = math.sin(math.radians(20))
+LIGHT = {"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0, "color": [1, 1, 1, 1]}
+L1_VIEW = {"target": {"x": 32 / CW, "y": 18 / CH}}
+L2_FRAMING = 1.2
+L2_STEPS = (0.25, 0.5, 0.75, 1.0)
+L2_TILTS = (10, 30, 45, 60)
+# The road map's figures for L2 (b)'s centre, linear, of reference white (ST-13 as amended at ST6).
+L2_LINEAR = {10: 0.0377, 30: 0.0737, 45: 0.0774, 60: 0.1288}
+L3_LIGHT = {"around": 90.0, "height": 60.0, "softness": 0.1, "strength": 2.0}
+L3_TURNS = (-30.0, -15.0)
+L3_FRAMING = 0.8
+L5_VIEW = {"framing": 1.5}
+L5_BLOOM = {"strength": 1, "threshold": 1}
+# L6's two 16-bit levels: linear 0.25 (left) and 0.5 (right).
+L6_LEVELS = tuple(int(round(min(max(
+    (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055), 0.0), 1.0) * 65535))
+    for v in (0.25, 0.5))
+L7_VIEW = {"tilt": 20, "framing": 1.2}
+HLG_A, HLG_B, HLG_C = 0.17883277, 0.28466892, 0.55991073
+
+
+def hlg_decode(signal):
+    """BT.2100 HLG's inverse OETF."""
+    if signal <= 0.5:
+        return signal * signal / 3
+    return (math.exp((signal - HLG_C) / HLG_A) + HLG_B) / 12
+
+
+def hlg_encode(light):
+    """BT.2100 HLG's OETF."""
+    light = max(light, 0.0)
+    if light <= 1 / 12:
+        return math.sqrt(3 * light)
+    return HLG_A * math.log(12 * light - HLG_B) + HLG_C
+
+
+HLG_WHITE = hlg_decode(0.75)
+
+
+def light_direction(light):
+    a, h = math.radians(light["around"]), math.radians(light["height"])
+    return (math.cos(h) * math.sin(a), math.cos(h) * math.cos(a), math.sin(h))
+
+
+def oracle_basis(stage):
+    """(eye, right, up, forward, focal) of this script's camera (`oracle_view`'s rotations), no
+    roll, card mm."""
+    eye, forward, focal = oracle_view(stage)
+    tilt, turn = (math.radians(stage.get(k, 0.0)) for k in ("tilt", "turn"))
+    right = (math.cos(turn), 0.0, -math.sin(turn))
+    up = (-math.sin(tilt) * math.sin(turn), math.cos(tilt), -math.sin(tilt) * math.cos(turn))
+    return eye, right, up, forward, focal
+
+
+def oracle_sheen(stage, px, py):
+    """The sheen of `stage`'s light at canvas pixel (px, py)'s centre, reference whites, for a
+    white light's colour channel (ST-13 as amended at ST6 (b)); None where the ray misses the
+    card."""
+    light = {**LIGHT, **stage.get("light", {})}
+    eye, right, up, forward, focal = oracle_basis(stage)
+    fx = (px + 0.5) / CW - 0.5
+    fy = (CH / 2 - (py + 0.5)) / CW
+    d = [focal * forward[k] + fx * right[k] + fy * up[k] for k in range(3)]
+    t = -eye[2] / d[2]
+    hit = [eye[k] + t * d[k] for k in range(3)]
+    if t <= 0 or abs(hit[0]) > 160 or abs(hit[1]) > 160 * CH / CW:
+        return None
+    if forward[0] == 0 and forward[1] == 0:
+        return 0.0
+    s = min(1.0, math.hypot(forward[0], forward[1]) / SIN20)
+    ramp = s * s * (3 - 2 * s)
+    m = min(max(1 + forward[2], 0.0), 1.0)
+    weight = 0.04 * ramp + 0.96 * m ** 5
+    norm = math.sqrt(sum(v * v for v in d))
+    r = (d[0] / norm, d[1] / norm, -d[2] / norm)
+    toward = light_direction(light)
+    cross = (r[1] * toward[2] - r[2] * toward[1], r[2] * toward[0] - r[0] * toward[2],
+             r[0] * toward[1] - r[1] * toward[0])
+    phi = math.atan2(math.sqrt(sum(v * v for v in cross)), sum(a * b for a, b in zip(r, toward)))
+    sigma = math.radians(max(0.5, 40 * light["softness"]))
+    lobe = math.exp(-0.5 * (phi / sigma) ** 2)
+    alpha = light["color"][3]
+    return weight * light["strength"] * alpha * (1.8 * lobe + 0.04)
+
+
+def encode8(light):
+    """Linear light as an 8-bit sRGB code value, unrounded."""
+    return encoded16(light) / 65535 * 255
+
+
+def shoulder(x, peak, amount):
+    """ST-13 as amended at ST6 (d): above `peak × (1 − amount)`, rolled toward `peak`."""
+    span = peak * amount
+    knee = peak - span
+    return x if x <= knee else knee + span * (1 - math.exp(-(x - knee) / span))
+
+
+def mirror_view(light):
+    """The (tilt, turn) whose camera axis reflected in the card is `light`'s direction."""
+    lx, ly, lz = light_direction(light)
+    tilt = math.asin(-ly)
+    turn = math.atan2(-lx, lz)
+    return math.degrees(tilt), math.degrees(turn)
+
+
+class Look(Depth):
+    """A `Depth` document for ST6's rows."""
+
+
+def centre(frame, x=CW // 2, y=CH // 2):
+    return frame[y * CW + x]
+
+
+def l1(client, files):
+    doc = Look(client, "l1", files["noise"])
+    try:
+        for method in METHODS:
+            shots = []
+            for strength in (4, 0):
+                doc.stage({**L1_VIEW, "light": {"strength": strength}, "dof": method})
+                shots.append(doc.shot(f"{method}-{strength}").read_bytes())
+            check("L1", shots[0] == shots[1],
+                  f"{method}: head-on, the target moved (32, 18) px, light strength 4 against 0 "
+                  f"byte-equal {shots[0] == shots[1]}")
+    finally:
+        doc.close()
+
+
+def l2(client, files):
+    doc = Look(client, "l2", files["black"])
+    try:
+        tilt, turn = mirror_view(LIGHT)
+        readings, misses = [], []
+        for k in L2_STEPS:
+            stage = {"tilt": k * tilt, "turn": k * turn, "framing": L2_FRAMING, **SHARP}
+            doc.stage(stage)
+            got = centre(rgb(doc.shot(f"a-{k}")))[0]
+            want = encode8(oracle_sheen(stage, CW // 2, CH // 2))
+            readings.append(got)
+            if abs(got - want) > 1:
+                misses.append(f"{k}: {got} against {want:.2f}")
+        grows = all(a < b for a, b in zip(readings, readings[1:]))
+        check("L2", not misses and grows,
+              f"(a) the default light, the camera ¼ … all the way to its mirror view "
+              f"(tilt {tilt:.2f}, turn {turn:.2f}): centre {readings}, grows {grows}"
+              + (f"; {misses}" if misses else ""))
+        readings, misses = [], []
+        for tilt in L2_TILTS:
+            light = {"around": 180, "height": 90 - tilt, "strength": 1}
+            stage = {"tilt": tilt, "framing": L2_FRAMING, "light": light, **SHARP}
+            doc.stage(stage)
+            got = centre(rgb(doc.shot(f"b-{tilt}")))[0]
+            linear_want = oracle_sheen(stage, CW // 2, CH // 2)
+            want = encode8(linear_want)
+            readings.append(f"{tilt}°: {got} (oracle {want:.2f}, linear {linear_want:.4f}, "
+                            f"m⁵ alone {(1 - math.cos(math.radians(tilt))) ** 5:.5f})")
+            if abs(got - want) > 1 or abs(linear_want - L2_LINEAR[tilt]) > 5e-4:
+                misses.append(f"{tilt}°: {got} against {want:.2f} (linear {linear_want:.4f}, "
+                              f"the road map's {L2_LINEAR[tilt]})")
+        check("L2", not misses, "(b) strength 1, the light at each axis's mirror: "
+              + "; ".join(readings) + (f"; misses {misses}" if misses else ""))
+    finally:
+        doc.close()
+
+
+def l3(client, files):
+    doc = Look(client, "l3", files["black"])
+    try:
+        peaks, misses, compared = [], [], 0
+        for turn in L3_TURNS:
+            stage = {"turn": turn, "framing": L3_FRAMING, "light": L3_LIGHT, **SHARP}
+            doc.stage(stage)
+            frame = rgb(doc.shot(f"turn{turn}"))
+            row = CH // 2
+            best = (-1, None)
+            for x in range(CW):
+                inside = [oracle_sheen(stage, x + dx, row) for dx in (-3, 3)]
+                want = oracle_sheen(stage, x, row)
+                if want is None or None in inside:
+                    continue
+                got = frame[row * CW + x][0]
+                compared += 1
+                if abs(got - encode8(want)) > 2:
+                    misses.append(f"turn {turn} column {x}: {got} against {encode8(want):.2f}")
+                if got > best[0]:
+                    best = (got, x)
+            peaks.append(best[1])
+        moved = None not in peaks and abs(peaks[0] - peaks[1]) > 100
+        check("L3", compared > 400 and not misses and moved,
+              f"turns {L3_TURNS}: {compared} columns against the oracle, "
+              f"{len(misses)} beyond 2/255 {misses[:4]}; brightest columns {peaks}")
+    finally:
+        doc.close()
+
+
+def l4(client, files):
+    if "L4" in selected:
+        doc = Look(client, "l4a", files["quarters"])
+        try:
+            shots = []
+            for threshold in (0.2, 1, 3):
+                doc.stage({**SHOT, **SHARP, "bloom": {"strength": 0, "threshold": threshold}})
+                shots.append(doc.shot(f"t{threshold}").read_bytes())
+            check("L4", shots[0] == shots[1] == shots[2],
+                  f"(a) bloom strength 0 at thresholds 0.2, 1 and 3 byte-equal "
+                  f"{shots[0] == shots[1] == shots[2]}")
+        finally:
+            doc.close()
+    for hlg, row, label in ((False, "L4", "(b) SDR"), (True, "L7", "(c) HLG")):
+        if row not in selected:
+            continue
+        doc = Look(client, f"l4b-{'hlg' if hlg else 'sdr'}", files["white"], hlg=hlg)
+        try:
+            shots = []
+            for strength in (1, 0):
+                doc.stage({**SHOT, **SHARP, **UNLIT,
+                           "bloom": {"strength": strength, "threshold": 1}})
+                shots.append(doc.shot(f"bloom{strength}").read_bytes())
+            check(row, shots[0] == shots[1],
+                  f"{label} white, unlit, brightness 1, threshold 1: bloom 1 against 0 "
+                  f"byte-equal {shots[0] == shots[1]}")
+        finally:
+            doc.close()
+
+
+def l5(client, files):
+    doc = Look(client, "l5a", files["halves"])
+    try:
+        frames = {}
+        for strength in (1, 0):
+            doc.stage({**L5_VIEW, "brightness": 2, "bloom": {**L5_BLOOM, "strength": strength}})
+            frames[strength] = rgb(doc.shot(f"bloom{strength}"))
+        right = CW / 2 + CW / 2 / L5_VIEW["framing"]
+        span = [y * CW + x for y in range(CH // 2 - 30, CH // 2 + 30)
+                for x in range(int(right) + 3, int(right) + 15)]
+        lift = sum(frames[1][i][0] - frames[0][i][0] for i in span) / len(span)
+        check("L5", lift > 2, f"(a) brightness 2, threshold 1, bloom 1: the track behind 3–15 px "
+              f"right of the card brighter by {lift:.2f}/255 on average (above 2)")
+    finally:
+        doc.close()
+
+    doc = Stage3(client, "l5b", tracks=2)
+    try:
+        doc.backdrop()
+        clip = doc.image(files["halves"], doc.tracks[1])
+        doc.video([clip], {"stage": {**L5_VIEW, "brightness": 8, "bloom": L5_BLOOM}})
+        nest = nest_of(doc, [clip])
+        inside = next(c for c in doc.state()["clips"] if c["id"] == nest)["source"]["project"]
+        doc.video([nest], {"scale": 0.5})
+        bloomed = rgb(doc.shot("bloom1"))
+        doc.call("set_video", clips=[clip], patch={"stage": {"bloom": {"strength": 0}}},
+                 scope=inside)
+        plain = rgb(doc.shot("bloom0"))
+        left, top, width, height = CW / 4, CH / 4, CW / 2, CH / 2
+        outside = [i for i in range(CW * CH)
+                   if not (left <= i % CW + 0.5 <= left + width
+                           and top <= i // CW + 0.5 <= top + height)]
+        differ = [i for i in outside if bloomed[i] != plain[i]]
+        card_right = CW / 2 + width / 2 / L5_VIEW["framing"]
+        beside = (CH // 2) * CW + int(card_right) + 3
+        brighter = bloomed[beside][0] > plain[beside][0]
+        check("L5", not differ and brighter,
+              f"(b) in a flat nest at 0.5: {len(outside)} pixels outside the nest's box, "
+              f"{len(differ)} differ {[(i % CW, i // CW) for i in differ[:4]]}; beside the card "
+              f"inside the box {plain[beside][0]} → {bloomed[beside][0]}")
+    finally:
+        doc.close()
+
+    doc = Stage3(client, "l5c", tracks=2)
+    try:
+        doc.backdrop()
+        a, _ = doc.pair(files["halves"], files["quarters"], "wipe", doc.tracks[1])
+        frames = {}
+        for strength in (1, 0):
+            doc.video([a], {"stage": {**L5_VIEW, "brightness": 8,
+                                      "bloom": {**L5_BLOOM, "strength": strength}}})
+            frames[strength] = rgb(doc.shot(f"bloom{strength}", HALF))
+            doc.video([a], {"stage": None})
+        removed = [i for i in range(CW * CH) if i % CW < CW // 2 - 6]
+        kept = [i for i in range(CW * CH) if i % CW > CW // 2 + 6]
+        differ = [i for i in removed if frames[1][i] != frames[0][i]]
+        changed = sum(1 for i in kept if frames[1][i] != frames[0][i])
+        check("L5", not differ and changed > 100,
+              f"(c) wiped at p 0.5: {len(removed)} pixels of the removed half past the edge's "
+              f"band, {len(differ)} differ {[(i % CW, i // CW) for i in differ[:4]]}; {changed} "
+              f"of the kept half changed")
+    finally:
+        doc.close()
+
+
+def l6(client, files):
+    doc = Look(client, "l6", files["exposure16"])
+    try:
+        doc.stage({"exposure": 1, "shoulder": 0.3})
+        levels = rgb16(doc.shot("exposure"))
+        lights = [linear16(level) for level in L6_LEVELS]
+        wants = [encoded16(2 * lights[0]), encoded16(shoulder(2 * lights[1], 1.0, 0.3))]
+        gots = [levels[(CH // 2 * CW + x) * 3] for x in (CW // 4, 3 * CW // 4)]
+        for label, got, want, light in (("(a) below the knee", gots[0], wants[0], lights[0]),
+                                        ("(b) the shoulder", gots[1], wants[1], lights[1])):
+            check("L6", abs(got - want) <= 257,
+                  f"{label}: linear {light:.4f}, exposure 1, shoulder 0.3 reads "
+                  f"{got / 257:.2f}/255 against {want / 257:.2f}/255 (± 1)")
+    finally:
+        doc.close()
+
+
+def l7(client, files):
+    doc = Look(client, "l7", files["white"], hlg=True)
+    try:
+        i = (CH // 2 * CW + CW // 2) * 3
+        doc.stage(dict(L7_VIEW))
+        signal = [v / 65535 for v in rgb16(doc.shot("defaults"))[i:i + 3]]
+        check("L7", all(abs(v - 0.75) <= 1 / 1023 for v in signal),
+              f"(a) at the look's defaults the white reads {[round(v, 5) for v in signal]} "
+              f"(0.75 ± 1/1023)")
+        stage = {**L7_VIEW, "brightness": 8, "shoulder": 0.3}
+        doc.stage(stage)
+        signal = [v / 65535 for v in rgb16(doc.shot("shoulder"))[i:i + 3]]
+        straight = 8 + oracle_sheen(stage, CW // 2, CH // 2)
+        want = hlg_encode(shoulder(straight, 1 / HLG_WHITE, 0.3) * HLG_WHITE)
+        check("L7", all(abs(v - want) <= 1 / 1023 for v in signal) and want > 0.95,
+              f"(b) brightness 8, shoulder 0.3 reads {[round(v, 5) for v in signal]} against "
+              f"{want:.5f} (± 1/1023, the HLG peak {1 / HLG_WHITE:.3f} reference whites)")
+    finally:
+        doc.close()
+
+
+def l8(client, base):
+    if base is None:
+        raise RuntimeError("the base's app gave no package")
+    sha, shots = base
+    path = str(D8_PATH)
+    client.call("open_project", path=path)
+    try:
+        state = client.call_with("get_project", {"project": path})["project"]
+        tilted = next(c for c in state["clips"]
+                      if ((c.get("video") or {}).get("stage") or {}).get("tilt") == 30)
+        stage = tilted["video"]["stage"]
+        keys = {k: stage.get(k) for k in ("light", "brightness", "bloom", "exposure", "shoulder")}
+        want = {"light": LIGHT, "brightness": 1, "bloom": {"strength": 0, "threshold": 1},
+                "exposure": 0, "shoulder": 0}
+        mine = []
+        for at in d8_times()[:3]:
+            out = WORK / f"l8-tree-{at}.png"
+            if out.exists():
+                out.unlink()
+            client.call_with("render_frame", {"project": path, "t": at, "path": str(out)})
+            mine.append(out.read_bytes())
+        same = [a == b for a, b in zip(mine, shots)]
+        check("L8", keys == want and all(same) and len(same) == 3,
+              f"the base {sha[:8]}'s package (read at version {state.get('version')}): the tilted "
+              f"clip's look {keys}; flat, neutral, head-on byte-equal {same}")
+    finally:
+        try:
+            client.call("close_project", project=path, discard=True)
+        except mcp.ToolError:
+            pass
+
+
+def look_rows(client, base):
+    files = pictures()
+    for row, body in (("L1", lambda: l1(client, files)), ("L2", lambda: l2(client, files)),
+                      ("L3", lambda: l3(client, files)), ("L5", lambda: l5(client, files)),
+                      ("L6", lambda: l6(client, files)), ("L7", lambda: l7(client, files)),
+                      ("L8", lambda: l8(client, base.get("L8")))):
+        if row in selected:
+            attempt(body, row)
+    if {"L4", "L7"} & selected:
+        attempt(lambda: l4(client, files), *sorted({"L4", "L7"} & selected))
+
+
 # ---- ST2's probe rows ----------------------------------------------------------------------
 
 def build_probe(root=ROOT):
@@ -2367,8 +2841,8 @@ def main():
         return run_mutant(args.mutant)
 
     print(f"stage-3d — the smooth curve (ST1), a clip filmed in 3D (ST2), nests, transitions "
-          f"and mattes with filmed clips (ST3), depth of field (ST4) and camera motion blur "
-          f"(ST5) ({proof_app.config()} build)",
+          f"and mattes with filmed clips (ST3), depth of field (ST4), camera motion blur (ST5) "
+          f"and the light, bloom and the finish (ST6) ({proof_app.config()} build)",
           flush=True)
     probe_rows()
     if selected & set(APP_ROWS):

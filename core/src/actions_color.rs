@@ -9,8 +9,8 @@
 //! `color` props blend with (G-40), in floating point, never rounded to a
 //! byte, with straight alpha.
 //!
-//! - **By key, never by shape.** The colours are the nine paths below:
-//!   [`COLOR_POINTERS`]' eight `[r, g, b, a]` and [`CHROMA_KEY_POINTER`]'s
+//! - **By key, never by shape.** The colours are the ten paths below:
+//!   [`COLOR_POINTERS`]' nine `[r, g, b, a]` and [`CHROMA_KEY_POINTER`]'s
 //!   `[r, g, b]`. A four-number array anywhere else (a crop is an object; a
 //!   point is two numbers) is not a colour.
 //! - **The arity rule.** A key is blended only when both ends hold an array
@@ -37,9 +37,11 @@ use serde_json::{Number, Value};
 
 use crate::model_color::{oklab_mix_rgb, oklab_mix_unit};
 
-/// Every four-channel colour an action's state holds, by key (spec §11 G-43).
-pub(crate) const COLOR_POINTERS: [&str; 8] = [
+/// Every four-channel colour an action's state holds, by key (spec §11 G-43;
+/// the 3D light's since format 47, ST-5 as amended at ST6).
+pub(crate) const COLOR_POINTERS: [&str; 9] = [
     "/video/shadow/color",
+    "/video/stage/light/color",
     "/text/color",
     "/text/outline/color",
     "/text/backdrop/color",

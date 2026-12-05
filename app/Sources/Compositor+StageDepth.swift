@@ -43,11 +43,11 @@ extension MetalRenderer {
 
     /// `level`, its decoded twin `linear`, filmed through the lens into `filmed` (the pass's size)
     /// with `films`, the pinhole's block per camera — one, or one per sub-frame camera (ST-12 as
-    /// amended at ST5) — by the level's method. Every throw leaves every pass it opened
-    /// suspended.
+    /// amended at ST5) — and `light`, the stage's light on each sample (ST-13 as amended at ST6),
+    /// by the level's method. Every throw leaves every pass it opened suspended.
     func encodeStageDepth(
-        _ level: RecipeStage, films: [StageFilmUniforms], linear: MTLTexture,
-        into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
+        _ level: RecipeStage, films: [StageFilmUniforms], light: StageLightUniforms,
+        linear: MTLTexture, into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
     ) throws {
         guard let film = films.first else { return }
         var lens = StageLensUniforms()
@@ -60,10 +60,11 @@ extension MetalRenderer {
         switch level.dof {
         case .accumulated:
             try encodeAccumulated(
-                level, films: films, lens: lens, linear: linear, into: filmed, samples: samples,
-                buffer: buffer)
+                level, films: films, lens: lens, light: light, linear: linear, into: filmed,
+                samples: samples, buffer: buffer)
         case .gathered:
-            try encodeGathered(film: film, lens: lens, linear: linear, into: filmed, buffer: buffer)
+            try encodeGathered(
+                film: film, lens: lens, light: light, linear: linear, into: filmed, buffer: buffer)
         }
     }
 
@@ -71,7 +72,8 @@ extension MetalRenderer {
     /// that camera's focus and aperture, then the resolve.
     private func encodeAccumulated(
         _ level: RecipeStage, films: [StageFilmUniforms], lens: StageLensUniforms,
-        linear: MTLTexture, into filmed: MTLTexture, samples: Int, buffer: MTLCommandBuffer
+        light: StageLightUniforms, linear: MTLTexture, into filmed: MTLTexture, samples: Int,
+        buffer: MTLCommandBuffer
     ) throws {
         guard
             let sum = stage.surfaces.take(
@@ -88,6 +90,8 @@ extension MetalRenderer {
         let weight = 1 / Float(n)
         encoder.setBlendColor(red: weight, green: weight, blue: weight, alpha: weight)
         encoder.setFragmentTexture(linear, index: 0)
+        var lit = light
+        encoder.setFragmentBytes(&lit, length: MemoryLayout<StageLightUniforms>.stride, index: 2)
         var l = lens
         for index in 0..<n {
             let shot = index % films.count
@@ -117,8 +121,8 @@ extension MetalRenderer {
     /// The gathered method: the pinhole picture and its mips, the tiles, their dilation, then
     /// the gather.
     private func encodeGathered(
-        film: StageFilmUniforms, lens: StageLensUniforms, linear: MTLTexture,
-        into filmed: MTLTexture, buffer: MTLCommandBuffer
+        film: StageFilmUniforms, lens: StageLensUniforms, light: StageLightUniforms,
+        linear: MTLTexture, into filmed: MTLTexture, buffer: MTLCommandBuffer
     ) throws {
         let clear = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard
@@ -130,10 +134,12 @@ extension MetalRenderer {
         var sharp = film
         sharp.clipEnabled = 0
         sharp.wipe = 0
+        var lit = light
         try draw(
             into: pinhole, pipeline: stage.film, clear: clear, buffer: buffer
         ) { encoder in
             encoder.setFragmentBytes(&sharp, length: MemoryLayout<StageFilmUniforms>.stride, index: 0)
+            encoder.setFragmentBytes(&lit, length: MemoryLayout<StageLightUniforms>.stride, index: 2)
             encoder.setFragmentTexture(linear, index: 0)
         }
         if pinhole.mipmapLevelCount > 1 {

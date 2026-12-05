@@ -268,8 +268,11 @@ extern "C" {
  *
  * Version 46 is depth of field (spec §11 ST-5): `video.stage` gains `focus`
  * (`null` or `{x, y}`), `f_number` and `dof` after `lens`; no migration step.
- * 47 and above, 1014 included, are newer. */
-#define RC_FORMAT_VERSION 46
+ *
+ * Version 47 is the 3D look (spec §11 ST-5): `video.stage` gains `light`,
+ * `brightness`, `bloom`, `exposure` and `shoulder` after `dof`; no migration
+ * step. 48 and above, 1014 included, are newer. */
+#define RC_FORMAT_VERSION 47
 
 /* Reader caps enforced by the writer, so every file this build produces can
  * be read back (the `MAX_*` constants in core/src/format.rs). A nest's tracks and clips

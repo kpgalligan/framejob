@@ -39,7 +39,7 @@ use crate::model::{BlendMode, Clip, Project, STAGE_DOUBLE_BELOW};
 use crate::nest::Instance;
 use crate::recipe_dissolve::FrameTransitions;
 use crate::recipe_matte::FrameMattes;
-use crate::recipe_stage::{to_canvas, StageLevel};
+use crate::recipe_stage::{to_canvas, StageLevel, StageLook};
 use crate::stage_camera::{aperture, camera, focal, outline};
 use crate::time::Ticks;
 
@@ -361,6 +361,7 @@ impl Project {
                 .then(|| outline(&camera, focal, size))
                 .flatten()
                 .map(|corners| corners.map(|p| to_canvas(p, placed, size, canvas))),
+            look: StageLook::of(&stage),
         };
         Some(level.object(
             clip.id,

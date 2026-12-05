@@ -181,8 +181,10 @@ SECTIONS = {
     "media.cursor": False,
     # CO9's Hide While Silent, at its default (shut).
     "video.hide_silent": True,
-    # Road map "stage-3d" ST2: 3D Camera pinned OPEN so 05l shows its rows.
+    # Road map "stage-3d" ST2: 3D Camera pinned OPEN so 05l shows its rows; ST6's 3D Look
+    # likewise for 05m.
     "video.stage_camera": False,
+    "video.stage_look": False,
 }
 
 

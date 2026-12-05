@@ -10,15 +10,71 @@
 //! camera's numbers in card millimetres — one camera, or the sixteen
 //! sub-frame shots `recipe_stage_shutter.rs` answers when the camera or the
 //! placement moves across the shutter (ST-12 as amended at ST5) — and, for
-//! an outermost level, the card's outline in canvas pixels ([`to_canvas`]).
+//! an outermost level, the card's outline in canvas pixels ([`to_canvas`]),
+//! and, last, the look at the instant ([`StageLook`], ST-7 as amended at
+//! ST6).
 
 use serde_json::{Map, Value};
 
 use crate::evaluate::{json, number};
-use crate::model::{BlendMode, StageDof};
+use crate::model::{BlendMode, Color, Stage, StageBloom, StageDof};
 use crate::nest::{rotate, Frame};
 use crate::recipe_stage_shutter::StageShot;
-use crate::stage_camera::{card_mm, Camera};
+use crate::stage_camera::{card_mm, light_direction, light_sigma, Camera};
+
+/// A level's look at the instant (ST-7 as amended at ST6): the light's
+/// direction in the card's frame and its lobe's width in radians, its
+/// strength and colour, the screen's brightness, bloom, the exposure's gain
+/// `2^exposure` and the shoulder. Swift derives none of these numbers.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StageLook {
+    pub direction: [f64; 3],
+    pub sigma: f64,
+    pub strength: f64,
+    pub color: Color,
+    pub brightness: f64,
+    pub bloom: StageBloom,
+    pub gain: f64,
+    pub shoulder: f64,
+}
+
+impl StageLook {
+    /// The look of an evaluated, clamped stage.
+    pub(crate) fn of(stage: &Stage) -> StageLook {
+        StageLook {
+            direction: light_direction(stage),
+            sigma: light_sigma(stage),
+            strength: stage.light.strength,
+            color: stage.light.color,
+            brightness: stage.brightness,
+            bloom: stage.bloom,
+            gain: stage.exposure.exp2(),
+            shoulder: stage.shoulder,
+        }
+    }
+
+    /// The level's `look` entry (spec §7.3).
+    fn object(&self) -> Value {
+        let mut light = Map::new();
+        light.insert("direction".to_string(), vector(self.direction));
+        light.insert("sigma".to_string(), number(self.sigma));
+        light.insert("strength".to_string(), number(self.strength));
+        light.insert(
+            "color".to_string(),
+            Value::Array(self.color.iter().map(|c| number(*c)).collect()),
+        );
+        let mut bloom = Map::new();
+        bloom.insert("strength".to_string(), number(self.bloom.strength));
+        bloom.insert("threshold".to_string(), number(self.bloom.threshold));
+        let mut out = Map::new();
+        out.insert("light".to_string(), Value::Object(light));
+        out.insert("brightness".to_string(), number(self.brightness));
+        out.insert("bloom".to_string(), Value::Object(bloom));
+        out.insert("gain".to_string(), number(self.gain));
+        out.insert("shoulder".to_string(), number(self.shoulder));
+        Value::Object(out)
+    }
+}
 
 /// One level at one instant (module doc).
 pub(crate) struct StageLevel {
@@ -46,6 +102,8 @@ pub(crate) struct StageLevel {
     /// pixels through `frame`); `None` when a corner is not in front of the
     /// camera, and for a level inside another (until ST7).
     pub outline: Option<[(f64, f64); 4]>,
+    /// The look at the instant, also under sixteen cameras.
+    pub look: StageLook,
 }
 
 fn vector(v: [f64; 3]) -> Value {
@@ -173,6 +231,7 @@ impl StageLevel {
                 None => Value::Null,
             },
         );
+        out.insert("look".to_string(), self.look.object());
         Value::Object(out)
     }
 }

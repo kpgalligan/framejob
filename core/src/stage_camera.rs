@@ -32,8 +32,19 @@
 //! f_number)` mm, and exactly 0 head-on (tilt and turn both 0): every card
 //! point is then at the focus distance's plane, so nothing blurs, and the
 //! pinhole's exact bytes stand (ST-4).
+//!
+//! ### The light (ST-7 and ST-13 as amended at ST6)
+//!
+//! The light is fixed to the stage, so its direction is in the card's
+//! frame, not the camera's: [`light_direction`] is the unit vector toward
+//! it, `around` degrees clockwise from above seen from the front and
+//! `height` degrees above the card's plane; [`light_sigma`] its lobe's width
+//! in radians.
 
-use crate::model::{Stage, STAGE_CARD_MM, STAGE_FOCUS_MIN_MM, STAGE_SENSOR_MM};
+use crate::model::{
+    Stage, STAGE_CARD_MM, STAGE_FOCUS_MIN_MM, STAGE_LIGHT_SIGMA_DEG, STAGE_LIGHT_SIGMA_MIN_DEG,
+    STAGE_SENSOR_MM,
+};
 
 /// One camera in card millimetres (ST-7): its eye, its unit right, up and
 /// forward axes, and the distance from the eye to the target along forward.
@@ -98,6 +109,21 @@ pub(crate) fn aperture(stage: &Stage) -> f64 {
         return 0.0;
     }
     stage.lens / (2.0 * stage.f_number)
+}
+
+/// The unit vector toward the stage's light in the card's frame, `(cos h ·
+/// sin a, cos h · cos a, sin h)` for around a and height h (module doc).
+pub(crate) fn light_direction(stage: &Stage) -> [f64; 3] {
+    let (sin_a, cos_a) = stage.light.around.to_radians().sin_cos();
+    let (sin_h, cos_h) = stage.light.height.to_radians().sin_cos();
+    [cos_h * sin_a, cos_h * cos_a, sin_h]
+}
+
+/// The light's lobe width in radians: `max(0.5°, 40° × softness)`.
+pub(crate) fn light_sigma(stage: &Stage) -> f64 {
+    (STAGE_LIGHT_SIGMA_DEG * stage.light.softness)
+        .max(STAGE_LIGHT_SIGMA_MIN_DEG)
+        .to_radians()
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {

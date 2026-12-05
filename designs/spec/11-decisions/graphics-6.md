@@ -312,6 +312,9 @@ unchanged, and an "above" or "below" in one may now point into a sibling file.
   switches at the end. The ends are the stored values: an action's first
   tick is its start and its end is its end, exactly. Red to blue halfway
   is `#8c53a2` (×255 rounded), never `[0.5, 0, 0.5]`.
+  (Amended at ST6, road map "stage-3d": a tenth key, `video.stage.light.color`
+  (`[r, g, b, a]`, format 47, ST-5 as amended at ST6), blends by the same rule; its alpha
+  scales the 3D light's strength.)
   (b) **One implementation.** `model_color.rs`'s unit path
   (`oklab_mix_unit`, `oklab_mix_rgb`) is the blend; G-40's `oklab_mix`
   is that path with each byte read as byte/255 and each unit rounded to

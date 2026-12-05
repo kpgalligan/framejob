@@ -89,6 +89,13 @@ fn a_stage_round_trips_byte_for_byte_after_hide_silent() {
     read["focus"] = Value::Null;
     read["f_number"] = json!(2.8);
     read["dof"] = json!("accumulated");
+    // And format 47's look keys (ST-5 as amended at ST6).
+    read["light"] = json!({"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0,
+                           "color": [1.0, 1.0, 1.0, 1.0]});
+    read["brightness"] = json!(1.0);
+    read["bloom"] = json!({"strength": 0.0, "threshold": 1.0});
+    read["exposure"] = json!(0.0);
+    read["shoulder"] = json!(0.0);
     assert_eq!(at(&opened.value(), "/clips/0/video/stage"), &read);
     let once = opened.to_json();
     let order = [
@@ -117,6 +124,9 @@ fn a_partial_stage_reads_the_defaults() {
         at(&opened.value(), "/clips/0/video/stage"),
         &json!({"target": {"x": 0.0, "y": 0.0}, "framing": 1.0, "tilt": 5.0,
                 "turn": 0.0, "roll": 0.0, "lens": 50.0, "focus": null, "f_number": 2.8,
-                "dof": "accumulated"})
+                "dof": "accumulated", "light": {"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0,
+                  "color": [1.0, 1.0, 1.0, 1.0]},
+                "brightness": 1.0, "bloom": {"strength": 0.0, "threshold": 1.0},
+                "exposure": 0.0, "shoulder": 0.0})
     );
 }

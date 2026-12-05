@@ -2515,7 +2515,9 @@ fragment float4 framejob_motion_blur_fragment(ShadowVaryings in [[stage_in]],
 struct StageDecodeUniforms {
     float hlg;
     float linear;
-    float reserved0;
+    // The level's screen brightness, × reference white (ST-13 as amended at
+    // ST6 (a)); 1 leaves the decode as it was.
+    float brightness;
     float reserved1;
 };
 
@@ -2585,9 +2587,45 @@ struct StageCompositeUniforms {
     float transitionProgress;
     float transitionIncoming;
     float liftedWhite;
+    // Bloom's mix (0: no bloom and no spill) and threshold in reference
+    // whites, the exposure's gain and the shoulder (ST-13 as amended at ST6
+    // (c)–(e)); each skipped by an exact test at its default.
+    float bloom;
+    float threshold;
+    float gain;
+    float shoulder;
     float reserved0;
     float reserved1;
 };
+
+// The light block at `buffer(2)` of the film and lens passes (ST-13 as amended
+// at ST6 (b)), mirrored by `StageLightUniforms` in `StagePipelines.swift` FIELD
+// FOR FIELD: 12 floats, 48 bytes. `dir` is the unit vector toward the light in
+// the CARD's frame and `sigma` its lobe's width in radians (the core's);
+// `color` the light's colour as the canvas holds it; `strength` the level's
+// strength times the colour's alpha; `hlg` 1 in an HLG project.
+struct StageLightUniforms {
+    float dirX;
+    float dirY;
+    float dirZ;
+    float sigma;
+    float colorR;
+    float colorG;
+    float colorB;
+    float strength;
+    float hlg;
+    float reserved0;
+    float reserved1;
+    float reserved2;
+};
+
+// The sheen's constants (ST-13 as amended at ST6 (b)): Schlick's F0 for glass;
+// sin 20°, the axis's angle from head-on at which the F0 term is whole; the
+// spike's key light, in reference whites; and its environment term.
+constant float kStageSheenF0 = 0.04;
+constant float kStageSheenFull = 0.3420201433;
+constant float kStageLightWhites = 1.8;
+constant float kStageEnvironment = 0.04;
 
 // Reference white in the pass's light: 1 in SDR, HLG's scene light at its
 // 0.75 signal in HLG (spec §11 ST-8).
@@ -2608,6 +2646,9 @@ fragment float4 framejob_stage_decode_fragment(ShadowVaryings in [[stage_in]],
         c = blendDecode(c, u.hlg);
     }
     c /= stageWhite(u.hlg);
+    if (u.brightness != 1.0) {
+        c *= u.brightness;
+    }
     // Rounded to the half the surface holds here, to nearest, rather than by the
     // target's conversion on write, which can lose the last step of a white.
     return float4(half4(float4(c * a, a)));
@@ -2676,6 +2717,44 @@ static inline float stageWipeFactor(float2 q, constant StageFilmUniforms &u) {
     return u.wipeIncoming > 0.5 ? (1.0 - edge) : edge;
 }
 
+// The sheen's weight for a camera whose axis is `forward` (ST-13 as amended at
+// ST6 (b)): Schlick's F with its F0 term faded in from head-on, `0.04 × ramp
+// + 0.96 × m⁵`, `ramp` a smooth step of the axis's sine over sin 20° and `m`
+// one less the cosine of its angle from the card's normal. 0 head-on, the
+// spike's own F from 20° on, with no crease as a camera crosses head-on.
+static inline float stageSheenWeight(float3 forward) {
+    float s = min(1.0, length(forward.xy) / kStageSheenFull);
+    float ramp = s * s * (3.0 - 2.0 * s);
+    float m = clamp(1.0 + forward.z, 0.0, 1.0);
+    float m2 = m * m;
+    return kStageSheenF0 * ramp + (1.0 - kStageSheenF0) * m2 * m2 * m;
+}
+
+// One film or lens sample `c` (premultiplied, over reference white) with the
+// stage's light on its glass (ST-13 as amended at ST6 (b)): `dir` the sample's
+// ray, reflected in the card and compared with the light's direction for the
+// lobe; the weight is the sample's CAMERA axis's, so a head-on frame's corners
+// are not lit. Skipped exactly when the camera is head-on or the light's
+// strength is 0, so the frame's bytes are the unlit ones.
+static inline float4 stageSheen(float4 c, float3 dir, constant StageFilmUniforms &u,
+                                constant StageLightUniforms &light) {
+    float3 forward = float3(u.forwardX, u.forwardY, u.forwardZ);
+    if ((forward.x == 0.0 && forward.y == 0.0) || light.strength == 0.0) {
+        return c;
+    }
+    float3 d = normalize(dir);
+    float3 r = float3(d.x, d.y, -d.z);
+    float3 toward = float3(light.dirX, light.dirY, light.dirZ);
+    float phi = atan2(length(cross(r, toward)), dot(r, toward));
+    float x = phi / max(light.sigma, 1e-6);
+    float lobe = exp(-0.5 * x * x);
+    float3 colour = blendDecode(float3(light.colorR, light.colorG, light.colorB), light.hlg)
+        / stageWhite(light.hlg);
+    c.rgb += c.a * stageSheenWeight(forward) * light.strength * colour
+        * (kStageLightWhites * lobe + kStageEnvironment);
+    return c;
+}
+
 // The level filmed: the destination pixel in canvas pixels, then in the
 // container's pixels through the inverse of its placement (transparent
 // outside its clip rectangle), then the camera's ray through it meeting the
@@ -2684,9 +2763,11 @@ static inline float stageWipeFactor(float2 q, constant StageFilmUniforms &u) {
 // No sub-pixel jitter: head-on, every sample lands on a texel centre (ST-8).
 // Every fragment computes its uv, denominators guarded, and takes the uv's
 // derivatives before any return, so the mip level and anisotropy are defined
-// in every quad, along the card's outline and a clip edge included.
+// in every quad, along the card's outline and a clip edge included. The
+// stage's light is added before the wipe's factor (ST-13 as amended at ST6).
 fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
                                              constant StageFilmUniforms &u [[buffer(0)]],
+                                             constant StageLightUniforms &light [[buffer(2)]],
                                              texture2d<float> linearSurface [[texture(0)]],
                                              sampler samp [[sampler(0)]]) {
     bool clipped;
@@ -2702,7 +2783,7 @@ fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
         || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         return float4(0.0);
     }
-    float4 c = linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy));
+    float4 c = stageSheen(linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy)), dir, u, light);
     if (u.wipe > 0.5) {
         c *= stageWipeFactor(q, u);
     }
@@ -2760,6 +2841,7 @@ static inline float stageCoc(float2 position, constant StageFilmUniforms &u,
 fragment float4 framejob_stage_lens_fragment(ShadowVaryings in [[stage_in]],
                                              constant StageFilmUniforms &u [[buffer(0)]],
                                              constant StageLensUniforms &l [[buffer(1)]],
+                                             constant StageLightUniforms &light [[buffer(2)]],
                                              texture2d<float> linearSurface [[texture(0)]],
                                              sampler samp [[sampler(0)]]) {
     bool clipped;
@@ -2777,7 +2859,8 @@ fragment float4 framejob_stage_lens_fragment(ShadowVaryings in [[stage_in]],
         || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         return float4(0.0);
     }
-    float4 c = linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy));
+    float4 c = stageSheen(linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy)),
+                          aim - offset, u, light);
     if (u.wipe > 0.5) {
         c *= stageWipeFactor(q, u);
     }
@@ -2891,24 +2974,144 @@ fragment float4 framejob_stage_gather_fragment(ShadowVaryings in [[stage_in]],
     return float4(half4(sum));
 }
 
-// The filmed picture laid on the pass once: straight colour, times reference
-// white, the project's transfer applied (none on a linear canvas), faded as
-// the layer stage fades a fade through black or white, clamped to the working
-// range (PR-1), premultiplied, weighed by the level's opacity and its matte
-// cut, and blended with the level's mode. It reads the destination through
-// `[[color(0)]]`, so its pipeline has blending OFF.
+// Bloom's soft threshold (ST-13 as amended at ST6 (c)): the straight colour `c`
+// scaled by k(b) ÷ b, b its largest channel and e = b − threshold: 0 for e ≤ 0,
+// e² ÷ 2w below w = threshold ÷ 2, e − w ÷ 2 above. The knee lies wholly above
+// the threshold, so a white at the threshold keeps nothing.
+static inline float3 stageBloomKept(float3 c, float threshold) {
+    float b = max(c.r, max(c.g, c.b));
+    float w = threshold * 0.5;
+    float e = b - threshold;
+    if (e <= 0.0 || b <= 0.0) {
+        return float3(0.0);
+    }
+    float k = e < w ? e * e / (2.0 * w) : e - w * 0.5;
+    return c * (k / b);
+}
+
+// The shoulder (ST-13 as amended at ST6 (d)), per channel: above the knee
+// `peak × (1 − shoulder)`, `knee + span × (1 − exp(−(x − knee) ÷ span))`, span
+// `peak × shoulder`, so values roll toward the output's peak.
+static inline float3 stageShoulder(float3 x, float peak, float shoulder) {
+    float span = peak * shoulder;
+    float knee = peak - span;
+    float3 rolled = knee + span * (1.0 - exp(-(x - knee) / max(span, 1e-6)));
+    return select(x, rolled, x > knee);
+}
+
+// Bloom's spill `spill` (scene light, the canvas's own light) added over the
+// finished pixel `r` as light (ST-13 as amended at ST6 (e)): over what `r`
+// covers it is added to its decoded colour, over what it does not it is its
+// own encoded light.
+static inline float4 stageSpill(float4 r, float3 spill, float hlg, float linear) {
+    float3 e = linear > 0.5 ? spill : blendEncode(spill, hlg);
+    float3 own = r.rgb / max(r.a, 1e-4);
+    float3 lit = linear > 0.5 ? own + spill : blendEncode(blendDecode(own, hlg) + spill, hlg);
+    return float4(r.a * lit + (1.0 - r.a) * e, r.a + (1.0 - r.a) * max(e.r, max(e.g, e.b)));
+}
+
+// The bloom chain (ST-13 as amended at ST6 (c)), all reading the renderer's
+// clamp-to-edge sampler, under `StageBloomUniforms` (`StageBloomPipelines.swift`,
+// FIELD FOR FIELD: 8 floats, 32 bytes).
+struct StageBloomUniforms {
+    float threshold;
+    float texelX;
+    float texelY;
+    float divisor;
+    float add;
+    float reserved0;
+    float reserved1;
+    float reserved2;
+};
+
+// The filmed picture's light above the threshold, times its coverage.
+fragment float4 framejob_stage_bloom_threshold_fragment(ShadowVaryings in [[stage_in]],
+                                                        constant StageBloomUniforms &u [[buffer(0)]],
+                                                        texture2d<float> filmed [[texture(0)]]) {
+    float4 f = filmed.read(uint2(in.position.xy));
+    float a = saturate(f.a);
+    return float4(a * stageBloomKept(f.rgb / max(a, 1e-4), u.threshold), 1.0);
+}
+
+// One half-size step: four bilinear taps at ±1 source texel around the
+// target pixel's centre. The target is the source's size halved, rounded up.
+fragment float4 framejob_stage_bloom_down_fragment(ShadowVaryings in [[stage_in]],
+                                                   constant StageBloomUniforms &u [[buffer(0)]],
+                                                   texture2d<float> source [[texture(0)]],
+                                                   sampler samp [[sampler(0)]]) {
+    float2 size = ceil(float2(source.get_width(), source.get_height()) * 0.5);
+    float2 uv = in.position.xy / size;
+    float2 t = float2(u.texelX, u.texelY);
+    float3 sum = source.sample(samp, uv + float2(-t.x, -t.y)).rgb
+        + source.sample(samp, uv + float2(t.x, -t.y)).rgb
+        + source.sample(samp, uv + float2(-t.x, t.y)).rgb
+        + source.sample(samp, uv + float2(t.x, t.y)).rgb;
+    return float4(sum * 0.25, 1.0);
+}
+
+// One up step: a nine-tap tent (1 2 1 ⊗ 1 2 1 ÷ 16) of the smaller level at
+// ±1 of its texels, plus this level's own (`own`, whose size is the target's)
+// when `add` is 1, all over `divisor`.
+fragment float4 framejob_stage_bloom_up_fragment(ShadowVaryings in [[stage_in]],
+                                                 constant StageBloomUniforms &u [[buffer(0)]],
+                                                 texture2d<float> smaller [[texture(0)]],
+                                                 texture2d<float> own [[texture(1)]],
+                                                 sampler samp [[sampler(0)]]) {
+    float2 uv = in.position.xy / float2(own.get_width(), own.get_height());
+    float2 t = float2(u.texelX, u.texelY);
+    float3 sum = float3(0.0);
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            float w = float((2 - abs(dx)) * (2 - abs(dy)));
+            sum += smaller.sample(samp, uv + float2(float(dx), float(dy)) * t).rgb * w;
+        }
+    }
+    sum /= 16.0;
+    if (u.add > 0.5) {
+        sum += own.read(uint2(in.position.xy)).rgb;
+    }
+    return float4(sum / max(u.divisor, 1.0), 1.0);
+}
+
+// The filmed picture laid on the pass once: straight colour, with bloom mixed
+// in, times the exposure's gain and rolled by the shoulder (each skipped at
+// its default, ST-13 as amended at ST6 (d)), times reference white, the
+// project's transfer applied (none on a linear canvas), faded as the layer
+// stage fades a fade through black or white, clamped to the working range
+// (PR-1), premultiplied, weighed by the level's opacity and its matte cut, and
+// blended with the level's mode; then bloom's spill outside the card is added
+// over the result as light, inside the level's own clip rectangle and off the
+// half a wipe removed (`level`, the level's own film block, (e)). It reads the
+// destination through `[[color(0)]]`, so its pipeline has blending OFF.
 fragment float4 framejob_stage_composite_fragment(ShadowVaryings in [[stage_in]],
                                                   constant StageCompositeUniforms &u [[buffer(0)]],
+                                                  constant StageFilmUniforms &level [[buffer(1)]],
                                                   texture2d<float> filmed [[texture(0)]],
                                                   texture2d<float> matte [[texture(1)]],
+                                                  texture2d<float> bloom [[texture(2)]],
                                                   sampler samp [[sampler(0)]],
                                                   float4 dst [[color(0)]]) {
     float4 f = filmed.read(uint2(in.position.xy));
     float a = saturate(f.a);
-    float3 c = f.rgb / max(a, 1e-4) * stageWhite(u.hlg);
+    float3 c = f.rgb / max(a, 1e-4);
+    float3 blurred = float3(0.0);
+    if (u.bloom > 0.0) {
+        blurred = bloom.read(uint2(in.position.xy)).rgb;
+        float3 kept = stageBloomKept(c, u.threshold);
+        c += u.bloom * (blurred - kept);
+    }
+    if (u.gain != 1.0) {
+        c *= u.gain;
+    }
+    if (u.shoulder > 0.0) {
+        float peak = 1.0 / stageWhite(u.hlg);
+        c = stageShoulder(c, peak, u.shoulder);
+    }
+    c *= stageWhite(u.hlg);
     if (u.linear < 0.5) {
         c = blendEncode(c, u.hlg);
     }
+    float keep = 1.0;
     int kind = int(u.transitionKind + 0.5);
     if (kind == kTransitionFadeBlack || kind == kTransitionFadeWhite) {
         float p = clamp(u.transitionProgress, 0.0, 1.0);
@@ -2918,18 +3121,35 @@ fragment float4 framejob_stage_composite_fragment(ShadowVaryings in [[stage_in]]
             fade = blendDecode(fade, u.hlg);
         }
         if (u.transitionIncoming > 0.5) {
-            c = mix(fade, c, clamp((p - 0.5) * 2.0, 0.0, 1.0));
+            float w = clamp((p - 0.5) * 2.0, 0.0, 1.0);
+            c = mix(fade, c, w);
             a *= p >= 0.5 ? 1.0 : 0.0;
+            keep = p >= 0.5 ? w : 0.0;
         } else {
-            c = mix(c, fade, clamp(p * 2.0, 0.0, 1.0));
+            float w = clamp(p * 2.0, 0.0, 1.0);
+            c = mix(c, fade, w);
             a *= p < 0.5 ? 1.0 : 0.0;
+            keep = p < 0.5 ? 1.0 - w : 0.0;
         }
     }
     c = saturate(c);
     float cover = matte.sample(samp, in.position.xy
         / max(float2(u.destWidth, u.destHeight), float2(1.0))).r;
     float4 src = float4(c * a, a) * saturate(u.opacity) * cover;
-    return saturate(blendPremultiplied(int(u.blendMode + 0.5), src, dst));
+    float4 r = blendPremultiplied(int(u.blendMode + 0.5), src, dst);
+    if (u.bloom > 0.0) {
+        bool clipped;
+        float2 q = stageContainerPixel(in.position.xy, level, clipped);
+        float inside = clipped ? 0.0 : 1.0;
+        float wiped = level.wipe > 0.5 ? stageWipeFactor(q, level) : 1.0;
+        float3 spill = u.bloom * (1.0 - saturate(f.a)) * blurred * u.gain * stageWhite(u.hlg)
+            * saturate(u.opacity) * cover * keep * inside * wiped;
+        // No spill is no change: the round trip through the transfer is skipped exactly.
+        if (max(spill.r, max(spill.g, spill.b)) > 0.0) {
+            r = stageSpill(saturate(r), spill, u.hlg, u.linear);
+        }
+    }
+    return saturate(r);
 }
 
 // MARK: - The qualifier (spec §11 GR-13)

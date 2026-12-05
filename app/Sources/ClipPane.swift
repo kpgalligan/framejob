@@ -210,8 +210,12 @@ final class ClipPane: InspectorPaneView {
             }
         case .picture:
             sections = [videoPane.transformSection()]
-            // 3D Camera right after Transform (road map "stage-3d" ST2, spec §11 ST-15).
-            if videoPane.allStageable { sections.append(videoPane.stageCameraSection()) }
+            // 3D Camera right after Transform (road map "stage-3d" ST2, spec §11 ST-15), and
+            // 3D Look right after it (ST6).
+            if videoPane.allStageable {
+                sections.append(videoPane.stageCameraSection())
+                sections.append(videoPane.stageLookSection())
+            }
             // Behind Subject right after Transform (road map creator-jobs CO5, CO-55).
             if videoPane.allBehindable { sections.append(videoPane.behindSubjectSection()) }
             // Layout after Behind Subject, before Crop (road map creator-jobs CO7, CO-71).

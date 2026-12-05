@@ -53,13 +53,87 @@ struct RecipeStageFrame: Codable, Equatable {
     }
 }
 
+/// A level's light at the instant (ST-7 as amended at ST6): the unit vector toward it in the
+/// card's frame, its lobe's width in radians, its strength and its colour (RGBA, the alpha
+/// scaling the strength).
+struct RecipeStageLight: Codable, Equatable {
+    let direction: [Double]
+    let sigma: Double
+    let strength: Double
+    let color: [Double]
+
+    init(direction: [Double] = [0, 0, 1], sigma: Double = 0, strength: Double = 0,
+         color: [Double] = [1, 1, 1, 1]) {
+        self.direction = direction
+        self.sigma = sigma
+        self.strength = strength
+        self.color = color
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        direction = c.lenient(.direction, [0, 0, 1])
+        sigma = c.lenient(.sigma, 0)
+        strength = c.lenient(.strength, 0)
+        color = c.lenient(.color, [1, 1, 1, 1])
+    }
+}
+
+/// A level's bloom: its mix and its threshold in reference whites.
+struct RecipeStageBloom: Codable, Equatable {
+    let strength: Double
+    let threshold: Double
+
+    init(strength: Double = 0, threshold: Double = 1) {
+        self.strength = strength
+        self.threshold = threshold
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        strength = c.lenient(.strength, 0)
+        threshold = c.lenient(.threshold, 1)
+    }
+}
+
+/// A level's look at the instant (ST-7 as amended at ST6): the light, the screen's
+/// brightness, bloom, the exposure's gain (`2^exposure`) and the shoulder, every number the
+/// core's. A level that does not carry one reads as no look: no light, brightness 1, no
+/// bloom, gain 1, no shoulder.
+struct RecipeStageLook: Codable, Equatable {
+    let light: RecipeStageLight
+    let brightness: Double
+    let bloom: RecipeStageBloom
+    let gain: Double
+    let shoulder: Double
+
+    init(light: RecipeStageLight = RecipeStageLight(), brightness: Double = 1,
+         bloom: RecipeStageBloom = RecipeStageBloom(), gain: Double = 1, shoulder: Double = 0) {
+        self.light = light
+        self.brightness = brightness
+        self.bloom = bloom
+        self.gain = gain
+        self.shoulder = shoulder
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        light = c.lenient(.light, RecipeStageLight())
+        brightness = c.lenient(.brightness, 1)
+        bloom = c.lenient(.bloom, RecipeStageBloom())
+        gain = c.lenient(.gain, 1)
+        shoulder = c.lenient(.shoulder, 0)
+    }
+}
+
 /// One 3D level (ST-7): the layers whose `stage` names `id` drawn on a surface the size of the
 /// container (`size`, doubled when `surface` is 2), filmed by `cameras` (one, or sixteen
 /// sub-frame cameras across its shutter, ST-12 as amended at ST5) through a lens of
 /// `focal` frame widths, and composited once with `opacity`, `blend`, `transition` and the matte
 /// groups in `matte` cutting it, after the first `dissolves` of its layers' routed dissolves
 /// (ST-8 as amended at ST3). `outline` is the card's corners in canvas pixels, nil when one is
-/// behind the camera and for a level inside another.
+/// behind the camera and for a level inside another. `look` is the light, bloom and finish at
+/// the instant (ST-7 as amended at ST6).
 struct RecipeStage: Codable, Equatable {
     let id: Int
     let clip: UInt32
@@ -90,6 +164,7 @@ struct RecipeStage: Codable, Equatable {
     let dof: StageDepth
     let cameras: [RecipeStageCamera]
     let outline: [[Double]]?
+    let look: RecipeStageLook
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -110,6 +185,7 @@ struct RecipeStage: Codable, Equatable {
         dof = c.lenient(.dof, StageDepth.accumulated)
         cameras = c.lenient(.cameras, [])
         outline = c.lenient(.outline)
+        look = c.lenient(.look, RecipeStageLook())
     }
 
     /// The container's size in pixels, at least one pixel each way.

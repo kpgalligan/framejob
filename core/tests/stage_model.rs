@@ -50,7 +50,10 @@ fn an_empty_stage_writes_the_six_defaults_in_order_and_null_removes_it() {
         filmed.value()["clips"][0]["video"]["stage"],
         json!({ "target": { "x": 0.0, "y": 0.0 }, "framing": 1.0, "tilt": 0.0,
                 "turn": 0.0, "roll": 0.0, "lens": 50.0, "focus": null, "f_number": 2.8,
-                "dof": "accumulated" })
+                "dof": "accumulated", "light": {"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0,
+                  "color": [1.0, 1.0, 1.0, 1.0]},
+                "brightness": 1.0, "bloom": {"strength": 0.0, "threshold": 1.0},
+                "exposure": 0.0, "shoulder": 0.0 })
     );
     let text = filmed.to_json();
     let keys = [
@@ -63,10 +66,21 @@ fn an_empty_stage_writes_the_six_defaults_in_order_and_null_removes_it() {
         "\"focus\"",
         "\"f_number\"",
         "\"dof\"",
+        "\"light\"",
+        "\"brightness\"",
+        "\"bloom\"",
+        "\"exposure\"",
+        "\"shoulder\"",
     ];
+    // Searched from the group, as `video.color` has its own `brightness`.
+    let from = text.find("\"stage\"").expect("stage");
     let places: Vec<usize> = keys
         .iter()
-        .map(|key| text.find(key).unwrap_or_else(|| panic!("{key} in {text}")))
+        .map(|key| {
+            text[from..]
+                .find(key)
+                .unwrap_or_else(|| panic!("{key} in {text}"))
+        })
         .collect();
     assert!(places.windows(2).all(|w| w[0] < w[1]), "{text}");
     // A partial patch merges into the group.

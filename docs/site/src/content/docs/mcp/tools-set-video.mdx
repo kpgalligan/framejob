@@ -269,7 +269,7 @@ Only the drawn frame sees the fade: `get_project` reads the clip's opacity witho
 
 ## `stage`
 
-Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it, with the tracks behind showing around the card. It mirrors the Picture sub-tab's **3D Camera** section and **Clip ▸ Film in 3D**. See [Film in 3D](/canvas/film-in-3d/).
+Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it, with the tracks behind showing around the card. It mirrors the Picture sub-tab's **3D Camera** and **3D Look** sections and **Clip ▸ Film in 3D**. See [Film in 3D](/canvas/film-in-3d/).
 
 `stage` is `null` or an object. `{stage: {}}` turns it on with every default, an object merges, and `null` removes it.
 
@@ -284,20 +284,25 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 | `focus` | `null` focuses on the target. `{x, y}` focuses on that point of the picture, in the same fractions as `target`. A point naming one coordinate over a `null` focus takes the other as 0; over an existing point it keeps that point's other coordinate, because a patch merges. | −0.5 to 0.5 each | `null` |
 | `f_number` | The lens's f-stop. Lower blurs more away from the focus. | 1 to 22 | 2.8 |
 | `dof` | Depth of field's method: `"accumulated"` (exact) or `"gathered"` (faster). | — | `"accumulated"` |
+| `light` | `{around, height, softness, strength, color}`: a light fixed to the stage that sheens the card's glass. `around` is degrees from above, clockwise as you face the picture; `height` degrees above the card; `softness` how wide its reflection spreads; `strength` how bright, 0 for none; `color` `[r, g, b, a]`, its alpha scaling the strength. An object merges. | `around` −180 to 180, `height` 0 to 90, `softness` 0 to 1, `strength` 0 to 4, `color` 0 to 1 each | `{around: 45, height: 35, softness: 0.3, strength: 1, color: [1, 1, 1, 1]}` |
+| `brightness` | The picture's own light, × its white. Above 1 its whites glow. | 0 to 8 | 1 |
+| `bloom` | `{strength, threshold}`: a glow around light above `threshold` (in multiples of the picture's white), mixed in at `strength`, which also spills past the card's edges onto the tracks behind. An object merges. | `strength` 0 to 1, `threshold` 0 to 4 | `{strength: 0, threshold: 1}` |
+| `exposure` | Stops: +1 doubles the filmed picture's light. | −4 to 4 | 0 |
+| `shoulder` | The share of the output's range rolled softly toward its brightest, the HLG peak in an HLG project, instead of clipping. | 0 to 1 | 0 |
 
 ```json
 { "stage": { "tilt": 20, "turn": -25, "framing": 1.3 } }
 ```
 
-With the target at the center, framing 1 and no tilt, turn or roll, the clip draws exactly as it does flat, whatever the lens. With tilt and turn both 0 the card is sharp at any `focus` and `f_number`.
+With the target at the center, framing 1, no tilt, turn or roll, `brightness` 1, `exposure` 0, `shoulder` 0 and bloom `strength` 0, the clip draws exactly as it does flat, whatever the lens and the light. With tilt and turn both 0 the card is sharp at any `focus` and `f_number`, and the light adds nothing. See [Light and finish](/canvas/film-in-3d/#light-and-finish).
 
 With `motion_blur` above 0 and `dof` `"accumulated"`, a camera that moves across the shutter is blurred along its move, and so is a filmed clip inside a moving nest. `"gathered"` draws no camera blur. See [Camera motion blur](/canvas/film-in-3d/#camera-motion-blur).
 
 On a nest clip, every track inside the nest is filmed as one card: the nest's opacity applies to the filmed card, and a blend inside it blends only with the card. See [Film a nest as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
 
-It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D") and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90" or "video.stage.f_number must be between 1 and 22, not 23".
+It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D") and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90" or "video.stage.f_number must be between 1 and 22, not 23"; a light colour channel outside 0 to 1 the same way ("video.stage.light.color must be between 0 and 1, not 2").
 
-**In an action.** Every number animates in an action's end, for example `set_action_end {video: {stage: {tilt: 30}}}`. Whether the clip is filmed is the clip's own: on a clip with no `stage`, an action's `stage` does nothing, and `off` can't name it ("video.stage cannot be keyed off at an action's end; set_video {stage: null} removes it"). `dof` is the clip's own too: an action's end naming it is refused ("video.stage.dof is not an animation target").
+**In an action.** Every number animates in an action's end, for example `set_action_end {video: {stage: {tilt: 30}}}`, and the light's `color` blends in OKLab. Whether the clip is filmed is the clip's own: on a clip with no `stage`, an action's `stage` does nothing, and `off` can't name it ("video.stage cannot be keyed off at an action's end; set_video {stage: null} removes it"). `dof` is the clip's own too: an action's end naming it is refused ("video.stage.dof is not an animation target").
 
 **Rack focus.** An action whose end names a focus point, `set_action_end {video: {stage: {focus: {x: 0.2, y: -0.3}}}}`, moves the focus there from where it was, from the target when it followed it. A `null` focus in an end patch removes the end's point, as every `null` there does, so an end can't key "follows the target": to pull the focus back, name a point at the target.
 

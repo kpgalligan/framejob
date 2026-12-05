@@ -25,7 +25,7 @@ extension VideoPane {
     }
 
     /// Every selected video clip has a BASE stage — the camera rows' gate.
-    private var allFilmed: Bool {
+    var allFilmed: Bool {
         let clips = binding.videoClips
         return !clips.isEmpty && clips.allSatisfy { $0.video?.stage != nil }
     }

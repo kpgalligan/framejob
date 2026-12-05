@@ -257,15 +257,20 @@ governs a module now.
   `Project::check_hide_silent_clip` and `restore_base_video_keys` (`video_gate.rs`'s entry).
 - `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `actions_stage.rs` ·
   `recipe_stage.rs` · `recipe_stage_walk.rs` · `recipe_stage_shutter.rs` — Film in 3D (formats
-  45 and 46, road map "stage-3d" ST2, ST3, ST4, ST5, spec §11 ST-2…ST-7, ST-12, ST-14). `model_stage.rs` `Stage`
+  45–47, road map "stage-3d" ST2, ST3, ST4, ST5, ST6, spec §11 ST-2…ST-7, ST-12, ST-13, ST-14). `model_stage.rs` `Stage`
   (`video.stage`, after `hide_silent`, written only when set, every key written, `{}` the
   defaults; format 46's `focus` (`null` or a `StagePoint`), `f_number` and `dof` (`StageDof`)
-  after `lens`) with `StagePoint`, the `STAGE_*` ranges (`STAGE_F_NUMBER_*`, and
-  `STAGE_FOCUS_MIN_MM`, the focus distance's 1 mm floor), the card's 320 mm and the sensor's 36 mm,
-  `STAGE_DOUBLE_BELOW` and `is_neutral` (exact equality on target, framing, tilt, turn and roll;
-  the lens, focus, f-number and method never count), re-exported through `model_props.rs`.
-  `stage_check.rs` `check_stage` (one line in `check_video`), `clamp_stage` (one line in
-  `clamp_video`, NaN to the default),
+  after `lens`; format 47's `light` (`StageLight`), `brightness`, `bloom` (`StageBloom`),
+  `exposure` and `shoulder` after `dof`, `light` and `bloom` always-present objects) with
+  `StagePoint`, the `STAGE_*` ranges (`STAGE_F_NUMBER_*`, `STAGE_FOCUS_MIN_MM`, the focus
+  distance's 1 mm floor, and the look's `STAGE_LIGHT_*`, `STAGE_BRIGHTNESS_MAX`,
+  `STAGE_BLOOM_THRESHOLD_MAX`, `STAGE_EXPOSURE_MAX`), the card's 320 mm and the sensor's 36 mm,
+  `STAGE_DOUBLE_BELOW`, `camera_is_neutral` (exact equality on target, framing, tilt, turn and
+  roll; the lens, focus, f-number and method never count) and `is_neutral` (that and brightness
+  1, exposure 0, shoulder 0, bloom strength 0; the light and the threshold never count),
+  re-exported through `model_props.rs`. `stage_check.rs` `check_stage` (one line in
+  `check_video`; the look's ranges and the light's colour through `color_ok`), `clamp_stage`
+  (one line in `clamp_video`, NaN to the default, colour channels into 0…1),
   `check_stage_clip` (one line in `settle_video` after `check_behind_subject_clip`: an
   adjustment clip and `behind_subject` either way refused; a nest clip takes it, ST3) and
   `restore_base_stage` (one line in `restore_base_video_keys`: no base stage, no key; an object
@@ -275,15 +280,16 @@ governs a module now.
   template carries it with a focus point, so the walk reads inside `focus`. `stage_camera.rs`
   is pure: `Camera`, `card_mm`, `focal`, `camera` (ST-2's eye, basis and focus distance — the
   focus point's view depth floored at 1 mm, ST-2's distance itself with none), `aperture` (the
-  opening's radius `lens ÷ (2 × f_number)`, exactly 0 when tilt and turn are 0) and `outline`
-  (the card's corners in container pixels, `None` behind the camera); the inverse lands with
+  opening's radius `lens ÷ (2 × f_number)`, exactly 0 when tilt and turn are 0), `outline`
+  (the card's corners in container pixels, `None` behind the camera), `light_direction` (the
+  unit vector toward the light in the card's frame) and `light_sigma` (its lobe in radians); the inverse lands with
   its caller in ST7. `actions_stage.rs` (ST4) is a rack focus in the evaluator: `align_focus`
   (one call in `evaluate_clip` beside `align_identity_curves`, after the smooth neighbours' far
   states are built from the unaligned pair: a focus point missing `x` or `y` completed with 0
   on either side, then a `null` or absent focus meeting a point made that side's own `target`)
   and `follow_focus` (each neighbour far state, when the pair holds a point). `recipe_stage_shutter.rs` (ST5, ST-4 and ST-12 as amended at ST5): `Project::films` (a
-  clip's evaluated stage when it is off neutral at the instant or, under its shutter, at any
-  sub-frame time; `None` unevaluated with no base stage — the one answer for the levels and
+  clip's evaluated stage when it is off neutral at the instant or, under its shutter, its camera
+  at any sub-frame time (the look is the instant's); `None` unevaluated with no base stage — the one answer for the levels and
   `recipe_dissolve.rs`'s routing), `stage_shutter` (the level's clip's evaluated `motion_blur`
   under `accumulated`: its clip time plus `shutter_offsets`, clamped into the clip) and
   `level_shutter` (`StageShot` per time — camera, focal, aperture, and `frame_in`'s placement
@@ -299,7 +305,9 @@ governs a module now.
   the smallest framing. `recipe_stage.rs` `StageLevel` (with `shots`), `StageLevel::object` (one
   `stages` entry, with `transition` and `dissolves`, format 46's `aperture` and `dof` after
   `focal`, and `cameras` one entry or sixteen with their own `focal`, `aperture` and, on an
-  entered level, `frame`) and `to_canvas`. `recipe.rs`'s
+  entered level, `frame`, then format 47's `look` last: `StageLook::of`, the instant's light
+  direction and lobe, strength, colour, brightness, bloom, `gain` 2^exposure and shoulder) and
+  `to_canvas`. `recipe.rs`'s
   `frame_recipe_opts` runs mattes → `frame_filmed` → `frame_transitions` → `frame_stages` →
   `stage_mattes`; `layer` reads the `LayerStage` (`LayerRoles.stage`), places the layer through
   `frame_in` from its space (the fold stopped at its innermost level; a filmed own clip at
@@ -1152,8 +1160,8 @@ governs a module now.
   after the spanning action's `lerp`, holding each at its start value until
   the action's end.
 - `actions_color.rs` — `blend_colors` (spec §11 G-43): after the spanning
-  action's `lerp`, each of the model's colours — `COLOR_POINTERS`' eight
-  `[r, g, b, a]` in `video` and `text` and `CHROMA_KEY_POINTER`'s `[r, g,
+  action's `lerp`, each of the model's colours — `COLOR_POINTERS`' nine
+  `[r, g, b, a]` in `video` and `text` (`/video/stage/light/color` since format 47) and `CHROMA_KEY_POINTER`'s `[r, g,
   b]`, by path, never by shape — is overwritten by the OKLab blend of the
   action's two ends (`oklab_mix_unit` / `oklab_mix_rgb`), only strictly
   inside the action and only where the ends differ, so an untouched colour

@@ -1041,7 +1041,95 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Mutants (6):** Fresnel without F0 subtracted (L1); the light in the camera's frame (L3); the
   threshold not relative to reference white in HLG (L7); the shoulder's peak 1 in HLG (L7); the
   spill dropped (L5); exposure applied after the shoulder (L6).
-- **Record:** *(empty)*
+- **Record:**
+  - **The phase (2026-12-04), on `7b2c9fcc`, uncommitted; no toll.** §11 amended first (ST-4,
+    ST-5, ST-7, ST-8, ST-13 "Amended at ST6", G-43 (a) a tenth key). Core: `model_stage.rs`'s
+    `StageLight`, `StageBloom`, the five fields after `dof` (format 47, serde defaults, no
+    migration), the look's `STAGE_*` ranges, `camera_is_neutral` (ST2's five keys, the
+    `framing == 1.0` anchor kept) and `is_neutral` (that and brightness 1, exposure 0, shoulder 0,
+    bloom strength 0); `stage_check.rs`'s `check_look` (`in_range` per key, `color_ok` for the
+    colour) and `clamp_look`; `stage_camera.rs`'s `light_direction` and `light_sigma`;
+    `recipe_stage.rs`'s `StageLook` and the level's last key `look`; one line in
+    `recipe_stage_walk.rs`'s `level_entry` (and its import line); `films` reading
+    `camera_is_neutral` at the shutter's times; `/video/stage/light/color` in `COLOR_POINTERS`;
+    47 at its three sites. Swift: `StageLookProps.swift` (new); `StageProps`' five members and
+    `StagePatch.look`; `RecipeStageLook` and its two parts; the decode's brightness, the light
+    block (`lightUniforms`) at `buffer(2)` of the pinhole, each accumulated sample and the gathered
+    pinhole; `StageBloomPipelines.swift` and `Compositor+StageBloom.swift` (new); the composite's
+    bloom, gain, shoulder and spill with the level's own film block (`filmUniforms(level, camera:
+    nil, …)`) at `buffer(1)`; `VideoPane+StageLook.swift` (new), registered after 3D Camera;
+    `stageClause`'s look keys; three bloom fragments, `stageSheenWeight`, `stageSheen`,
+    `stageBloomKept`, `stageShoulder` and `stageSpill` in `Compositor.metal`. `wc -l`:
+    `model_stage.rs` 122 → 210, `stage_check.rs` 167 → 249, `stage_camera.rs` 137 → 163,
+    `recipe_stage.rs` 178 → 237, `recipe_stage_walk.rs` 374 → 375, `recipe_stage_shutter.rs` 171 →
+    173, `actions_color.rs` 107 → 109, `format_history.rs` 139 → 145; `StageProps.swift` 231 →
+    261, `StageLookProps.swift` 0 → 186, `FrameRecipe+Stage.swift` 119 → 195,
+    `StagePipelines.swift` 166 → 199, `StageBloomPipelines.swift` 0 → 54,
+    `Compositor+Stage.swift` 255 → 307, `Compositor+StageBloom.swift` 0 → 120,
+    `Compositor+StageDepth.swift` 188 → 194, `VideoPane+StageLook.swift` 0 → 107,
+    `VideoPane+StageCamera.swift` 172 (one word), `ClipPane.swift` 297 → 301,
+    `AgentCatalog+VideoPatch.swift` 312 → 323, `Compositor.metal` 3511 → 3731;
+    `MetalRenderer.swift`, `InspectorBinding+Writes.swift`, `CanvasEditTarget.swift`,
+    `TypedPatches.swift` and `patch.rs` untouched; `core/tests/stage_look.rs` 339 (10 tests),
+    `schema_v47.rs` 154 (5 tests).
+  - **Deviations.** (1) **No reference white or peak from the core.** The road map's "the
+    reference white and peak per output" is not in the recipe: `stageWhite` (ST2's, in Swift)
+    stays the one source and the peak is `1 ÷ stageWhite` (ST-7 as amended at ST6). (2) **The
+    Fresnel angle** is the sample's camera AXIS against the card's normal, not the sample's ray,
+    whose off-axis angle would light a head-on frame's corners (ST-4). (3) **ST-13's weight as
+    amended**: `W = 0.04 × ramp + 0.96 × m⁵` over `1.8 × lobe + 0.04` (the reason in §11). The
+    sheen's measured size on Release, L2 (b)'s centre over a black card at strength 1 with the
+    light at the mirror direction: 30° code 77 (oracle 76.72, linear 0.0737), 45° code 79 (78.61,
+    0.0774), 60° code 100 (100.51, 0.1288), beside `m⁵` alone 0.00004, 0.002 and 0.03; 10° code 55
+    (54.58, 0.0377). (4) **`fresnel-keeps-f0` at L2**, not the road map's L1: L1's head-on skip
+    never reaches the weight; its replacement (`float ramp = 1.0;`) reads 77 at 10° against the
+    oracle's 54.58. (5) **The spill is held to the level's own clip rectangle and wipe** (`inside`,
+    `wiped`, ST-13 as amended at ST6 (e)), L5 (b) and (c), mutant `spill-unclipped`. (6) **The
+    spill is skipped exactly when it is 0** (`max(spill) > 0`), not in the spec's text: the round
+    trip `encode(decode(R) + 0)` is not the identity under the transfer, and would move the grey
+    backdrop's 127.5 boundary; with it, L4 (b), L5 (b) and (c) are byte-equal. (7) **L4 (b) and L7
+    (c) are unlit** (`light: {strength: 0}`): the default light's environment term lifts a tilted
+    white card to about 1.0016 reference whites, above threshold 1, so its knee keeps a few
+    millionths and the spill's round trip could flip a backdrop byte; the claim (brightness 1,
+    threshold 1 does not bloom) is about the picture's white, not the sheen. (8) **Two row labels
+    shortened** to fit the inspector's 80 pt label column (the capture's layout check flagged a
+    truncation): "Screen Brightness" is "Brightness" and "Bloom Threshold" is "Threshold"; the
+    Exposure row is "Exposure (EV)" with no unit, as "0.00 EV" was cut in the field. (9) **The
+    earlier row the default light moves is D5 alone** (its fringe bound measured 5.00/255 lit), now
+    with `UNLIT` merged into its stage and its bound unchanged; every other ST1–ST5 row passed
+    unchanged under the default light. (10) L5 (b) and (c) run at brightness 8 so the halo reaches
+    the nest box's edge (53 px from the card at framing 1.5 and scale 0.5); L5 (a) keeps the road
+    map's brightness 2. (11) `stage_model.rs`'s key-order pin searches from the `"stage"` key, as
+    `video.color` has its own `brightness`.
+  - **Checks.** `cargo test --release --test stage_look --test schema_v47` 10 + 5; `--test
+    stage_model --test stage_recipe --test stage_focus --test stage_blur --test stage_nest --test
+    stage_transitions --test schema_v45 --test schema_v46 --test action_colours --test
+    smooth_curve` 7 + 6 + 11 + 12 + 7 + 5 + 5 + 4 + 10 + 11 green (only the full-text and key-list
+    pins edited); fmt and `make lint` clean; `make typecheck` 0 errors and the 4 baseline warnings;
+    the probe's typecheck clean; `mutant_anchors.py` PASS (2325 anchors once); `spec_index_proof.py`
+    1410/1410; `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py --only T1,T2,T3` 3/3. Debug,
+    `--only L1,L2,L3,L4,L5,L6,L7,U9,U10,Z1` 10/10. `make gate` PASS (names 2 s, typecheck 9 s, fmt
+    4 s, lint 1 s, test 372 s — `assistant_lane_proof.py` B1's body bound held with `set_video`'s
+    longer description — app 251 s; 640 s). Release, `RC_PROOF_APP=release python3
+    tools/proof/stage3d_proof.py` 58/58: L1 byte-equal both methods; L2 (a) centre 5, 21, 58, 88
+    toward the mirror view (tilt −35.40, turn −45.28), (b) as above; L3 1240 columns within 2/255,
+    the brightest at 311 and 547; L4 (a), (b) byte-equal; L5 (a) +25.00/255, (b) 0 of 172 800
+    pixels outside the box differ, beside the card 128 → 255, (c) 0 of 113 040 in the removed half,
+    36 462 changed in the kept; L6 (a) 187.51 against 187.52/255, (b) 242.18 against 242.21/255;
+    L7 (a) 0.74951, (b) 0.99902 against 0.99952, (c) byte-equal; L8 the base `7b2c9fcc`'s package
+    with the look's defaults, its three frames byte-equal; U9 [7, 6, 5, 4, 1]; U10 every write as
+    stated; D5 0.53/255 unlit; SM6, D1, D8 against the base `7b2c9fcc` as before; every ST1–ST5
+    row as before; Z1 empty. `RC_PROOF_APP=release python3 tools/proof/screens.py --only
+    05m-clip-3d-look` 6/6, no layout problem. Mutants, each run once, all CAUGHT (exit 1):
+    `neutral-ignores-look`, `light-color-not-oklab` on their `stage_look` tests;
+    `fresnel-keeps-f0` (L2 (b) 10°: 77 against 54.58), `light-in-camera-frame` (L3: 985 columns
+    off, the brightest at 0 and 310), `threshold-not-over-white` (L7 (c) not byte-equal),
+    `shoulder-peak-one` (L7 (b) 0.75), `spill-dropped` (L5 (a) +0.00, (b), (c)),
+    `exposure-after-shoulder` (L6 (b) 254.88 against 242.21), `knee-straddles-threshold` (L4 (b)
+    not byte-equal), `spill-unclipped` (L5 (b) 5602 pixels outside the box differ), each on a
+    mutant app. Re-run because their anchor lines' functions changed, all CAUGHT:
+    `neutral-ignores-framing`, `neutral-instant-only`, `no-decode-encode` (F7 (b) 128.00).
+  - **Owed.** S3D-6 and S3D-7 in `docs/manual-checks.md`.
 
 ### ST7 — aim on the canvas
 

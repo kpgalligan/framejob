@@ -4,7 +4,8 @@ import Metal
 /// a per-frame object on `MetalRenderer` as `InputStage` is: the decode, film and composite
 /// pipelines on `framejob_shadow_vertex`'s full-frame quad, the trilinear anisotropic sampler
 /// the film reads the card with, the surfaces' pool, and this frame's levels by id, set by
-/// `beginFrame` from the recipe's `stages`, and depth of field's pipelines (`depth`, ST4). All
+/// `beginFrame` from the recipe's `stages`, depth of field's pipelines (`depth`, ST4) and
+/// bloom's (`bloom`, ST6). All
 /// its fragments live in `Compositor.metal`,
 /// because `MetalRenderer.init?` guards on every pipeline and a probe's `default.metallib` is
 /// that file alone. Drawn by `Compositor+Stage.swift`.
@@ -14,8 +15,30 @@ import Metal
 struct StageDecodeUniforms {
     var hlg: Float = 0
     var linear: Float = 0
+    /// The level's screen brightness, × reference white (ST-13 as amended at ST6 (a)).
+    var brightness: Float = 1
+    var reserved1: Float = 0
+}
+
+/// The light block at `buffer(2)` of the film and lens passes (ST-13 as amended at ST6 (b)),
+/// mirroring `StageLightUniforms` in `Compositor.metal` FIELD FOR FIELD: 12 floats, 48 bytes.
+/// `dir` is the unit vector toward the light in the card's frame and `sigma` its lobe's width in
+/// radians, both the core's; `color` the light's colour as the canvas holds it (lifted in HLG),
+/// `strength` the level's strength times the colour's alpha (0 draws no sheen), and `hlg` 1 in
+/// an HLG project.
+struct StageLightUniforms {
+    var dirX: Float = 0
+    var dirY: Float = 0
+    var dirZ: Float = 1
+    var sigma: Float = 0
+    var colorR: Float = 1
+    var colorG: Float = 1
+    var colorB: Float = 1
+    var strength: Float = 0
+    var hlg: Float = 0
     var reserved0: Float = 0
     var reserved1: Float = 0
+    var reserved2: Float = 0
 }
 
 /// The film pass's uniform block, mirroring `StageFilmUniforms` in `Compositor.metal` FIELD
@@ -68,7 +91,7 @@ struct StageFilmUniforms {
 }
 
 /// The composite's uniform block, mirroring `StageCompositeUniforms` in `Compositor.metal`
-/// FIELD FOR FIELD: 12 floats, 48 bytes.
+/// FIELD FOR FIELD: 16 floats, 64 bytes.
 struct StageCompositeUniforms {
     /// The level's `BlendMode.shaderCode`.
     var blendMode: Float = 0
@@ -83,6 +106,12 @@ struct StageCompositeUniforms {
     var transitionIncoming: Float = 0
     /// Fade Through White's white in an HLG project (spec §11 HD-13 (f)); 0 in SDR.
     var liftedWhite: Float = 0
+    /// Bloom's mix (0 skips bloom and its spill) and threshold in reference whites, the
+    /// exposure's gain and the shoulder (ST-13 as amended at ST6 (c)–(e)).
+    var bloom: Float = 0
+    var threshold: Float = 1
+    var gain: Float = 1
+    var shoulder: Float = 0
     var reserved0: Float = 0
     var reserved1: Float = 0
 }
@@ -113,6 +142,8 @@ final class StagePipelines {
     let sampler: MTLSamplerState
     /// Depth of field's five pipelines (ST-11 as amended at ST4).
     let depth: StageDepthPipelines
+    /// Bloom's three pipelines (ST-13 as amended at ST6 (c)).
+    let bloom: StageBloomPipelines
     let surfaces: StageSurfaces
     /// This frame's levels by id.
     private var levels: [Int: RecipeStage] = [:]
@@ -143,13 +174,15 @@ final class StagePipelines {
                     label: "Frame Job 3D, composite", vertex: quad, fragment: compositeFragment,
                     blending: false)),
             let sampler = device.makeSamplerState(descriptor: descriptor),
-            let depth = StageDepthPipelines(device: device, library: library)
+            let depth = StageDepthPipelines(device: device, library: library),
+            let bloom = StageBloomPipelines(device: device, library: library)
         else { return nil }
         self.decode = decode
         self.film = film
         self.composite = composite
         self.sampler = sampler
         self.depth = depth
+        self.bloom = bloom
         self.surfaces = StageSurfaces(device: device)
     }
 

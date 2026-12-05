@@ -144,7 +144,8 @@ fn the_filmed_layer_is_drawn_on_its_card_and_the_level_composites_it() {
             "aperture",
             "dof",
             "cameras",
-            "outline"
+            "outline",
+            "look"
         ]
     );
     let text = filmed.recipe_text(SEC);

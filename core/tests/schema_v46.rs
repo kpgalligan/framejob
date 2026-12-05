@@ -104,12 +104,18 @@ fn a_stage_round_trips_byte_for_byte_with_a_null_focus_and_a_point() {
     round_trip(
         json!({"target": {"x": 0.1, "y": -0.2}, "framing": 0.6, "tilt": 12.5,
                       "turn": -30.0, "roll": 4.0, "lens": 85.0, "focus": null,
-                      "f_number": 5.6, "dof": "gathered"}),
+                      "f_number": 5.6, "dof": "gathered", "light": {"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0,
+                        "color": [1.0, 1.0, 1.0, 1.0]},
+                      "brightness": 1.0, "bloom": {"strength": 0.0, "threshold": 1.0},
+                      "exposure": 0.0, "shoulder": 0.0}),
     );
     round_trip(
         json!({"target": {"x": 0.0, "y": 0.0}, "framing": 1.0, "tilt": 20.0,
                       "turn": 0.0, "roll": 0.0, "lens": 50.0,
                       "focus": {"x": 0.25, "y": -0.4}, "f_number": 1.4,
-                      "dof": "accumulated"}),
+                      "dof": "accumulated", "light": {"around": 45.0, "height": 35.0, "softness": 0.3, "strength": 1.0,
+                        "color": [1.0, 1.0, 1.0, 1.0]},
+                      "brightness": 1.0, "bloom": {"strength": 0.0, "threshold": 1.0},
+                      "exposure": 0.0, "shoulder": 0.0}),
     );
 }

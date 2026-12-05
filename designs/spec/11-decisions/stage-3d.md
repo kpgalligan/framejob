@@ -79,6 +79,12 @@ builds them, and which bind once it has.
   stage is neutral at the instant but not at one of those times is filmed, so a move that starts
   inside the shutter blurs from its first frame. `films` (`recipe_stage_shutter.rs`) is the one
   answer for the levels and for a dissolve's routing.
+  **Amended at ST6** (road map "stage-3d", before the code): `Stage::is_neutral` is ST2's five
+  camera keys (`camera_is_neutral`) AND brightness 1, exposure 0, shoulder 0 and `bloom.strength`
+  0, all exact `f64` equality. `films` reads `is_neutral` at the instant and `camera_is_neutral`
+  at the shutter's sub-frame times: the look is the instant's (ST-7 as amended at ST6), so a look
+  that moves only inside the shutter does not film the clip. The light (every key of it),
+  `bloom.threshold`, the lens, the focus, the f-number and the method never count.
 - **ST-5 — The group is `video.stage`, written only when set and then with every key; its
   presence and `dof` are the base's at every time; every number animates.** Keys, units, ranges
   and defaults (`set_video` refuses a value outside its range in the caller's own number, and an
@@ -127,6 +133,15 @@ builds them, and which bind once it has.
   `Follows Target` with an action selected over a clip whose BASE focus is a point keys the shown
   target as the point (one `set_action_end`, no base write), and the pop-up then reads `Point`;
   over a `null` base it is the end's removal of its own point.
+  **Amended at ST6** (road map "stage-3d", before the code): the look's keys are format 47,
+  written after `dof` in this order: `light` (`{around, height, softness, strength, color}`),
+  `brightness`, `bloom` (`{strength, threshold}`), `exposure`, `shoulder`; `light` and `bloom` are
+  always-present objects, each with serde defaults, and `{}` reads as their defaults. Each range
+  is refused in `in_range`'s sentence under its own key (`video.stage.light.around` …
+  `video.stage.bloom.threshold`, `video.stage.exposure`, `video.stage.shoulder`), `light.color`
+  through `color_ok`; the evaluator's clamp puts a NaN back to each key's default and each
+  colour channel into 0…1. `light.color` is the tenth colour key G-43 blends in OKLab
+  (`/video/stage/light/color`); its alpha scales the light's strength.
 - **ST-6 — The card has a fixed physical size: 320 mm across the container canvas's width, its
   height by the canvas's aspect; the sensor is 36 mm across the frame's width.** So an f-number
   blurs alike at any resolution and in preview and export (the owner's recommendation), and the
@@ -189,6 +204,16 @@ builds them, and which bind once it has.
   own `focal`, `aperture`, `frame`, `opacity` and `outline` stay the instant's. `surface` is 2 when
   the smallest framing over the listed cameras (or the instant, with one) is below 0.75. A level is
   filmed through the lens when `aperture` is above 0 or it lists more than one camera.
+  **Amended at ST6** (road map "stage-3d", before the code): every level carries `look`, its last
+  key, after `outline`: `{"light": {"direction": [x, y, z], "sigma": r, "strength": s, "color":
+  [r, g, b, a]}, "brightness": b, "bloom": {"strength": s, "threshold": t}, "gain": g,
+  "shoulder": k}`. `direction` is the unit vector toward the light in the card's frame, `(cos
+  height · sin around, cos height · cos around, sin height)`; `sigma` the lobe's width in
+  radians, `max(0.5°, 40° × softness)`; `gain` `2^exposure`; the rest the stage's own numbers.
+  The look is the instant's, also on a level listing sixteen cameras, and Swift derives none of
+  its numbers. The core publishes no reference white and no peak: `stageWhite` (ST2's, in Swift)
+  stays the one source of reference white, and the peak is `1 ÷ stageWhite` reference whites (1
+  in SDR, about 3.78 in HLG).
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -230,6 +255,12 @@ builds them, and which bind once it has.
   accepted: on a doubled surface or a card of another shape than the destination the matte's
   edge is resampled, and a blurred-qualifier adjustment on such a card re-makes its selection
   pair.
+  **Amended at ST6** (road map "stage-3d", before the code): the light is drawn per film or lens
+  sample in the film fragments (all three draw sites), from a light block bound at `buffer(2)`;
+  bloom is three more fragments in `Compositor.metal` (threshold, down, up) over half-size levels
+  from the stage's own surface pool, guarded in `StagePipelines.init?`; the composite takes the
+  bloom at `texture(2)` and the level's own film block at `buffer(1)` for the spill's clip and
+  wipe tests (ST-13 as amended at ST6).
 - **ST-9 — The smooth action curve: `smooth` passes through every key of a chain of abutting
   actions with no stop and no overshoot, on any key an action moves.** For an action whose
   `curve` is `smooth`, every number its state interpolates is a cubic Hermite from its start
@@ -380,6 +411,46 @@ builds them, and which bind once it has.
   Bloom's spill outside the card is light: it is added over what is behind, after the blend.
   The spike's vignette, grain and sRGB encode are not in the pass (filters and the output pass
   own them). Show Ungraded leaves the stage as it is: it is filming, not a grade.
+  **Amended at ST6** (road map "stage-3d", before the code):
+  (a) **Brightness** multiplies the decode's straight light (the decode pass, before the mips).
+  (b) **The sheen**, per film or lens sample, skipped when that sample's camera has `forward.x` and
+  `forward.y` both exactly 0 (head-on) or when `strength × color.a` is 0: `rgb += coverage × W ×
+  strength × color.a × C × (1.8 × lobe + 0.04)`, with `W = 0.04 × ramp + 0.96 × m⁵`, `ramp =
+  s²(3 − 2s)`, `s = min(1, length(forward.xy) ÷ sin 20°)`, `m = clamp(1 + forward.z, 0, 1)`, all of
+  that sample's camera — the camera's AXIS against the card's normal, not the sample's ray, whose
+  off-axis angle would light a head-on frame's corners (ST-4); `lobe = exp(−½(φ ÷ sigma)²)`, φ the
+  angle between the sample's ray reflected in the card, `(d.x, d.y, −d.z)`, and `direction`; `C`
+  the light's colour as the canvas holds it (`InputConversions.liftSDR` in HLG) through
+  `blendDecode`, over `stageWhite`. It is added before the wipe's factor. The reason: this
+  entry's `(F − F0) ÷ (1 − F0)` is exactly `m⁵` — 0.002 at 45°, about 7/255 over black at strength
+  1 — while the spike the owner judged (`tools/proof/stage3d_spike/Stage3D.metal`,
+  `default_move.json`) drew `F × (1.8 × lobe + 0.04)`, whose visible part is its F0 term. `W` is
+  Schlick's F with the F0 term faded in from head-on: exactly 0 head-on (ST-4 holds), the spike's
+  own F from 20° on (its camera is 28°–43° from head-on), and a smooth step between, so a camera
+  crossing head-on shows no crease. 1.8 is the spike's key light in reference whites, so strength
+  1 is that light, and 0.04 its environment term, here scaled by strength so strength 0 draws
+  nothing; the default softness 0.3 is the spike's 12° sigma. The spike's pool is not drawn, and
+  the picture is never dimmed by `1 − F`.
+  (c) **Bloom**, on the filmed target: `T = a × kept(straight)`, `kept` scaling the colour by
+  `k(b) ÷ b`, b its largest channel, e = b − threshold, w = threshold ÷ 2: `k = 0` for e ≤ 0,
+  `e² ÷ (2w)` for e below w, `e − w ÷ 2` above (the knee lies wholly above the threshold, so a
+  white at the threshold keeps nothing); n = `stageBloomLevels(target height)` = max(1,
+  floor(log₂ height) − 4) half-size levels, each down step four bilinear taps at ±1 texel; up by a
+  nine-tap tent adding each level, the last divided by n → B; the renderer's clamp-to-edge
+  sampler.
+  (d) **The composite**: `straight′ = straight + bloom × (B − kept(straight))`, × gain, then the
+  shoulder per channel (knee `peak × (1 − shoulder)`, span `peak × shoulder`, above the knee `knee
+  + span × (1 − exp(−(x − knee) ÷ span))`; skipped at 0), then × white, encode, fade and clamp, as
+  before. Each term is skipped by an exact test at its default (brightness 1, gain 1, shoulder 0,
+  bloom 0), so the default look's bytes are ST5's.
+  (e) **The spill**: `S = bloom × (1 − a) × B × gain × white × opacity × cover × keep × inside ×
+  wiped` (`keep` the fade's weight of the picture's own colour times its half's step; `inside` 0
+  where `stageContainerPixel` says `clipped` for the level's own film block, else 1; `wiped` the
+  wipe's factor at that container pixel when the level wipes, else 1 — the spill stays inside a
+  nest's box and off the half a wipe removed, as ST4's gather keeps its blur). After `R =
+  blendPremultiplied(…)`: `e = encode(S)`, `lit = encode(decode(R.rgb ÷ R.a) + S)` (no transfer on
+  a linear canvas), `R′ = (R.a × lit + (1 − R.a) × e, R.a + (1 − R.a) × max(e))`, saturated. The
+  shoulder does not apply to the spill.
 - **ST-14 — Interactions.** A cross dissolve or zoom with a clip filmed in 3D is routed, as one
   with a nest clip (`recipe_dissolve.rs`'s `routed`), so its half is the filmed picture; push,
   slide, wipe and fade play on the filmed picture at the level's composite. A level is drawn

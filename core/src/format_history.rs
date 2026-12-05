@@ -136,4 +136,10 @@
 //! and `dof` (`accumulated` or `gathered`) after `lens`; no migration. The
 //! bump is so an older build refuses a file with a lens instead of filming
 //! it sharp and dropping the keys on save.
-//! Every number from 47 up, 1014 included, is newer than this build.
+//!
+//! Version 47 is the 3D look (spec §11 ST-5 as amended at ST6): `video.stage`
+//! gains `light` (`{around, height, softness, strength, color}`),
+//! `brightness`, `bloom` (`{strength, threshold}`), `exposure` and `shoulder`
+//! after `dof`; no migration. The bump is so an older build refuses a file
+//! with a look instead of filming it unlit and dropping the keys on save.
+//! Every number from 48 up, 1014 included, is newer than this build.

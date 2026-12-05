@@ -1,4 +1,4 @@
-// Road map "stage-3d" ST2, ST4 and ST5 (spec §11 ST-5, ST-10, ST-12, ST-15): the probe of `stage3d_proof.py`'s U rows,
+// Road map "stage-3d" ST2, ST4, ST5 and ST6 (spec §11 ST-5, ST-10, ST-12, ST-13, ST-15): the probe of `stage3d_proof.py`'s U rows,
 // compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
 // `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
 // `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
@@ -43,6 +43,15 @@
 //   at Accumulated with Motion Blur 50 %, the sentence at Gathered with 50 %, nil at Gathered
 //   with 0; `VideoPane.motionBlurApplies` is false over a flat nest, true over a filmed nest and
 //   false over an adjustment clip (ST-12 as amended at ST5).
+// - U9 (ST6) `MetalRenderer.stageBloomLevels` answers 7, 6, 5, 4 and 1 for heights 2160, 1080,
+//   540, 270 and 32 (ST-13 as amended at ST6 (c)).
+// - U10 (ST6) the 3D Look section, `video.stage_look`, directly after `video.stage_camera`,
+//   titled "3D Look": on a filmed clip with an action selected Light Strength's quick 200 %
+//   commits one `set_action_end {video: {stage: {light: {strength: 2}}}}`; with none selected
+//   Exposure's quick 1 one `set_video {stage: {exposure: 1}}`, and then Reset one edit, "3D
+//   Look", of one `set_video` whose stage is every look key at its default; on a clip with no
+//   base stage (an action selected) Reset, Bloom's quick 50 % and Bloom's row default each
+//   commit and answer no ops, and the clip still has no stage.
 
 import AppKit
 
@@ -64,7 +73,7 @@ guard arguments.count == 2,
     let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
     let workPath = request["work"] as? String
 else {
-    for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"] {
+    for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"] {
         row(id, false, "the request could not be read")
     }
     printJSON(["rows": rows])
@@ -586,6 +595,127 @@ if let (document, ids) = makeDocument(clips: 2) {
             : problems.joined(separator: "; "))
 } else {
     row("U8", false, "the fixture could not be made")
+}
+
+// ---- U9 -------------------------------------------------------------------------------------
+
+do {
+    let answers = [2160, 1080, 540, 270, 32].map { MetalRenderer.stageBloomLevels(height: $0) }
+    row("U9", answers == [7, 6, 5, 4, 1],
+        "heights 2160, 1080, 540, 270, 32: \(answers) (7, 6, 5, 4, 1)")
+}
+
+// ---- U10 ------------------------------------------------------------------------------------
+
+/// Picks quick value `index` of the field in `section`'s row labelled `label`.
+func quick(_ section: InspectorSection?, _ label: String, _ index: Int) -> Bool {
+    guard let section, let found = labelled(section, label),
+        let field = walk(found).lazy.compactMap({ $0 as? OptionFieldControl }).first
+    else { return false }
+    let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    item.tag = index
+    _ = field.perform(NSSelectorFromString("quickPicked:"), with: item)
+    return true
+}
+
+func lookSection(_ pane: ClipPane) -> InspectorSection? {
+    pane.sections.first { $0.id == "video.stage_look" }
+}
+
+func resetButton(_ section: InspectorSection?) -> OptionButtonControl? {
+    section.flatMap { found in
+        walk(found).lazy.compactMap { $0 as? OptionButtonControl }.first {
+            $0.toolTip == "Reset this section to its defaults"
+        }
+    }
+}
+
+if let (document, ids) = makeDocument(clips: 2), let event = click {
+    var problems: [String] = []
+    let (filmed, flat) = (ids[0], ids[1])
+    document.performGroupedEdit(
+        "Film", [.setVideo(clips: [filmed], patch: VideoPatch(stage: .some(StagePatch())))])
+    for clip in ids {
+        document.performGroupedEdit("Action", [.addAction(clip: clip, at: second, duration: second)])
+    }
+    func action(_ clip: UInt32) -> UInt32? { document.project.snapshot.clip(clip)?.actions.first?.id }
+    let keyedPane = clipPane(document, [filmed], action: action(filmed))
+    let order = keyedPane.sections.map(\.id)
+    let camera = order.firstIndex(of: "video.stage_camera")
+    if camera == nil || order.firstIndex(of: "video.stage_look") != camera.map({ $0 + 1 })
+        || lookSection(keyedPane)?.title != "3D Look"
+    {
+        problems.append("sections \(order)")
+    }
+    // Light Strength 200 % with an action selected: the end.
+    applying = false
+    sent = []
+    var picked = quick(lookSection(keyedPane), "Light Strength", 3)
+    var op = only()
+    if !picked || op["op"] as? String != "set_action_end" || op["off"] != nil
+        || !same(op["patch"], ["video": ["stage": ["light": ["strength": 2]]]])
+    {
+        problems.append("Light Strength committed \(commits())")
+    }
+    // Exposure 1 with none selected: the base, applied.
+    applying = true
+    sent = []
+    let basePane = clipPane(document, [filmed], action: nil)
+    picked = quick(lookSection(basePane), "Exposure (EV)", 3)
+    op = only()
+    if !picked || op["op"] as? String != "set_video"
+        || !same(op["patch"], ["stage": ["exposure": 1]])
+    {
+        problems.append("Exposure committed \(commits())")
+    }
+    // Reset on the filmed clip: every look key at its default, one edit.
+    basePane.binding.invalidate()
+    basePane.refresh()
+    sent = []
+    applying = false
+    resetButton(lookSection(basePane))?.mouseDown(with: event)
+    applying = true
+    op = only()
+    let defaults: [String: Any] = [
+        "light": ["around": 45, "height": 35, "softness": 0.3, "strength": 1,
+                  "color": [1, 1, 1, 1]],
+        "brightness": 1, "bloom": ["strength": 0, "threshold": 1], "exposure": 0, "shoulder": 0,
+    ]
+    if sent.first?.name != "3D Look" || op["op"] as? String != "set_video"
+        || !same(op["patch"], ["stage": defaults])
+    {
+        problems.append("Reset on the filmed clip committed \(commits())")
+    }
+    // A clip with no base stage, an action selected: nothing from any door.
+    let flatPane = clipPane(document, [flat], action: action(flat))
+    let section = lookSection(flatPane)
+    if section == nil { problems.append("no 3D Look section on the clip with no stage") }
+    sent = []
+    resetButton(section)?.mouseDown(with: event)
+    if !sent.isEmpty { problems.append("Reset on the clip with no stage committed \(commits())") }
+    sent = []
+    picked = quick(section, "Bloom", 2)
+    if !picked || !sent.isEmpty {
+        problems.append("Bloom on the clip with no stage committed \(commits()) (picked \(picked))")
+    }
+    let gutter = section.flatMap { labelled($0, "Bloom") }.flatMap { found in
+        walk(found).lazy.compactMap { $0 as? InspectorMarkGutter }.first
+    }
+    let defaultOps = gutter?.default?.ops()
+    if gutter == nil || defaultOps?.isEmpty != true {
+        problems.append("Bloom's row default answered \(defaultOps.map { $0.map(\.json) } ?? [])")
+    }
+    if document.project.snapshot.clip(flat)?.video?.stage != nil {
+        problems.append("the clip with no stage was filmed")
+    }
+    row("U10", problems.isEmpty,
+        problems.isEmpty
+            ? "after 3D Camera; Light Strength → set_action_end {light: {strength: 2}}; Exposure "
+                + "→ set_video {exposure: 1}; Reset → set_video of the defaults; on a clip with "
+                + "no stage Reset, a row and a row's default write nothing"
+            : problems.joined(separator: "; "))
+} else {
+    row("U10", false, "the fixture could not be made")
 }
 
 finish()

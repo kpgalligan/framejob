@@ -33887,3 +33887,42 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST5 record.
+
+## Road map "stage-3d" ST6 — the light, bloom and the finish (`stage3d_proof.py` L1–L8, U9, U10; `stage3d_probe.swift`; ten mutants; `core/tests/stage_look.rs`, `schema_v47.rs`; spec §11 ST-4, ST-5, ST-7, ST-8, ST-13 as amended at ST6)
+
+The same script and launch. Each L row is a `Look` document (`Film`, the stage set whole each
+time). The sheen oracle `oracle_sheen` is the script's own camera (rotation matrices) over a
+black card: `W × strength × alpha × (1.8 × lobe + 0.04)` with `W = 0.04 × ramp + 0.96 × m⁵` of the
+camera's axis and `lobe = exp(−½(φ ÷ σ)²)` of the pixel's reflected ray against the light's
+direction. The default light moves one earlier row, D5, which takes `UNLIT` (`light: {strength:
+0}`) with its bound unchanged.
+
+| Row | Claim |
+|---|---|
+| L1 | head-on with the target moved (F9's whole-pixel target), light strength 4 against 0: byte-equal, accumulated and gathered |
+| L2 | the black card under `SHARP`: (a) the default light, the camera ¼ … all the way to its mirror view: the centre reads the oracle ± 1/255 and grows; (b) strength 1, tilts 10°, 30°, 45°, 60°, the light at each axis's mirror (`around 180, height 90 − tilt`): the centre reads the oracle ± 1/255 (linear 0.0377, 0.0737, 0.0774, 0.1288) |
+| L3 | the black card, a 4° light from the right at 60°, the camera turned −30° and −15°: every centre-row column on the card reads the oracle ± 2/255, the brightest column moving by more than 100 px |
+| L4 | (a) bloom strength 0 at thresholds 0.2, 1, 3 byte-equal; (b) an SDR white card, unlit, brightness 1, threshold 1: bloom 1 byte-equal to bloom 0 |
+| L5 | the `halves` picture head-on at framing 1.5: (a) brightness 2, bloom 1 brightens the track behind 3–15 px right of the card by more than 2/255 on average; (b) brightness 8, in a flat nest at scale 0.5: every pixel outside the nest's box byte-equal to bloom 0's, one inside beside the card brighter; (c) brightness 8, wiping to the quarters at p 0.5: the removed half past the edge's band byte-equal to bloom 0's, the kept half changed |
+| L6 | a 16-bit picture at linear 0.25 and 0.5, head-on, exposure 1, shoulder 0.3: (a) the left 2 × its light, (b) the right `0.7 + 0.3 × (1 − e⁻¹)`, each ± 1/255 after encoding |
+| L7 | an HLG white picture at tilt 20, framing 1.2: (a) 0.75 ± 1/1023 at the defaults; (b) brightness 8, shoulder 0.3: the oracle's signal (the shoulder toward `1 ÷ stageWhite`) ± 1/1023, above 0.95; (c) L4 (b) in HLG |
+| L8 | the base's format-46 package (D8's, one save for both rows) opens with the look's defaults on its tilted clip; its flat, neutral and head-on frames byte-equal to the base's |
+| U9 | `stageBloomLevels` answers 7, 6, 5, 4, 1 for heights 2160, 1080, 540, 270, 32 |
+| U10 | the 3D Look section after 3D Camera; Light Strength inside an action → `set_action_end`, Exposure (EV) on the base → `set_video`, Reset → the defaults; on a clip with no base stage Reset, a row and a row's default write nothing |
+
+The mutants: `fresnel-keeps-f0` (the ramp's line `float ramp = 1.0;`, Schlick's F unramped) → L2
+(b)'s 10°; `light-in-camera-frame` → L3; `threshold-not-over-white` (the composite's threshold
+times reference white) and `shoulder-peak-one` → L7; `spill-dropped` and `spill-unclipped`
+(`inside` forced to 1) → L5; `exposure-after-shoulder` → L6; `knee-straddles-threshold` → L4,
+each on a mutant app; `neutral-ignores-look` and `light-color-not-oklab` by `cargo test --release
+--test stage_look` on a copy of `core/`.
+
+```sh
+cd core && cargo test --release --test stage_look --test schema_v47
+python3 tools/proof/stage3d_proof.py --only U9,U10                  # the probe, no app
+make app-debug && python3 tools/proof/stage3d_proof.py --only L1,L2,L3,L4,L5,L6,L7,U9,U10,Z1
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py           # L8 builds the base's app
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST6 record.

@@ -1,4 +1,4 @@
-//! The 3D camera's rules on the model (formats 45 and 46, spec §11 ST-5, ST-14):
+//! The 3D camera's rules on the model (formats 45–47, spec §11 ST-5, ST-14):
 //! the ranges `props_check.rs`'s `check_video` runs on `video.stage`
 //! ([`check_stage`]); the clip refusals `edit_props.rs`'s `settle_video`
 //! runs where the clip is known ([`check_stage_clip`]); the evaluator's
@@ -14,11 +14,13 @@ use serde_json::{Map, Value};
 use crate::actions_clamp::bounded;
 use crate::evaluate::json;
 use crate::model::{
-    Clip, Source, Stage, VideoProps, STAGE_ANGLE_MAX, STAGE_FRAMING_MAX, STAGE_FRAMING_MIN,
-    STAGE_F_NUMBER_MAX, STAGE_F_NUMBER_MIN, STAGE_LENS_MAX, STAGE_LENS_MIN, STAGE_ROLL_MAX,
+    Clip, Source, Stage, StageBloom, StageLight, VideoProps, STAGE_ANGLE_MAX,
+    STAGE_BLOOM_THRESHOLD_MAX, STAGE_BRIGHTNESS_MAX, STAGE_EXPOSURE_MAX, STAGE_FRAMING_MAX,
+    STAGE_FRAMING_MIN, STAGE_F_NUMBER_MAX, STAGE_F_NUMBER_MIN, STAGE_LENS_MAX, STAGE_LENS_MIN,
+    STAGE_LIGHT_AROUND_MAX, STAGE_LIGHT_HEIGHT_MAX, STAGE_LIGHT_STRENGTH_MAX, STAGE_ROLL_MAX,
     STAGE_TARGET_MAX,
 };
-use crate::props_check::in_range;
+use crate::props_check::{color_ok, in_range};
 
 /// `video.stage`'s ranges, each refused in `in_range`'s sentence under its
 /// own key (ST-5). No stage is nothing to check.
@@ -82,7 +84,63 @@ pub(crate) fn check_stage(stage: &Option<Stage>) -> Result<(), String> {
         stage.f_number,
         STAGE_F_NUMBER_MIN,
         STAGE_F_NUMBER_MAX,
-    )
+    )?;
+    check_look(stage)
+}
+
+/// The look's ranges (ST-5 as amended at ST6), each in `in_range`'s
+/// sentence under its own key, and the light's colour through `color_ok`.
+fn check_look(stage: &Stage) -> Result<(), String> {
+    let light = &stage.light;
+    for (key, value, low, high) in [
+        (
+            "video.stage.light.around",
+            light.around,
+            -STAGE_LIGHT_AROUND_MAX,
+            STAGE_LIGHT_AROUND_MAX,
+        ),
+        (
+            "video.stage.light.height",
+            light.height,
+            0.0,
+            STAGE_LIGHT_HEIGHT_MAX,
+        ),
+        ("video.stage.light.softness", light.softness, 0.0, 1.0),
+        (
+            "video.stage.light.strength",
+            light.strength,
+            0.0,
+            STAGE_LIGHT_STRENGTH_MAX,
+        ),
+    ] {
+        in_range(key, value, low, high)?;
+    }
+    color_ok("video.stage.light.color", &light.color)?;
+    for (key, value, low, high) in [
+        (
+            "video.stage.brightness",
+            stage.brightness,
+            0.0,
+            STAGE_BRIGHTNESS_MAX,
+        ),
+        ("video.stage.bloom.strength", stage.bloom.strength, 0.0, 1.0),
+        (
+            "video.stage.bloom.threshold",
+            stage.bloom.threshold,
+            0.0,
+            STAGE_BLOOM_THRESHOLD_MAX,
+        ),
+        (
+            "video.stage.exposure",
+            stage.exposure,
+            -STAGE_EXPOSURE_MAX,
+            STAGE_EXPOSURE_MAX,
+        ),
+        ("video.stage.shoulder", stage.shoulder, 0.0, 1.0),
+    ] {
+        in_range(key, value, low, high)?;
+    }
+    Ok(())
 }
 
 /// An evaluated stage brought into its ranges (ST-5), NaN to each key's
@@ -104,6 +162,30 @@ pub(crate) fn clamp_stage(stage: &mut Option<Stage>) {
         focus.y = bounded(focus.y, -target, target, 0.0);
     }
     stage.f_number = bounded(stage.f_number, STAGE_F_NUMBER_MIN, STAGE_F_NUMBER_MAX, 2.8);
+    clamp_look(stage);
+}
+
+/// The look's keys brought into their ranges, NaN to each default and each
+/// colour channel into 0…1, a NaN channel to white's (ST-5 as amended at
+/// ST6).
+fn clamp_look(stage: &mut Stage) {
+    let (light, bloom) = (StageLight::default(), StageBloom::default());
+    let l = &mut stage.light;
+    let around = STAGE_LIGHT_AROUND_MAX;
+    l.around = bounded(l.around, -around, around, light.around);
+    l.height = bounded(l.height, 0.0, STAGE_LIGHT_HEIGHT_MAX, light.height);
+    l.softness = bounded(l.softness, 0.0, 1.0, light.softness);
+    l.strength = bounded(l.strength, 0.0, STAGE_LIGHT_STRENGTH_MAX, light.strength);
+    for (i, channel) in l.color.iter_mut().enumerate() {
+        *channel = bounded(*channel, 0.0, 1.0, light.color[i]);
+    }
+    stage.brightness = bounded(stage.brightness, 0.0, STAGE_BRIGHTNESS_MAX, 1.0);
+    let b = &mut stage.bloom;
+    b.strength = bounded(b.strength, 0.0, 1.0, bloom.strength);
+    b.threshold = bounded(b.threshold, 0.0, STAGE_BLOOM_THRESHOLD_MAX, bloom.threshold);
+    let exposure = STAGE_EXPOSURE_MAX;
+    stage.exposure = bounded(stage.exposure, -exposure, exposure, 0.0);
+    stage.shoulder = bounded(stage.shoulder, 0.0, 1.0, 0.0);
 }
 
 /// An end patch whose `video.stage` object names `dof` — a `null` included —
