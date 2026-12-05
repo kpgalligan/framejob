@@ -85,6 +85,9 @@ extension EditorViewController {
         // ONE clip's layer box (EditorViewController+ZoomRegion.swift), and a
         // selection change is what tells it that clip is no longer the one.
         syncRegionMode()
+        // And the aim mode, and a region mode whose clip's box is now filmed
+        // (EditorViewController+StageAim.swift).
+        syncStageAim()
     }
 
     /// Places the canvas rectangle. Called from the base file's
@@ -107,6 +110,8 @@ extension EditorViewController {
         guard let document = document, let canvas = previewCanvas else { return }
         let target = CanvasEditTarget.current(document)
         if canvas.editTarget != target { canvas.editTarget = target }
+        // A scrub or playback leaving the aim's clip, or filming a region's.
+        syncStageAim()
     }
 
     // MARK: - Intents from the view
@@ -128,7 +133,7 @@ extension EditorViewController {
 
     /// A gesture the canvas refused (spec §11 CI-19): a beep and its sentence
     /// at the inspector's foot (CI-10), as Follow Subject's own refusal is.
-    private func canvasRefused(_ refusal: ReelRefusal) {
+    func canvasRefused(_ refusal: ReelRefusal) {
         guard let document = document else { return }
         NSSound.beep()
         NotificationCenter.default.post(

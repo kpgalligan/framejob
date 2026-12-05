@@ -39,8 +39,8 @@ use crate::model::{BlendMode, Clip, Project, STAGE_DOUBLE_BELOW};
 use crate::nest::Instance;
 use crate::recipe_dissolve::FrameTransitions;
 use crate::recipe_matte::FrameMattes;
-use crate::recipe_stage::{to_canvas, StageLevel, StageLook};
-use crate::stage_camera::{aperture, camera, focal, outline};
+use crate::recipe_stage::{StageLevel, StageLook};
+use crate::stage_camera::{aperture, camera, focal};
 use crate::time::Ticks;
 
 /// One instance's filmed walk-levels, ascending, and the walk-level of the
@@ -77,7 +77,7 @@ fn owns(from: Option<usize>, to: usize, w: usize) -> bool {
 }
 
 /// The clip at walk-level `w` of `instance` and its origin in project time.
-fn walk_clip<'a>(instance: &Instance<'a>, w: usize) -> Option<(&'a Clip, Ticks)> {
+pub(crate) fn walk_clip<'a>(instance: &Instance<'a>, w: usize) -> Option<(&'a Clip, Ticks)> {
     match instance.inside.get(w) {
         Some(enclosing) => Some((enclosing.clip, enclosing.origin)),
         None => (w == instance.inside.len()).then_some((instance.clip, instance.origin)),
@@ -343,7 +343,6 @@ impl Project {
             .map_or(0, |levels| levels.iter().filter(|w| **w <= k).count());
         let camera = camera(&stage, size);
         let focal = focal(&stage);
-        let canvas = (f64::from(self.canvas.width), f64::from(self.canvas.height));
         let placed = entered.then_some(frame);
         let level = StageLevel {
             id,
@@ -356,11 +355,7 @@ impl Project {
             dof: stage.dof,
             camera,
             shots: shutter.map(|shutter| shutter.shots).unwrap_or_default(),
-            outline: outer
-                .is_none()
-                .then(|| outline(&camera, focal, size))
-                .flatten()
-                .map(|corners| corners.map(|p| to_canvas(p, placed, size, canvas))),
+            outline: self.level_outline(instance, filmed, place, t),
             look: StageLook::of(&stage),
         };
         Some(level.object(

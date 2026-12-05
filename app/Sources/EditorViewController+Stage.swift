@@ -34,8 +34,10 @@ extension EditorViewController {
     }
 
     /// The half of `validateUserInterfaceItem` this file owns; nil is "not mine". Film in 3D's
-    /// checkmark is on, mixed or off as every, some or none of the targets is filmed.
+    /// checkmark is on, mixed or off as every, some or none of the targets is filmed; Aim 3D
+    /// Camera (`EditorViewController+StageAim.swift`) is enabled when it can arm.
     func validateStageAction(_ action: Selector, item: NSValidatedUserInterfaceItem?) -> Bool? {
+        if action == #selector(aimStageCamera(_:)) { return canAimStageCamera }
         guard action == #selector(toggleFilmIn3D(_:)) else { return nil }
         let targets = stageTargets
         let filmed = targets.filter { $0.video?.stage != nil }.count

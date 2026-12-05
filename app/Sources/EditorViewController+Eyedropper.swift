@@ -48,12 +48,10 @@ extension EditorViewController {
         view.window?.invalidateCursorRects(for: mode)
     }
 
-    /// Ends every armed modal canvas mode. Each `end…` is a no-op when its own
-    /// mode is not armed, so this is the whole cost of a new mode: one line.
+    /// Ends every armed modal canvas mode: one sweep of the overlays, so a new
+    /// mode costs no line here (every `end…` is `dismissCanvasMode`).
     private func endCanvasModes() {
-        endChromaEyedropper()
-        endQualifierPick()
-        endRegionMode()
+        canvasContainer.subviews.compactMap { $0 as? CanvasModeOverlay }.forEach(dismissCanvasMode)
     }
 
     /// Tears one armed mode down: every `end…` is this with its own mode. A

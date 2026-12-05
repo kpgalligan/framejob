@@ -82,7 +82,9 @@ before any of its steps runs.
 them (`["File", "Export…"]`). Only items the dev tool classifies `sheet` or
 `window` are allowed, and the three view toggles of grading GR3 and grading-2
 G2-4 (View ▸ Show Ungraded, View ▸ Scopes and View ▸ Show Selection,
-`VIEW_SELECTORS` in `screens.py`), which persist nothing — a screen that turns one on turns it off in `after`. File ▸ New
+`VIEW_SELECTORS` in `screens.py`, which also holds View ▸ Loudness Meter and Clip ▸ Aim 3D
+Camera, a canvas mode that edits nothing until a drag), which persist nothing — a screen that
+turns one on turns it off in `after`. File ▸ New
 Recording… runs only in the LAST screen run:
 shown from the background its panel no longer takes key (spec §11, #137), but
 an instance that is active when it runs still gets a key panel whose default
@@ -187,6 +189,9 @@ Built by `screens.py` on the first screen that names one, into
   (`set_video {stage: {tilt: 20, turn: -25, framing: 1.3}}`), so the 3D Camera
   and 3D Look sections' rows are enabled (05l, 05m) and the preview shows the
   filmed card. Ready once `video`'s peaks are cached.
+- `stage_aim` — `StageAim.framejob` (road map "stage-3d" ST7): `stage` built again at its own
+  path, so 04d's armed Aim 3D Camera mode reaches no other screen. Ready once `video`'s peaks
+  are cached.
 
 ## Adding a screen
 

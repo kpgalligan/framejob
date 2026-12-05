@@ -5,8 +5,11 @@
 //! filmed nest clip is one level, and two clips of one nest are two; the
 //! inner layers are placed on the card through the nest clip's own
 //! transform with their own opacity, the nest's opacity on the level alone;
-//! a level inside a level is placed in the outer card (`frame` there, its
-//! `outline` null) and its layers in its own card; a nest on a matte track
+//! a level inside a level is placed in the outer card (`frame` there) and
+//! its layers in its own card, and its `outline` is its card carried through
+//! its own camera, its `frame` and the outer camera, against a two-camera
+//! oracle written here (`null` when a corner is behind the outer camera,
+//! ST-7 as amended at ST7); a nest on a matte track
 //! is drawn flat; a matte cut is split between the level and an inner layer,
 //! an inner matte's group names the card it is drawn in and its member is
 //! placed on it; a level first reached through a matte member is read from a
@@ -227,7 +230,7 @@ fn a_level_inside_a_level_is_placed_in_the_outer_card() {
     assert_eq!(inner["clip"], json!(100));
     assert_eq!(inner["level"], json!(1));
     assert_eq!(inner["size"], json!([1600.0, 900.0]));
-    assert_eq!(inner["outline"], Value::Null);
+    assert!(inner["outline"].is_array(), "{inner}");
     // `frame`: nest clip 30 entered at opacity 1 on the outer card, the
     // project's canvas.
     close(inner, "/frame/x", 300.0);
@@ -417,4 +420,145 @@ fn a_subject_cuts_only_a_behind_layer_on_its_own_card() {
         array(&recipe, "/mattes").last().cloned(),
         Some(json!({ "group": group, "mode": "alpha_inverted", "stage": [0] }))
     );
+}
+
+/// The oracle's camera for a stage of `tilt`, `turn` and `roll` (target 0,
+/// framing 1, lens 50) over a container of `size`: the head-on basis turned
+/// by rotation matrices, about X by −tilt then about Y by turn, and rolled
+/// about the back axis; and where it films a card point, in container
+/// pixels, or `None` behind it.
+struct Oracle {
+    eye: [f64; 3],
+    right: [f64; 3],
+    up: [f64; 3],
+    forward: [f64; 3],
+    size: (f64, f64),
+}
+
+fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+impl Oracle {
+    fn new(tilt: f64, turn: f64, roll: f64, size: (f64, f64)) -> Oracle {
+        let (st, ct) = (-tilt).to_radians().sin_cos();
+        let (sy, cy) = turn.to_radians().sin_cos();
+        let turned = |v: [f64; 3]| {
+            let x = [v[0], ct * v[1] - st * v[2], st * v[1] + ct * v[2]];
+            [cy * x[0] + sy * x[2], x[1], -sy * x[0] + cy * x[2]]
+        };
+        let back = turned([0.0, 0.0, 1.0]);
+        let (r0, u0) = (turned([1.0, 0.0, 0.0]), turned([0.0, 1.0, 0.0]));
+        // Rolled about `back`: right and up stay in their plane.
+        let (sr, cr) = roll.to_radians().sin_cos();
+        let right = std::array::from_fn(|k| cr * r0[k] + sr * u0[k]);
+        let up = std::array::from_fn(|k| cr * u0[k] - sr * r0[k]);
+        let distance = 320.0 * 50.0 / 36.0;
+        Oracle {
+            eye: back.map(|v| v * distance),
+            right,
+            up,
+            forward: back.map(|v| -v),
+            size,
+        }
+    }
+
+    fn film(&self, p: [f64; 3]) -> Option<(f64, f64)> {
+        let rel = std::array::from_fn(|k| p[k] - self.eye[k]);
+        let depth = dot3(rel, self.forward);
+        if depth <= 0.0 {
+            return None;
+        }
+        let f = 50.0 / 36.0;
+        let (w, h) = self.size;
+        let fx = f * dot3(rel, self.right) / depth;
+        let fy = f * dot3(rel, self.up) / depth;
+        Some((w * (0.5 + fx), h / 2.0 - w * fy))
+    }
+
+    /// The card point under a flat container pixel.
+    fn card(&self, (px, py): (f64, f64)) -> [f64; 3] {
+        let (w, h) = self.size;
+        [(px / w - 0.5) * 320.0, (0.5 - py / h) * 320.0 * h / w, 0.0]
+    }
+
+    /// The card's four corners filmed, TL TR BR BL.
+    fn corners(&self) -> Vec<Option<(f64, f64)>> {
+        let (w, h) = self.size;
+        [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+            .into_iter()
+            .map(|pixel| self.film(self.card(pixel)))
+            .collect()
+    }
+}
+
+/// Nest 90 (1600 × 900) holding nest clip 100 (roll 15, x 50, y 20, scale
+/// 0.8, rotation 15) showing nest 40, shown on the timeline by nest clip 30
+/// with `video`.
+fn two_levels(video: Value) -> Handle {
+    let outer = nest(
+        90,
+        (1600, 900),
+        json!([track(110)]),
+        json!([nest_clip(
+            100,
+            110,
+            40,
+            json!({ "x": 50, "y": 20, "scale": 0.8, "rotation": 15,
+                    "stage": { "roll": 15 } })
+        )]),
+    );
+    project(
+        json!([track(2)]),
+        json!([nest_clip(30, 2, 90, video)]),
+        json!([two_texts(), outer]),
+    )
+}
+
+#[test]
+fn an_inner_level_s_outline_is_carried_through_the_outer_camera() {
+    // Nest clip 30 places nest 90 at x 300, y −100, scale 0.5, rotation 10
+    // on the outer card, which its camera (tilt 20) films.
+    let handle = two_levels(placed(Some(json!({ "tilt": 20 }))));
+    let recipe = handle.recipe(SEC);
+    let stages = array(&recipe, "/stages");
+    assert_eq!(stages.len(), 2, "{recipe}");
+    let inner_camera = Oracle::new(0.0, 0.0, 15.0, (1600.0, 900.0));
+    let outer_camera = Oracle::new(20.0, 0.0, 0.0, (1920.0, 1080.0));
+    for (k, corner) in inner_camera.corners().into_iter().enumerate() {
+        let (px, py) = corner.expect("in front of the inner camera");
+        let (dx, dy) = turned((px - 800.0) * 0.5, (py - 450.0) * 0.5, 10.0);
+        let on_outer = (960.0 + 300.0 + dx, 540.0 - 100.0 + dy);
+        let (x, y) = outer_camera
+            .film(outer_camera.card(on_outer))
+            .expect("in front of the outer camera");
+        close(&stages[1], &format!("/outline/{k}/0"), x);
+        close(&stages[1], &format!("/outline/{k}/1"), y);
+    }
+    // The outer level's own outline is its card's corners, as before.
+    for (k, corner) in outer_camera.corners().into_iter().enumerate() {
+        let (x, y) = corner.expect("in front");
+        close(&stages[0], &format!("/outline/{k}/0"), x);
+        close(&stages[0], &format!("/outline/{k}/1"), y);
+    }
+}
+
+#[test]
+fn an_inner_corner_behind_the_outer_camera_gives_a_null_outline() {
+    // The outer camera (tilt 60, 444.4 mm away) sees the plane only below
+    // 513 mm up the card; nest 90 placed 2700 px up puts its top corners at
+    // 525 mm, its bottom ones at 375 mm.
+    let handle = two_levels(json!({ "y": -2700, "stage": { "tilt": 60 } }));
+    let outer_camera = Oracle::new(60.0, 0.0, 0.0, (1920.0, 1080.0));
+    assert!(outer_camera
+        .film(outer_camera.card((960.0, -2610.0)))
+        .is_none());
+    assert!(outer_camera
+        .film(outer_camera.card((960.0, -1710.0)))
+        .is_some());
+    let recipe = handle.recipe(SEC);
+    let stages = array(&recipe, "/stages");
+    assert_eq!(stages.len(), 2, "{recipe}");
+    assert!(stages[0]["outline"].is_array(), "{recipe}");
+    assert_eq!(stages[1]["outline"], Value::Null, "{recipe}");
 }

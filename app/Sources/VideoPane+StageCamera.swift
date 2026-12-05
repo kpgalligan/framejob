@@ -79,6 +79,13 @@ extension VideoPane {
         let lens = StageProps.lensRange
         let fNumber = StageProps.fNumberRange
         let focusOn: () -> Bool = { cameraOn() && stage().focus != nil }
+        // Clip ▸ Aim 3D Camera's mode (ST-15 as amended at ST7): one filmed clip.
+        let aim = commandButton(
+            "Aim on Canvas", #selector(EditorViewController.aimStageCamera(_:)),
+            toolTip:
+                "Drag a rectangle on the canvas to aim the camera at it; ⌥-click to set the "
+                + "focus (Esc cancels). Each adds an action at the playhead",
+            enabled: { [weak self] in (self?.allFilmed ?? false) && binding.isSingle })
         return InspectorSection(
             id: "video.stage_camera", title: "3D Camera",
             summary: { anyOn() ? "on" : "off" },
@@ -90,6 +97,7 @@ extension VideoPane {
                     nil, [check], mixed: { anyOn() && !allOn() }, binding: binding,
                     writes: offOps(),
                     default: InspectorRowDefault(name: "Film in 3D", differs: anyOn, ops: offOps)),
+                inspectorButtonRow([aim]),
                 inspectorValueRow(
                     "Target X", binding, name: "3D Target X", unit: "%", decimals: 1,
                     min: -target, max: target, quick: [-25, 0, 25],

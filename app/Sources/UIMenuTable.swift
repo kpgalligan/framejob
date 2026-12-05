@@ -99,6 +99,7 @@ extension UIMenu {
         "setVoiceEffect:": .plain,
         "toggleRemoveBackground:": .plain,
         "toggleFilmIn3D:": .plain,
+        "aimStageCamera:": .plain,
         "switchCameraLayout:": .sheet,
         "switchAngle:": .plain,
         "addSolidColorBackground:": .plain,

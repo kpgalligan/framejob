@@ -30,6 +30,11 @@ final class ActionLaneView: NSView, OptionControl {
     let actionID: UInt32?
     private let detail = NSView()
     private var controls: [any OptionControl] = []
+    /// What the Curve popup was last built from (`Curve.laneCases`); `refresh()` rebuilds the
+    /// detail row when the action as it now is asks for another list. The views a rebuild
+    /// removes stay alive one generation, as a rebuild can run inside a popup's own handler.
+    private(set) var curveChoices: [Curve] = []
+    private var retiredDetail: [NSView] = []
 
     /// The live band drag; nil for a zero-length band, which is never dragged.
     var drag: ActionDragSession?
@@ -165,6 +170,10 @@ final class ActionLaneView: NSView, OptionControl {
             detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.side),
             detail.heightAnchor.constraint(equalToConstant: Self.detailRow),
         ])
+        buildDetailControls()
+    }
+
+    private func buildDetailControls() {
         guard let clipID, let actionID else { return }
         let binding = self.binding
         func current() -> ActionSnapshot? {
@@ -197,10 +206,10 @@ final class ActionLaneView: NSView, OptionControl {
             enabled: { true }, onEdit: { binding.edited() })
         duration.toolTip = "How long the action takes"
         let glyph = CurveGlyphView(read: { current()?.curve ?? .linear })
+        curveChoices = Curve.laneCases(
+            speed: current()?.end.speed != nil, stored: current()?.curve ?? .linear)
         let curve = OptionPopupControl(
-            width: 70,
-            choices: (current()?.end.speed == nil ? Curve.allCases : Curve.speedCases)
-                .map { ($0.laneName, $0) },
+            width: 70, choices: curveChoices.map { ($0.laneName, $0) },
             read: { current()?.curve ?? .linear },
             write: { value in
                 binding.apply(
@@ -238,6 +247,12 @@ final class ActionLaneView: NSView, OptionControl {
     // MARK: Refresh
 
     func refresh() {
+        if let shown = action,
+           Curve.laneCases(speed: shown.end.speed != nil, stored: shown.curve) != curveChoices {
+            retiredDetail = detail.subviews
+            retiredDetail.forEach { $0.removeFromSuperview() }
+            buildDetailControls()
+        }
         for control in controls { control.refresh() }
         let hidden = action == nil
         if detail.isHidden != hidden {

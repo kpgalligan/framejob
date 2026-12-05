@@ -1162,7 +1162,95 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Mutants (5):** the inverse through the base camera rather than the one at `at` (A2); fit and
   fill swapped (A1); framing not multiplied by the current framing (A2); the focus point in
   pixels rather than fractions (A3); the outline's corner order reversed (A4).
-- **Record:** *(empty)*
+- **Record:**
+  - **The phase (2026-12-05), on `eeaf4530`, uncommitted; no toll** (every capped file took a
+    line-neutral or shrinking edit, new code in new files). §11 amended first (ST-7, ST-9, ST-13
+    (e), ST-15 "Amended at ST7"). Core: `edit_stage.rs` (new: `add_camera_action`,
+    `DEFAULT_CAMERA_CURVE` `smooth`, the end patch as `add_zoom_action` writes its own);
+    `stage_camera.rs`'s `unproject`, `card_point`, `depth`, `project` `pub(crate)`;
+    `recipe_stage_outline.rs` (new: `level_outline`, an inner level's outline carried through
+    each outer `frame` and camera; an outermost level's bit for bit ST2's); `recipe_stage_walk.rs`'s
+    `outline:` one call and `walk_clip` `pub(crate)`; `Op::AddCameraAction` and its table row,
+    `op_rows.rs`'s row, `OP_COUNT` 71, `scope.rs`'s `None` arm (fifty-nine), `check_region`
+    `pub(crate)`. Swift: `CanvasLayerBox`'s `filmed`, `quad`, `takesHandles` and both recipe
+    builders; `CanvasLayerBox+Outline.swift` (new: `CardProjection`, `RecipeStage.projection`,
+    `FrameRecipe.outerStage/innerStage`, `containerCorners`, `canvasQuadContains`,
+    `filmedRefusal`); the four line-neutral `PreviewCanvasView.swift` reads of `takesHandles` and
+    `!box.filmed`; `primaryRefusesCrop`, `obscureBox`, Show Subjects; `refusesHeld` asking
+    `filmedRefusal` first; `EditorViewController+StageAim.swift` and `StageAimView.swift` (new);
+    Zoom to Region's and Place on Canvas's refusal; `endCanvasModes` one sweep; `syncStageAim` in
+    `refreshCanvas` and `canvasPlayheadMoved`; Clip ▸ Aim 3D Camera, its validator arm and
+    `UIMenuTable` row; the 3D Camera section's Aim on Canvas; the `add_camera_action` op tool
+    (the 126th), handler, dispatch line and `AssistantPrompt` entry; `ReelOps`' two factories.
+    Nits: ST-13 (e)'s exact-zero skip recorded; brightness's sentence in `stageClause`,
+    `film-in-3d.mdx` and `tools-set-video.mdx` (whites pass white, clip in SDR unless the shoulder
+    rolls them, glow under bloom); `StageProps.swift`'s header rewrapped; `Curve.laneCases`,
+    `Curve.transitionCases(stored:)`, the Transition section's list from the stored curve, and the
+    lane's `curveChoices` rebuilt by `refresh()`. `wc -l`: `stage_camera.rs` 163 → 217,
+    `recipe_stage_walk.rs` 375 → 370, `recipe_stage.rs` 237 → 239, `edit_stage.rs` 0 → 193,
+    `recipe_stage_outline.rs` 0 → 98, `edit_zoom.rs` 522 (one word), `scope.rs` 428 → 429,
+    `op_table.rs` 272 → 273, `op_rows.rs` 164 → 167, `lib.rs` 233 → 235; `CanvasLayerBox.swift`
+    267 → 306, `CanvasLayerBox+Outline.swift` 0 → 124, `StageAimView.swift` 0 → 172,
+    `EditorViewController+StageAim.swift` 0 → 151, `PreviewCanvasView.swift` 1084 (line-neutral),
+    `PreviewCanvasView+Keys.swift` 88 → 90, `PreviewCanvasView+Obscure.swift` 148,
+    `SubjectsOverlay.swift` 251, `CanvasEditTarget.swift` 394, `EditorViewController+ZoomRegion.swift`
+    433 (line-neutral), `EditorViewController+Eyedropper.swift` 423 → 421,
+    `EditorViewController+Canvas.swift` 185 → 190, `EditorViewController+Stage.swift` 46 → 48,
+    `AppDelegate+Menus.swift` 542 → 544, `UIMenuTable.swift` 150 → 151,
+    `VideoPane+StageCamera.swift` 172 → 180, `AgentCatalog+Actions.swift` 221 → 248,
+    `AgentServer+Actions.swift` 301 → 327, `AgentServer.swift` 813 → 814 (the dispatch line),
+    `AssistantPrompt.swift` 192, `ActionLaneView.swift` 381 → 396, `ActionLaneDecor.swift` 164 →
+    170, `VideoPane+Transition.swift` 130 → 131, `ClipSnapshot.swift` 289 → 295,
+    `AgentCatalog+VideoPatch.swift` 323 → 324, `StageProps.swift` 261, `FrameRecipe+Stage.swift`
+    195 → 196; `core/tests/stage_aim.rs` (12 tests), `stage_nest.rs` 7 → 9 tests.
+  - **Deviations.** (1) **The box is the clip's rectangle on the card, not the card's outline**
+    (the road map's line): the outline is the whole container's, so a small filmed clip would
+    take every press (ST-15 as amended at ST7 (d)). (2) **Zoom to Region refuses in a sentence**
+    rather than being disabled, and Place on Canvas likewise (ST-15 (e)). (3) **The framing is
+    `share × depth(P) ÷ (card width × lens ÷ 36)`**, not "the current framing times its share",
+    which it equals only centred on the target (ST-15 (b)); the road map's `framing not multiplied
+    by the current framing` mutant is `aim-framing-from-target` (the target's distance for P's
+    depth). (4) **Mutants are eleven, not five**: the road map's corner-order mutant is replaced by
+    the two box rules (`filmed-box-flat-hit`, `filmed-box-whole-card`), and the review added
+    `aim-sync-refresh-only`, `aim-not-smooth`, `inner-outline-own-camera`,
+    `zoom-region-on-filmed` and `lane-curves-built-once`; the five road map mutants that test
+    numbers are core mutants on `stage_aim.rs`. (5) **`screens.py`'s `VIEW_SELECTORS` takes
+    `aimStageCamera:`** so 04d may perform Clip ▸ Aim 3D Camera (a `none` item that persists
+    nothing); `stage_aim` is `stage` built at its own path. (6) **`op_nullability.rs`'s two pins**
+    (110 optional arguments, 102 not plain) moved with the new row. (7) **ST7's app rows run on a
+    second launch** (`instance-aim.log`): on the first, after the whole run's seventy-odd
+    documents, A2 or A3 timed out at 600 s in all three whole Release runs (A3 in two, A2 (b)'s
+    document creation and A3 in the third), while A1–A3 passed alone, after L1–L7, after every
+    row but the four base rows, and after D1, D8 and L8 with the base app built. A residue of
+    the instance, not of this phase's code; filed as #642.
+  - **Checks.** `cargo test --release --test stage_aim --test stage_nest --test stage_camera
+    --test stage_recipe` 12 + 9 + 3 + 6; `--test op_table --test op_schemas --test op_names
+    --test op_nullability --test op_ticks --test scope --test edit_tests` green (pins moved);
+    fmt and `make lint` clean; `make typecheck` 0 errors and the 4 baseline warnings;
+    `editor_dedup_probe.py` capture before and compare after the sweep 8/8, records byte-equal;
+    `inventory.py --check` 5/5; `mutant_anchors.py` PASS (2339 mutants); `spec_index_proof.py`
+    PASS; `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py --only T1,T2,T3` PASS. Debug,
+    `--only Z1,A1,…,A7,U11,U12` 10/10. `make gate` PASS (names 2 s, typecheck 9 s, fmt 4 s, lint
+    1 s, test 342 s, app 239 s; 599 s). Release: `stage3d_proof.py` whole, three runs, 66/67,
+    66/67 and 65/67 — every ST1–ST6 row and A1, A4–A7, U11, U12 passing each time, A2/A3 the
+    timeouts above; then, on the final instrument (A1–A3 on their own launch), `--only
+    Z1,A1,A2,A3,A4,A5,A6,A7,U11,U12` 10/10: A1 the four corner markers 20 px at the frame's
+    corners, the fill markers (311, 0, 328, 17) and (311, 342, 328, 359), curve `smooth`; A2 (a)
+    the dot at (320.00, 180.00), (b) 19 px → 47 px against 47.5; A3 1.81 px at f/1.4 against 1.81
+    at f/22. `op_argument_proof.py` 206/206 (exactly 126 product tools, 71 ops),
+    `op_catalog_proof.py` 23/23, `v2_menu.py --only H` 5/5, the instance's `Frame Job: ` grep
+    empty. `RC_PROOF_APP=release screens.py --only 04d-editor-3d-aim,05l-clip-3d-camera,
+    05m-clip-3d-look` 8/8, no layout problem (05l's prose moved one row for the new button).
+    Mutants, each once, all CAUGHT (exit 1): `aim-base-camera`, `aim-fit-fill-swapped`,
+    `aim-framing-from-target`, `aim-focus-pixels`, `aim-not-smooth` on `stage_aim`,
+    `inner-outline-own-camera` on `stage_nest`; `filmed-box-flat-hit` (A4 (a): the flat point hit
+    the clip), `filmed-box-whole-card` (A4 (b): corners on the outline, the back clip's point hit
+    the front), `zoom-region-on-filmed` and `aim-sync-refresh-only` (A5), `lane-curves-built-once`
+    (U11: five after a speed), each a probe from a mutated tree. The review then ran the final
+    instrument whole on Release once: `stage3d_proof.py` 67/67, exit 0, Z1 empty on both
+    instances.
+  - **Owed.** S3D-9 in `docs/manual-checks.md`; #642 for the instance that stops answering
+    late in a whole `stage3d_proof.py` run (deviation 7).
 
 ### ST8 — the close
 

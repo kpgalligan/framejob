@@ -256,8 +256,10 @@ governs a module now.
   silent's checks (format 43, spec §11 CO-92): `check_hide_silent`,
   `Project::check_hide_silent_clip` and `restore_base_video_keys` (`video_gate.rs`'s entry).
 - `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `actions_stage.rs` ·
-  `recipe_stage.rs` · `recipe_stage_walk.rs` · `recipe_stage_shutter.rs` — Film in 3D (formats
-  45–47, road map "stage-3d" ST2, ST3, ST4, ST5, ST6, spec §11 ST-2…ST-7, ST-12, ST-13, ST-14). `model_stage.rs` `Stage`
+  `recipe_stage.rs` · `recipe_stage_walk.rs` · `recipe_stage_shutter.rs` ·
+  `recipe_stage_outline.rs` · `edit_stage.rs` — Film in 3D (formats
+  45–47, road map "stage-3d" ST2, ST3, ST4, ST5, ST6, ST7, spec §11 ST-2…ST-7, ST-12, ST-13, ST-14,
+  ST-15). `model_stage.rs` `Stage`
   (`video.stage`, after `hide_silent`, written only when set, every key written, `{}` the
   defaults; format 46's `focus` (`null` or a `StagePoint`), `f_number` and `dof` (`StageDof`)
   after `lens`; format 47's `light` (`StageLight`), `brightness`, `bloom` (`StageBloom`),
@@ -281,9 +283,22 @@ governs a module now.
   is pure: `Camera`, `card_mm`, `focal`, `camera` (ST-2's eye, basis and focus distance — the
   focus point's view depth floored at 1 mm, ST-2's distance itself with none), `aperture` (the
   opening's radius `lens ÷ (2 × f_number)`, exactly 0 when tilt and turn are 0), `outline`
-  (the card's corners in container pixels, `None` behind the camera), `light_direction` (the
-  unit vector toward the light in the card's frame) and `light_sigma` (its lobe in radians); the inverse lands with
-  its caller in ST7. `actions_stage.rs` (ST4) is a rack focus in the evaluator: `align_focus`
+  (the card's corners in container pixels, `None` behind the camera), `project` (one card
+  point), `unproject` (ST7: the inverse, a container pixel's ray met with the card's plane, `None`
+  unless it heads toward the plane), `card_point` (a flat container pixel's card point), `depth`
+  (a point's view depth), `light_direction` (the unit vector toward the light in the card's
+  frame) and `light_sigma` (its lobe in radians). `recipe_stage_outline.rs` (ST7, ST-7 as amended
+  at ST7) is `level_outline`: a level's card corners through its own camera, then outward place
+  by place through each `frame` (`to_canvas`) into the outer container's pixels, onto the outer
+  card (`card_point`) and through the outer camera (`project`), last through the outermost
+  `frame`; each level read as `level_entry` reads it (`walk_clip`, `films`, `container`), an
+  outermost level's answer ST2's bit for bit. `edit_stage.rs` (ST7, ST-15 as amended at ST7) is
+  `add_camera_action`: `check_region` (`edit_zoom.rs`'s, `pub(crate)`) and the focus's
+  finiteness, the base-stage refusal, the region's centre and the focus un-projected through
+  the camera evaluated at the action's start into `target` and `framing` (`share × depth(P) ÷
+  (card width × lens ÷ 36)`) and `focus`, card fractions clamped to ±0.5, or back to flat with
+  neither; then `add_action`, `set_action` (`DEFAULT_CAMERA_CURVE`, `smooth`) and
+  `set_action_end`, one `finish`, as `add_zoom_action`. `actions_stage.rs` (ST4) is a rack focus in the evaluator: `align_focus`
   (one call in `evaluate_clip` beside `align_identity_curves`, after the smooth neighbours' far
   states are built from the unaligned pair: a focus point missing `x` or `y` completed with 0
   on either side, then a `null` or absent focus meeting a point made that side's own `target`)
@@ -302,7 +317,8 @@ governs a module now.
   `LayerStage` — its chain, its space, `own`, and its share of the matte cut, the transition
   and the forced `normal` by walk-level range) and `stage_mattes` (`"stage"` after `mode` on a
   `mattes` entry drawn on a card); `level_entry` asks `level_shutter` and takes `surface` from
-  the smallest framing. `recipe_stage.rs` `StageLevel` (with `shots`), `StageLevel::object` (one
+  the smallest framing, and its `outline` from `level_outline`; `walk_clip` is `pub(crate)` for
+  it. `recipe_stage.rs` `StageLevel` (with `shots`), `StageLevel::object` (one
   `stages` entry, with `transition` and `dissolves`, format 46's `aperture` and `dof` after
   `focal`, and `cameras` one entry or sixteen with their own `focal`, `aperture` and, on an
   entered level, `frame`, then format 47's `look` last: `StageLook::of`, the instant's light
@@ -549,7 +565,7 @@ governs a module now.
   `pub(crate)` for it. A published interface, where the `Op` enum
   and the dispatch are its implementation. Its one reader in the crate is
   `op_schema.rs`, which carries the rows out through the FFI; the APP's
-  reader is every one of the sixty-nine op tools in the agent catalog,
+  reader is every one of the seventy op tools in the agent catalog,
   which print these rows instead of restating them. **A `Bound` is
   published only where the core REFUSES outside it** — `set_canvas`'s two
   dimensions, sourced from `edit_canvas.rs`'s own constants, and

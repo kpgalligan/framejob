@@ -131,9 +131,10 @@ struct RecipeStageLook: Codable, Equatable {
 /// sub-frame cameras across its shutter, ST-12 as amended at ST5) through a lens of
 /// `focal` frame widths, and composited once with `opacity`, `blend`, `transition` and the matte
 /// groups in `matte` cutting it, after the first `dissolves` of its layers' routed dissolves
-/// (ST-8 as amended at ST3). `outline` is the card's corners in canvas pixels, nil when one is
-/// behind the camera and for a level inside another. `look` is the light, bloom and finish at
-/// the instant (ST-7 as amended at ST6).
+/// (ST-8 as amended at ST3). `outline` is the card's corners in canvas pixels — an inner level's
+/// carried through each outer level's `frame` and camera (ST-7 as amended at ST7) — nil when one
+/// is behind a camera on the way; a canvas box maps through it (`CanvasLayerBox+Outline.swift`).
+/// `look` is the light, bloom and finish at the instant (ST-7 as amended at ST6).
 struct RecipeStage: Codable, Equatable {
     let id: Int
     let clip: UInt32

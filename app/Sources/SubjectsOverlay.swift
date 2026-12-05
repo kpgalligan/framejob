@@ -91,7 +91,7 @@ final class SubjectsOverlay {
     // MARK: - Drawing
 
     func draw(on canvas: PreviewCanvasView) {
-        guard let document, let layer = canvas.primaryBox,
+        guard let document, let layer = canvas.primaryBox, !layer.filmed,
             case .media(let id, _, _) = layer.clip.source,
             let media = canvas.snapshot.media(id), media.kind == .video, media.hasVideo
         else { return }

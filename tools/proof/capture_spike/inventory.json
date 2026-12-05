@@ -628,6 +628,13 @@
    ],
    "note": "an edit"
   },
+  "aimStageCamera:": {
+   "verdict": "none",
+   "code": [
+    "app/Sources/EditorViewController+StageAim.swift `func aimStageCamera(`"
+   ],
+   "note": "a canvas mode over the picture; its drag or ⌥-click is an edit"
+  },
   "switchCameraLayout:": {
    "verdict": "sheet",
    "code": [

@@ -296,7 +296,7 @@ const DEFAULT_ZOOM_CURVE: Curve = Curve::EaseInOut;
 /// rather than reached because those helpers are private to the module that
 /// owns the stored property groups and a region is an op ARGUMENT — it is
 /// never a `VideoProps` field and never passes `check_video`.
-fn check_region(region: &ZoomRegion) -> Result<(), String> {
+pub(crate) fn check_region(region: &ZoomRegion) -> Result<(), String> {
     for (key, value) in [("region.x", region.x), ("region.y", region.y)] {
         if !value.is_finite() {
             return Err(format!("{key} must be a finite number, not {value}"));

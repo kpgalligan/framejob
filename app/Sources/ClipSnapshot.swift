@@ -286,4 +286,10 @@ extension Curve {
     /// The curves a transition takes: every one but `smooth`, an action's
     /// curve, which `set_transition_style` refuses (spec §11 ST-9).
     static let transitionCases: [Curve] = allCases.filter { $0 != .smooth }
+
+    /// The Transition section's list: `transitionCases`, and `smooth` last only when a
+    /// hand-written file stores it, so the popup shows the stored curve truthfully.
+    static func transitionCases(stored: Curve) -> [Curve] {
+        stored == .smooth ? transitionCases + [.smooth] : transitionCases
+    }
 }

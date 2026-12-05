@@ -120,6 +120,12 @@ extension Curve {
         case .smooth: return "Smooth"
         }
     }
+
+    /// The lane's Curve popup list (spec §11 ST-9 as amended at ST7): every curve, less
+    /// `smooth` on a Speed action unless a hand-written file stores it there.
+    static func laneCases(speed: Bool, stored: Curve) -> [Curve] {
+        speed && stored != .smooth ? allCases.filter { $0 != .smooth } : Array(allCases)
+    }
 }
 
 /// The 16 × 10 curve glyph before the lane's Curve popup: the band's own

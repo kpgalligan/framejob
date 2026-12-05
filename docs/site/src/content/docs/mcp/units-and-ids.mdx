@@ -8,7 +8,7 @@ import AtAGlance from '@components/AtAGlance.astro';
 Every tool writes its arguments the same way. This page is the reference for what a number, a colour or a list means in an argument, and what happens when one is out of bounds.
 
 <AtAGlance
-  tools={['get_project', 'add_track', 'move_track', 'set_canvas', 'set_transition', 'add_zoom_action', 'ripple_delete_ranges', 'paste_attributes', 'copy_pieces', 'set_speed', 'add_speed_ramp']}
+  tools={['get_project', 'add_track', 'move_track', 'set_canvas', 'set_transition', 'add_zoom_action', 'add_camera_action', 'ripple_delete_ranges', 'paste_attributes', 'copy_pieces', 'set_speed', 'add_speed_ramp']}
 />
 
 ## Times in ticks
@@ -32,7 +32,7 @@ A time you send is rounded to the project's frame grid. Times in a `set_audio` p
 What a time is measured from depends on the argument:
 
 - **Most times** are timeline times, from the start of the timeline. With `scope`, they're from the start of the nest.
-- **Action times** are clip time, measured from the clip's own start. `add_action`'s `at`, `add_zoom_action`'s `at`, and `add_speed_ramp`'s `from` and `to` are examples.
+- **Action times** are clip time, measured from the clip's own start. `add_action`'s `at`, `add_zoom_action`'s and `add_camera_action`'s `at`, and `add_speed_ramp`'s `from` and `to` are examples.
 - **Source times** are measured in the media file, played forwards. `get_media_analysis` takes its `from` and `to` this way, not snapped to the grid, and `get_cursor_events` answers in them when you ask with `media`.
 
 A few arguments aren't times on the timeline and take plain seconds, such as `record_screen`'s `seconds` and `analyze_cutout`'s `wait`. Each tool's table says so.

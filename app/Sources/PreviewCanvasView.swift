@@ -360,7 +360,7 @@ final class PreviewCanvasView: NSView {
     /// primary selection's handles win over everything, so a handle sitting on
     /// top of another clip still grabs.
     func hit(at point: CGPoint) -> CanvasHit {
-        if let box = primaryBox, !box.locked {
+        if let box = primaryBox, box.takesHandles {
             let grab = Self.handleGrab
             if cropMode {
                 for handle in CanvasHandle.allCases
@@ -731,7 +731,7 @@ final class PreviewCanvasView: NSView {
     /// frame fights the input method, and the committed string is the same
     /// either way.
     func beginTextEditing(_ id: UInt32) {
-        guard let box = box(for: id), let props = box.clip.text else {
+        guard let box = box(for: id), !box.filmed, let props = box.clip.text else {
             NSSound.beep()
             return
         }
@@ -811,7 +811,7 @@ final class PreviewCanvasView: NSView {
         }
         drawObscureRegions()
         subjects?.draw(on: self)
-        if let box = primaryBox, !box.locked, editingClip == nil {
+        if let box = primaryBox, box.takesHandles, editingClip == nil {
             if cropMode {
                 drawHandles(
                     CanvasHandle.allCases.map { box.cropHandlePoint($0) }, fill: DS.snapGuide)
@@ -1032,7 +1032,7 @@ final class CanvasOverlayView: NSView {
     }
 
     override func resetCursorRects() {
-        guard let owner = canvas, let box = owner.primaryBox, !box.locked else { return }
+        guard let owner = canvas, let box = owner.primaryBox, box.takesHandles else { return }
         for (rect, cursor) in owner.obscureCursorRects() { addCursorRect(rect, cursor: cursor) }
         let grab = PreviewCanvasView.handleGrab
         for handle in CanvasHandle.allCases {

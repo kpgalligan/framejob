@@ -462,6 +462,11 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Expect:** exposure brightens or darkens the filmed picture evenly; the shoulder rolls bright areas softly toward white rather than clipping them; in the HLG project the filmed SDR clip's whites match the flat clip's at the defaults and the HDR clip keeps its highlights; with Brightness and Shoulder the SDR clip's whites rise into HDR highlights without clipping; bloom looks alike in SDR and HLG; the export matches the preview.
 - **Source:** road map "stage-3d" ST6 (spec §11 ST-13 as amended at ST6); `stage3d_proof.py` L6–L7 measure exposure, the shoulder's oracle and HLG's white, this is the look on a real display.
 
+**S3D-9 — The aim lands where drawn and the focus where clicked**
+- **Do:** 1. On a real recording over a track with a picture, turn on Film in 3D and set Tilt 30°, Turn −20°, Framing 90 %, f-number 1.4. 2. With the playhead on the clip, choose Clip ▸ Aim 3D Camera and drag a rectangle around a face or a detail off the card's centre; play the new action. 3. Choose Aim on Canvas in the 3D Camera section, hold ⇧ and drag a wide rectangle; play it. 4. Arm the mode again and ⌥-click a detail near the card's far edge; play it. 5. Look at the clip's canvas box with the playhead inside the camera move, press on it, try to drag it, press an arrow key, press C and Z. 6. Scale the clip to a quarter and put it in a corner over another clip; click beside it on the card's plane.
+- **Expect:** each drag's end frames the rectangle you drew, the whole of it under fit and filling the frame under ⇧, with no jump at the start and a smooth glide (each is a Smooth action, one undo step, "Aim 3D Camera"); the ⌥-click's point is the sharpest part of the card at the end ("Set 3D Focus"); the box is the clip's outline on the tilted card with no handles, a press selects it, a drag beeps and says why at the inspector's foot, the arrow keys still nudge, C does nothing and Z beeps with a sentence naming Clip ▸ Aim 3D Camera; beside the small filmed clip the click selects the clip behind it.
+- **Source:** road map "stage-3d" ST7 (spec §11 ST-15 as amended at ST7); `stage3d_proof.py` A1–A7 measure the framing, the focus, the box and the mode, this is the feel on a real recording.
+
 ## Chrome and looks
 
 **CH-1 — The zoom slider and square controls**

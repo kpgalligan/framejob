@@ -71,6 +71,8 @@ Like <kbd>Z</kbd>, it beeps when there's no clip it can work on. See [Which clip
 
 <kbd>Z</kbd> and Zoom Back need exactly one selected clip that's in the picture at the playhead and isn't on a locked track. Otherwise they beep. So they won't work with several clips selected, with the playhead off the clip or on a sound-only clip. On a nest clip the zoom moves everything inside it.
 
+On a clip [filmed in 3D](/canvas/film-in-3d/) at the playhead, <kbd>Z</kbd> beeps and says why at the foot of the inspector: a rectangle drawn over the filmed picture wouldn't land on it. Use **Clip ▸ Aim 3D Camera** to aim its camera at a rectangle instead. If the playhead moves onto a filmed part of the clip while the mode is on, the mode closes. Zoom Back still works.
+
 The action also has to fit. Frame Job won't add a zoom that would overlap another action on the clip or run past the clip's end. It beeps and gives the reason at the foot of the inspector. If you'd drawn a rectangle the mode closes too, so press <kbd>Z</kbd> to try again. Near the end of a clip, move the playhead back first. If another action is in the way, shorten it or move the playhead clear of it.
 
 ## Leaving the mode

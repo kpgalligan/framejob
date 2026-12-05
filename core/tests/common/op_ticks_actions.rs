@@ -5,6 +5,8 @@ use serde_json::json;
 pub fn cases(fps: [u32; 2], f: i64) -> Vec<TickCase> {
     let one = one(fps, f);
     let pair = pair(fps, f);
+    let mut filmed = one.clone();
+    filmed["clips"][0]["video"] = json!({"stage": {}});
     let mut with_action = one.clone();
     with_action["clips"][0]["actions"] = json!([{"id":20,"start":2*f,
         "duration":5*f,"end":{"video":{"opacity":0.5}}}]);
@@ -75,6 +77,28 @@ pub fn cases(fps: [u32; 2], f: i64) -> Vec<TickCase> {
                 ("/clips/0/actions/0/start", json!(2 * f)),
                 ("/clips/0/actions/0/duration", json!(5 * f)),
                 ("/clips/0/actions/0/end/video/scale", json!(1.0)),
+            ],
+        ),
+        applied(
+            "add_camera_action.at focus",
+            "at",
+            filmed.clone(),
+            json!({"op":"add_camera_action","clip":10,"at":off(3,f),"duration":5*f,
+                   "focus":[0,0]}),
+            vec![
+                ("/clips/0/actions/0/start", json!(4 * f)),
+                ("/clips/0/actions/0/duration", json!(5 * f)),
+            ],
+        ),
+        applied(
+            "add_camera_action.duration back",
+            "duration",
+            filmed.clone(),
+            json!({"op":"add_camera_action","clip":10,"at":2*f,"duration":off(4,f)}),
+            vec![
+                ("/clips/0/actions/0/start", json!(2 * f)),
+                ("/clips/0/actions/0/duration", json!(5 * f)),
+                ("/clips/0/actions/0/curve", json!("smooth")),
             ],
         ),
         applied(

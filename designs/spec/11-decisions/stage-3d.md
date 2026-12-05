@@ -214,6 +214,12 @@ builds them, and which bind once it has.
   its numbers. The core publishes no reference white and no peak: `stageWhite` (ST2's, in Swift)
   stays the one source of reference white, and the peak is `1 ÷ stageWhite` reference whites (1
   in SDR, about 3.78 in HLG).
+  **Amended at ST7** (road map "stage-3d", before the code): a level inside another carries
+  `outline` too: its card's corners through its own camera, then, level by level outward, through
+  that level's `frame` into the outer card's pixels and through the outer camera, last through
+  the outermost `frame` to the canvas; `null` when a corner is not in front of a camera on the
+  way. Clip rectangles do not clip it. Its reader is the canvas box of a layer drawn into it
+  (ST-15 as amended at ST7 (d)). An outermost level's `outline` is ST2's, bit for bit.
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -311,6 +317,11 @@ builds them, and which bind once it has.
   linear between two neighbours, as written, at rest at an end with no neighbour (`2u² − u³` with
   a neighbour after only, `u + u² − u³` with one before only, smoothstep with none) — so a chain
   starts and ends at rest on every key and a lone smooth action is ease_in_out on every key.
+  **Amended at ST7** (road map "stage-3d", before the code): the action lane's and the Transition
+  section's Curve popups list `smooth` on a Speed action or a transition only while the stored
+  curve is `smooth` (a hand-written file), so each popup shows the stored curve truthfully; the
+  lane's list follows the selected action's ends as they are now, rebuilt on a refresh when a
+  speed is added or taken away.
 - **ST-10 — The surface's size and the sample counts: one rule for preview, `render_frame` and
   export, scaled by the destination's area.** The surface is the destination's size, doubled
   (s = 2) when the level's smallest framing over its shutter is below 0.75, its long edge never
@@ -450,7 +461,9 @@ builds them, and which bind once it has.
   nest's box and off the half a wipe removed, as ST4's gather keeps its blur). After `R =
   blendPremultiplied(…)`: `e = encode(S)`, `lit = encode(decode(R.rgb ÷ R.a) + S)` (no transfer on
   a linear canvas), `R′ = (R.a × lit + (1 − R.a) × e, R.a + (1 − R.a) × max(e))`, saturated. The
-  shoulder does not apply to the spill.
+  shoulder does not apply to the spill. **Amended at ST7** (road map "stage-3d", before the code):
+  the spill is skipped exactly when S is 0 (its largest channel), as the code and §7.5c have it
+  since ST6, because `encode(decode(R) + 0)` is not the identity under the transfer.
 - **ST-14 — Interactions.** A cross dissolve or zoom with a clip filmed in 3D is routed, as one
   with a nest clip (`recipe_dissolve.rs`'s `routed`), so its half is the filmed picture; push,
   slide, wipe and fade play on the filmed picture at the level's composite. A level is drawn
@@ -504,3 +517,56 @@ builds them, and which bind once it has.
   inside it, and Zoom to Region is disabled for it with a hint naming Aim 3D Camera. The keys
   are `set_video`'s `stage` patch, one clause in its description. No `ModelKeys` row: nothing
   here needs a key (CJ-3).
+  **Amended at ST7** (road map "stage-3d", before the code):
+  (a) **The op.** `add_camera_action(clip, at, duration?, region?, focus?, fit?, curve?)`: `region`
+  a `ZoomRegion` whose `x`, `y` are its CENTRE as an offset in canvas pixels from the canvas's
+  centre, y down, and `width`, `height` its size in canvas pixels; `focus` `[x, y]` a canvas point
+  in the same frame; the canvas is the project's, or the nest's under `scope`. The end patch is
+  written as `add_zoom_action` writes its own (`add_action`, `set_action {curve}`,
+  `set_action_end`, one `finish`): with `region`, `{video: {stage: {target: {x, y}, framing}}}`,
+  plus `focus: {x, y}` when `focus` is given; `focus` alone, `{video: {stage: {focus: {x, y}}}}` —
+  with a focus only, only the focus moves; neither (ST-15's `region: null`), `{video: {stage:
+  {target: {x: 0, y: 0}, framing: 1, tilt: 0, turn: 0, roll: 0}}}`, back to flat. The curve
+  defaults to `smooth`, the duration to `add_action`'s, `fit` to `fit`. `Err`: `check_region`'s
+  sentences, `focus[0] must be a finite number, not {v}` (and `focus[1]`), and `add_action`'s own.
+  Refused: `clip {id} is not filmed in 3D; set_video {stage: {}} films it` (no base
+  `video.stage`); `the region's center is not on the card as the camera films it at the action's
+  start`; `the focus point is not on the card as the camera films it at the action's start`;
+  then whatever `add_action`, `set_action` and `set_action_end` refuse, verbatim. Each point is
+  un-projected through the camera the clip's stage describes evaluated at the action's start
+  (the value `films` reads): the pixel's ray met with the card's plane, refused when it does not
+  head toward the plane.
+  (b) **The framing** is `share × depth(P) ÷ (card width × lens ÷ 36)`, P the plane point under
+  the region's centre, `depth` its view depth through the camera at the action's start, `share`
+  `max(width ÷ W, height ÷ H)` for `fit` and `min` for `fill`. It is ST-15's "current framing times
+  its share" when the region is centred on the target. The reason: the end camera is the start
+  camera translated (angles and lens are not keyed), so a card length of constant depth at P
+  scales by exactly `depth(P) ÷ d′`, and the target's own distance would mis-size every
+  off-centre region on a tilted card. Target and focus clamp to ±0.5, framing to 0.05…4.
+  (c) **The tool** takes the op's arguments as they are: no row in
+  `AgentCatalog+Declarations.swift`; the undo step is "Set 3D Focus" when only `focus` is given,
+  else "Aim 3D Camera".
+  (d) **A filmed box** (a level of the recipe is its clip's) is its cropped rectangle on the
+  card, not the card: `outline` is the whole container's corners (ST-3), and a clip smaller than
+  its canvas must not take the presses of what is behind it. The rectangle's four corners, in the
+  pixels of the container its layer is drawn in (`size`, centred on `size ÷ 2`), go through the
+  projective map that takes the container's rectangle to the level's `outline`; four point pairs
+  fix it, and it is exact because a camera's picture of a plane, and a chain of them through
+  `frame`s, is projective. The level is the layer's innermost (`stage`'s last id), and for a nest
+  box the nest clip's own. The box is drawn as that quad and hit inside it. It has no handles,
+  rotation grip, endpoints, crop mode, obscure grips, Show Subjects boxes or inline text editor,
+  each of which is measured through the flat placement. A press selects; a drag is refused on its
+  first tick in a sentence; the arrow-key nudge still writes `x`, `y`. With no `outline`, a
+  degenerate one, or a corner the map puts behind the camera, it draws no box and is hit
+  nowhere. A nest box's picture for a layer drawn into a level is that layer's rectangle through
+  its innermost level's map, whether or not the nest clip is filmed; a layer drawn flat gives the
+  picture it gives today. This replaces "draws its box as the level's `outline`" above.
+  (e) **Zoom to Region** and the Obscure section's Place on Canvas refuse a filmed box in a
+  sentence (the first names Clip ▸ Aim 3D Camera) in place of being disabled; Zoom Back is
+  unchanged; an armed region mode ends when its clip's box becomes filmed, on a refresh or on a
+  playhead move (a scrub, playback) alike. Crop mode ends the same two ways.
+  (f) **The aim mode** is armed for exactly one selected clip with a base stage, drawing at the
+  playhead on an unlocked track; a drag of at least the region mode's smallest band each way
+  aims, an ⌥-press picks the focus, each commit ends the mode and selects the new action; a drag
+  strokes the frame it resolves to as a preview. The mode ends when the playhead leaves its clip,
+  and a commit with the playhead off the clip beeps and writes nothing.

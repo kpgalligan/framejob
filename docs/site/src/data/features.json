@@ -3479,6 +3479,21 @@
      "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Lens"
     },
     {
+     "id": "film-in-3d-aim",
+     "name": "Aim the 3D camera on the canvas",
+     "summary": "Drag a rectangle over the picture to aim a filmed clip's camera at it, or ⌥-click to focus there, as a Smooth action at the playhead.",
+     "page": "canvas/film-in-3d",
+     "anchor": "aim-the-camera-on-the-canvas",
+     "where": "Clip ▸ Aim 3D Camera"
+    },
+    {
+     "id": "film-in-3d-canvas-box",
+     "name": "A filmed clip's box follows its picture",
+     "summary": "While a clip is filmed in 3D its canvas outline is its picture on the tilted card, and clicks beside it reach the clips behind.",
+     "page": "canvas/select-on-canvas",
+     "where": "Preview canvas"
+    },
+    {
      "id": "film-in-3d-focus",
      "name": "3D camera focus",
      "summary": "Focus on the target or on a point of the card; the card blurs away from it.",

@@ -97,12 +97,13 @@ DEFAULT_APP = str(proof_app.bundle())
 DEFAULT_SCREENS = os.path.join(ROOT, "designs", "screens")
 SECOND = 600_000
 
-# The four `none` menu items a screen may perform: grading GR3's view toggles
+# The five `none` menu items a screen may perform: grading GR3's view toggles
 # (spec §11 GR-4, GR-5), grading-2 G2-1's rename (GR-10), G2-4's Show
-# Selection (GR-13) and road map "audio" AP7's Loudness Meter (AU-75), which
-# persist nothing, so no instance's defaults move.
+# Selection (GR-13), road map "audio" AP7's Loudness Meter (AU-75) and road map
+# "stage-3d" ST7's Aim 3D Camera, a canvas mode that edits nothing until a drag
+# (screen 04d), which persist nothing, so no instance's defaults move.
 VIEW_SELECTORS = ("toggleShowUngraded:", "toggleScopes:", "toggleShowSelection:",
-                  "toggleLoudnessMeter:")
+                  "toggleLoudnessMeter:", "aimStageCamera:")
 # `transcript_view` is here for the Transcript tab's find bar (screen 11d, spec
 # §11 TX-38): Edit ▸ Find… is a `none` menu item that is no view toggle, and
 # the bar's text has no other door.
@@ -430,6 +431,10 @@ FIXTURES = {
                "sound": ["screen", "camera"]},
     "stage": {"path": os.path.join(FIXTURE_DIR, "Stage.framejob"),
               "clips": ["video"], "media": ["speech.mov"], "sound": ["video"]},
+    # Road map "stage-3d" ST7: `stage` again at its own path, so 04d's armed aim mode reaches
+    # no other screen.
+    "stage_aim": {"path": os.path.join(FIXTURE_DIR, "StageAim.framejob"),
+                  "clips": ["video"], "media": ["speech.mov"], "sound": ["video"]},
 }
 CANVAS = {"width": 960, "height": 540, "fps": [30, 1], "background": [0.0, 0.0, 0.0, 1.0],
           "fit_new_clips": True}
@@ -600,7 +605,7 @@ def build_fixture(mcp, name):
             ids = _layout_ops(mcp, path)
         elif name == "cutout_picture":
             ids = _cutout_picture_ops(mcp, path)
-        elif name == "stage":
+        elif name in ("stage", "stage_aim"):
             ids = _stage_ops(mcp, path)
         mcp.call("save_project", project=path)
     except ToolError as error:

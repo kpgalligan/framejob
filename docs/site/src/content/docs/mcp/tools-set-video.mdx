@@ -285,7 +285,7 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 | `f_number` | The lens's f-stop. Lower blurs more away from the focus. | 1 to 22 | 2.8 |
 | `dof` | Depth of field's method: `"accumulated"` (exact) or `"gathered"` (faster). | — | `"accumulated"` |
 | `light` | `{around, height, softness, strength, color}`: a light fixed to the stage that sheens the card's glass. `around` is degrees from above, clockwise as you face the picture; `height` degrees above the card; `softness` how wide its reflection spreads; `strength` how bright, 0 for none; `color` `[r, g, b, a]`, its alpha scaling the strength. An object merges. | `around` −180 to 180, `height` 0 to 90, `softness` 0 to 1, `strength` 0 to 4, `color` 0 to 1 each | `{around: 45, height: 35, softness: 0.3, strength: 1, color: [1, 1, 1, 1]}` |
-| `brightness` | The picture's own light, × its white. Above 1 its whites glow. | 0 to 8 | 1 |
+| `brightness` | The picture's own light, × its white. Above 1 its whites pass white: in SDR they clip unless `shoulder` rolls them, and they glow under `bloom`. | 0 to 8 | 1 |
 | `bloom` | `{strength, threshold}`: a glow around light above `threshold` (in multiples of the picture's white), mixed in at `strength`, which also spills past the card's edges onto the tracks behind. An object merges. | `strength` 0 to 1, `threshold` 0 to 4 | `{strength: 0, threshold: 1}` |
 | `exposure` | Stops: +1 doubles the filmed picture's light. | −4 to 4 | 0 |
 | `shoulder` | The share of the output's range rolled softly toward its brightest, the HLG peak in an HLG project, instead of clipping. | 0 to 1 | 0 |

@@ -281,7 +281,7 @@ extension PreviewCanvasView {
     /// A begin*'s line: sets `refusedGesture` (nil, or the refusal not yet
     /// shown) and answers whether the gesture was refused.
     func refusesHeld(_ gesture: CanvasEditTarget.Gesture, clip id: UInt32) -> Bool {
-        refusedGesture = heldRefusal(gesture, clip: id).map {
+        refusedGesture = (filmedRefusal(clip: id) ?? heldRefusal(gesture, clip: id)).map {
             CanvasRefusedGesture(refusal: $0, shown: false)
         }
         return refusedGesture != nil

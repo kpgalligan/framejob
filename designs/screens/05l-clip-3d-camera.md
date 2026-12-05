@@ -32,22 +32,22 @@ above it and to its left sees it: a quadrilateral smaller than the frame, its
 top edge longer than its bottom and its left edge longer than its right, the
 black canvas around it. At f/2.8 the card is sharp across its middle, where
 the target is, and softens slightly toward its nearer and farther edges. The
-orange selection frame with its handles is still
-the clip's flat placement, the whole canvas-filling box (the filmed outline as
-the canvas box is ST7's). The timeline has one track, Video, holding the
+clip's orange selection box is that quadrilateral: the clip's rectangle as the
+camera films it on the card (ST7), drawn along the card's edges with no
+handles or rotation grip. The timeline has one track, Video, holding the
 selected "speech.mov" clip with its waveform band.
 
 The inspector: the name field, the actions row and lane, the four sub-tabs with
 Picture selected, then the pane scrolled so the 3D CAMERA section is at the top,
 open, its summary "on" beside a Reset button. Its rows: a ticked "Film in 3D"
-checkbox; Target X and Target Y, each a slider with its knob at the middle of
+checkbox; an "Aim on Canvas" button (ST7); Target X and Target Y, each a slider with its knob at the middle of
 the rail and a "0.0%" field with a chevron for the quick values; Framing, a
 slider and "130%"; Tilt, "20.0°"; Turn, "-25.0°"; Roll, "0.0°"; Lens, "50 mm";
-then the lens rows: Focus, a pop-up reading "Follows Target"; and Focus X and
-Focus Y, dimmed (they edit a focus point, and the focus follows the target),
-each showing the target's "0.0%", Focus Y the last row in view with the top
-edge of the next row's field under it. Below the fold, out of the capture, the
-section ends with f-number ("2.8") and Depth of Field ("Accumulated").
+then the lens rows: Focus, a pop-up reading "Follows Target"; and Focus X,
+dimmed (it edits a focus point, and the focus follows the target), showing the
+target's "0.0%", the last row in view with the top edge of Focus Y's field under
+it. Below the fold, out of the capture, the section ends with Focus Y, f-number
+("2.8") and Depth of Field ("Accumulated").
 
 In the light capture the inspector is white with black labels and the section
 headers light-grey bars with grey capitals; in the dark one the panel is

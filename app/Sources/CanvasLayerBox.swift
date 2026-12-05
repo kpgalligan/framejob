@@ -9,8 +9,12 @@ struct CanvasLayerPicture {
     let rect: CGRect
     let anchor: CGPoint
     let rotation: Double
+    /// The layer's rectangle as its innermost 3D level films it, canvas px, TL TR BR BL (spec
+    /// §11 ST-15 as amended at ST7 (d)): when set, `contains` tests it in place of `rect`.
+    var quad: [CGPoint]? = nil
 
     func contains(_ point: CGPoint) -> Bool {
+        if let quad { return canvasQuadContains(quad, point) }
         let v = canvasUnrotate(
             CGVector(dx: point.x - anchor.x, dy: point.y - anchor.y), degrees: rotation)
         return rect.contains(CGPoint(x: anchor.x + v.dx, y: anchor.y + v.dy))
@@ -38,6 +42,15 @@ struct CanvasLayerBox {
     /// A nest clip's pictures on this frame; nil on every other box, which
     /// hits on `rect` alone.
     var picture: [CanvasLayerPicture]? = nil
+    /// A level of the recipe is this box's clip's (spec §11 ST-15 as amended at ST7 (d)): the
+    /// box is `quad`, its cropped rectangle on the card as the camera films it, in canvas
+    /// pixels, TL TR BR BL; nil when the map has none, and then it is drawn and hit nowhere.
+    var filmed: Bool = false
+    var quad: [CGPoint]? = nil
+
+    /// Handles, the rotation grip, endpoints, crop, region grips and the inline editor are
+    /// measured through the flat placement, so a filmed box takes none of them.
+    var takesHandles: Bool { !locked && !filmed }
 
     var id: UInt32 { clip.id }
     var rotation: Double { video.rotation }
@@ -79,13 +92,18 @@ struct CanvasLayerBox {
     /// pictures inside its rectangle, so a press where it draws nothing
     /// reaches what is behind it (spec §4.2's "topmost visible clip").
     func contains(_ point: CGPoint) -> Bool {
-        guard rect.contains(unrotated(point)) else { return false }
+        if filmed {
+            guard let quad, canvasQuadContains(quad, point) else { return false }
+        } else {
+            guard rect.contains(unrotated(point)) else { return false }
+        }
         guard let picture else { return true }
         return picture.contains { $0.contains(point) }
     }
 
-    /// The cropped rectangle's four corners in canvas space, TL TR BR BL.
-    var corners: [CGPoint] { corners(of: rect) }
+    /// The cropped rectangle's four corners in canvas space, TL TR BR BL; a filmed box's
+    /// `quad`, or none.
+    var corners: [CGPoint] { filmed ? (quad ?? []) : corners(of: rect) }
 
     func corners(of box: CGRect) -> [CGPoint] {
         [
@@ -210,9 +228,14 @@ struct CanvasLayerBox {
             guard let size = LayerRenderers.measuredSize(for: layer)
                 ?? snapshot.sourceSize(of: clip), size.width > 0, size.height > 0
             else { return nil }
-            return CanvasLayerBox(
+            var box = CanvasLayerBox(
                 clip: clip, canvas: snapshot.canvas, video: layer.videoProps, sourceSize: size,
                 locked: snapshot.track(clip.track)?.locked ?? false)
+            if let stage = recipe.innerStage(of: layer) {
+                box.filmed = true
+                box.quad = stage.projection?.quad(box.containerCorners(of: box.rect, stage: stage))
+            }
+            return box
         }
     }
 
@@ -232,20 +255,36 @@ struct CanvasLayerBox {
         video.scale = nest.scale
         video.rotation = nest.rotation
         video.crop = nest.crop
-        let pictures = recipe.layers.filter { $0.nest?.clip == nest.clip }.compactMap {
-            layer -> CanvasLayerPicture? in
+        let layers = recipe.layers.filter { $0.nest?.clip == nest.clip }
+        let pictures = layers.compactMap { layer -> CanvasLayerPicture? in
             guard let drawn = LayerRenderers.measuredSize(for: layer),
                   drawn.width > 0, drawn.height > 0
             else { return nil }
             let props = layer.videoProps
-            return CanvasLayerPicture(
+            var picture = CanvasLayerPicture(
                 rect: canvasRect(of: clip, in: snapshot.canvas, sourceSize: drawn, video: props),
                 anchor: canvasAnchor(of: clip, in: snapshot.canvas, video: props),
                 rotation: props.rotation)
+            if let stage = recipe.innerStage(of: layer) {
+                let flat = CanvasLayerBox(
+                    clip: clip, canvas: snapshot.canvas, video: props, sourceSize: drawn,
+                    locked: false)
+                guard let quad = stage.projection?.quad(
+                    flat.containerCorners(of: flat.rect, stage: stage))
+                else { return nil }
+                picture.quad = quad
+            }
+            return picture
         }
-        return CanvasLayerBox(
+        var box = CanvasLayerBox(
             clip: clip, canvas: snapshot.canvas, video: video, sourceSize: size,
             locked: snapshot.track(clip.track)?.locked ?? false, picture: pictures)
+        if let stage = layers.lazy.compactMap({ recipe.outerStage(of: $0) })
+            .first(where: { $0.clip == nest.clip && $0.level == 0 }) {
+            box.filmed = true
+            box.quad = stage.projection?.quad(box.containerCorners(of: box.rect, stage: stage))
+        }
+        return box
     }
 
     /// The degraded path, used only when the core cannot answer with a

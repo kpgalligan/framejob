@@ -647,7 +647,7 @@ fn every_refused_name_is_an_op_the_table_knows() {
     // table would be a lie the compiler cannot catch. `rc_op_names` is the
     // table as the host reads it.
     use framejob_core::OP_NAMES;
-    assert_eq!(OP_NAMES.len(), 70, "a scope is an envelope key, not an op");
+    assert_eq!(OP_NAMES.len(), 71, "a scope is an envelope key, not an op");
     for (name, _) in refused() {
         assert!(
             OP_NAMES.contains(&name),
@@ -862,6 +862,10 @@ fn every_op() -> Vec<(&'static str, Value)> {
             "add_zoom_action",
             json!({"op":"add_zoom_action","clip":10,"at":0,
           "region":{"x":0.0,"y":0.0,"width":100.0,"height":100.0}}),
+        ),
+        (
+            "add_camera_action",
+            json!({"op":"add_camera_action","clip":10,"at":0,"focus":[0.0,0.0]}),
         ),
         (
             "add_speed_ramp",

@@ -30,6 +30,24 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   names its path (`bad value at "region.width"`). A non-finite or non-positive number is an
   **error** too — `region.width must be greater than 0` — because a zero-width region asks for an
   infinite scale.
+- **`add_camera_action {clip, at, duration=1 s, region?: {x, y, width, height}, focus?: [x, y],
+  fit="fit", curve="smooth"}`** — Road map "stage-3d" ST7 (§11 ST-15 as amended at ST7): an
+  `add_action` whose end aims a filmed clip's camera (`core/src/edit_stage.rs`). `region` is in
+  CANVAS pixels — **its `x` and `y` are its CENTRE as an offset from the canvas's centre**, y down,
+  `width`/`height` its size — and `focus` a canvas point in the same frame; the canvas is the
+  project's, or the nest's under `scope`. Each point is un-projected through the camera the clip's
+  stage describes evaluated at the action's start. With `region` the end is `{video: {stage:
+  {target, framing}}}` — the target the plane point P under the region's centre as a card
+  fraction, the framing `share × depth(P) ÷ (card width × lens ÷ 36)`, `share` the larger of
+  `width ÷ W` and `height ÷ H` for `fit` and the smaller for `fill` — plus `focus` when given;
+  `focus` alone keys only the focus; neither aims back to flat (`target` 0, 0, `framing` 1, `tilt`,
+  `turn` and `roll` 0). Target and focus clamp to ±0.5, framing to 0.05…4. The region is read and
+  checked as `add_zoom_action`'s (**errors** naming a member); a `focus` member that is not finite is
+  an **error** (`focus[0] must be a finite number, not NaN`). Refused: a clip with no base
+  `video.stage` (`clip 11 is not filmed in 3D; set_video {stage: {}} films it`), a region centre or
+  focus whose ray misses the card's plane (`the region's center is not on the card as the camera
+  films it at the action's start`, and the focus's own), then every `add_action`, `set_action` and
+  `set_action_end` refusal, verbatim. One undo step.
 - **`switch_layout {camera, screen?, layout, shape="square", corner="bottom_right", at,
   duration=0.5 s, curve="ease_in_out", focus=[0, 0], nest=false, through?}`** — A camera layout at
   `at` (road map creator-jobs CO6, §11 CO-60…CO-65): the `camera` clip and the `screen` behind it

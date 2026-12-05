@@ -9,10 +9,11 @@
 //! level outside it (`frame`, `null` when no nest clip was entered), the
 //! camera's numbers in card millimetres — one camera, or the sixteen
 //! sub-frame shots `recipe_stage_shutter.rs` answers when the camera or the
-//! placement moves across the shutter (ST-12 as amended at ST5) — and, for
-//! an outermost level, the card's outline in canvas pixels ([`to_canvas`]),
-//! and, last, the look at the instant ([`StageLook`], ST-7 as amended at
-//! ST6).
+//! placement moves across the shutter (ST-12 as amended at ST5) — and the
+//! card's outline in canvas pixels ([`to_canvas`]; a level inside another
+//! carried through each outer camera, `recipe_stage_outline.rs`, ST-7 as
+//! amended at ST7), and, last, the look at the instant ([`StageLook`], ST-7
+//! as amended at ST6).
 
 use serde_json::{Map, Value};
 
@@ -99,8 +100,9 @@ pub(crate) struct StageLevel {
     /// amended at ST5), or empty: one camera, `camera`.
     pub shots: Vec<StageShot>,
     /// The card's corners in CANVAS pixels, top-left origin (container
-    /// pixels through `frame`); `None` when a corner is not in front of the
-    /// camera, and for a level inside another (until ST7).
+    /// pixels through `frame`, and through each outer level's camera and
+    /// `frame` for a level inside another); `None` when a corner is not in
+    /// front of a camera on the way.
     pub outline: Option<[(f64, f64); 4]>,
     /// The look at the instant, also under sixteen cameras.
     pub look: StageLook,

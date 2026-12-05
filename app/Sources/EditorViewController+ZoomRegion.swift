@@ -47,11 +47,11 @@ extension EditorViewController {
     /// longer reaches it and the key that armed the mode is the only way back
     /// out. Pressing it again while the OTHER purpose is armed switches
     /// purpose rather than leaving two half-armed modes to reason about.
-    @objc func zoomToRegion(_ sender: Any?) { toggleRegionMode(.zoom) }
+    @objc func zoomToRegion(_ sender: Any?) { if !refusesFilmedRegion(.zoom) { toggleRegionMode(.zoom) } }
 
     /// The Obscure section's "Place on Canvas": the same band, appended to
     /// `video.obscure` instead of turned into an action.
-    @objc func placeObscureRegion(_ sender: Any?) { toggleRegionMode(.obscure) }
+    @objc func placeObscureRegion(_ sender: Any?) { if !refusesFilmedRegion(.obscure) { toggleRegionMode(.obscure) } }
 
     /// The Actions section's "Zoom Back": the null-region form of the same
     /// op, at the playhead. No rectangle to drag, so no mode.

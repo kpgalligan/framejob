@@ -8,7 +8,7 @@ import AtAGlance from '@components/AtAGlance.astro';
 An [action](/motion/actions/) is a span on a clip over which its properties ease from what they are to an end state. These tools add one, say what it ends at, change its timing and take it away.
 
 <AtAGlance
-  tools={['add_action', 'add_zoom_action', 'set_action', 'set_action_end', 'remove_action']}
+  tools={['add_action', 'add_zoom_action', 'add_camera_action', 'set_action', 'set_action_end', 'remove_action']}
   menu="Clip ▸ Add Action"
   keys="⌥⌘K"
   where="Clip tab ▸ action lane"
@@ -79,6 +79,43 @@ Over the action, the clip's `scale`, `x` and `y` ease to the values that bring t
 - It would overlap another action or run past the clip's end, as `add_action`.
 - A clip with no picture is an error: "clip 7 has no video properties".
 - A `width` or `height` that isn't above 0, or a member the region doesn't have, is an error naming it.
+
+## `add_camera_action`
+
+Adds an action that aims the camera of a clip [filmed in 3D](/canvas/film-in-3d/) at a rectangle of the canvas, puts its focus on a point, or takes it back to flat. It mirrors **Clip ▸ Aim 3D Camera**, the **Aim on Canvas** button in the **3D Camera** section and the ⌥-click in that mode. See [Aim the camera on the canvas](/canvas/film-in-3d/#aim-the-camera-on-the-canvas).
+
+| Argument | Type | Required | What it does |
+| --- | --- | --- | --- |
+| `clip` | integer | Yes | The clip's id. |
+| `at` | integer | Yes | Where the move starts, in clip time. |
+| `duration` | integer | No | How long it runs. The default is 1 s (600,000). |
+| `region` | object | No | The rectangle to aim at, as `{x, y, width, height}` in canvas pixels. |
+| `focus` | array | No | `[x, y]`, a canvas point to focus on, in the same frame as `region`. |
+| `fit` | string | No | `fit`, the default, fits the whole region in the frame. `fill` fills the frame with it. |
+| `curve` | string | No | How the move eases: `linear`, `ease_in`, `ease_out`, `ease_in_out` or `smooth`. The default is `smooth`. See [The Smooth curve](/motion/actions/#the-smooth-curve). |
+| `scope` | integer | No | A nest id, to edit inside that nest. See [Editing inside a nest](/mcp/nests/). |
+| `project` | string | No | The path of the open project to act on, as `get_project` reports it. Leave it out for the frontmost one. |
+
+```json
+{ "clip": 12, "at": 0, "region": { "x": 176, "y": -66, "width": 192, "height": 108 } }
+```
+
+`region` and `focus` are in canvas pixels, not source pixels: `x` and `y` are measured from the middle of the canvas, down is positive, and a region's `x` and `y` are its middle. Inside a nest the canvas is the nest's. Each point is read on the picture as the camera sees it at `at`, so an earlier action that tilted or moved the camera is taken into account.
+
+- With `region`, the action's end moves the stage's `target` to the card point under the region's middle and sets `framing` so the region fits the frame (or fills it), plus `focus` when you give it. Tilt, turn, roll and the lens don't change.
+- With `focus` alone, only the focus moves.
+- With neither, the camera goes back to flat: target 0, 0, framing 1 and no tilt, turn or roll.
+
+Target and focus stop at the card's edges, and framing stays between 0.05 and 4.
+
+**What it answers.** As `add_action`.
+
+**When it refuses.**
+
+- The clip isn't filmed in 3D: "clip 12 is not filmed in 3D; set_video {stage: {}} films it".
+- The camera doesn't see the card's plane at the point: "the region's center is not on the card as the camera films it at the action's start", or the same sentence for the focus point.
+- It would overlap another action or run past the clip's end, as `add_action`.
+- A region member that isn't usable, as `add_zoom_action`, or a `focus` number that isn't finite, is an error naming it.
 
 ## `set_action`
 

@@ -100,7 +100,7 @@ detail there.
   It is also where the op table is read BACK: `ReelOp.coreNames()` over
   `rc_op_names`, and `ReelOp.coreSchemas()` over `rc_op_schemas` — every
   op's ARGUMENTS as JSON Schema, keyed by op name, which
-  `AgentCatalog.opTool` prints for all sixty-nine op tools.
+  `AgentCatalog.opTool` prints for all seventy op tools.
   `deinit` frees the Rust allocation. It also holds **the one read of
   `rc_project_apply`'s TWO message channels**, in the header's own order — a
   sentence is a refusal, an error message is invalid input, neither written
@@ -533,8 +533,10 @@ detail there.
   `StagePipelines.swift` · `StageDepthPipelines.swift` · `StageBloomPipelines.swift` ·
   `StageSurfaces.swift` · `Compositor+Stage.swift` · `Compositor+StageDepth.swift` ·
   `Compositor+StageBloom.swift` · `VideoPane+StageCamera.swift` · `VideoPane+StageLook.swift` ·
-  `EditorViewController+Stage.swift` — Film in 3D (formats 45–47, road map "stage-3d" ST2,
-  ST3, ST4, ST5, ST6, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-12, ST-13, ST-15). Rust decides
+  `EditorViewController+Stage.swift` · `EditorViewController+StageAim.swift` ·
+  `StageAimView.swift` · `CanvasLayerBox+Outline.swift` — Film in 3D (formats 45–47, road map
+  "stage-3d" ST2, ST3, ST4, ST5, ST6, ST7, spec §11 ST-5, ST-7, ST-8, ST-10, ST-11, ST-12, ST-13,
+  ST-15). Rust decides
   the camera and the look's numbers; nothing here computes one, and the lens or the pinhole is chosen by `aperture > 0`, or, under
   `accumulated`, more than one camera listed (ST5's sub-frame cameras).
   `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageDepth`,
@@ -603,7 +605,28 @@ detail there.
   private), so a row, a row's default and Reset write nothing on a clip with no base stage.
   `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
   Background, no key) and `validateStageAction`, one chain line in the frozen
-  `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`'s
+  `EditorViewController.swift`, which answers Aim 3D Camera too (`canAimStageCamera`).
+  `EditorViewController+StageAim.swift` (ST7, ST-15 as amended at ST7 (e), (f)) Clip ▸ Aim 3D
+  Camera (after Film in 3D, no key) and the 3D Camera section's Aim on Canvas: the mode armed
+  through `armCanvasMode` for one selected clip with a base stage drawing at the playhead on an
+  unlocked track (`stageAim`, found by kind); `syncStageAim`, last in `refreshCanvas` and in
+  `canvasPlayheadMoved` (every playback tick and scrub — it returns before any box read with no
+  aim or region mode armed), ends the aim when its clip is no longer its target and a region
+  mode whose clip's box is filmed; `stageAimCommitted` and `stageFocusPicked` (`commitZoom`'s
+  guard, then one `add_camera_action` each, "Aim 3D Camera" or "Set 3D Focus", the region
+  centre-origin, then `selectAddedAction`); `refusesFilmedRegion` and `filmedRegionSentence`,
+  Zoom to Region's and Place on Canvas's refusal on a filmed box (one line each in
+  `EditorViewController+ZoomRegion.swift`). `StageAimView.swift` the mode's overlay: its own
+  drag (a band of at least `ZoomRegionSession.minBand` each way, ⇧ fill read at every step),
+  an ⌥-press for the focus, the band and `resolvedFrame` (a preview of `share × canvas`) drawn
+  in the region mode's inks. `CanvasLayerBox+Outline.swift` a filmed box on its card (ST-15 as
+  amended at ST7 (d)): `CardProjection`, the closed-form square-to-quad map from a container's
+  rectangle to its level's `outline` (nil for a degenerate quad; a point nil when its divisor
+  is not above 1e-9), `RecipeStage.projection`, `FrameRecipe.outerStage(of:)` and
+  `innerStage(of:)` (a layer's `stage` first and last ids), `CanvasLayerBox.containerCorners`
+  (the flat corners moved by `size ÷ 2 − canvas.center`), `canvasQuadContains` and
+  `PreviewCanvasView.filmedRefusal(clip:)`, which `CanvasEditTarget.refusesHeld` asks first, so
+  a drag on a filmed box is refused on its first tick while the nudge still writes. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`'s
   `animatable` keys only when the cut's end names it, nothing when none is left; `AgentCatalog+VideoPatch.swift`'s `stageClause` is the MCP
   mirror (the handler sends the patch to the core unread).
 - `AnalysisStamp.swift` · `AnalysisStore.swift` · `AnalysisLane.swift` ·
@@ -1902,7 +1925,13 @@ the key map behind it.
   background, edge and feather that differ from the clip's base cutout
   (spec §11 #540).
 - `CanvasLayerBox.swift` — a pure move out of `CanvasSessions.swift`; a nest
-  clip's one box from the recipe's `nest`, hit on the pictures inside it.
+  clip's one box from the recipe's `nest`, hit on the pictures inside it. A box
+  is `filmed` when a level of the recipe is its clip's (ST7): its `quad` is its
+  cropped rectangle through `CardProjection` (`CanvasLayerBox+Outline.swift`),
+  `corners` and `contains` read it, and `takesHandles` (`!locked && !filmed`) is
+  what `PreviewCanvasView`'s handles, cursor rects, inline editor, crop
+  (`primaryRefusesCrop`), region grips and Show Subjects read; a nest picture
+  carries the quad of a layer drawn into a level.
 
 **Inspector.**
 - `InspectorTab.swift` — `InspectorTab` (Clip, Media, Document, Transcript,
@@ -2085,13 +2114,16 @@ the key map behind it.
   `makeHeader()` builds once per pane build) · `ActionLaneView.swift` (the
   action lane, the Actions section's replacement, with the clip and action
   ids it shows captured, and the stored `drag` / `pressed` / `hover` its
-  forwarding mouse overrides feed) · `ActionLaneView+Drag.swift` (the band
+  forwarding mouse overrides feed; `curveChoices`, the Curve popup's list from
+  `Curve.laneCases`, its detail row rebuilt by `refresh()` when the action's ends
+  ask for another list, ST-9 as amended at ST7) · `ActionLaneView+Drag.swift` (the band
   drag in the lane, CI-11: a press records the band and starts a session
   only for a positive length, and the RELEASE selects — a click and a drop
   alike — so the pane never rebuilds under the pointer; the last band
   holding a point wins, the one painted on top) · `ActionLaneDecor.swift`
   (CI-12: the lane's hatch, fades and wedges as geometry by the timeline's
-  own gates, drawn under the bands; `Curve.laneName`; `CurveGlyphView`,
+  own gates, drawn under the bands; `Curve.laneName` and `Curve.laneCases`
+  (`smooth` left off a Speed action unless it is stored); `CurveGlyphView`,
   beside the Curve popup because `OptionPopupControl` is not forked) ·
   `VideoPane.swift` (+`Color` — the Color section, a pure move, grading GR1,
   writing a sparse `ColorPatch`; +`Light` — the Light section, the nine tone
@@ -4625,7 +4657,7 @@ free.
   names). **A tool is built one of two ways**: `tool`, which declares its own
   schema, or `opTool`, which declares PROSE and prints the argument STRUCTURE
   from the core's published table (`Self.opSchemas` over `rc_op_schemas`).
-  **Every one of the sixty-nine op tools is `opTool`'s** and carries no
+  **Every one of the seventy op tools is `opTool`'s** and carries no
   `"type"`, no `"enum"` and no hand-written required list; `tool`'s remaining
   callers are the forty-two APP-STATE tools, which have no op behind them
   and so nothing to read from the table — the eleven of the Projects group,

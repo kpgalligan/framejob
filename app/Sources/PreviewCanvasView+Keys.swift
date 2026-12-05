@@ -70,12 +70,14 @@ extension PreviewCanvasView {
         return true
     }
 
-    /// A primary box exists, `InspectorTab.hasSourcePixels` answers false for
-    /// its clip, and its track's `matte` is `.none`: crop shapes a matte
-    /// whatever the clip's kind (spec §11 K-7, MT-4).
+    /// A primary box exists and is filmed in 3D (spec §11 ST-15 as amended at
+    /// ST7 (d)), or `InspectorTab.hasSourcePixels` answers false for its clip
+    /// and its track's `matte` is `.none`: crop shapes a matte whatever the
+    /// clip's kind (spec §11 K-7, MT-4).
     var primaryRefusesCrop: Bool {
-        guard let clip = primaryBox?.clip else { return false }
-        return !InspectorTab.hasSourcePixels(clip, in: snapshot)
+        guard let box = primaryBox else { return false }
+        let clip = box.clip
+        return box.filmed || !InspectorTab.hasSourcePixels(clip, in: snapshot)
             && snapshot.track(clip.track)?.matte == TrackMatte.none
     }
 

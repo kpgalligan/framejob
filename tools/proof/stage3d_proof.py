@@ -5,7 +5,8 @@ ST3 — a nest clip filmed as one card, transitions and mattes with filmed clips
 ST-14 as amended at ST3) — and ST4 — depth of field (format 46, ST-5, ST-6, ST-7, ST-10 and
 ST-11 as amended at ST4) — and ST5 — camera motion blur (ST-4, ST-7, ST-10 and ST-12 as amended
 at ST5) — and ST6 — the light, bloom and the finish (format 47, ST-4, ST-5, ST-7 and ST-13 as
-amended at ST6).
+amended at ST6) — and ST7 — aim on the canvas (`add_camera_action`, the aim mode, a filmed clip's
+box on its card; ST-7, ST-9 and ST-15 as amended at ST7).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -182,6 +183,18 @@ softness) (ST-13 as amended at ST6 (b)).
 - L8 the base's format-46 package (D8's) opens with the look's defaults on its tilted clip, and its
   flat, neutral and head-on frames byte-equal to the base's.
 
+**ST7's app rows** over MCP on a second launch of the app (`instance-aim.log`), each on a `Depth`
+document with its own `aim_pictures()` picture:
+- A1 neutral, `add_camera_action` with a canvas-shaped region off centre (`AIM_POINTS`, A6's band)
+  and `fit`: at the action's end each 6 px corner marker is a 20 px square at its frame corner
+  ± 2; a wide region with `fill`: its top and bottom markers on the frame's edges ± 2; the curve
+  `smooth`.
+- A2 (a) after an earlier action moving tilt, turn, roll and target, the region centred where the
+  start camera films the card's centre: the dot at the frame's centre ± 1 px at the end; (b) tilt
+  40, a region off the target: the marker's width at the end is its width at `at` ÷ share ± 2.
+- A3 the halves tilted 45 at f/1.4: after `{focus}` on D2's edge point, the edge on that row at
+  most 0.5 px wider than f/22's.
+
 **ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
 `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
 each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
@@ -194,7 +207,10 @@ over a base point and over a `null` base) and U6 the sample rule's four answers;
 `stageShutterSamples`'s five answers and U8 the 3D Camera section's note in its three states and
 `motionBlurApplies` over a flat nest, a filmed nest and an adjustment clip; ST6's U9
 `stageBloomLevels`'s five answers and U10 the 3D Look section's place and writes (a row inside an
-action and on the base, Reset, and nothing from any door on a clip with no base stage).
+action and on the base, Reset, and nothing from any door on a clip with no base stage); ST7's A4
+the filmed boxes against `aim_request`'s oracle quads, A5 the region and aim modes following the
+playhead and the refusal, A6 the gesture's op, A7 the menu item's validation, U11 the lane's
+`curveChoices` and U12 `Curve.transitionCases(stored:)`.
 
 `--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
 `roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
@@ -203,7 +219,9 @@ action and on the base, Reset, and nothing from any door on a clip with no base 
 `head-on-aperture`, `no-focus-alignment`, `no-point-completion`, `dof-animates`, and ST5's
 `shutter-leading`, `gathered-blurred`, `neutral-instant-only`, `focal-not-sampled`,
 `frame-not-sampled`, `nest-blur-any-nest`, `unfilm-keeps-blur`, and ST6's `neutral-ignores-look`,
-`light-color-not-oklab`) edits a copy of `core/` (beside a link to
+`light-color-not-oklab`, and ST7's `aim-base-camera`, `aim-fit-fill-swapped`,
+`aim-framing-from-target`, `aim-focus-pixels`, `aim-not-smooth`, `inner-outline-own-camera`) edits a
+copy of `core/` (beside a link to
 `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
 unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
 `no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, D rows,
@@ -212,7 +230,9 @@ unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flip
 `threshold-not-over-white`, `shoulder-peak-one`, `spill-dropped`, `exposure-after-shoulder`,
 `knee-straddles-threshold`, `spill-unclipped`) builds a mutant app from a tree copy and runs those
 rows on it; one named for U rows (`no-structural-stage`, `rule-not-squared`, `dof-to-end`,
-`follows-removes`, `samples-not-multiple`) builds the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
+`follows-removes`, `samples-not-multiple`, and ST7's `filmed-box-flat-hit`, `filmed-box-whole-card`,
+`zoom-region-on-filmed`, `aim-sync-refresh-only`, `lane-curves-built-once`) builds the probe from a
+mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
 performed exits 2.
 """
 
@@ -252,11 +272,13 @@ NEST_ROWS = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]
 DEPTH_ROWS = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
 BLUR_ROWS = ["MB1", "MB2", "MB3", "MB4", "MB5", "MB6"]
 LOOK_ROWS = ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"]
+AIM_ROWS = ["A1", "A2", "A3"]
 APP_ROWS = (["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS + DEPTH_ROWS
-            + BLUR_ROWS + LOOK_ROWS)
+            + BLUR_ROWS + LOOK_ROWS + AIM_ROWS)
 # The rows that build the base's app (once, for all of them).
 BASE_ROWS = {"SM6", "D1", "D8", "L8"}
-PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"]
+PROBE_ROWS = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "A4", "A5", "A6",
+              "A7", "U11", "U12"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -283,6 +305,12 @@ SHUTTER_RS = "core/src/recipe_stage_shutter.rs"
 MOTION_BLUR_RS = "core/src/motion_blur.rs"
 EDIT_PROPS_RS = "core/src/edit_props.rs"
 ACTIONS_COLOR_RS = "core/src/actions_color.rs"
+EDIT_STAGE_RS = "core/src/edit_stage.rs"
+OUTLINE_RS = "core/src/recipe_stage_outline.rs"
+BOX_SWIFT = "app/Sources/CanvasLayerBox.swift"
+STAGE_AIM_SWIFT = "app/Sources/EditorViewController+StageAim.swift"
+CANVAS_SWIFT = "app/Sources/EditorViewController+Canvas.swift"
+LANE_SWIFT = "app/Sources/ActionLaneView.swift"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
     "order-neighbours": (["a_gap_ends_the_chain"], [(
@@ -472,6 +500,48 @@ MUTANTS = {
         "            && self.bloom.strength == 0.0\n", "")]),
     "light-color-not-oklab": (["the_light_s_colour_blends_in_oklab"], [(
         ACTIONS_COLOR_RS, '    "/video/stage/light/color",\n', '    "/video/stage/light/colour",\n')]),
+    # ST7's eleven: one past the repo's ten — the phase's nine, and one each for the two rules
+    # its review added (which rectangle a filmed box is, a mode following the playhead).
+    "aim-base-camera": (["the_aim_goes_through_the_camera_at_the_action_s_start"], [(
+        EDIT_STAGE_RS, "            .evaluate_clip(&target, start)\n            .video\n"
+        "            .stage\n",
+        "            .evaluate_clip(&target, start)\n            .video\n"
+        "            .stage\n            .and(target.video.as_ref().and_then(|v| v.stage))\n")]),
+    "aim-fit-fill-swapped": (["a_region_on_a_flat_view_frames_it"], [(
+        EDIT_STAGE_RS, "            ZoomFit::Fit => across.max(down),\n"
+        "            ZoomFit::Fill => across.min(down),\n",
+        "            ZoomFit::Fit => across.min(down),\n"
+        "            ZoomFit::Fill => across.max(down),\n")]),
+    "aim-framing-from-target": (["the_framing_follows_the_plane_point_s_depth"], [(
+        EDIT_STAGE_RS, "        let framing = share * depth(&self.camera, point) / (card_w * focal(&self.stage));\n",
+        "        let framing = share * self.stage.framing + 0.0 * depth(&self.camera, point) / card_w;\n")]),
+    "aim-focus-pixels": (["a_focus_point_is_a_card_fraction"], [(
+        EDIT_STAGE_RS,
+        '        json!({"x": clamp(point[0] / card_w), "y": clamp(-point[1] / card_h)})\n',
+        '        json!({"x": clamp(point[0] + 0.0 * card_w), "y": clamp(-point[1] + 0.0 * card_h)})\n')]),
+    "aim-not-smooth": (["the_default_curve_is_smooth"], [(
+        EDIT_STAGE_RS, "pub(crate) const DEFAULT_CAMERA_CURVE: Curve = Curve::Smooth;\n",
+        "pub(crate) const DEFAULT_CAMERA_CURVE: Curve = Curve::EaseInOut;\n")]),
+    "inner-outline-own-camera": (["an_inner_level_s_outline_is_carried"], [(
+        OUTLINE_RS, "        for j in (0..=place).rev() {\n", "        for j in (0..=place).rev().take(0) {\n")]),
+    "filmed-box-flat-hit": (["A4"], [(
+        BOX_SWIFT, "        if filmed {\n            guard let quad, canvasQuadContains(quad, point) "
+        "else { return false }\n",
+        "        if false {\n            guard let quad, canvasQuadContains(quad, point) "
+        "else { return false }\n")]),
+    "filmed-box-whole-card": (["A4"], [(
+        BOX_SWIFT,
+        "                box.quad = stage.projection?.quad(box.containerCorners(of: box.rect, stage: stage))\n",
+        "                box.quad = stage.outline?.map { CGPoint(x: $0[0], y: $0[1]) }\n")]),
+    "zoom-region-on-filmed": (["A5"], [(
+        STAGE_AIM_SWIFT, "    func refusesFilmedRegion(_ purpose: CanvasRegionPurpose) -> Bool {\n",
+        "    func refusesFilmedRegion(_ purpose: CanvasRegionPurpose) -> Bool {\n"
+        "        if purpose == .zoom || purpose == .obscure { return false }\n")]),
+    "aim-sync-refresh-only": (["A5"], [(
+        CANVAS_SWIFT, "        // A scrub or playback leaving the aim's clip, or filming a region's.\n"
+        "        syncStageAim()\n", "")]),
+    "lane-curves-built-once": (["U11"], [(
+        LANE_SWIFT, "        if let shown = action,\n", "        if false, let shown = action,\n")]),
 }
 # The core test file each core mutant's named tests live in; `smooth_curve` for ST1's.
 TEST_FILE = {
@@ -501,6 +571,12 @@ TEST_FILE = {
     "unfilm-keeps-blur": "stage_blur",
     "neutral-ignores-look": "stage_look",
     "light-color-not-oklab": "stage_look",
+    "aim-base-camera": "stage_aim",
+    "aim-fit-fill-swapped": "stage_aim",
+    "aim-framing-from-target": "stage_aim",
+    "aim-focus-pixels": "stage_aim",
+    "aim-not-smooth": "stage_aim",
+    "inner-outline-own-camera": "stage_nest",
 }
 
 results = {}
@@ -877,17 +953,29 @@ def with_instance(binary, files):
         blur_rows(client)
         look_rows(client, base)
 
-    try:
-        launch_and(binary, log, rows)
-    except RuntimeError as error:
-        for row in set(APP_ROWS) & selected:
-            check(row, False, str(error))
-        return
-    try:
-        lines = [line.strip() for line in open(log, errors="replace") if "Frame Job: " in line]
-    except OSError:
-        lines = [f"{log} could not be read"]
-    check("Z1", not lines, f"{log.name}: grep 'Frame Job: ' printed {lines[:3] or 'nothing'}")
+    # ST7's rows on an instance of their own: a whole run's seventy-odd documents, each closed,
+    # left the first instance answering no call by the time they came last (A2 or A3 timed out
+    # at 600 s in three whole runs, every one of them passing on a fresh instance), the residue
+    # tools/proof/README.md's "Relaunch the instance between proof sessions" measures; #642.
+    sessions = [(log, rows)]
+    if set(AIM_ROWS) & selected:
+        sessions.append((WORK / "instance-aim.log", aim_rows))
+    for session_log, body in sessions:
+        try:
+            launch_and(binary, session_log, body)
+        except RuntimeError as error:
+            for row in set(APP_ROWS) & selected:
+                check(row, False, str(error))
+            return
+    lines = []
+    for session_log, _ in sessions:
+        try:
+            lines += [line.strip() for line in open(session_log, errors="replace")
+                      if "Frame Job: " in line]
+        except OSError:
+            lines.append(f"{session_log} could not be read")
+    check("Z1", not lines, f"{', '.join(l.name for l, _ in sessions)}: grep 'Frame Job: ' printed "
+          f"{lines[:3] or 'nothing'}")
     if "SM6" in selected and tree.get("renders") is not None and "SM6" in base:
         sha, renders = base["SM6"]
         differ = [at for at, a, b in zip(SM6_TIMES, tree["renders"], renders) if a != b]
@@ -2685,6 +2773,274 @@ def look_rows(client, base):
         attempt(lambda: l4(client, files), *sorted({"L4", "L7"} & selected))
 
 
+# ---- ST7: aim on the canvas ---------------------------------------------------------------
+
+# A canvas-shaped region (192 × 108) off the centre, A6's drag, and a wide one for `fill`.
+AIM_POINTS = ((400.0, 60.0), (592.0, 168.0))
+FILL_POINTS = ((100.0, 200.0), (420.0, 320.0))
+AIM_LENGTH = 10 * FRAME
+AIM_END = 20 * FRAME
+AIM_MARK = 6
+A2_MOVED = {"target": {"x": 0.1, "y": -0.08}, "tilt": 25, "turn": -20, "roll": 10}
+A2_AT = 12 * FRAME
+A2_END = 24 * FRAME
+A2B_STAGE = {"tilt": 40}
+A2B_CENTER = (150.0, 70.0)
+A2B_SIZE = (256.0, 144.0)
+A3_VIEW = {"tilt": 45, "framing": 0.6}
+# A4's cameras: a clip filling its canvas; a quarter-size clip in the bottom-right corner; a nest
+# turned 20 holding a half-size clip tilted 15.
+A4A_STAGE = {"tilt": 25, "turn": 20, "framing": 1.4}
+A4B_STAGE = {"tilt": 10, "turn": 20}
+A4B_FLAT = [(480.0, 270.0), (640.0, 270.0), (640.0, 360.0), (480.0, 360.0)]
+A4D_INNER = {"tilt": 15}
+A4D_OUTER = {"turn": 20}
+A4D_FLAT = [(160.0, 90.0), (480.0, 90.0), (480.0, 270.0), (160.0, 270.0)]
+
+
+def region_of(points):
+    """The op's region for a band between two canvas points: its centre as an offset from the
+    canvas's centre and its size, rounded as `canvasRound` rounds."""
+    (x1, y1), (x2, y2) = points
+    return {"x": round((x1 + x2) / 2 - CW / 2, 3), "y": round((y1 + y2) / 2 - CH / 2, 3),
+            "width": round(abs(x2 - x1), 3), "height": round(abs(y2 - y1), 3)}
+
+
+def oracle_unproject(stage, pixel):
+    """The card point (mm) this script's camera (no roll) films at canvas `pixel`."""
+    eye, right, up, forward, focal = oracle_basis(stage)
+    fx = pixel[0] / CW - 0.5
+    fy = (CH / 2 - pixel[1]) / CW
+    ray = [focal * forward[k] + fx * right[k] + fy * up[k] for k in range(3)]
+    along = -eye[2] / ray[2]
+    return (eye[0] + along * ray[0], eye[1] + along * ray[1])
+
+
+def picture_pixel(card):
+    """The flat picture pixel of a card point (mm), its card filling the canvas."""
+    card_h = 320.0 * CH / CW
+    return ((card[0] / 320.0 + 0.5) * CW, (0.5 - card[1] / card_h) * CH)
+
+
+def a2b_mark():
+    """Where A2 (b)'s marker sits on the picture: under the region's centre at the start."""
+    card = oracle_unproject(A2B_STAGE, (CW / 2 + A2B_CENTER[0], CH / 2 + A2B_CENTER[1]))
+    return tuple(int(round(v)) for v in picture_pixel(card))
+
+
+def squares(centres_or_boxes):
+    """A pixel function: white inside any of the boxes (x0, y0, x1, y1), black elsewhere."""
+    def pixel(x, y):
+        inside = any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in centres_or_boxes)
+        return (255, 255, 255) if inside else (0, 0, 0)
+    return pixel
+
+
+def aim_pictures():
+    folder = WORK / "media"
+    (ax, ay), (bx, by) = AIM_POINTS
+    m = AIM_MARK
+    fit = [(ax, ay, ax + m, ay + m), (bx - m, ay, bx, ay + m), (bx - m, by - m, bx, by),
+           (ax, by - m, ax + m, by)]
+    (fx0, fy0), (fx1, fy1) = FILL_POINTS
+    mid = (fx0 + fx1) / 2
+    fill = [(mid - m / 2, fy0, mid + m / 2, fy0 + m), (mid - m / 2, fy1 - m, mid + m / 2, fy1)]
+    u, v = a2b_mark()
+    made = {}
+    for name, boxes in (("aimfit", fit), ("aimfill", fill),
+                        ("dot", [(CW / 2 - 2, CH / 2 - 2, CW / 2 + 2, CH / 2 + 2)]),
+                        (f"aimbar-{u}-{v}", [(u - 10, v - 10, u + 10, v + 10)])):
+        path = folder / f"{name}.png"
+        made[name.split("-")[0]] = path if path.exists() else png(path, squares(boxes))
+    return made
+
+
+def white_box(frame, x0, y0, x1, y1):
+    """The bounding box (min x, min y, max x, max y) of the white pixels in the window, or None."""
+    xs, ys = [], []
+    for y in range(max(0, y0), min(CH, y1)):
+        for x in range(max(0, x0), min(CW, x1)):
+            if sum(frame[y * CW + x]) >= 3 * 128:
+                xs.append(x)
+                ys.append(y)
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def white_run(frame, row, x):
+    """The white run's length along `row` through column `x` (0 when `x` is not white)."""
+    line = frame[row * CW:(row + 1) * CW]
+    if sum(line[x]) < 3 * 128:
+        return 0
+    left, right = x, x
+    while left > 0 and sum(line[left - 1]) >= 3 * 128:
+        left -= 1
+    while right < CW - 1 and sum(line[right + 1]) >= 3 * 128:
+        right += 1
+    return right - left + 1
+
+
+def aim(doc, **arguments):
+    """`add_camera_action` on the doc's clip; the new action."""
+    made = doc.call("add_camera_action", clip=doc.clip, **arguments)
+    action = made["new_actions"][0]
+    return next(a for a in doc.state_clip()["actions"] if a["id"] == action)
+
+
+def a1(client, files):
+    doc = Depth(client, "a1fit", files["aimfit"])
+    try:
+        doc.stage({})
+        action = aim(doc, at=0, duration=AIM_LENGTH, region=region_of(AIM_POINTS), fit="fit")
+        frame = rgb(doc.shot("fit", at=AIM_END))
+        # Each marker, 6 px at a 0.3 share, is 20 px square at its frame corner.
+        size = AIM_MARK / 0.3
+        misses = []
+        for name, (x0, y0), outer in (("top-left", (0, 0), (0, 0)),
+                                      ("top-right", (CW - 60, 0), (CW - 1, 0)),
+                                      ("bottom-right", (CW - 60, CH - 60), (CW - 1, CH - 1)),
+                                      ("bottom-left", (0, CH - 60), (0, CH - 1))):
+            found = white_box(frame, x0, y0, x0 + 60, y0 + 60)
+            if found is None:
+                misses.append(f"{name}: no marker")
+                continue
+            corner = (found[0] if outer[0] == 0 else found[2], found[1] if outer[1] == 0 else found[3])
+            width, height = found[2] - found[0] + 1, found[3] - found[1] + 1
+            if (abs(corner[0] - outer[0]) > 2 or abs(corner[1] - outer[1]) > 2
+                    or abs(width - size) > 2 or abs(height - size) > 2):
+                misses.append(f"{name}: {found}")
+        check("A1", not misses and action["curve"] == "smooth",
+              f"fit: the four markers at the frame's corners, {size:.0f} px"
+              + (f"; {misses}" if misses else "") + f"; curve {action['curve']}")
+    finally:
+        doc.close()
+    doc = Depth(client, "a1fill", files["aimfill"])
+    try:
+        doc.stage({})
+        aim(doc, at=0, duration=AIM_LENGTH, region=region_of(FILL_POINTS), fit="fill")
+        frame = rgb(doc.shot("fill", at=AIM_END))
+        top = white_box(frame, CW // 2 - 40, 0, CW // 2 + 40, 60)
+        bottom = white_box(frame, CW // 2 - 40, CH - 60, CW // 2 + 40, CH)
+        check("A1", top is not None and bottom is not None and top[1] <= 2
+              and bottom[3] >= CH - 3,
+              f"fill: the top marker {top}, the bottom marker {bottom} (on the frame's top and "
+              "bottom edges ± 2 px)")
+    finally:
+        doc.close()
+
+
+def a2(client, files):
+    doc = Depth(client, "a2a", files["dot"])
+    try:
+        doc.stage(dict(SHARP))
+        doc.action(doc.clip, 0, 10 * FRAME, "linear", {"video": {"stage": A2_MOVED}})
+        (px, py), = oracle_points(A2_MOVED, [(CW / 2, CH / 2)])
+        aim(doc, at=A2_AT, duration=6 * FRAME,
+            region={"x": px - CW / 2, "y": py - CH / 2, "width": 320, "height": 180})
+        frame = rgb(doc.shot("end", at=A2_END))
+        found = [(x + 0.5, y + 0.5) for y in range(CH // 2 - 40, CH // 2 + 40)
+                 for x in range(CW // 2 - 40, CW // 2 + 40) if sum(frame[y * CW + x]) >= 3 * 128]
+        gx = sum(p[0] for p in found) / len(found) if found else math.inf
+        gy = sum(p[1] for p in found) / len(found) if found else math.inf
+        check("A2", abs(gx - CW / 2) <= 1 and abs(gy - CH / 2) <= 1,
+              f"(a) the dot under the region's centre ({px:.1f}, {py:.1f}) at the start lands at "
+              f"({gx:.2f}, {gy:.2f}), {len(found)} px, at the end (the frame's centre ± 1 px)")
+    finally:
+        doc.close()
+    doc = Depth(client, "a2b", files["aimbar"])
+    try:
+        doc.stage({**A2B_STAGE, **SHARP})
+        share = max(A2B_SIZE[0] / CW, A2B_SIZE[1] / CH)
+        aim(doc, at=0, duration=AIM_LENGTH,
+            region={"x": A2B_CENTER[0], "y": A2B_CENTER[1], "width": A2B_SIZE[0],
+                    "height": A2B_SIZE[1]})
+        start = rgb(doc.shot("start", at=0))
+        end = rgb(doc.shot("end", at=AIM_END))
+        before = white_run(start, int(CH / 2 + A2B_CENTER[1]), int(CW / 2 + A2B_CENTER[0]))
+        after = white_run(end, CH // 2, CW // 2)
+        check("A2", before > 0 and abs(after - before / share) <= 2,
+              f"(b) the marker off the target {before} px wide at the start, {after} px at the "
+              f"end, against {before / share:.1f} (÷ share {share:.2f}) ± 2")
+    finally:
+        doc.close()
+
+
+def a3(client, files):
+    doc = Depth(client, "a3", files["halves"])
+    try:
+        (px, py), = oracle_points(D2_VIEW, [(CW / 2, CH / 2 + 0.15 * CH)])
+        row = int(py)
+        doc.stage({**D2_VIEW, "f_number": 22})
+        sharp = edge_width(rgb(doc.shot("f22", at=AIM_END)), row)
+        doc.stage({**A3_VIEW, "f_number": 1.4})
+        action = aim(doc, at=0, duration=AIM_LENGTH, focus=[px - CW / 2, py - CH / 2])
+        open_width = edge_width(rgb(doc.shot("f1.4", at=AIM_END)), row)
+        check("A3", open_width - sharp <= 0.5,
+              f"the edge through the clicked point (row {row}) {open_width:.2f} px at f/1.4 "
+              f"after the focus action (end {action['end']}) against {sharp:.2f} px at f/22")
+    finally:
+        doc.close()
+
+
+def aim_rows(client):
+    files = {**pictures(), **aim_pictures()}
+    for row, body in (("A1", lambda: a1(client, files)), ("A2", lambda: a2(client, files)),
+                      ("A3", lambda: a3(client, files))):
+        if row in selected:
+            attempt(body, row)
+
+
+def point_between(inside, outside, margin=4.0):
+    """A canvas point at least `margin` px inside the canvas and every quad of `inside`, and more
+    than `margin` px outside the quad `outside`; the nearest to `inside`'s first quad's centroid
+    on a 2 px grid."""
+    canvas = [(0.0, 0.0), (CW, 0.0), (CW, CH), (0.0, CH)]
+    quads = [canvas] + inside
+    gx = sum(p[0] for p in inside[0]) / 4
+    gy = sum(p[1] for p in inside[0]) / 4
+
+    def deep(point, quad):
+        if outside_by(point, quad, 0.0):
+            return False
+        return all(abs((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]))
+                   / math.hypot(b[0] - a[0], b[1] - a[1]) > margin
+                   for a, b in zip(quad, quad[1:] + quad[:1]))
+    best = None
+    for y in range(1, CH, 2):
+        for x in range(1, CW, 2):
+            point = (float(x), float(y))
+            if all(deep(point, q) for q in quads) and outside_by(point, outside, margin):
+                d = (x - gx) ** 2 + (y - gy) ** 2
+                if best is None or d < best[0]:
+                    best = (d, point)
+    if best is None:
+        raise RuntimeError("no point lies between the two quads")
+    return list(best[1])
+
+
+def aim_request(files):
+    """What the probe's A rows are held to: the picture, A4's oracle quads and points, A6's band
+    and focus point."""
+    a4a_outline = oracle_outline(A4A_STAGE)
+    a4b_quad = oracle_points(A4B_STAGE, A4B_FLAT)
+    a4d_picture = oracle_points(A4D_OUTER, oracle_points(A4D_INNER, A4D_FLAT))
+    full = [(0.0, 0.0), (CW, 0.0), (CW, CH), (0.0, CH)]
+    (x1, y1), (x2, y2) = AIM_POINTS
+    return {
+        "picture": str(files["quarters"]),
+        "a4a": {"stage": A4A_STAGE, "outline": [list(p) for p in a4a_outline],
+                "outside": point_between([full], a4a_outline)},
+        "a4b": {"stage": A4B_STAGE, "quad": [list(p) for p in a4b_quad],
+                "outside": point_between([oracle_outline(A4B_STAGE)], a4b_quad)},
+        "a4d": {"inner": A4D_INNER, "outer": A4D_OUTER,
+                "picture": [list(p) for p in a4d_picture],
+                "outside": point_between([oracle_outline(A4D_OUTER)], a4d_picture)},
+        "a6": {"points": [list(p) for p in AIM_POINTS], "region": region_of(AIM_POINTS),
+               "focus_point": [(x1 + x2) / 2 + 20, (y1 + y2) / 2 + 10],
+               "focus": [round((x1 + x2) / 2 + 20 - CW / 2, 3),
+                         round((y1 + y2) / 2 + 10 - CH / 2, 3)]},
+    }
+
+
 # ---- ST2's probe rows ----------------------------------------------------------------------
 
 def build_probe(root=ROOT):
@@ -2712,7 +3068,11 @@ def probe_rows(root=ROOT):
         return
     folder = WORK / "probe" / "rows"
     request = WORK / "probe" / "request.json"
-    request.write_text(json.dumps({"work": str(folder)}))
+    try:
+        aim = aim_request(pictures())
+    except Exception as error:  # noqa: BLE001 — scored on the A rows, never the run's
+        aim = {"error": f"{type(error).__name__}: {error}"}
+    request.write_text(json.dumps({"work": str(folder), "aim": aim}))
     try:
         run = subprocess.run([str(probe), str(request)], capture_output=True, text=True,
                              timeout=300)

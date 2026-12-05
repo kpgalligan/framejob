@@ -220,7 +220,11 @@ map "stage-3d" ST2, §11 ST-15: enabled when the selection holds a clip with pix
 nest or adjustment clip and not put behind a subject; checked when every such clip is filmed, a
 dash when some are; all filmed writes one `set_video {stage: null}` on them all, otherwise one
 `set_video {stage: {}}` on those without, each filmed clip's camera kept; one undo step "Film in
-3D"; no key equivalent — bare Z is Zoom to Region; its mirror is `set_video`'s `stage`), Camera Layout ▸
+3D"; no key equivalent — bare Z is Zoom to Region; its mirror is `set_video`'s `stage`), Aim 3D
+Camera (road map "stage-3d" ST7, §11 ST-15 as amended at ST7 (f): arms the canvas's aim mode, §4.2 —
+a drag aims the camera at a region, an ⌥-click sets the focus, each one `add_camera_action` at
+the playhead; enabled for exactly one selected clip with a base `video.stage` drawing at the
+playhead on an unlocked track; no key equivalent; its mirror is `add_camera_action`), Camera Layout ▸
 (road map creator-jobs CO6, §11 CO-66: Corner ▸, Rounded Corner ▸ and Circle ▸, each Bottom
 Right · Bottom Left · Top Right · Top Left, a separator, then Side by Side · Stacked · Camera
 Full · Screen Only; one selector, `switchCameraLayout:`; two selected picture clips on

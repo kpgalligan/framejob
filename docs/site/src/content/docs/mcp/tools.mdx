@@ -3,13 +3,13 @@ title: "All tools"
 description: "Every tool Frame Job gives an agent, each linked to its reference, and how a tool publishes the arguments it takes."
 ---
 
-Frame Job gives an agent 125 tools. This page names every one and links to its full reference, and says how a client can read what each one takes.
+Frame Job gives an agent 126 tools. This page names every one and links to its full reference, and says how a client can read what each one takes.
 
 ## The tool catalog
 
-The 125 tools come in two kinds.
+The 126 tools come in two kinds.
 
-- **69 edit tools.** Each makes one kind of edit to the project, as one undo step. These also take `scope`, which aims the edit inside a [nest](/mcp/nests/) by the nest's id.
+- **70 edit tools.** Each makes one kind of edit to the project, as one undo step. These also take `scope`, which aims the edit inside a [nest](/mcp/nests/) by the nest's id.
 - **56 app tools.** These work with files, read things, change what the app is showing, or run a whole command such as `record_screen` or `make_vertical_version`.
 
 Every tool takes `project`, which says which open project it acts on. Leave it out for the front project. See [How tool calls behave](/mcp/tool-calls/).
@@ -156,6 +156,7 @@ The groups run in the order of the sidebar. Each tool links to its own entry, wi
 | --- | --- | --- |
 | [`add_action`](/mcp/tools-animation/#add_action) | Adds an animation span to a clip. | Yes |
 | [`add_zoom_action`](/mcp/tools-animation/#add_zoom_action) | Adds an animation that zooms the picture to a rectangle. | Yes |
+| [`add_camera_action`](/mcp/tools-animation/#add_camera_action) | Adds an animation that aims a filmed clip's 3D camera at a rectangle or focuses it on a point. | Yes |
 | [`set_action`](/mcp/tools-animation/#set_action) | Moves or re-times an action, or changes its curve. | Yes |
 | [`set_action_end`](/mcp/tools-animation/#set_action_end) | Sets what an action animates to. | Yes |
 | [`remove_action`](/mcp/tools-animation/#remove_action) | Removes an action. | Yes |

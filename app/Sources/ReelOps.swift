@@ -1128,6 +1128,39 @@ extension ReelOp {
         return ReelOp(name: "add_zoom_action", args: a.values)
     }
 
+    /// An aim of a filmed clip's camera at CLIP time `at` (spec §11 ST-15 as
+    /// amended at ST7): `region` in CANVAS pixels (its centre as an offset
+    /// from the canvas's centre, y down) and `focus` a canvas point in the
+    /// same frame. Every nil omits its key, so the core's defaults apply —
+    /// 1 s, `fit`, `smooth` — and with neither `region` nor `focus` the
+    /// camera aims back to flat.
+    static func addCameraAction(
+        clip: UInt32, at: Ticks, duration: Ticks? = nil, region: ZoomRegion? = nil,
+        focus: (Double, Double)? = nil, fit: ZoomFit? = nil, curve: Curve? = nil
+    ) -> ReelOp {
+        addCameraActionRaw(
+            clip: clip, at: at, duration: duration, region: region.map { $0.dictionary as Any },
+            focus: focus.map { [$0.0, $0.1] as Any }, fit: fit, curve: curve)
+    }
+
+    /// The same op with the `region` and `focus` the CALLER wrote, forwarded
+    /// unread when present — the agent door's factory, as
+    /// `addZoomActionRaw` is; the core names a bad member.
+    static func addCameraActionRaw(
+        clip: UInt32, at: Ticks, duration: Ticks? = nil, region: Any? = nil, focus: Any? = nil,
+        fit: ZoomFit? = nil, curve: Curve? = nil
+    ) -> ReelOp {
+        var a = OpArgs()
+        a.put("clip", clip)
+        a.put("at", at)
+        a.put("duration", duration)
+        a.put("region", region)
+        a.put("focus", focus)
+        a.put("fit", fit?.rawValue)
+        a.put("curve", curve?.rawValue)
+        return ReelOp(name: "add_camera_action", args: a.values)
+    }
+
     /// A speed ramp preset in one step (spec §11 SR-23): `from` and `to` are
     /// CLIP time, both or neither (the whole clip); `hold` only for a dip or a
     /// burst. Every nil is omitted, so the core's defaults apply —

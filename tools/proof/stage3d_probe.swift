@@ -1,4 +1,5 @@
-// Road map "stage-3d" ST2, ST4, ST5 and ST6 (spec §11 ST-5, ST-10, ST-12, ST-13, ST-15): the probe of `stage3d_proof.py`'s U rows,
+// Road map "stage-3d" ST2, ST4, ST5, ST6 and ST7 (spec §11 ST-5, ST-9, ST-10, ST-12, ST-13, ST-15):
+// the probe of `stage3d_proof.py`'s U rows and ST7's A4–A7,
 // compiled as `main.swift` over `app/Sources` through `swift_build.build()` with
 // `FRAMEJOB_DEV_TOOLS`, so every row drives the app's own `ClipPane`, `InspectorBinding`,
 // `EditorViewController` and `ProjectDocument` (`co3_probe.swift` is the template).
@@ -52,6 +53,33 @@
 //   Look", of one `set_video` whose stage is every look key at its default; on a clip with no
 //   base stage (an action selected) Reset, Bloom's quick 50 % and Bloom's row default each
 //   commit and answer no ops, and the clip still has no stage.
+// - A4 (ST7) on an editor window over a 640 × 360 canvas of the request's picture, each box held
+//   to the request's oracle (`stage3d_proof.py`'s camera): (a) a clip filling its canvas, filmed:
+//   its `corners` within 0.01 px of `oracle_outline`, `hit(at:)` `.body` at the quad's centroid
+//   and `.empty` at a point inside the flat rectangle and outside the quad, no `.handle` at a flat
+//   handle point, and `beginGesture` with one `continueGesture` inside it commits nothing and
+//   calls `onRefuse` once; (b) a quarter-size filmed clip in the bottom-right corner over a flat
+//   full-canvas clip: its `corners` on `oracle_quad`, `.body(front)` at that quad's centroid,
+//   `.body(back)` inside the level's outline and outside the quad; (c) the front clip nested
+//   (a flat nest): the nest hit at the picture quad's centroid and not at (b)'s point; (d) a nest
+//   filmed with turn 20 holding a half-size clip filmed with tilt 15: the nest box's picture
+//   `quad` on the two-camera oracle, the nest hit at its centroid and not at a point inside the
+//   nest's own quad and outside the picture.
+// - A5 (ST7) on a clip whose action tilts it: off neutral, `zoomToRegion(nil)` arms nothing and
+//   posts `filmedRegionSentence(.zoom)`; at a neutral playhead it arms, and `setPlayhead(_:)`
+//   alone to a filmed instant ends it; the aim mode armed, `setPlayhead` before the clip ends it;
+//   `stageAimCommitted` and `stageFocusPicked` there commit nothing; crop mode on at a neutral
+//   playhead is off after `setPlayhead` into the move and after a `set_video` tilt; `zoomBack(nil)`
+//   still commits.
+// - A6 (ST7) a drag through `StageAimView`'s mouse handlers between the request's two points
+//   commits one edit, "Aim 3D Camera", whose project is the request's `{op, clip, at, region,
+//   fit: "fit"}` applied to the one before; an ⌥-press one "Set 3D Focus" of `{op, clip, at,
+//   focus}`; each ends the mode and selects the new action.
+// - A7 (ST7) Clip ▸ Aim 3D Camera follows Film in 3D with no key; enabled for one clip with a base
+//   stage under the playhead, disabled for none, two, an unfilmed clip and a locked track.
+// - U11 (ST7) `ActionLaneView.curveChoices`: five with `smooth` for a hand-written smooth Speed
+//   action, five for a plain action, four once its end gains a speed and `refresh()` runs.
+// - U12 (ST7) `Curve.transitionCases(stored: .smooth)` ends in `smooth`; `(stored: .linear)` has none.
 
 import AppKit
 
@@ -73,7 +101,8 @@ guard arguments.count == 2,
     let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
     let workPath = request["work"] as? String
 else {
-    for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"] {
+    for id in ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "A4", "A5", "A6",
+               "A7", "U11", "U12"] {
         row(id, false, "the request could not be read")
     }
     printJSON(["rows": rows])
@@ -716,6 +745,514 @@ if let (document, ids) = makeDocument(clips: 2), let event = click {
             : problems.joined(separator: "; "))
 } else {
     row("U10", false, "the fixture could not be made")
+}
+
+// ---- ST7: aim on the canvas -----------------------------------------------------------------
+
+let aimRequest = request["aim"] as? [String: Any] ?? [:]
+
+func op(_ name: String, _ args: [String: Any]) -> ReelOp { ReelOp(name: name, args: args) }
+
+func apply(_ document: ProjectDocument, _ name: String, _ args: [String: Any]) {
+    document.performGroupedEdit(name, [op(name, args)])
+}
+
+func points(_ value: Any?) -> [CGPoint] {
+    (value as? [[Double]] ?? []).compactMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
+}
+
+func centroid(_ quad: [CGPoint]) -> CGPoint {
+    CGPoint(x: quad.map(\.x).reduce(0, +) / CGFloat(max(quad.count, 1)),
+            y: quad.map(\.y).reduce(0, +) / CGFloat(max(quad.count, 1)))
+}
+
+func near(_ a: [CGPoint], _ b: [CGPoint], _ tolerance: CGFloat = 0.01) -> Bool {
+    a.count == b.count && a.count == 4
+        && zip(a, b).allSatisfy { abs($0.x - $1.x) <= tolerance && abs($0.y - $1.y) <= tolerance }
+}
+
+func described(_ quad: [CGPoint]?) -> String {
+    (quad ?? []).map { String(format: "(%.3f, %.3f)", $0.x, $0.y) }.joined(separator: " ")
+}
+
+/// A 640 × 360 document holding the request's picture as an image media, nothing on it yet.
+func aimDocument() -> ProjectDocument? {
+    guard let picture = aimRequest["picture"] as? String else { return nil }
+    let document = ProjectDocument()
+    documents.append(document)
+    apply(document, "set_canvas", ["width": 640, "height": 360])
+    apply(document, "add_media", ["descriptor": [
+        "path": picture, "kind": "image", "width": 640, "height": 360]])
+    return document.project.snapshot.media.isEmpty ? nil : document
+}
+
+/// A clip of the picture on track `index` (0 the back) over [start, start + length), `video`
+/// patched on; its id.
+func aimClip(_ document: ProjectDocument, track index: Int, start: Ticks = 0,
+             length: Ticks = 4 * second, video: [String: Any] = [:]) -> UInt32? {
+    while document.project.snapshot.tracks.count <= index {
+        apply(document, "add_track", ["index": document.project.snapshot.tracks.count])
+    }
+    guard let media = document.project.snapshot.media.first?.id else { return nil }
+    let track = document.project.snapshot.tracks[index].id
+    let before = Set(document.project.snapshot.clips.map(\.id))
+    apply(document, "add_clip", ["track": track, "media": media, "at": start])
+    guard let id = document.project.snapshot.clips.first(where: { !before.contains($0.id) })?.id
+    else { return nil }
+    apply(document, "trim_end", ["clip": id, "to": start + length])
+    if !video.isEmpty { apply(document, "set_video", ["clips": [id], "patch": video]) }
+    return id
+}
+
+/// The document's editor in its own (transparent) window, `selection` selected at `playhead`.
+func aimEditor(_ document: ProjectDocument, _ selection: Set<UInt32>, at playhead: Ticks)
+    -> EditorViewController?
+{
+    NSDocumentController.shared.addDocument(document)
+    document.makeWindowControllers()
+    guard let window = document.windowControllers.first?.window,
+        let controller = window.contentViewController as? EditorViewController
+    else { return nil }
+    window.alphaValue = 0
+    document.showWindows()
+    spin(1.0)
+    document.selection = selection
+    controller.setPlayhead(playhead)
+    controller.viewStateDidChange()
+    spin(0.3)
+    kept.append(controller)
+    return controller
+}
+
+func closeEditor(_ document: ProjectDocument, _ controller: EditorViewController) {
+    controller.playback.pause()
+    document.close()
+    spin(0.2)
+}
+
+func hit(_ canvas: PreviewCanvasView, _ point: CGPoint) -> CanvasHit {
+    canvas.hit(at: canvas.canvasToView(point))
+}
+
+// ---- A4 -------------------------------------------------------------------------------------
+
+do {
+    var problems: [String] = []
+    let a = aimRequest["a4a"] as? [String: Any] ?? [:]
+    let b = aimRequest["a4b"] as? [String: Any] ?? [:]
+    let d = aimRequest["a4d"] as? [String: Any] ?? [:]
+    // (a) a clip filling its canvas.
+    if let document = aimDocument(),
+        let clip = aimClip(document, track: 0, video: ["stage": a["stage"] ?? [:]]),
+        let controller = aimEditor(document, [clip], at: second),
+        let canvas = controller.previewCanvas
+    {
+        let outline = points(a["outline"])
+        let outside = points([a["outside"] ?? []]).first ?? .zero
+        let box = canvas.box(for: clip)
+        if box?.filmed != true || !near(box?.corners ?? [], outline) {
+            problems.append("(a) corners \(described(box?.corners)) against \(described(outline))")
+        }
+        let middle = centroid(outline)
+        if hit(canvas, middle) != .body(clip) { problems.append("(a) centroid hit \(hit(canvas, middle))") }
+        if hit(canvas, outside) != .empty { problems.append("(a) outside the quad hit \(hit(canvas, outside))") }
+        let flat = CGRect(x: 0, y: 0, width: 640, height: 360)
+        for handle in CanvasHandle.allCases {
+            if case .handle = hit(canvas, handle.point(in: flat)) {
+                problems.append("(a) a handle at the flat \(handle)")
+            }
+        }
+        var refusals = 0
+        let original = canvas.onRefuse
+        canvas.onRefuse = { refusal in
+            refusals += 1
+            original?(refusal)
+        }
+        let before = document.project.json
+        let start = canvas.canvasToView(middle)
+        canvas.beginGesture(at: start, flags: [], clicks: 1)
+        canvas.continueGesture(at: CGPoint(x: start.x + 30, y: start.y + 12), flags: [])
+        canvas.endGesture(at: CGPoint(x: start.x + 30, y: start.y + 12), flags: [])
+        spin(0.2)
+        if document.project.json != before || refusals != 1 {
+            problems.append("(a) the drag: project changed \(document.project.json != before), "
+                + "\(refusals) refusals")
+        }
+        closeEditor(document, controller)
+    } else {
+        problems.append("(a) the fixture could not be made")
+    }
+    // (b) and (c): a quarter-size filmed clip over a flat full-canvas clip, then nested.
+    if let document = aimDocument(), let back = aimClip(document, track: 0),
+        let front = aimClip(document, track: 1, video: [
+            "scale": 0.25, "x": 240, "y": 135, "stage": b["stage"] ?? [:]]),
+        let controller = aimEditor(document, [front], at: second),
+        let canvas = controller.previewCanvas
+    {
+        let quad = points(b["quad"])
+        let outside = points([b["outside"] ?? []]).first ?? .zero
+        let box = canvas.box(for: front)
+        if box?.filmed != true || !near(box?.corners ?? [], quad) {
+            problems.append("(b) corners \(described(box?.corners)) against \(described(quad))")
+        }
+        if hit(canvas, centroid(quad)) != .body(front) {
+            problems.append("(b) the quad's centroid hit \(hit(canvas, centroid(quad)))")
+        }
+        if hit(canvas, outside) != .body(back) {
+            problems.append("(b) inside the outline, outside the quad hit \(hit(canvas, outside))")
+        }
+        let clips = Set(document.project.snapshot.clips.map(\.id))
+        apply(document, "nest", ["clips": [front]])
+        let nest = document.project.snapshot.clips.first { !clips.contains($0.id) }?.id
+        document.selection = nest.map { [$0] } ?? []
+        controller.viewStateDidChange()
+        spin(0.3)
+        if let nest {
+            if hit(canvas, centroid(quad)) != .body(nest) {
+                problems.append("(c) the picture's centroid hit \(hit(canvas, centroid(quad)))")
+            }
+            if hit(canvas, outside) != .body(back) {
+                problems.append("(c) inside the outline, outside the picture hit \(hit(canvas, outside))")
+            }
+        } else {
+            problems.append("(c) no nest clip")
+        }
+        closeEditor(document, controller)
+    } else {
+        problems.append("(b) the fixture could not be made")
+    }
+    // (d) a filmed nest holding a filmed clip.
+    if let document = aimDocument(),
+        let inner = aimClip(document, track: 0, video: ["scale": 0.5, "stage": d["inner"] ?? [:]])
+    {
+        let clips = Set(document.project.snapshot.clips.map(\.id))
+        apply(document, "nest", ["clips": [inner]])
+        if let nest = document.project.snapshot.clips.first(where: { !clips.contains($0.id) })?.id {
+            apply(document, "set_video", ["clips": [nest], "patch": ["stage": d["outer"] ?? [:]]])
+            if let controller = aimEditor(document, [nest], at: second),
+                let canvas = controller.previewCanvas
+            {
+                let picture = points(d["picture"])
+                let outside = points([d["outside"] ?? []]).first ?? .zero
+                let box = canvas.box(for: nest)
+                let quad = box?.picture?.first?.quad
+                if box?.filmed != true || !near(quad ?? [], picture) {
+                    problems.append("(d) the picture \(described(quad)) against \(described(picture))")
+                }
+                if hit(canvas, centroid(picture)) != .body(nest) {
+                    problems.append("(d) the picture's centroid hit \(hit(canvas, centroid(picture)))")
+                }
+                if hit(canvas, outside) == .body(nest) {
+                    problems.append("(d) inside the nest's quad, outside the picture hit the nest")
+                }
+                closeEditor(document, controller)
+            } else {
+                problems.append("(d) no editor")
+            }
+        } else {
+            problems.append("(d) no nest clip")
+        }
+    } else {
+        problems.append("(d) the fixture could not be made")
+    }
+    row("A4", problems.isEmpty,
+        problems.isEmpty
+            ? "(a) the box on the oracle's outline, hit inside it only, no handle, a drag refused "
+                + "once; (b) the quarter clip's quad on the oracle, the back clip hit beside it; "
+                + "(c) the flat nest hit on its picture only; (d) the filmed nest's picture on the "
+                + "two-camera oracle"
+            : problems.joined(separator: "; "))
+}
+
+// ---- A5 -------------------------------------------------------------------------------------
+
+if let document = aimDocument(),
+    let clip = aimClip(document, track: 0, start: second, video: ["stage": [String: Any]()])
+{
+    var problems: [String] = []
+    apply(document, "add_action", ["clip": clip, "at": second, "duration": second])
+    if let action = document.project.snapshot.clip(clip)?.actions.first?.id {
+        apply(document, "set_action_end", [
+            "clip": clip, "action": action, "patch": ["video": ["stage": ["tilt": 30]]]])
+    }
+    let (before, neutral, moving, filmed) = (second / 2, 3 * second / 2, 5 * second / 2,
+                                             7 * second / 2)
+    if let controller = aimEditor(document, [clip], at: filmed),
+        let canvas = controller.previewCanvas
+    {
+        var refusals: [String] = []
+        let observer = NotificationCenter.default.addObserver(
+            forName: .projectDocumentDidRefuse, object: document, queue: nil
+        ) { note in
+            if let refusal = note.userInfo?["refusal"] as? ReelRefusal { refusals.append(refusal.reason) }
+        }
+        controller.zoomToRegion(nil)
+        spin(0.1)
+        if controller.canvasRegion != nil
+            || refusals != [EditorViewController.filmedRegionSentence(.zoom)]
+        {
+            problems.append("off neutral: armed \(controller.canvasRegion != nil), refusals \(refusals)")
+        }
+        NotificationCenter.default.removeObserver(observer)
+        controller.setPlayhead(neutral)
+        spin(0.1)
+        controller.zoomToRegion(nil)
+        spin(0.1)
+        let armed = controller.canvasRegion != nil
+        controller.setPlayhead(filmed)
+        spin(0.1)
+        if !armed || controller.canvasRegion != nil {
+            problems.append("neutral: armed \(armed), after setPlayhead to a filmed instant "
+                + "\(controller.canvasRegion != nil)")
+        }
+        controller.endRegionMode()
+        controller.setPlayhead(neutral)
+        spin(0.1)
+        controller.aimStageCamera(nil)
+        let aimArmed = controller.stageAim != nil
+        controller.setPlayhead(before)
+        spin(0.1)
+        if !aimArmed || controller.stageAim != nil {
+            problems.append("aim: armed \(aimArmed), after setPlayhead before the clip "
+                + "\(controller.stageAim != nil)")
+        }
+        controller.endStageAim()
+        let unchanged = document.project.json
+        controller.stageAimCommitted(CGRect(x: 100, y: 100, width: 192, height: 108), fill: false)
+        controller.stageFocusPicked(CGPoint(x: 300, y: 200))
+        spin(0.1)
+        if document.project.json != unchanged {
+            problems.append("a commit with the playhead off the clip wrote")
+        }
+        controller.setPlayhead(neutral)
+        spin(0.1)
+        canvas.setCropMode(true)
+        let cropOn = canvas.cropMode
+        controller.setPlayhead(moving)
+        spin(0.1)
+        let afterMove = canvas.cropMode
+        controller.setPlayhead(neutral)
+        spin(0.1)
+        canvas.setCropMode(true)
+        let cropAgain = canvas.cropMode
+        document.applyEdit("Tilt", op("set_video", ["clips": [clip], "patch": ["stage": ["tilt": 20]]]))
+        spin(0.3)
+        if !cropOn || afterMove || !cropAgain || canvas.cropMode {
+            problems.append("crop: on \(cropOn), after the move \(afterMove), on again \(cropAgain), "
+                + "after the tilt \(canvas.cropMode)")
+        }
+        controller.setPlayhead(4 * second)
+        spin(0.1)
+        let count = document.project.snapshot.clip(clip)?.actions.count ?? 0
+        controller.zoomBack(nil)
+        spin(0.1)
+        if document.project.snapshot.clip(clip)?.actions.count != count + 1 {
+            problems.append("Zoom Back did not commit")
+        }
+        closeEditor(document, controller)
+    } else {
+        problems.append("no editor")
+    }
+    row("A5", problems.isEmpty,
+        problems.isEmpty
+            ? "Zoom to Region refused off neutral with the sentence; armed at neutral and ended by "
+                + "the playhead; the aim ended by the playhead; no commit off the clip; crop ended "
+                + "both ways; Zoom Back commits"
+            : problems.joined(separator: "; "))
+} else {
+    row("A5", false, "the fixture could not be made")
+}
+
+// ---- A6 -------------------------------------------------------------------------------------
+
+func mouse(_ type: NSEvent.EventType, _ window: NSWindow, _ canvas: PreviewCanvasView,
+           _ point: CGPoint, _ flags: NSEvent.ModifierFlags = []) -> NSEvent? {
+    let location = canvas.convert(canvas.canvasToView(point), to: nil)
+    return NSEvent.mouseEvent(
+        with: type, location: location, modifierFlags: flags, timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+        pressure: 1)
+}
+
+if let document = aimDocument(),
+    let clip = aimClip(document, track: 0, video: ["stage": [String: Any]()]),
+    let controller = aimEditor(document, [clip], at: second),
+    let canvas = controller.previewCanvas, let window = controller.view.window
+{
+    var problems: [String] = []
+    let a6 = aimRequest["a6"] as? [String: Any] ?? [:]
+    let ends = points(a6["points"])
+    let focusPoint = points([a6["focus_point"] ?? []]).first ?? .zero
+    func expected(_ extra: [String: Any]) -> String? {
+        let args = ["clip": clip, "at": second].merging(extra) { $1 }
+        guard case .applied(let next)? = try? document.project.applying([op("add_camera_action", args)])
+        else { return nil }
+        return next.json
+    }
+    let region = expected(["region": a6["region"] ?? [:], "fit": "fit"])
+    let focus = expected(["focus": a6["focus"] ?? []])
+    // The drag.
+    let before = document.project.json
+    controller.aimStageCamera(nil)
+    if let aim = controller.stageAim, ends.count == 2 {
+        let middle = CGPoint(x: (ends[0].x + ends[1].x) / 2, y: (ends[0].y + ends[1].y) / 2)
+        if let down = mouse(.leftMouseDown, window, canvas, ends[0]) { aim.mouseDown(with: down) }
+        if let drag = mouse(.leftMouseDragged, window, canvas, middle) { aim.mouseDragged(with: drag) }
+        if let drag = mouse(.leftMouseDragged, window, canvas, ends[1]) { aim.mouseDragged(with: drag) }
+        if let up = mouse(.leftMouseUp, window, canvas, ends[1]) { aim.mouseUp(with: up) }
+        spin(0.3)
+        let name = document.undoManager?.undoActionName ?? ""
+        let added = document.project.snapshot.clip(clip)?.actions.last?.id
+        if region == nil || document.project.json != region || name != "Aim 3D Camera"
+            || controller.stageAim != nil || added == nil || document.selectedAction != added
+        {
+            problems.append("the drag: the expected op's project \(region != nil), equal "
+                + "\(document.project.json == region), step \(name), mode \(controller.stageAim != nil), "
+                + "selected \(String(describing: document.selectedAction)) of \(String(describing: added))")
+        }
+        document.undoManager?.undo()
+        spin(0.3)
+        if document.project.json != before { problems.append("one undo did not take the drag back") }
+    } else {
+        problems.append("the mode did not arm")
+    }
+    // The ⌥-press.
+    controller.aimStageCamera(nil)
+    if let aim = controller.stageAim {
+        if let down = mouse(.leftMouseDown, window, canvas, focusPoint, .option) { aim.mouseDown(with: down) }
+        spin(0.3)
+        let name = document.undoManager?.undoActionName ?? ""
+        let added = document.project.snapshot.clip(clip)?.actions.last?.id
+        if focus == nil || document.project.json != focus || name != "Set 3D Focus"
+            || controller.stageAim != nil || added == nil || document.selectedAction != added
+        {
+            problems.append("the ⌥-press: equal \(document.project.json == focus), step \(name), "
+                + "mode \(controller.stageAim != nil)")
+        }
+    } else {
+        problems.append("the mode did not arm again")
+    }
+    row("A6", problems.isEmpty,
+        problems.isEmpty
+            ? "a drag → one Aim 3D Camera of {op, clip, at, region, fit: fit}; an ⌥-press → one "
+                + "Set 3D Focus of {op, clip, at, focus}; each ends the mode and selects the action"
+            : problems.joined(separator: "; "))
+    closeEditor(document, controller)
+} else {
+    row("A6", false, "the fixture could not be made")
+}
+
+// ---- A7 -------------------------------------------------------------------------------------
+
+if let document = aimDocument(),
+    let filmed = aimClip(document, track: 0, video: ["stage": [String: Any]()]),
+    let flat = aimClip(document, track: 1),
+    let locked = aimClip(document, track: 2, video: ["stage": [String: Any]()]),
+    let controller = aimEditor(document, [], at: second)
+{
+    var problems: [String] = []
+    if let track = document.project.snapshot.clip(locked)?.track {
+        apply(document, "set_track", ["track": track, "locked": true])
+    }
+    let clipMenu = NSApp.mainMenu?.items.first { $0.title == "Clip" }?.submenu
+    let titles = clipMenu?.items.map(\.title) ?? []
+    let film = titles.firstIndex(of: "Film in 3D")
+    let aimIndex = titles.firstIndex(of: "Aim 3D Camera")
+    let item = aimIndex.flatMap { clipMenu?.items[$0] }
+    if film == nil || aimIndex != film.map({ $0 + 1 }) || item?.keyEquivalent != ""
+        || item?.action != #selector(EditorViewController.aimStageCamera(_:))
+    {
+        problems.append("the Clip menu \(titles)")
+    }
+    func enabled(_ selection: Set<UInt32>) -> Bool {
+        document.selection = selection
+        controller.viewStateDidChange()
+        spin(0.2)
+        let probe = NSMenuItem(
+            title: "Aim 3D Camera", action: #selector(EditorViewController.aimStageCamera(_:)),
+            keyEquivalent: "")
+        return controller.validateUserInterfaceItem(probe)
+    }
+    let answers = [
+        enabled([filmed]), enabled([]), enabled([filmed, flat]), enabled([flat]), enabled([locked]),
+    ]
+    if answers != [true, false, false, false, false] {
+        problems.append("enabled for one filmed, none, two, unfilmed, locked: \(answers)")
+    }
+    row("A7", problems.isEmpty,
+        problems.isEmpty
+            ? "after Film in 3D, no key; enabled for one filmed clip only"
+            : problems.joined(separator: "; "))
+    closeEditor(document, controller)
+} else {
+    row("A7", false, "the fixture could not be made")
+}
+
+// ---- U11, U12 -------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 2) {
+    var problems: [String] = []
+    for clip in ids {
+        apply(document, "add_action", ["clip": clip, "at": second, "duration": second])
+    }
+    let speedy = ids[0], plain = ids[1]
+    let speedAction = document.project.snapshot.clip(speedy)?.actions.first?.id ?? 0
+    let plainAction = document.project.snapshot.clip(plain)?.actions.first?.id ?? 0
+    apply(document, "set_action_end", ["clip": speedy, "action": speedAction, "patch": ["speed": 0.5]])
+    // A hand-written file's smooth Speed action: the doors refuse it, so it is written in.
+    var smoothDocument: ProjectDocument?
+    if var json = (try? JSONSerialization.jsonObject(with: Data(document.project.json.utf8)))
+        as? [String: Any], var clips = json["clips"] as? [[String: Any]]
+    {
+        for index in clips.indices where (clips[index]["id"] as? NSNumber)?.uint32Value == speedy {
+            var actions = clips[index]["actions"] as? [[String: Any]] ?? []
+            for a in actions.indices { actions[a]["curve"] = "smooth" }
+            clips[index]["actions"] = actions
+        }
+        json["clips"] = clips
+        let package = work.appendingPathComponent("u11.framejob", isDirectory: true)
+        try? FileManager.default.removeItem(at: package)
+        try? FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: json) {
+            try? data.write(to: package.appendingPathComponent("project.json"))
+            let read = ProjectDocument()
+            if (try? read.read(from: package, ofType: ProjectDocument.projectTypeIdentifier)) != nil {
+                documents.append(read)
+                smoothDocument = read
+            }
+        }
+    }
+    if let smoothDocument {
+        let pane = clipPane(smoothDocument, [speedy], action: speedAction)
+        let lane = ActionLaneView(binding: pane.binding, inspector: nil)
+        if lane.curveChoices.count != 5 || !lane.curveChoices.contains(.smooth) {
+            problems.append("the smooth Speed action's choices \(lane.curveChoices)")
+        }
+    } else {
+        problems.append("the hand-written file could not be read")
+    }
+    let pane = clipPane(document, [plain], action: plainAction)
+    let lane = ActionLaneView(binding: pane.binding, inspector: nil)
+    let plainChoices = lane.curveChoices
+    apply(document, "set_action_end", ["clip": plain, "action": plainAction, "patch": ["speed": 0.5]])
+    pane.binding.invalidate()
+    lane.refresh()
+    if plainChoices.count != 5 || lane.curveChoices.count != 4 || lane.curveChoices.contains(.smooth) {
+        problems.append("the plain action's choices \(plainChoices), after a speed \(lane.curveChoices)")
+    }
+    row("U11", problems.isEmpty,
+        problems.isEmpty
+            ? "five with smooth for the hand-written smooth Speed action; five, then four after a speed"
+            : problems.joined(separator: "; "))
+} else {
+    row("U11", false, "the fixture could not be made")
+}
+
+do {
+    let smooth = Curve.transitionCases(stored: .smooth)
+    let linear = Curve.transitionCases(stored: .linear)
+    row("U12", smooth.last == .smooth && !linear.contains(.smooth),
+        "stored smooth \(smooth); stored linear \(linear)")
 }
 
 finish()

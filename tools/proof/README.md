@@ -33926,3 +33926,46 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST6 record.
+
+## Road map "stage-3d" ST7 — aim on the canvas (`stage3d_proof.py` A1–A7, U11, U12; `stage3d_probe.swift`; eleven mutants; `core/tests/stage_aim.rs`, `stage_nest.rs`; spec §11 ST-7, ST-9, ST-13, ST-15 as amended at ST7)
+
+The same script; A1–A3 run on a second launch of the same app (`instance-aim.log`, read by Z1
+too): on the first, after a whole run's seventy-odd documents, each closed, A2 or A3 found the
+instance answering no call within 600 s in three whole Release runs, while every one passed on a
+fresh instance and the rows before them passed on the first ("Relaunch the instance between
+proof sessions" above; #642). A1–A3 are app rows, each on a `Depth` document (`Film`, the stage set
+whole) with its own picture from `aim_pictures()` (6 px white squares at a canvas-shaped region's
+corners, two at a wide region's top and bottom, a 4 px centre dot, and a 20 px square at the card
+point under A2 (b)'s region centre, `oracle_unproject` of the script's camera); each action is
+`add_camera_action` over MCP. A4–A7 are probe rows on editor windows the probe opens itself (a
+640 × 360 document of the quarters picture); the request carries A4's oracle quads and points
+(`aim_request`: `oracle_outline`, `oracle_points` on the flat corners, the two-camera oracle
+`oracle_points(outer, oracle_points(inner, …))`, and `point_between`'s grid point inside one quad
+and outside another by 4 px) and A6's band and focus point.
+
+| Row | Claim |
+|---|---|
+| A1 | neutral, a canvas-shaped region off centre with `fit`: at the action's end each corner marker is 20 px square at its frame corner ± 2; a wide region with `fill`: its top and bottom markers on the frame's top and bottom edges ± 2; the action's curve `smooth` |
+| A2 | (a) after an earlier action moving tilt, turn, roll and target, a region centred where the start camera films the card's centre: the dot at the frame's centre ± 1 at the end; (b) tilt 40, a region off the target: the marker's width along the card's X at the end is its width at `at` ÷ share ± 2 |
+| A3 | the `halves` picture tilted 45 at f/1.4: after `add_camera_action {focus}` on D2's edge point, the edge's width on that row at most 0.5 px above f/22's |
+| A4 | (a) a filmed clip filling its canvas: `corners` on `oracle_outline` (0.01 px), `.body` at the centroid, `.empty` inside the flat rectangle outside the quad, no `.handle` at a flat handle point, a drag refused once with nothing written; (b) a quarter-size filmed clip over a flat one: `corners` on `oracle_quad`, the front hit at its centroid, the back beside it; (c) it nested flat: the nest hit on its picture only; (d) a filmed nest holding a filmed clip: the picture quad on the two-camera oracle, the nest hit on it only |
+| A5 | off neutral `zoomToRegion` arms nothing and posts the sentence; armed at neutral, `setPlayhead` alone to a filmed instant ends it; the aim mode ended by `setPlayhead` before the clip; no commit there; crop mode off after a move into the camera move and after a `set_video` tilt; Zoom Back commits |
+| A6 | a drag through `StageAimView` → one "Aim 3D Camera" whose project equals `add_camera_action {clip, at, region, fit: fit}` applied to the one before; an ⌥-press → one "Set 3D Focus" of `{clip, at, focus}`; each ends the mode and selects the action |
+| A7 | Clip ▸ Aim 3D Camera after Film in 3D, no key; enabled for one filmed clip only, not for none, two, an unfilmed clip or a locked track |
+| U11 | the lane's `curveChoices`: five with `smooth` for a hand-written smooth Speed action (a package written by the probe), five for a plain action, four after its end gains a speed and `refresh()` |
+| U12 | `Curve.transitionCases(stored: .smooth)` ends in `smooth`, `(stored: .linear)` holds none |
+
+The mutants: `aim-base-camera`, `aim-fit-fill-swapped`, `aim-framing-from-target`,
+`aim-focus-pixels` and `aim-not-smooth` by `cargo test --release --test stage_aim`, and
+`inner-outline-own-camera` by `--test stage_nest`, each on a copy of `core/`;
+`filmed-box-flat-hit` and `filmed-box-whole-card` → A4, `zoom-region-on-filmed` and
+`aim-sync-refresh-only` → A5, `lane-curves-built-once` → U11, each a probe from a mutated tree.
+
+```sh
+cd core && cargo test --release --test stage_aim --test stage_nest
+python3 tools/proof/stage3d_proof.py --only A4,A5,A6,A7,U11,U12   # the probe, no app
+make app-debug && python3 tools/proof/stage3d_proof.py --only Z1,A1,A2,A3,A4,A5,A6,A7,U11,U12
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST7 record.

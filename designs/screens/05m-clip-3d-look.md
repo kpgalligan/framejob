@@ -32,7 +32,8 @@ frame, sharp across its middle and softening slightly toward its nearer and
 farther edges. At the default light (from above right, 35° over the card) this
 camera is far from the light's mirror direction, so the glass carries only the
 faint even sheen of the light's environment term, no bright highlight. The
-orange selection frame with its handles is still the clip's flat placement. The
+orange selection box follows the card's edges, the clip's rectangle as the camera
+films it, with no handles (ST7). The
 timeline has one track, Video, holding the selected "speech.mov" clip with its
 waveform band.
 

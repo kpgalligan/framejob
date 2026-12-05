@@ -2,8 +2,9 @@ import Foundation
 
 // MARK: - Catalog: actions
 
-/// The catalog's six ACTION rows — `add_action`, `add_zoom_action`,
-/// `add_speed_ramp`, `set_action`, `set_action_end` and `remove_action` — the
+/// The catalog's seven ACTION rows — `add_action`, `add_zoom_action`,
+/// `add_camera_action`, `add_speed_ramp`, `set_action`, `set_action_end` and
+/// `remove_action` — the
 /// tools that animate
 /// a clip, built with `opTool` as the clip rows beside them are.
 ///
@@ -76,6 +77,32 @@ extension AgentServer {
                         + "a zoom that starts and stops abruptly is the thing this exists "
                         + "to avoid. smooth passes through the keys of abutting actions without "
                         + "stopping, and alone is ease_in_out.",
+                ]),
+            opTool(
+                "add_camera_action",
+                "Aims the camera of a clip filmed in 3D (one whose video has a stage) — what "
+                    + "Clip ▸ Aim 3D Camera and the 3D Camera section's Aim on Canvas send. "
+                    + "Adds an action at `at` (CLIP time) whose end moves the stage's target to "
+                    + "the card point under the region's center, as the camera films it at "
+                    + "`at`, and its framing so the region fills the frame by `fit`; `focus` "
+                    + "also puts the focus on that canvas point. `focus` alone moves only the "
+                    + "focus; neither aims back to flat (target 0, 0, framing 1, no tilt, turn "
+                    + "or roll). Refused on a clip not filmed in 3D, for a point whose ray "
+                    + "misses the card's plane, and when the action would overlap another or "
+                    + "run past the clip's end. The new action's id comes back as new_actions.",
+                [
+                    "clip": clipDescription,
+                    "at": "Where the move starts, in CLIP time, \(ticks)",
+                    "duration": "How long it runs \(ticks) Default 1 s (600000).",
+                    "region": "The canvas rectangle to aim at, in CANVAS pixels: x and y its "
+                        + "CENTER as an offset from the canvas's center, y down, and width and "
+                        + "height its size. Inside a nest (scope) the canvas is the nest's.",
+                    "focus": "[x, y], a canvas point in the region's frame to put the focus "
+                        + "on.",
+                    "fit": "fit shows the whole region (the default); fill covers the frame "
+                        + "with it.",
+                    "curve": "How the move eases. Default smooth, which passes through the "
+                        + "keys of abutting actions without stopping.",
                 ]),
             opTool(
                 "add_speed_ramp",

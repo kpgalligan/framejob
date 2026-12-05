@@ -73,15 +73,16 @@
 //! - [`Kind::Layout`], [`Kind::LayoutShape`] and [`Kind::Corner`] —
 //!   `CameraLayout`, `LayoutShape`, `LayoutCorner`: `switch_layout`'s three
 //!   closed vocabularies (spec §11 CO-60), members in [`Kind::values`].
-//!   [`Kind::Point`] is `[f64; 2]`, its `focus`: two numbers, whose LENGTH
-//!   serde refuses like a colour's and whose members it names as `f64`
-//!   where a frame rate's are `u32`.
+//!   [`Kind::Point`] is `[f64; 2]`, its `focus` and `add_camera_action`'s:
+//!   two numbers, whose LENGTH serde refuses like a colour's and whose
+//!   members it names as `f64` where a frame rate's are `u32`.
 //! - [`Kind::Follow`] and [`Kind::WhereEmpty`] — `FramingFollow` and
 //!   `WhereEmpty`: `reframe_clip`'s two closed vocabularies (spec §11
 //!   VR-26; `speaker` after `layout`, VR-60), members in [`Kind::values`]. [`Kind::Subjects`] is its
 //!   `subjects`, a caller-authored object the core declares at every level
 //!   and reads strictly (`edit_reframe.rs`), as [`Kind::Region`] is.
-//! - [`Kind::Region`] — `ZoomRegion`, `add_zoom_action`'s four numbers. NOT
+//! - [`Kind::Region`] — `ZoomRegion`, `add_zoom_action`'s and
+//!   `add_camera_action`'s four numbers. NOT
 //!   an opaque object: it is a caller-authored object whose members the
 //!   core declares and refuses by name (`edit_zoom.rs`), so a later schema
 //!   can print them.
@@ -100,7 +101,7 @@ pub use crate::op_rows::{OP_NAMES, OP_TABLE};
 
 /// How many ops there are. `edit.rs`'s enum, its dispatch and this table
 /// all have exactly this many arms.
-pub const OP_COUNT: usize = 70;
+pub const OP_COUNT: usize = 71;
 
 /// One op's row: its name, and its arguments in the order the enum declares
 /// them — which is the order the decoder lists them back in.

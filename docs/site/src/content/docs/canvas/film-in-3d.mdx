@@ -8,7 +8,7 @@ import AtAGlance from '@components/AtAGlance.astro';
 
 Film in 3D puts a clip's picture on a flat card and films it with a camera you aim at it. Tilt and turn the camera to see the card at an angle, roll it, frame closer or wider, change the lens, and focus it with a depth of field you set. A light fixed to the stage sheens the card's glass, and bloom, exposure and a shoulder finish the picture. Around the card the frame is transparent, so the tracks behind show through.
 
-<AtAGlance menu="Clip ▸ Film in 3D" where="Clip tab ▸ Picture ▸ 3D Camera, 3D Look" tools="set_video" />
+<AtAGlance menu={["Clip ▸ Film in 3D", "Clip ▸ Aim 3D Camera"]} where="Clip tab ▸ Picture ▸ 3D Camera, 3D Look" tools={["set_video", "add_camera_action"]} />
 
 ## Turn it on
 
@@ -41,6 +41,28 @@ The card is the clip's whole canvas, so a small picture-in-picture clip is a sma
 
 **Reset** in the section's header turns Film in 3D off.
 
+## Aim the camera on the canvas
+
+Instead of setting the target and framing by number, draw the part of the picture you want the camera to look at, or click where it should focus. Each makes an [action](/motion/actions/) at the playhead with the [Smooth curve](/motion/actions/#the-smooth-curve), so the camera glides there.
+
+<Steps>
+
+1. Select one clip with Film in 3D on and put the playhead on it.
+
+2. Choose **Clip ▸ Aim 3D Camera**, or click **Aim on Canvas** in the **3D Camera** section. A note across the top of the picture says the mode is on.
+
+3. Drag a rectangle over what the camera should look at. Hold ⇧ while you drag to fill the frame with it instead of fitting all of it in. Or hold ⌥ and click a point to put the focus there.
+
+</Steps>
+
+- The rectangle is read on the picture as the camera sees it at the playhead, even when the card is already tilted, turned or framed by an earlier action. At the action's end the middle of the rectangle is in the middle of the frame, and the rectangle fits the frame (or, with ⇧, fills it). Only the target and framing move: tilt, turn, roll and lens stay as they are.
+- An ⌥-click moves only the focus, to the point you clicked. **Focus** then reads **Point**.
+- The action is 1 second long and one undo step, named **Aim 3D Camera** or **Set 3D Focus**. Afterwards the mode ends and the new action is selected, so you can change its length or curve in the [action lane](/motion/action-lane/).
+- A drag smaller than 6 pixels either way beeps and leaves the mode on. Choose the command again or press Esc to leave it.
+- The mode ends when the playhead or the selection leaves the clip. Frame Job beeps and adds nothing if the playhead isn't on the clip.
+- A point the camera sees above the horizon, off the card's plane, can't be aimed at: "the region's center is not on the card as the camera films it at the action's start". A target off the card stops at its edge.
+- The command is greyed unless exactly one clip with Film in 3D on is selected, drawing at the playhead on an unlocked track. It has no key.
+
 ## Focus and depth of field
 
 Seen at an angle, the card is nearer the camera at one edge than the other, so a real lens can't keep all of it sharp. The camera focuses on one point of the card, and the card blurs smoothly away from it, more the wider the lens opens.
@@ -69,7 +91,7 @@ The **3D Look** section, right after **3D Camera**, lights the card and finishes
 | **Light Softness** | How wide the light's reflection spreads. | 0% to 100% | 30% |
 | **Light Strength** | How bright the light is. 0% turns it off. | 0% to 400% | 100% |
 | **Light Color** | The light's colour. Its opacity scales its strength. | any colour | white |
-| **Brightness** | The picture's own light, like a screen's brightness. Above 100% its whites glow. | 0% to 800% | 100% |
+| **Brightness** | The picture's own light, like a screen's brightness. Above 100% its whites pass white: in SDR they clip unless Shoulder rolls them, and they glow under Bloom. | 0% to 800% | 100% |
 | **Bloom** | How much of a glow spreads around the brightest light. | 0% to 100% | 0% |
 | **Threshold** | How bright light must be to bloom: 100% is the picture's white. | 0% to 400% | 100% |
 | **Exposure (EV)** | Brightens or darkens the filmed picture in stops: +1 doubles its light. | −4 to 4 | 0 |
@@ -154,7 +176,7 @@ Turn on [Motion Blur](/motion/motion-blur/) in the clip's **Transform** section 
 - Adjustment clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D". An adjustment clip inside a filmed nest grades the clips below it on the card.
 - A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. **Film in 3D** and its checkbox leave a clip put behind a subject out of the selection. A cut-out clip cuts a clip behind it only when both are on the same filmed card, or neither is filmed.
 - For a close-up below 75% framing, the card is drawn at twice the frame's size, so the picture stays sharp.
-- On the canvas, the selection box and handles are still the clip's flat placement.
+- While a clip is filmed at the playhead, its box on the canvas is the clip's own rectangle as the camera sees it on the card, so a small clip on a tilted card is hit only where it is, and clicks beside it reach the tracks behind. The box has no handles: click it to select it, and set its position, scale and rotation in **Transform**. Dragging it beeps and says why; the arrow keys still nudge it. [Crop](/canvas/crop/), [Zoom to Region](/motion/zoom-to-region/) and an obscure region's **Place on Canvas** don't work on it while it's filmed, because a rectangle drawn over the filmed picture wouldn't land on it.
 - The preview, saved frames and every export draw the same picture.
 
 ## Related

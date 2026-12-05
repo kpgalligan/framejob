@@ -19,7 +19,7 @@ extension PreviewCanvasView {
     /// clip has none: it draws no pixels of its own for a region to cover.
     var obscureBox: CanvasLayerBox? {
         guard selection.count == 1, !cropMode, editingClip == nil,
-              let box = primaryBox, !box.locked, box.picture == nil
+              let box = primaryBox, box.takesHandles, box.picture == nil
         else { return nil }
         return box
     }

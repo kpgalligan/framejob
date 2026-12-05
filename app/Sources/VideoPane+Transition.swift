@@ -39,7 +39,8 @@ extension VideoPane {
         let binding = self.binding
         let kinds = TransitionKind.allCases
         let items = ["None"] + kinds.map { $0.displayName }
-        let curves = Curve.transitionCases
+        let curves = Curve.transitionCases(
+            stored: binding.snapshot.clip(clip)?.transitionIn?.curve ?? .linear)
         /// The overlap read fresh: changing the duration MOVES the clip
         /// (§6 `set_transition_duration`), so the captured start would be
         /// wrong one edit later.

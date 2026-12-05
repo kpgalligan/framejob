@@ -21,8 +21,9 @@
 //! eye)·up) ÷ ((P − eye)·forward)` in frame widths from the frame's centre,
 //! `focal = lens ÷ 36`, and to the container pixel `(w·(0.5 + fx), h/2 −
 //! w·fy)`, top-left origin. At the neutral camera the card fills the frame
-//! exactly, which is what ST-4's flat default rests on. The inverse (a
-//! canvas point to the card's plane) lands with its caller in ST7.
+//! exactly, which is what ST-4's flat default rests on. The inverse
+//! ([`unproject`]) meets a pixel's ray with the card's plane, for ST7's
+//! `add_camera_action` (ST-15 as amended at ST7).
 //!
 //! ### The lens (ST-6 and ST-7 as amended at ST4)
 //!
@@ -132,7 +133,12 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 /// Where the card point `point` (mm, z = 0) films, in container pixels with
 /// a top-left origin, or `None` when it is not in front of the camera.
-fn project(camera: &Camera, focal: f64, size: (f64, f64), point: [f64; 3]) -> Option<(f64, f64)> {
+pub(crate) fn project(
+    camera: &Camera,
+    focal: f64,
+    size: (f64, f64),
+    point: [f64; 3],
+) -> Option<(f64, f64)> {
     let (w, h) = size;
     let rel = [
         point[0] - camera.eye[0],
@@ -146,6 +152,54 @@ fn project(camera: &Camera, focal: f64, size: (f64, f64), point: [f64; 3]) -> Op
     let fx = focal * dot(rel, camera.right) / depth;
     let fy = focal * dot(rel, camera.up) / depth;
     Some((w * (0.5 + fx), h / 2.0 - w * fy))
+}
+
+/// The point of the card's plane (mm, z = 0) that `camera` films at the
+/// container pixel `pixel` (top-left origin): the pixel's ray `focal ×
+/// forward + fx × right + fy × up` from the eye, `fx = px ÷ w − 0.5` and
+/// `fy = (h ÷ 2 − py) ÷ w`, met with z = 0; `None` unless the ray heads
+/// toward the plane and the hit is finite.
+pub(crate) fn unproject(
+    camera: &Camera,
+    focal: f64,
+    size: (f64, f64),
+    pixel: (f64, f64),
+) -> Option<[f64; 3]> {
+    let (w, h) = size;
+    let fx = pixel.0 / w - 0.5;
+    let fy = (h / 2.0 - pixel.1) / w;
+    let ray: [f64; 3] = std::array::from_fn(|k| {
+        focal * camera.forward[k] + fx * camera.right[k] + fy * camera.up[k]
+    });
+    if ray[2].is_nan() || ray[2] >= 0.0 {
+        return None;
+    }
+    let along = -camera.eye[2] / ray[2];
+    let hit = [
+        camera.eye[0] + along * ray[0],
+        camera.eye[1] + along * ray[1],
+        0.0,
+    ];
+    (hit[0].is_finite() && hit[1].is_finite()).then_some(hit)
+}
+
+/// The card point (mm, z = 0) a flat container pixel lies on: the card
+/// fills the container, `[(px ÷ w − 0.5) × card_w, (0.5 − py ÷ h) × card_h,
+/// 0]`.
+pub(crate) fn card_point(size: (f64, f64), pixel: (f64, f64)) -> [f64; 3] {
+    let (w, h) = size;
+    let (card_w, card_h) = card_mm(size);
+    [
+        (pixel.0 / w - 0.5) * card_w,
+        (0.5 - pixel.1 / h) * card_h,
+        0.0,
+    ]
+}
+
+/// The view depth of `point` through `camera`: `(point − eye) · forward`.
+pub(crate) fn depth(camera: &Camera, point: [f64; 3]) -> f64 {
+    let rel: [f64; 3] = std::array::from_fn(|k| point[k] - camera.eye[k]);
+    dot(rel, camera.forward)
 }
 
 /// The card's four corners as `camera` films them — top-left, top-right,

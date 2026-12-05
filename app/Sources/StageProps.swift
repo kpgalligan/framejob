@@ -2,13 +2,13 @@ import Foundation
 
 // MARK: - Film in 3D in the model
 
-// The read-only mirror of `core/src/model_stage.rs` (formats 45–47, road map
-// "stage-3d" ST2, ST4 and ST6, spec §11 ST-5), and the sparse patch the 3D Camera and 3D Look
-// sections and Clip ▸ Film in 3D write; the look's own types are `StageLookProps.swift`'s. **Rust decides the camera**: the eye, the
-// basis and the outline are `core/src/stage_camera.rs`'s, published in the
-// recipe's `stages` (`FrameRecipe+Stage.swift`); nothing here computes one.
-// Every decode is lenient, the core's defaults standing in for a key that
-// does not read, as the other snapshot types do.
+// The read-only mirror of `core/src/model_stage.rs` (formats 45–47, road map "stage-3d" ST2,
+// ST4 and ST6, spec §11 ST-5), and the sparse patch the 3D Camera and 3D Look sections and
+// Clip ▸ Film in 3D write; the look's own types are `StageLookProps.swift`'s. **Rust decides
+// the camera**: the eye, the basis and the outline are `core/src/stage_camera.rs`'s, published
+// in the recipe's `stages` (`FrameRecipe+Stage.swift`); nothing here computes one. Every
+// decode is lenient, the core's defaults standing in for a key that does not read, as the
+// other snapshot types do.
 
 /// A point on the card as fractions of its width and height from its
 /// centre, y down (`video.stage.target`).

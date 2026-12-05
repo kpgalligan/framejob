@@ -1,7 +1,8 @@
 import AppKit
 
-/// The agent's six action tools — `add_action`, `add_zoom_action`,
-/// `add_speed_ramp`, `set_action`, `set_action_end` and `remove_action`: the
+/// The agent's seven action tools — `add_action`, `add_zoom_action`,
+/// `add_camera_action`, `add_speed_ramp`, `set_action`, `set_action_end` and
+/// `remove_action`: the
 /// action rows of
 /// spec §6 (and of the op table in the module doc of `core/src/edit.rs`),
 /// with the same names and the same argument names.
@@ -74,6 +75,31 @@ extension AgentServer {
                 .addZoomActionRaw(
                     clip: clip.id, at: at, duration: duration, region: region, fit: fit,
                     curve: curve)
+            ])
+    }
+
+    /// `add_camera_action` — Clip ▸ Aim 3D Camera and the 3D Camera section's
+    /// Aim on Canvas (`EditorViewController+StageAim.swift`): a drag aims the
+    /// camera at a region, an ⌥-click sets the focus (spec §11 ST-15 as
+    /// amended at ST7). `region` and `focus` go to the core unread when their
+    /// key is present; the core un-projects them. The undo step is "Set 3D
+    /// Focus" when only `focus` is given, as the ⌥-click names it.
+    func addCameraAction(_ a: [String: Any]) throws -> String {
+        let document = try target(a)
+        let clip = try clipArg(a, "clip", document)
+        let at = try timeArg(a, "at", document)
+        let duration = try optionalTimeArg(a, "duration", document)
+        let region = a["region"]
+        let focus = a["focus"]
+        let fit = try enumArg(a, "fit", ZoomFit.self)
+        let curve = try enumArg(a, "curve", Curve.self)
+        let focusOnly = focus != nil && !(focus is NSNull) && (region == nil || region is NSNull)
+        return try addedActionResult(
+            document, clip, focusOnly ? "Set 3D Focus" : "Aim 3D Camera",
+            [
+                .addCameraActionRaw(
+                    clip: clip.id, at: at, duration: duration, region: region, focus: focus,
+                    fit: fit, curve: curve)
             ])
     }
 

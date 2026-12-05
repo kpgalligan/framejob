@@ -680,6 +680,9 @@ fn op_table() -> Vec<Value> {
         // centred, which `fit` answers with a scale of 3.
         json!({"op": "add_zoom_action", "clip": 10, "at": 3000000,
                "region": {"x": 0.0, "y": 0.0, "width": 640.0, "height": 360.0}}),
+        // Clip 10 is not filmed in 3D, so the aim is refused (`UNCHANGING`);
+        // `core/tests/stage_aim.rs` measures the aim.
+        json!({"op": "add_camera_action", "clip": 10, "at": 3000000, "focus": [0.0, 0.0]}),
         // Clear of action 11 too: a dip over clip time 4 s – 8 s, two speed
         // actions ending at ×0.5 and back at ×1.
         json!({"op": "add_speed_ramp", "clip": 10, "shape": "speed_dip", "rate": 0.5,
@@ -729,7 +732,9 @@ fn op_table() -> Vec<Value> {
 /// against the fixture built for them in `core/tests/edge.rs`.
 /// `attach_audio` is the other: the fixture has no linked pair to merge,
 /// so its answer here is the refusal, and `core/tests/link.rs` proves it.
-const UNCHANGING: [&str; 2] = ["remove_empty_tracks", "attach_audio"];
+/// `add_camera_action` is refused too: no clip of the fixture is filmed in
+/// 3D, and `core/tests/stage_aim.rs` proves the aim.
+const UNCHANGING: [&str; 3] = ["remove_empty_tracks", "attach_audio", "add_camera_action"];
 
 // ---- the op table --------------------------------------------------------
 
