@@ -1,0 +1,67 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M92RBWQ6RT3ESFDJSAYESN4F",
+  "strategy": "manual-commit",
+  "branch": "stage-3d",
+  "checkpoints_count": 7,
+  "files_touched": [
+    "CLAUDE.md",
+    "app/CLAUDE.md",
+    "app/Sources/CanvasLayerBox.swift",
+    "app/Sources/VideoPane+Transition.swift",
+    "app/Sources/VideoPane.swift",
+    "archive/INDEX.md",
+    "archive/stage-3d.md",
+    "core/tests/common/stage_aim_fixture.rs",
+    "core/tests/common/stage_nest_fixture.rs",
+    "core/tests/stage_aim.rs",
+    "core/tests/stage_nest.rs",
+    "designs/adr/stage-3d.md",
+    "designs/spec/11-decisions/stage-3d.md",
+    "designs/stage-3d.md",
+    "tools/proof/README.md",
+    "tools/proof/stage3d_probe.swift",
+    "tools/proof/stage3d_proof.py",
+    "tools/proof/stage3d_spike/README.md",
+    "tools/proof/stage3d_spike/stage3d_spike.py",
+    "tools/proof/swift_build.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 74,
+    "cache_creation_tokens": 37812,
+    "cache_read_tokens": 4294898,
+    "output_tokens": 15255,
+    "api_call_count": 30,
+    "subagent_tokens": {
+      "input_tokens": 490,
+      "cache_creation_tokens": 1109488,
+      "cache_read_tokens": 30815430,
+      "output_tokens": 211448,
+      "api_call_count": 244
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 488,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 488,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
