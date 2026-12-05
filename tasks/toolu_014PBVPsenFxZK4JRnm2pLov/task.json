@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_014PBVPsenFxZK4JRnm2pLov",
+  "agent_id": "af9cce47b06621c2a",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "litecode design ST6",
+  "token_usage": {
+    "input_tokens": 118,
+    "cache_creation_tokens": 288812,
+    "cache_read_tokens": 9950855,
+    "output_tokens": 68225,
+    "api_call_count": 59
+  },
+  "started_at": "2026-12-04T22:19:27.279932-05:00",
+  "completed_at": "2026-12-04T22:31:25.501559-05:00"
+}

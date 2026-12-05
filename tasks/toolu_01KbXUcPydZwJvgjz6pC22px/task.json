@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01KbXUcPydZwJvgjz6pC22px",
+  "agent_id": "a36e8ac0d74284807",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review ST6",
+  "token_usage": {
+    "input_tokens": 38,
+    "cache_creation_tokens": 146250,
+    "cache_read_tokens": 1836450,
+    "output_tokens": 14298,
+    "api_call_count": 19
+  },
+  "started_at": "2026-12-04T23:49:27.075791-05:00",
+  "completed_at": "2026-12-04T23:52:07.996451-05:00"
+}

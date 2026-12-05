@@ -1,0 +1,156 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M928QGJ39MF7G04DWN04FQA1",
+  "session_id": "ec034cb0-4aea-4ee9-a2f3-336f8f27b18e",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-05T04:52:25.870665Z",
+  "branch": "stage-3d",
+  "checkpoints_count": 7,
+  "files_touched": [
+    "app/CLAUDE.md",
+    "app/Resources/Shaders/Compositor.metal",
+    "app/Sources/AgentCatalog+VideoPatch.swift",
+    "app/Sources/ClipPane.swift",
+    "app/Sources/Compositor+Stage.swift",
+    "app/Sources/Compositor+StageBloom.swift",
+    "app/Sources/Compositor+StageDepth.swift",
+    "app/Sources/FrameRecipe+Stage.swift",
+    "app/Sources/StageBloomPipelines.swift",
+    "app/Sources/StageLookProps.swift",
+    "app/Sources/StagePipelines.swift",
+    "app/Sources/StageProps.swift",
+    "app/Sources/VideoPane+StageCamera.swift",
+    "app/Sources/VideoPane+StageLook.swift",
+    "core/CLAUDE.md",
+    "core/include/framejob_core.h",
+    "core/src/actions_color.rs",
+    "core/src/format.rs",
+    "core/src/format_history.rs",
+    "core/src/model_stage.rs",
+    "core/src/recipe_stage.rs",
+    "core/src/recipe_stage_shutter.rs",
+    "core/src/recipe_stage_walk.rs",
+    "core/src/stage_camera.rs",
+    "core/src/stage_check.rs",
+    "core/tests/action_colours.rs",
+    "core/tests/schema_v45.rs",
+    "core/tests/schema_v46.rs",
+    "core/tests/schema_v47.rs",
+    "core/tests/stage_look.rs",
+    "core/tests/stage_model.rs",
+    "core/tests/stage_recipe.rs",
+    "designs/screens/05-clip-picture.md",
+    "designs/screens/05m-clip-3d-look.md",
+    "designs/screens/README.md",
+    "designs/spec/04.3b-inspector-clip-sections.md",
+    "designs/spec/05.2c-project-schema-stage.md",
+    "designs/spec/05.4-actions.md",
+    "designs/spec/06e-edit-operations-clip-patches.md",
+    "designs/spec/07.10-rust-module-map.md",
+    "designs/spec/07.3c-frame-recipe-stage.md",
+    "designs/spec/07.4-swift-file-map.md",
+    "designs/spec/07.5c-compositor-stage.md",
+    "designs/spec/11-decisions/README.md",
+    "designs/spec/11-decisions/graphics-6.md",
+    "designs/spec/11-decisions/stage-3d.md",
+    "designs/spec/README.md",
+    "designs/stage-3d.md",
+    "docs/manual-checks.md",
+    "docs/site/src/content/docs/canvas/film-in-3d.mdx",
+    "docs/site/src/content/docs/canvas/picture-tab.mdx",
+    "docs/site/src/content/docs/mcp/tools-set-video.mdx",
+    "docs/site/src/content/docs/motion/what-can-animate.mdx",
+    "docs/site/src/data/features.json",
+    "tools/proof/README.md",
+    "tools/proof/screens.py",
+    "tools/proof/stage3d_probe.swift",
+    "tools/proof/stage3d_proof.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "929d0d92e3f8",
+  "checkpoint_transcript_start": 4301,
+  "transcript_lines_at_start": 4301,
+  "compact_transcript_start": 280,
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 25756,
+    "cache_read_tokens": 7717898,
+    "output_tokens": 7255,
+    "api_call_count": 16,
+    "subagent_tokens": {
+      "input_tokens": 626,
+      "cache_creation_tokens": 2646426,
+      "cache_read_tokens": 68874056,
+      "output_tokens": 346308,
+      "api_call_count": 309
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 562,
+    "cache_creation_tokens": 465144,
+    "cache_read_tokens": 69761619,
+    "output_tokens": 106784,
+    "api_call_count": 204,
+    "subagent_tokens": {
+      "input_tokens": 4648,
+      "cache_creation_tokens": 15194616,
+      "cache_read_tokens": 476096264,
+      "output_tokens": 2588792,
+      "api_call_count": 2295
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 311,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 311,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_018WDQesshTjukEcFMt3ZCXJ",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "litecode"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "3207a77f7ec7",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 233,
+        "end": 234,
+        "entry_ids": [
+          "9d621aac-9d42-47fc-969c-108058b2479b"
+        ],
+        "tool_use_id": "toolu_018WDQesshTjukEcFMt3ZCXJ"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_018WDQesshTjukEcFMt3ZCXJ"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: litecode",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 72
+  }
+}
