@@ -5,7 +5,8 @@
 //! the same recipe text, and framing alone leaves neutral; the filmed layer
 //! is placed on its own container at opacity 1, `normal`, unclipped and
 //! uncut, with `stage: [id]`, while its level takes the flat layer's
-//! opacity, blend and matte cut; `surface` is 2 below framing 0.75; a clip
+//! opacity, blend and matte cut, with no transition and no dissolve
+//! outside it (`dissolves` 0); `surface` is 2 below framing 0.75; a clip
 //! on a matte track is drawn flat; a filmed cut-out clip is no subject and a
 //! filmed behind clip is not cut; ids are dense in layer order, back to
 //! front; and a frame with no level has no `stages` key.
@@ -120,6 +121,7 @@ fn the_filmed_layer_is_drawn_on_its_card_and_the_level_composites_it() {
     assert!((num(level, "/opacity") - 0.5).abs() < EPS, "{level}");
     assert_eq!(level["blend"], json!("multiply"));
     assert_eq!(level["transition"], Value::Null);
+    assert_eq!(level["dissolves"], json!(0));
     assert_eq!(level["matte"], json!([]));
     assert_eq!(level["surface"], json!(1));
     let keys: Vec<&String> = level.as_object().expect("an object").keys().collect();
@@ -134,6 +136,7 @@ fn the_filmed_layer_is_drawn_on_its_card_and_the_level_composites_it() {
             "opacity",
             "blend",
             "transition",
+            "dissolves",
             "matte",
             "surface",
             "card",

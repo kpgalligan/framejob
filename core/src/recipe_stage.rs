@@ -1,45 +1,31 @@
-//! The 3D levels at one instant (spec §7.3, §11 ST-7): which covering
-//! instances are filmed in 3D, the level each one is, and the recipe's
-//! `stages` entry for it.
+//! A 3D level's `stages` entry (spec §7.3, §11 ST-7): [`StageLevel`], one
+//! level at one instant, and the object the recipe publishes for it.
 //!
-//! ### Which instances are filmed
-//!
-//! An instance is FILMED when its evaluated, clamped `video.stage` is present
-//! and not neutral (ST-4: so a neutral stage publishes nothing and the frame
-//! is byte-identical to 3D off), it is not drawn into a matte (ST-14: a matte
-//! layer is drawn flat, its stage ignored as its shadow is), and its clip is
-//! neither a nest nor an adjustment clip (the ops refuse both; a hand-written
-//! file's is ignored). Each filmed instance is one level (ST2: one layer per
-//! level; ST3 brings a nest clip's many).
-//!
-//! ### The contract with the compositor
-//!
-//! Ids are dense from 0, in instance order — layers back to front, as
-//! `recipe_dissolve.rs` numbers its dissolves. The filmed layer's `stage` is
-//! `[id]`; its placement is relative to its own container (the fold stops at
-//! the level), with opacity 1, blend `normal`, no `clip_rect` and no `matte`,
-//! because the level carries the container's placement in the destination
-//! (`frame`) and applies the layer's opacity, blend and matte cut once, when
-//! the filmed picture is composited. `recipe.rs`'s `layer` writes both halves
-//! from one evaluation; [`StageLevel::object`] is the `stages` entry.
+//! Which walk-levels are filmed, the chain each layer is drawn into, and the
+//! split of opacity, cut, transition and blend between a layer and its
+//! levels are `recipe_stage_walk.rs`'s (ST-14 as amended at ST3); it builds
+//! each level's [`StageLevel`] and hands [`StageLevel::object`] the shares
+//! it owns. A level carries its container's placement in the space of the
+//! level outside it (`frame`, `null` when no nest clip was entered), the
+//! camera's numbers in card millimetres, and, for an outermost level, the
+//! card's outline in canvas pixels ([`to_canvas`]).
 
 use serde_json::{Map, Value};
 
-use crate::edit_adjustment::is_adjustment;
 use crate::evaluate::{json, number};
-use crate::model::{BlendMode, Project, Source, STAGE_DOUBLE_BELOW};
-use crate::nest::{rotate, Frame, Instance};
-use crate::stage_camera::{camera, card_mm, focal, outline, Camera};
-use crate::time::Ticks;
+use crate::model::BlendMode;
+use crate::nest::{rotate, Frame};
+use crate::stage_camera::{card_mm, Camera};
 
-/// One filmed instance's level at one instant (module doc).
+/// One level at one instant (module doc).
 pub(crate) struct StageLevel {
     pub id: usize,
-    /// The container's nest depth: 0 is the timeline.
+    /// Its clip's walk-level: the container's nest depth, 0 the timeline.
     pub level: usize,
-    /// The container canvas in pixels.
+    /// The container canvas in pixels: the card.
     pub size: (f64, f64),
-    /// The container's placement in the destination; `None` on the timeline.
+    /// The container's placement in the space of the level outside it (the
+    /// canvas for an outermost level); `None` when no nest clip was entered.
     pub frame: Option<Frame>,
     /// 2 when the surface is drawn at twice the destination's size (ST-10).
     pub surface: u8,
@@ -48,7 +34,7 @@ pub(crate) struct StageLevel {
     pub camera: Camera,
     /// The card's corners in CANVAS pixels, top-left origin (container
     /// pixels through `frame`); `None` when a corner is not in front of the
-    /// camera.
+    /// camera, and for a level inside another (until ST7).
     pub outline: Option<[(f64, f64); 4]>,
 }
 
@@ -59,7 +45,7 @@ fn vector(v: [f64; 3]) -> Value {
 /// The container pixel `point` (top-left origin) of a container of `size`
 /// placed by `frame` in a canvas of `canvas` pixels, in canvas pixels
 /// (top-left origin); the point itself on the timeline.
-fn to_canvas(
+pub(crate) fn to_canvas(
     point: (f64, f64),
     frame: Option<Frame>,
     size: (f64, f64),
@@ -77,9 +63,18 @@ fn to_canvas(
 }
 
 impl StageLevel {
-    /// The level's `stages` entry (spec §7.3): `opacity`, `blend` and `cut`
-    /// are what the flat layer would have carried.
-    pub(crate) fn object(&self, clip: u32, opacity: f64, blend: BlendMode, cut: Value) -> Value {
+    /// The level's `stages` entry (spec §7.3): `opacity`, `blend`, `cut` and
+    /// `transition` are the shares it owns (`recipe_stage_walk.rs`), and
+    /// `dissolves` the count of its layers' routed dissolves outside it.
+    pub(crate) fn object(
+        &self,
+        clip: u32,
+        opacity: f64,
+        blend: BlendMode,
+        cut: Value,
+        transition: Value,
+        dissolves: usize,
+    ) -> Value {
         let mut out = Map::new();
         out.insert("id".to_string(), Value::from(self.id));
         out.insert("clip".to_string(), Value::from(clip));
@@ -108,8 +103,8 @@ impl StageLevel {
         );
         out.insert("opacity".to_string(), number(opacity));
         out.insert("blend".to_string(), json(&blend));
-        // Transitions stay on the filmed layer until ST3 (ST-14 as amended).
-        out.insert("transition".to_string(), Value::Null);
+        out.insert("transition".to_string(), transition);
+        out.insert("dissolves".to_string(), Value::from(dissolves));
         out.insert("matte".to_string(), cut);
         out.insert("surface".to_string(), Value::from(self.surface));
         let (card_w, card_h) = card_mm(self.size);
@@ -141,68 +136,5 @@ impl StageLevel {
             },
         );
         Value::Object(out)
-    }
-}
-
-/// A layer's `matte` cut ids as the level carries them: its `matte.cut`, or
-/// `[]` with none.
-pub(crate) fn matte_cut(matte: &Value) -> Value {
-    matte
-        .get("cut")
-        .filter(|cut| cut.is_array())
-        .cloned()
-        .unwrap_or_else(|| Value::Array(Vec::new()))
-}
-
-impl Project {
-    /// The level of each instance at `t`, aligned with `instances`: `None`
-    /// for one drawn flat (module doc). `drawn_into` is `frame_mattes`'
-    /// answer, aligned the same way.
-    pub(crate) fn frame_stages(
-        &self,
-        instances: &[Instance<'_>],
-        t: Ticks,
-        drawn_into: &[bool],
-    ) -> Vec<Option<StageLevel>> {
-        let mut next = 0;
-        instances
-            .iter()
-            .enumerate()
-            .map(|(i, instance)| {
-                if drawn_into.get(i).copied().unwrap_or(false)
-                    || is_adjustment(instance.clip)
-                    || matches!(instance.clip.source, Source::Nest { .. })
-                {
-                    return None;
-                }
-                let stage = self
-                    .evaluate_clip(instance.clip, instance.clip_time(t))
-                    .video
-                    .stage
-                    .filter(|stage| !stage.is_neutral())?;
-                let size = self.container(&instance.inside);
-                let camera = camera(&stage, size);
-                let focal = focal(&stage);
-                let frame = (!instance.inside.is_empty()).then(|| self.frame_of(instance, t));
-                let canvas = (f64::from(self.canvas.width), f64::from(self.canvas.height));
-                let id = next;
-                next += 1;
-                Some(StageLevel {
-                    id,
-                    level: instance.inside.len(),
-                    size,
-                    frame,
-                    surface: if stage.framing < STAGE_DOUBLE_BELOW {
-                        2
-                    } else {
-                        1
-                    },
-                    focal,
-                    camera,
-                    outline: outline(&camera, focal, size)
-                        .map(|corners| corners.map(|p| to_canvas(p, frame, size, canvas))),
-                })
-            })
-            .collect()
     }
 }

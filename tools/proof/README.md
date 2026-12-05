@@ -33719,7 +33719,7 @@ core's formulas. A stage patch merges, so F2 clears the stage before each camera
 | F5 | the same at opacity 0.5: within 1/255 of the mean of the opaque frame and the frame with the clip deleted |
 | F6 | the same, opaque: `prores_4444` frame 10 within 8/255 of `render_frame` (the codec's tolerance, cu11's MB3) |
 | F7 | (a) an HLG project's 16-bit white at tilt 20, framing 1.2: the centre reads 0.75 ± 1/1023; (b) SDR stripes head-on at framing 2: the centre 40 × 40's mean red 187 ± 2 |
-| F8 | `set_video {stage: {}}` on an adjustment clip, a nest clip and a clip with `behind_subject`: the core's three sentences |
+| F8 | `set_video {stage: {}}` on an adjustment clip and a clip with `behind_subject`: the core's two sentences; a nest clip takes it (ST3) |
 | F9 | noise head-on, target (32/640, 18/360): within 1/255 everywhere of the flat clip at x −32, y −18 |
 | U1–U3 | `stage3d_probe.swift` (its header has each in full), built as `main.swift` over `app/Sources` with `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a FAIL of each: the section after Transform and its checkbox's one step; Tilt's `set_action_end` and the checkbox's base writes with an action selected; Clip ▸ Film in 3D's place, states and one-step toggle |
 
@@ -33742,3 +33742,53 @@ python3 tools/proof/stage3d_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/stage-3d.md`'s ST2 record.
+
+## Road map "stage-3d" ST3 — nests, transitions and mattes with filmed clips (`stage3d_proof.py` N1–N10, U4; nine mutants; `core/tests/stage_nest.rs`, `stage_transitions.rs`; spec §11 ST-7, ST-8, ST-14 as amended at ST3)
+
+The same script and launch. Each N row's fixture is a `Stage3` document (a `Doc` with three
+tracks unless said, the grey backdrop on the back one unless said) built by MCP: pictures as
+image clips, shapes by `add_shape_clip`, nests by `nest`, and a transition pair by two image clips
+on one track and `add_transition {ripple: true}` over 12 frames (the second clip moved to 0.6 s,
+the overlap [0.6 s, 1 s)), re-curved `linear` by `set_transition_style`, so its progress is 0.25
+at 0.7 s and 0.5 at 0.8 s. A half "alone" is the frame with the other clip deleted and undone
+(inside a nest through `scope`). The camera oracle grows `oracle_points`, any container point
+filmed; F2's corner measure is `corner_misses`, which N2 shares.
+
+| Row | Claim |
+|---|---|
+| N1 | the quarters and a 64 px white multiply square nested, the nest clip moved, scaled and at 70 %: no stage, `stage: {}` and `stage: {lens: 135}` byte-equal |
+| N2 | the same nest at tilt 30, framing 1.5: its corners on the oracle outline (F2's measure) and the square's centroid within 1.5 px of the oracle's projection of (420, 130) |
+| N3 | a red and a blue 200 px square overlapping, nested at 50 %, head-on with the target moved 32 px: the overlap half blue over grey ± 2 (isolated), not the flat mix; red alone half red |
+| N4 | a cross dissolve from the filmed quarters (tilt 30, framing 1.5) to the noise at p 0.5: within 1/255 of the mean of the halves alone |
+| N5 | a push left from the filmed quarters at p 0.25: within 1/255 of the filmed quarters alone moved 160 px left wherever the incoming half is not |
+| N6 | a filmed white rectangle on a matte track over the noise (two tracks, no backdrop): byte-equal to it unfilmed |
+| N7 | the filmed quarters cut by an alpha matte of the left half: the uncut filmed frame left of the middle, the track behind right of it, ± 1/255 outside 2 px of the edge |
+| N8 | a filmed (roll 20, framing 1.2) quarters nested and the nest filmed at tilt 30, framing 1.5: every pixel more than 2 px outside the oracle's outer outline equal to the track behind |
+| N9 | the quarters cut by an alpha matte of its left half, nested and filmed, against the nest of the quarters cropped to its left half: within 2/255 |
+| N10 | (a) a fade through black from the filmed quarters to the noise on a black canvas (two tracks): the midpoint black, p 0.25 half the filmed picture ± 1; (b) a wipe from the filmed (framing 0.9) noise to the quarters at p 0.25: the edge column (the first from which every pixel is nearer the outgoing half) at 160 ± 2, no column showing neither half outside 5 px of it; (c) the pair nested, the nest at 0.5, (−120, 60): the edge at 40 + 80 ± 2 on a row through the nest rectangle, no other column of it showing neither half |
+| U4 | `stage3d_probe.swift`: with a clip put behind a subject in a two-clip selection, the checkbox enabled and one "Film in 3D" `set_video {stage: {}}` naming only the other clip; with the behind clip alone, disabled and no commit |
+
+The mutants: `routed-ignores-filmed` (`recipe_dissolve.rs`'s `routed` without `filmed`) →
+`stage_transitions`' `a_dissolve_with_a_filmed_clip_is_routed…`; `transition-on-inner-layers`
+(the layer's transition sought from walk-level 0, `recipe_stage_walk.rs`) → its
+`a_push_on_a_filmed…`; `fold-past-level` (`frame_in` from walk-level 0, `recipe.rs`) →
+`stage_nest`'s `a_level_inside_a_level…`; `opacity-into-layers` (a space's own clip at its
+opacity) → `a_filmed_nest_is_one_level…`; `matte-layer-stage-kept` (a matte member's `stage`
+published) and `matte-space-dropped` (a matte member placed on the canvas,
+`recipe_stage_walk.rs`) → `a_cut_is_split…`; `subject-across-cards` (no same-card test,
+`recipe_subject.rs`) → `a_subject_cuts_only…`, each by `cargo test --release --test <TEST_FILE>`
+on a copy of `core/`; `dissolve-inside-stage` (`encodeLayers` taking the stage before its
+dissolves, `Compositor+Dissolve.swift`) → N4 and `push-not-filmed` (the film's offset dropped,
+`Compositor.metal`) → N5, each on a mutant app. `opacity-twice`'s anchor moved with `recipe.rs`'s
+`layer`, and `matte_proof.py`'s `core-dissolve-not-routed` and `core-routed-keeps-transition`
+follow `recipe_dissolve.rs`'s new lines.
+
+```sh
+cd core && cargo test --release --test stage_nest --test stage_transitions --test stage_recipe --test stage_model
+make app-debug && python3 tools/proof/stage3d_proof.py --only N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,F8,U4,Z1
+RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py
+RC_PROOF_APP=release python3 tools/proof/matte_proof.py
+python3 tools/proof/stage3d_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/stage-3d.md`'s ST3 record.

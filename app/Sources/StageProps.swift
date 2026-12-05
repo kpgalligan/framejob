@@ -151,12 +151,12 @@ struct StagePatch: Codable, Equatable {
 }
 
 extension ClipSnapshot {
-    /// Whether the core takes `video.stage` on this clip's kind: every picture clip but a nest
-    /// clip (until ST3) and an adjustment clip (spec §11 ST-14).
+    /// Whether the core takes `video.stage` on this clip's kind: every picture clip, a nest clip
+    /// included (its tracks filmed as one card, ST3), but an adjustment clip (spec §11 ST-14).
     var canBeFilmed: Bool {
         switch source {
-        case .nest, .adjustment: return false
-        case .media, .still, .image, .text, .shape, .graphic: return true
+        case .adjustment: return false
+        case .nest, .media, .still, .image, .text, .shape, .graphic: return true
         }
     }
 }

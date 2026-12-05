@@ -51,7 +51,7 @@ use std::borrow::Cow;
 use serde::Serialize;
 
 use crate::format::MAX_NEST_DEPTH;
-use crate::model::{Canvas, Clip, Nest, Project, Source, Track, VideoProps};
+use crate::model::{Clip, Nest, Project, Source, Track, VideoProps};
 use crate::model_query::clips_on;
 use crate::time::Ticks;
 
@@ -447,8 +447,10 @@ impl Frame {
     /// crop is read here and nowhere else in the fold: cropping a nest clip
     /// means showing less of the nest, and it removes edges in place (spec
     /// §5.3), so the remaining rectangle's centre moves by half the
-    /// difference of each pair of opposite insets.
-    pub fn enter(&self, video: &VideoProps, nest: &Nest, canvas: &Canvas) -> Frame {
+    /// difference of each pair of opposite insets. The rect's centre is
+    /// measured from the top-left of a canvas of `space` pixels: the
+    /// project's, or a 3D level's card (`recipe.rs`'s `frame_in`).
+    pub fn enter(&self, video: &VideoProps, nest: &Nest, space: (f64, f64)) -> Frame {
         let mut inner = self.place(video);
         let crop = video.crop;
         let width = f64::from(nest.width) - finite(crop.l, 0.0) - finite(crop.r, 0.0);
@@ -459,8 +461,8 @@ impl Frame {
             inner.rotation,
         );
         inner.clip_rect = Some(ClipRect {
-            x: finite(f64::from(canvas.width) / 2.0 + inner.x + dx, 0.0),
-            y: finite(f64::from(canvas.height) / 2.0 + inner.y + dy, 0.0),
+            x: finite(space.0 / 2.0 + inner.x + dx, 0.0),
+            y: finite(space.1 / 2.0 + inner.y + dy, 0.0),
             w: finite(width.max(1.0) * inner.scale, 1.0),
             h: finite(height.max(1.0) * inner.scale, 1.0),
             rotation: inner.rotation,

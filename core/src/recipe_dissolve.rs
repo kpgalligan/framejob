@@ -14,11 +14,16 @@
 //! compositor draws each half alone into a target of its own and mixes the
 //! two (§7.5), because a half that is more than one layer — or a layer that
 //! is not on the canvas, a nest clip — cannot carry the per-layer weight
-//! correction a timeline pair does (MT-3). A routed level is an entry in the
-//! layer's `dissolve`, never its `transition`; `transition` is the innermost
-//! level's answer that is NOT routed, as `recipe.rs`'s `transition_of`
-//! answered every kind before issue batch B90 moved its walk here. A push,
-//! slide, wipe or fade is never routed: none applies a partner correction.
+//! correction a timeline pair does (MT-3). So is one either of whose clips is
+//! filmed in 3D off neutral at that instant, outside the layer's matte (spec
+//! §11 ST-14 as amended at ST3): its half is the filmed picture. A routed
+//! level is an entry in the layer's `dissolve`, never a transition; the
+//! others are its UNROUTED answers, each with its level, innermost first —
+//! the layer's `transition` is the innermost one outside every 3D level, as
+//! `recipe.rs`'s `transition_of` answered every kind before issue batch B90
+//! moved its walk here (`recipe_stage_walk.rs` splits them between the layer
+//! and its levels). A push, slide, wipe or fade is never routed: none applies
+//! a partner correction.
 //!
 //! ### The contract the compositor relies on
 //!
@@ -27,9 +32,10 @@
 //! the nest clips enclosing its container, its earlier clip and its later
 //! clip, so two clips showing one nest at one instant each have their own.
 //! Ids are dense from 0 in first-seen order, walking layers back to front,
-//! each chain outermost first. `anchor` is the canvas point (top-left frame)
-//! the half is placed at: the layer's own anchor at its own level, the
-//! centre of the nest's placed canvas rectangle at a nest clip's. A layer
+//! each chain outermost first. `anchor` is the point (top-left frame) of the
+//! dissolve's space — the card of the innermost 3D level outside it, else the
+//! canvas — the half is placed at: the layer's own anchor at its own level,
+//! the centre of the nest's placed canvas rectangle at a nest clip's. A layer
 //! drawn into a matte keeps only the routed levels at or inside its first
 //! matte level — the matte is drawn whole, and the half it lies in fades it
 //! once — while its `transition` is still sought outward.
@@ -39,6 +45,7 @@ use serde_json::{Map, Value};
 use crate::evaluate::{json, number};
 use crate::model::{Clip, Project, Source, TransitionKind};
 use crate::nest::Instance;
+use crate::recipe_stage_walk::Filmed;
 use crate::time::Ticks;
 use crate::transition;
 
@@ -52,26 +59,32 @@ pub(crate) struct DissolveKey {
     pub later: u32,
 }
 
-/// What [`Project::frame_transitions`] answers: per instance, in the order
-/// given, the layer's `transition` and its `dissolve`.
+/// What [`Project::frame_transitions`] answers, per instance in the order
+/// given: its unrouted answers, each `(walk-level, transition object)`,
+/// innermost first; its `dissolve`; and the walk-level of each of its
+/// `dissolve` entries, aligned with them.
 pub(crate) struct FrameTransitions {
-    pub transition: Vec<Value>,
+    pub unrouted: Vec<Vec<(usize, Value)>>,
     pub dissolve: Vec<Value>,
+    pub dissolve_levels: Vec<Vec<usize>>,
 }
 
 /// Whether a transition is ROUTED (spec §11 MT-8): a `cross_dissolve` or a
 /// `zoom` whose container is a nest (`in_nest`), or one of whose two clips is
-/// a nest clip. `partner` is `None` when the container does not hold it.
+/// a nest clip, or `filmed` — one of its clips filmed in 3D off neutral, with
+/// the level outside the layer's matte (ST-14 as amended at ST3). `partner`
+/// is `None` when the container does not hold it.
 pub(crate) fn routed(
     in_nest: bool,
     kind: TransitionKind,
     clip: &Clip,
     partner: Option<&Clip>,
+    filmed: bool,
 ) -> bool {
     let is_nest = |c: &Clip| matches!(c.source, Source::Nest { .. });
     let mixed = matches!(kind, TransitionKind::CrossDissolve | TransitionKind::Zoom);
     let nested = in_nest || is_nest(clip) || partner.is_some_and(is_nest);
-    mixed && nested
+    mixed && (nested || filmed)
 }
 
 /// One routed level before ids are given.
@@ -81,7 +94,12 @@ struct Routed {
     progress: f64,
     incoming: bool,
     anchor: (f64, f64),
+    level: usize,
 }
+
+/// One layer's walk: its unrouted answers, innermost first, and its routed
+/// levels, outermost first.
+type Walked = (Vec<(usize, Value)>, Vec<Routed>);
 
 impl Project {
     /// The transitions at the instant `instances` cover (spec §7.3): one
@@ -91,10 +109,12 @@ impl Project {
         &self,
         instances: &[Instance<'_>],
         t: Ticks,
+        filmed: &[Filmed],
     ) -> FrameTransitions {
-        let walked: Vec<(Value, Vec<Routed>)> = instances
+        let walked: Vec<Walked> = instances
             .iter()
-            .map(|i| self.transition_levels(i, t))
+            .enumerate()
+            .map(|(i, instance)| self.transition_levels(instance, t, filmed.get(i)))
             .collect();
 
         let mut keys: Vec<DissolveKey> = Vec::new();
@@ -108,10 +128,12 @@ impl Project {
             }
         };
 
-        let mut transition = Vec::with_capacity(walked.len());
+        let mut unrouted = Vec::with_capacity(walked.len());
         let mut dissolve = Vec::with_capacity(walked.len());
+        let mut dissolve_levels = Vec::with_capacity(walked.len());
         for (found, chain) in walked {
-            transition.push(found);
+            unrouted.push(found);
+            dissolve_levels.push(chain.iter().map(|level| level.level).collect());
             dissolve.push(if chain.is_empty() {
                 Value::Null
             } else {
@@ -124,21 +146,28 @@ impl Project {
             });
         }
         FrameTransitions {
-            transition,
+            unrouted,
             dissolve,
+            dissolve_levels,
         }
     }
 
-    /// One layer's levels walked inner to outer: its `transition` (the
-    /// innermost unrouted answer) and its routed levels, outermost first.
-    fn transition_levels(&self, instance: &Instance<'_>, t: Ticks) -> (Value, Vec<Routed>) {
+    /// One layer's levels walked inner to outer: its unrouted answers,
+    /// innermost first, and its routed levels, outermost first. `filmed` is
+    /// the layer's 3D chain (`recipe_stage_walk.rs`).
+    fn transition_levels(
+        &self,
+        instance: &Instance<'_>,
+        t: Ticks,
+        filmed: Option<&Filmed>,
+    ) -> Walked {
         // A container's own time base: its zero sits at `origin - start`, so
         // this maps project time onto it for any clip in it.
         let local =
             |clip: &Clip, origin: Ticks| t.saturating_sub(origin).saturating_add(clip.start);
 
         let depth = instance.inside.len();
-        let mut transition = Value::Null;
+        let mut unrouted = Vec::new();
         let mut chain = Vec::new();
         let mut stopped = false;
         for level in (0..=depth).rev() {
@@ -157,11 +186,22 @@ impl Project {
                 },
                 None => &self.clips,
             };
+            let at = local(clip, origin);
             if let Some((kind, progress, incoming, partner)) =
-                transition::transition_among(container, clip.id, local(clip, origin))
+                transition::transition_among(container, clip.id, at)
             {
                 let other = container.iter().find(|c| c.id == partner);
-                if routed(level > 0, kind, clip, other) {
+                // Either clip filmed at its own clip time, outside the matte
+                // (ST-14 as amended at ST3): per instant, so a neutral stage
+                // keeps the unrouted pair.
+                let films = filmed.is_some_and(|f| {
+                    f.flat_from.is_none_or(|into| level < into)
+                        && (f.levels.contains(&level)
+                            || other.is_some_and(|o| {
+                                self.films(o, at.saturating_sub(o.start)).is_some()
+                            }))
+                });
+                if routed(level > 0, kind, clip, other, films) {
                     if !stopped {
                         let path = instance.inside.iter().take(level).map(|e| e.clip.id);
                         let (earlier, later) = if incoming {
@@ -178,11 +218,12 @@ impl Project {
                             kind,
                             progress,
                             incoming,
-                            anchor: self.half_anchor(instance, level, t),
+                            anchor: self.half_anchor(instance, level, t, filmed),
+                            level,
                         });
                     }
-                } else if transition.is_null() {
-                    transition = transition_entry(kind, progress, incoming, partner);
+                } else {
+                    unrouted.push((level, transition_entry(kind, progress, incoming, partner)));
                 }
             }
             // The first matte level ends the routed walk (MT-8): what is
@@ -192,22 +233,29 @@ impl Project {
             }
         }
         chain.reverse();
-        (transition, chain)
+        (unrouted, chain)
     }
 
-    /// The canvas point (top-left frame) the half at `level` is placed at:
-    /// the layer's own anchor at its own level, else the centre of the clip
-    /// rectangle the nest clip at `level` gives its contents.
-    fn half_anchor(&self, instance: &Instance<'_>, level: usize, t: Ticks) -> (f64, f64) {
-        let width = f64::from(self.canvas.width);
-        let height = f64::from(self.canvas.height);
-        if level >= instance.inside.len() {
-            let placed = self.placement(instance, t);
+    /// The point (top-left frame) of the dissolve's SPACE the half at
+    /// `level` is placed at: the layer's own anchor at its own level, else
+    /// the centre of the clip rectangle the nest clip at `level` gives its
+    /// contents. The space is the card of the innermost 3D level outside
+    /// `level`, or the canvas with none.
+    fn half_anchor(
+        &self,
+        instance: &Instance<'_>,
+        level: usize,
+        t: Ticks,
+        filmed: Option<&Filmed>,
+    ) -> (f64, f64) {
+        let space = filmed.and_then(|f| f.levels.iter().rev().find(|k| **k < level).copied());
+        let depth = instance.inside.len();
+        let (width, height) = self.container(&instance.inside[..space.unwrap_or(0).min(depth)]);
+        if level >= depth {
+            let placed = self.placement_in(instance, space, t);
             return (width / 2.0 + placed.x, height / 2.0 + placed.y);
         }
-        let mut entered = instance.clone();
-        entered.inside.truncate(level + 1);
-        match self.frame_of(&entered, t).clip_rect {
+        match self.frame_in(instance, space, level + 1, t).clip_rect {
             Some(rect) => (rect.x, rect.y),
             None => (width / 2.0, height / 2.0),
         }

@@ -47,21 +47,27 @@ struct RecipeStageFrame: Codable, Equatable {
 
 /// One 3D level (ST-7): the layers whose `stage` names `id` drawn on a surface the size of the
 /// container (`size`, doubled when `surface` is 2), filmed by `cameras` through a lens of
-/// `focal` frame widths, and composited once with `opacity`, `blend` and the matte groups in
-/// `matte` cutting it. `outline` is the card's corners in canvas pixels, nil when one is behind
-/// the camera.
+/// `focal` frame widths, and composited once with `opacity`, `blend`, `transition` and the matte
+/// groups in `matte` cutting it, after the first `dissolves` of its layers' routed dissolves
+/// (ST-8 as amended at ST3). `outline` is the card's corners in canvas pixels, nil when one is
+/// behind the camera and for a level inside another.
 struct RecipeStage: Codable, Equatable {
     let id: Int
     let clip: UInt32
-    /// The container's nest depth; 0 is the timeline.
+    /// Its clip's walk-level, the container's nest depth; 0 is the timeline.
     let level: Int
     /// The container canvas in pixels.
     let size: [Double]
+    /// The container's placement in the space of the level outside it; nil when no nest clip
+    /// was entered.
     let frame: RecipeStageFrame?
     let opacity: Double
     let blend: BlendMode
-    /// Always nil until ST3: a filmed clip's transition stays on its layer.
+    /// The level's push, slide, wipe or fade, played on the filmed picture: in the film (a
+    /// push, slide or wipe) or at the composite (a fade).
     let transition: RecipeTransition?
+    /// How many of its layers' routed dissolves, outermost first, are mixed outside the level.
+    let dissolves: Int
     /// The matte groups cutting the filmed picture.
     let matte: [Int]
     /// 1, or 2 when the surface is drawn at twice the destination's size (ST-10).
@@ -82,6 +88,7 @@ struct RecipeStage: Codable, Equatable {
         opacity = c.lenient(.opacity, 1)
         blend = c.lenient(.blend, BlendMode.normal)
         transition = c.lenient(.transition)
+        dissolves = c.lenient(.dissolves, 0)
         matte = c.lenient(.matte, [])
         surface = c.lenient(.surface, 1)
         card = c.lenient(.card, [320, 180])

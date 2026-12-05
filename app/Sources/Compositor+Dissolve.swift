@@ -7,7 +7,9 @@ import Metal
 /// drawn as two halves, each alone and unweighted into a destination-sized
 /// pool target cleared transparent, then laid on the pass in one full-frame
 /// draw as (1 − p)·out + p·in, a zoom's halves scaled there about their
-/// anchors. `encodeLayers` is the one walk over a layer list both passes
+/// anchors. On a 3D card the halves are the card's size, and a dissolve with a
+/// filmed clip mixes the filmed halves (spec §11 ST-14 as amended at ST3).
+/// `encodeLayers` is the one walk over a layer list both passes
 /// make — the canvas's in `render` and a matte group's members in
 /// `encodeMattes` — and `drawLayer` the one per-layer draw under it, so a
 /// half is everything its layers draw: shadows, reflections, mattes cutting
@@ -50,15 +52,18 @@ enum DissolveError: LocalizedError {
 
 extension MetalRenderer {
 
-    /// Draws `layers`, back to front, onto `pass`. A run of layers that are
-    /// halves of one routed dissolve at chain depth `depth` — contiguous,
-    /// out before in, as the core lists them — is drawn as two halves and
-    /// mixed (`encodeDissolve`); every other layer is drawn as it stands.
-    /// `all` is the recipe's whole layer list, where a transition's partner
-    /// is looked up. Every throw leaves every pass it opened, and `pass`,
-    /// suspended.
+    /// Draws `layers`, back to front, onto `pass`. At chain depth `depth` and
+    /// stage depth `filmed`, a layer's next 3D level is `stage[filmed]`
+    /// (spec §11 ST-8 as amended at ST3): while `depth` is below that level's
+    /// `dissolves`, or with no level, a run of layers that are halves of one
+    /// routed dissolve — contiguous, out before in, as the core lists them —
+    /// is drawn as two halves and mixed (`encodeDissolve`); otherwise the
+    /// contiguous run sharing the level is drawn on its card and filmed
+    /// (`encodeStage`); every other layer is drawn as it stands. `all` is the
+    /// recipe's whole layer list, where a transition's partner is looked up.
+    /// Every throw leaves every pass it opened, and `pass`, suspended.
     func encodeLayers(
-        _ layers: [RecipeLayer], depth: Int, among all: [RecipeLayer],
+        _ layers: [RecipeLayer], depth: Int, filmed: Int = 0, among all: [RecipeLayer],
         coverage: MatteCoverage, canvas: RecipeCanvas, pass: inout DestinationPass,
         request: AVAsynchronousVideoCompositionRequest, instruction: RecipeInstruction?,
         live: inout [CVMetalTexture]
@@ -67,20 +72,35 @@ extension MetalRenderer {
         var index = 0
         while index < layers.count {
             let layer = layers[index]
-            guard layer.dissolve.count > depth else {
-                index += 1
-                // A layer filmed in 3D is drawn on its card and filmed (spec §11
-                // ST-8, `Compositor+Stage.swift`).
-                if let id = layer.stage.first {
-                    guard let level = stage.level(id) else {
-                        pass.suspend()
-                        throw StageError.noLevel
+            var level: RecipeStage?
+            if layer.stage.count > filmed {
+                guard let found = stage.level(layer.stage[filmed]) else {
+                    pass.suspend()
+                    throw StageError.noLevel
+                }
+                level = found
+            }
+            // At one depth the dissolve is outside the stage (ST-8): the transition is between
+            // clips, the 3D the clip's own look.
+            guard layer.dissolve.count > depth, level.map({ depth < $0.dissolves }) ?? true
+            else {
+                // A run of layers drawn on one 3D card is filmed (`Compositor+Stage.swift`).
+                if let level {
+                    let id = layer.stage[filmed]
+                    var end = index + 1
+                    while end < layers.count, layers[end].stage.count > filmed,
+                        layers[end].stage[filmed] == id
+                    {
+                        end += 1
                     }
                     try encodeStage(
-                        layer, level: level, among: all, coverage: coverage, canvas: canvas,
-                        pass: &pass, request: request, instruction: instruction, live: &live)
+                        Array(layers[index..<end]), level: level, depth: depth, filmed: filmed,
+                        among: all, coverage: coverage, canvas: canvas, pass: &pass,
+                        request: request, instruction: instruction, live: &live)
+                    index = end
                     continue
                 }
+                index += 1
                 // An adjustment clip grades what is behind it rather than
                 // drawing a picture (spec §11 GR-6, `Compositor+Adjustment.swift`).
                 if layer.isAdjustment {
@@ -114,18 +134,19 @@ extension MetalRenderer {
                 end += 1
             }
             try encodeDissolve(
-                Array(layers[index..<end]), depth: depth, among: all, coverage: coverage,
-                canvas: canvas, pass: &pass, request: request, instruction: instruction,
-                live: &live)
+                Array(layers[index..<end]), depth: depth, filmed: filmed, among: all,
+                coverage: coverage, canvas: canvas, pass: &pass, request: request,
+                instruction: instruction, live: &live)
             index = end
         }
     }
 
     /// One routed dissolve: `block` split by role at `depth`, each half drawn
-    /// into its own pool target (even an empty half, cleared), then the two
+    /// into its own target the size of `pass`'s (even an empty half, cleared;
+    /// a pool composite on the canvas, a surface on a 3D card), then the two
     /// mixed onto `pass` with `dissolvePipeline`.
     private func encodeDissolve(
-        _ block: [RecipeLayer], depth: Int, among all: [RecipeLayer],
+        _ block: [RecipeLayer], depth: Int, filmed: Int, among all: [RecipeLayer],
         coverage: MatteCoverage, canvas: RecipeCanvas, pass: inout DestinationPass,
         request: AVAsynchronousVideoCompositionRequest, instruction: RecipeInstruction?,
         live: inout [CVMetalTexture]
@@ -135,10 +156,10 @@ extension MetalRenderer {
             block.filter { $0.dissolve[depth].isIncoming },
         ]
         pass.suspend()
-        guard let outgoing = mattePool.takeComposite() else { throw DissolveError.noTarget }
-        defer { mattePool.giveComposite(outgoing) }
-        guard let incoming = mattePool.takeComposite() else { throw DissolveError.noTarget }
-        defer { mattePool.giveComposite(incoming) }
+        guard let outgoing = takeScratch(like: pass.target) else { throw DissolveError.noTarget }
+        defer { giveScratch(outgoing) }
+        guard let incoming = takeScratch(like: pass.target) else { throw DissolveError.noTarget }
+        defer { giveScratch(incoming) }
         // Metal orders each target's clear after any earlier read of it in
         // this command buffer: a pool target is hazard-tracked (MT-9).
         for (half, target) in zip(halves, [outgoing, incoming]) {
@@ -149,8 +170,9 @@ extension MetalRenderer {
             guard drawn.open() != nil else { throw DissolveError.noTarget }
             defer { drawn.suspend() }
             try encodeLayers(
-                half, depth: depth + 1, among: all, coverage: coverage, canvas: canvas,
-                pass: &drawn, request: request, instruction: instruction, live: &live)
+                half, depth: depth + 1, filmed: filmed, among: all, coverage: coverage,
+                canvas: canvas, pass: &drawn, request: request, instruction: instruction,
+                live: &live)
         }
 
         guard let encoder = pass.open() else { throw DissolveError.noTarget }

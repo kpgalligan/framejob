@@ -51,14 +51,18 @@ struct RecipeLayerDissolve: Codable, Equatable {
 }
 
 /// One matte the compositor draws before the destination pass (spec §7.3
-/// `mattes`, §11 MT-6): its group id and how it cuts.
+/// `mattes`, §11 MT-6): its group id, how it cuts, and the 3D levels whose
+/// card its members are drawn on, outermost first — empty for the canvas
+/// (spec §11 ST-8 as amended at ST3).
 struct RecipeMatteGroup: Codable, Equatable {
     let group: Int
     let mode: TrackMatte
+    let stage: [Int]
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         group = c.lenient(.group, 0)
         mode = c.lenient(.mode, TrackMatte.alpha)
+        stage = c.lenient(.stage, [])
     }
 }

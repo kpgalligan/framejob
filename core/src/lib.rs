@@ -178,6 +178,7 @@ mod recipe_options;
 mod recipe_selection;
 mod recipe_source;
 mod recipe_stage;
+mod recipe_stage_walk;
 mod recipe_subject;
 pub mod recipe_text;
 pub mod recipe_words;

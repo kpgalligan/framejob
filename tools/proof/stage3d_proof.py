@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Road map "stage-3d" ST1 — the `smooth` action curve (format 44, spec §11 ST-9) — and ST2 — a
-clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, ST-14, ST-15).
+"""Road map "stage-3d" ST1 — the `smooth` action curve (format 44, spec §11 ST-9) — ST2 — a
+clip filmed in 3D with a sharp camera (format 45, spec §11 ST-2…ST-8, ST-10, ST-14, ST-15) — and
+ST3 — a nest clip filmed as one card, transitions and mattes with filmed clips (ST-7, ST-8 and
+ST-14 as amended at ST3).
 
     python3 tools/proof/stage3d_proof.py [--only SM1,F2,U1,…] [--mutant NAME] [--app PATH]
 
@@ -57,25 +59,62 @@ corner through a pinhole of `lens ÷ 36` frame widths.
 - F7 (a) an HLG project's white picture at tilt 20, framing 1.2: the frame's centre reads 0.75
   signal ± 1/1023; (b) an SDR project's 1 px black-and-white column stripes, head-on at framing
   2: the centre 40 × 40's mean red is sRGB 187 ± 2, the linear-light mean, not 128.
-- F8 `set_video {stage: {}}` on an adjustment clip, on a nest clip, and on a clip with
-  `behind_subject` answer the core's three sentences.
+- F8 `set_video {stage: {}}` on an adjustment clip and on a clip with `behind_subject` answer
+  the core's two sentences, and a nest clip takes it (ST3), holding the defaults.
 - F9 a per-pixel noise picture head-on with the target moved (32, 18) canvas px (0.05, 0.05)
   equals the flat clip at x −32, y −18 within 1/255 everywhere.
+
+**ST3's app rows** over MCP, each on its own fixture (a grey backdrop on the back track unless
+said; transitions made by `add_transition {ripple}` over 12 frames ending at 1 s and re-curved
+linear, read at p 0.25 (0.7 s) or 0.5 (0.8 s); nests made by `nest`):
+- N1 the quarter picture and a 64 px white multiply square nested, the nest clip moved, scaled
+  and at 70 %: with no stage, `stage: {}` and `stage: {lens: 135}` the `render_frame` PNGs
+  byte-equal.
+- N2 the same nest filmed at tilt 30, framing 1.5: its corners on the oracle's outline (F2's
+  measure), and the inner square's centroid within 1.5 px of the oracle's projection of its
+  place on the card.
+- N3 a red and a blue 200 px square overlapping, nested at 50 %, filmed head-on with the target
+  moved 32 px: the overlap reads half blue over grey (isolation, ± 2), not the flat nest's mix,
+  and red alone half red.
+- N4 a cross dissolve from the filmed quarter picture to the noise picture at p 0.5 equals the
+  mean of the two halves rendered alone (± 1/255).
+- N5 a push left from the filmed quarter picture at p 0.25 equals the filmed picture alone
+  moved 160 px left (± 1/255) wherever the incoming half is not.
+- N6 a filmed white rectangle on a matte track over the noise picture (no backdrop): the frame
+  byte-equal to the same rectangle unfilmed.
+- N7 the filmed quarter picture cut by an alpha matte of the canvas's left half: left of the
+  middle the uncut filmed frame, right of it the track behind (± 1/255).
+- N8 a filmed (roll 20, framing 1.2) quarter picture nested and the nest filmed at tilt 30,
+  framing 1.5: every pixel more than 2 px outside the oracle's outer outline equals the track
+  behind.
+- N9 the quarter picture cut by an alpha matte of its left half, nested and filmed at tilt 30,
+  framing 1.5, against the same nest holding the picture cropped to its left half (± 2/255).
+- N10 (a) a fade through black from the filmed quarter picture to the noise picture on a black
+  canvas: the midpoint frame is black, and at p 0.25 half the filmed picture (± 1); (b) a wipe
+  from the filmed (framing 0.9) noise picture to the quarter picture at p 0.25: its edge column
+  (the first from which every pixel is nearer the outgoing half) at 160 ± 2 and no column
+  showing neither half outside 5 px of it; (c) the same pair nested and the nest drawn at 0.5,
+  (−120, 60): the edge at the nest rectangle's left + 0.25 × its width ± 2 on a row through it,
+  every other column of the rectangle's row showing one half.
 
 **ST2's probe rows** (`stage3d_probe.swift`, built as `main.swift` over `app/Sources` with
 `FRAMEJOB_DEV_TOOLS` through `swift_build.build`; no app; a failed build is a scored FAIL of
 each): U1 the 3D Camera section directly after Transform and its checkbox's one "Film in 3D"
 `set_video {stage: {}}`; U2 Tilt's one `set_action_end {video: {stage: {tilt}}}` with an action
 selected, and the checkbox's BASE writes; U3 Clip ▸ Film in 3D's place, states and one-step
-toggle (the probe's header has each in full).
+toggle (the probe's header has each in full); ST3's U4 the checkbox, with a clip put behind a
+subject in the selection, turning on only the other clip, as Clip ▸ Film in 3D does.
 
-`--mutant NAME`: a mutant named for core tests (ST1's seven, and ST2's `neutral-ignores-framing`,
-`roll-sign`, `distance-not-from-lens`, `opacity-twice`) edits a copy of `core/` (beside a link
-to `graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve`
-when unnamed), CAUGHT when a named test fails; one named for F rows (`v-not-flipped`,
-`no-decode-encode`, `jitter`) builds a mutant app from a tree copy and runs those rows on it; one
-named for U rows (`no-structural-stage`) builds the probe from a mutated tree copy. CAUGHT exits
-1, SURVIVED exits 0, a control that could not be performed exits 2.
+`--mutant NAME`: a mutant named for core tests (ST1's seven, ST2's `neutral-ignores-framing`,
+`roll-sign`, `distance-not-from-lens`, `opacity-twice`, and ST3's `routed-ignores-filmed`,
+`fold-past-level`, `opacity-into-layers`, `matte-layer-stage-kept`, `transition-on-inner-layers`,
+`matte-space-dropped`, `subject-across-cards`) edits a copy of `core/` (beside a link to
+`graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
+unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
+`no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`) builds a mutant app
+from a tree copy and runs those rows on it; one named for U rows (`no-structural-stage`) builds
+the probe from a mutated tree copy. CAUGHT exits 1, SURVIVED exits 0, a control that could not be
+performed exits 2.
 """
 
 import argparse
@@ -110,8 +149,9 @@ CW, CH = 640, 360
 CALL_BOUND = 600
 BUILD_BOUND = 1500
 FILM_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
-APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS
-PROBE_ROWS = ["U1", "U2", "U3"]
+NEST_ROWS = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]
+APP_ROWS = ["SM1", "SM2", "SM3", "SM4", "SM5", "SM6"] + FILM_ROWS + NEST_ROWS
+PROBE_ROWS = ["U1", "U2", "U3", "U4"]
 ROWS = ["Z1"] + APP_ROWS + PROBE_ROWS
 EXPORT_BOUND = 600
 TRANSITION_REFUSAL = "smooth is an action's curve: a transition has no neighboring keys"
@@ -123,7 +163,11 @@ STYLE_RS = "core/src/edit_transition_style.rs"
 STAGE_MODEL_RS = "core/src/model_stage.rs"
 CAMERA_RS = "core/src/stage_camera.rs"
 RECIPE_RS = "core/src/recipe.rs"
+WALK_RS = "core/src/recipe_stage_walk.rs"
+DISSOLVE_RS = "core/src/recipe_dissolve.rs"
+SUBJECT_RS = "core/src/recipe_subject.rs"
 SHADER = "app/Resources/Shaders/Compositor.metal"
+LAYERS_SWIFT = "app/Sources/Compositor+Dissolve.swift"
 WRITES = "app/Sources/InspectorBinding+Writes.swift"
 # name → (test-name prefixes, [(path, anchor, replacement)])
 MUTANTS = {
@@ -161,7 +205,7 @@ MUTANTS = {
         CAMERA_RS, "    let distance = stage.framing * card_w * focal(stage);\n",
         "    let distance = stage.framing * card_w * 50.0 / 36.0;\n")]),
     "opacity-twice": (["the_filmed_layer_is_drawn_on_its_card"], [(
-        RECIPE_RS, "                    opacity: 1.0,\n", "                    opacity: placed.opacity,\n")]),
+        RECIPE_RS, "                opacity: 1.0,\n", "                opacity: placed.opacity,\n")]),
     "v-not-flipped": (["F2"], [(SHADER, "0.5 - hit.y / card.y", "hit.y / card.y + 0.5")]),
     "no-decode-encode": (["F7"], [
         (SHADER, "        c = blendDecode(c, u.hlg);\n", ""),
@@ -169,6 +213,30 @@ MUTANTS = {
     "jitter": (["F9"], [(
         SHADER, "    float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));\n",
         "    float2 px = canvasPixels(in.position.xy + 0.5, float2(u.canvasPerDestX, u.canvasPerDestY));\n")]),
+    "routed-ignores-filmed": (["a_dissolve_with_a_filmed_clip_is_routed"], [(
+        DISSOLVE_RS, "    mixed && (nested || filmed)\n", "    mixed && nested\n")]),
+    "fold-past-level": (["a_level_inside_a_level"], [(
+        RECIPE_RS, "        let from = space.unwrap_or(0);\n", "        let from = 0;\n")]),
+    "opacity-into-layers": (["a_filmed_nest_is_one_level"], [(
+        RECIPE_RS, "                moved.opacity = 1.0;\n", "")]),
+    "matte-layer-stage-kept": (["a_cut_is_split"], [(
+        RECIPE_RS, "            stage: if drawn_into || chain.is_empty() {\n",
+        "            stage: if chain.is_empty() {\n")]),
+    "transition-on-inner-layers": (["a_push_on_a_filmed"], [(
+        WALK_RS, "                    transition: transition_in(i, space, depth, transitions),\n",
+        "                    transition: transition_in(i, None, depth, transitions),\n")]),
+    "matte-space-dropped": (["a_cut_is_split"], [(
+        WALK_RS, "                let space = filmed.get(i).and_then(|f| f.levels.last().copied());\n",
+        "                let space = filmed.get(i).and_then(|f| f.levels.last().copied())"
+        ".filter(|_| !member(i));\n")]),
+    "subject-across-cards": (["a_subject_cuts_only"], [(
+        SUBJECT_RS, "                if same_card(s, b) && self.subject_behind(subject, target) {\n",
+        "                if self.subject_behind(subject, target) {\n")]),
+    "dissolve-inside-stage": (["N4"], [(
+        LAYERS_SWIFT,
+        "            guard layer.dissolve.count > depth, level.map({ depth < $0.dissolves }) ?? true\n",
+        "            guard layer.dissolve.count > depth, level == nil\n")]),
+    "push-not-filmed": (["N5"], [(SHADER, "    px -= float2(u.offsetX, u.offsetY);\n", "")]),
     "no-structural-stage": (["U2"], [(
         WRITES, "        if let stage = patch.stage, stage == nil || clip.video?.stage == nil {\n"
         "            base.stage = patch.stage\n"
@@ -181,6 +249,13 @@ TEST_FILE = {
     "roll-sign": "stage_camera",
     "distance-not-from-lens": "stage_camera",
     "opacity-twice": "stage_recipe",
+    "routed-ignores-filmed": "stage_transitions",
+    "fold-past-level": "stage_nest",
+    "opacity-into-layers": "stage_nest",
+    "matte-layer-stage-kept": "stage_nest",
+    "transition-on-inner-layers": "stage_transitions",
+    "matte-space-dropped": "stage_nest",
+    "subject-across-cards": "stage_nest",
 }
 
 results = {}
@@ -531,6 +606,7 @@ def with_instance(binary, files):
         if "SM6" in selected:
             tree["renders"] = attempt(lambda: sm6_build(client, files), "SM6")
         film_rows(client)
+        st3_rows(client)
 
     try:
         launch_and(binary, log, rows)
@@ -616,6 +692,12 @@ def pictures():
 
 def oracle_outline(stage):
     """The card's corners (TL, TR, BR, BL) in canvas px as this script's camera films them."""
+    return oracle_points(stage, [(0.0, 0.0), (CW, 0.0), (CW, CH), (0.0, CH)])
+
+
+def oracle_points(stage, points):
+    """Container pixels (top-left origin) of a canvas-sized card, filmed by this script's camera,
+    in canvas px."""
     target = stage.get("target", {})
     tx, ty = target.get("x", 0.0), target.get("y", 0.0)
     framing, lens = stage.get("framing", 1.0), stage.get("lens", 50.0)
@@ -651,13 +733,14 @@ def oracle_outline(stage):
     eye = (tx * card_w + distance * back[0], -ty * card_h + distance * back[1],
            distance * back[2])
     focal = lens / 36.0
-    corners = []
-    for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
-        rel = (sx * card_w / 2 - eye[0], sy * card_h / 2 - eye[1], -eye[2])
+    filmed = []
+    for px, py in points:
+        card = ((px / CW - 0.5) * card_w, (0.5 - py / CH) * card_h)
+        rel = (card[0] - eye[0], card[1] - eye[1], -eye[2])
         depth = -dot(rel, back)
         fx, fy = focal * dot(rel, right) / depth, focal * dot(rel, up) / depth
-        corners.append((CW * (0.5 + fx), CH / 2 - CW * fy))
-    return corners
+        filmed.append((CW * (0.5 + fx), CH / 2 - CW * fy))
+    return filmed
 
 
 def decode(path, pix):
@@ -803,38 +886,44 @@ def f2(client, files):
                 doc.video({"stage": None})
             doc.video({"stage": stage})
             frame = rgb(doc.shot(f"cam{index}"))
-            quad = oracle_outline(stage)
-            gx = sum(p[0] for p in quad) / 4
-            gy = sum(p[1] for p in quad) / 4
-            classes = [nearest(c) for c in frame]
-            measured, misses = 0, []
-            for k, (px, py) in enumerate(quad):
-                if not (2 <= px <= CW - 2 and 2 <= py <= CH - 2):
-                    continue
-                measured += 1
-                length = math.hypot(px - gx, py - gy)
-                ux, uy = (px - gx) / length, (py - gy) / length
-                best = None
-                for i, name in enumerate(classes):
-                    if name != CORNER_QUARTER[k]:
-                        continue
-                    x, y = i % CW, i // CW
-                    reach = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy
-                    if best is None or reach > best[0]:
-                        best = (reach, x, y)
-                if best is None:
-                    misses.append(f"corner {k}: no {CORNER_QUARTER[k]} pixel")
-                    continue
-                _, x, y = best
-                gap = math.hypot(max(0.0, abs(px - (x + 0.5)) - 0.5),
-                                 max(0.0, abs(py - (y + 0.5)) - 0.5))
-                if gap > 1.0:
-                    misses.append(f"corner {k} at ({px:.1f}, {py:.1f}): pixel ({x}, {y}), "
-                                  f"{gap:.2f} px")
+            measured, misses = corner_misses(frame, stage)
             check("F2", measured >= 2 and not misses,
                   f"{stage}: {measured} corners in the frame" + (f"; {misses}" if misses else ""))
     finally:
         doc.close()
+
+
+def corner_misses(frame, stage):
+    """(corners measured, misses): each corner the oracle puts 2 px inside the frame against the
+    extreme pixel of its quarter's colour in that corner's direction from the quad's centroid."""
+    quad = oracle_outline(stage)
+    gx = sum(p[0] for p in quad) / 4
+    gy = sum(p[1] for p in quad) / 4
+    classes = [nearest(c) for c in frame]
+    measured, misses = 0, []
+    for k, (px, py) in enumerate(quad):
+        if not (2 <= px <= CW - 2 and 2 <= py <= CH - 2):
+            continue
+        measured += 1
+        length = math.hypot(px - gx, py - gy)
+        ux, uy = (px - gx) / length, (py - gy) / length
+        best = None
+        for i, name in enumerate(classes):
+            if name != CORNER_QUARTER[k]:
+                continue
+            x, y = i % CW, i // CW
+            reach = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy
+            if best is None or reach > best[0]:
+                best = (reach, x, y)
+        if best is None:
+            misses.append(f"corner {k}: no {CORNER_QUARTER[k]} pixel")
+            continue
+        _, x, y = best
+        gap = math.hypot(max(0.0, abs(px - (x + 0.5)) - 0.5),
+                         max(0.0, abs(py - (y + 0.5)) - 0.5))
+        if gap > 1.0:
+            misses.append(f"corner {k} at ({px:.1f}, {py:.1f}): pixel ({x}, {y}), {gap:.2f} px")
+    return measured, misses
 
 
 def marker_width(frame):
@@ -931,7 +1020,6 @@ def f7(client, files):
 
 
 STAGE_REFUSALS = ["is an adjustment clip and cannot be filmed in 3D",
-                  "shows a nest and cannot be filmed in 3D",
                   "cannot be both filmed in 3D and put behind a subject"]
 
 
@@ -944,18 +1032,17 @@ def f8(client, files):
                                               patch={"stage": {}}),
                              f"clip {adjustment} {STAGE_REFUSALS[0]}")
         check("F8", ok, f"adjustment: {detail}")
-        nested = doc.call("nest", clips=[doc.clip])
-        nest = nested.get("new_clips", [None])[0] if isinstance(nested, dict) else None
-        if nest is None:
-            nest = next(c["id"] for c in doc.state()["clips"]
-                        if c.get("source", {}).get("kind") == "nest")
-        ok, detail = refusal(lambda: doc.call("set_video", clips=[nest], patch={"stage": {}}),
-                             f"clip {nest} {STAGE_REFUSALS[1]}")
-        check("F8", ok, f"nest: {detail}")
+        nest = nest_of(doc, [doc.clip])
+        doc.call("set_video", clips=[nest], patch={"stage": {}})
+        stage = (next(c for c in doc.state()["clips"] if c["id"] == nest).get("video")
+                 or {}).get("stage")
+        check("F8", isinstance(stage, dict) and stage.get("framing") == 1,
+              f"a nest clip takes {{stage: {{}}}} (ST3): {stage}")
+        doc.call("undo")
         doc.call("undo")
         doc.video({"behind_subject": True})
         ok, detail = refusal(lambda: doc.video({"stage": {}}),
-                             f"clip {doc.clip} {STAGE_REFUSALS[2]}")
+                             f"clip {doc.clip} {STAGE_REFUSALS[1]}")
         check("F8", ok, f"behind subject: {detail}")
     finally:
         doc.close()
@@ -989,6 +1076,385 @@ def film_rows(client):
             attempt(lambda: body(client, files), row)
     if {"F4", "F5", "F6"} & selected:
         attempt(lambda: f4_f5_f6(client, files), *sorted({"F4", "F5", "F6"} & selected))
+
+
+# ---- ST3: nests, transitions and mattes with filmed clips ----------------------------------
+
+OVERLAP = 12 * FRAME
+# The pair's overlap runs [0.6 s, 1 s) once `add_transition`'s ripple moves the second clip in;
+# its linear progress is 0.25 at 0.7 s and 0.5 at 0.8 s, both on the frame grid.
+QUARTER, HALF = t(0.7), t(0.8)
+TILTED = {"tilt": 30, "framing": 1.5}
+ZOOMED = {"framing": 0.9}
+WHITE = [1, 1, 1, 1]
+
+
+def nest_of(doc, clips):
+    """`nest {clips}`'s new nest clip."""
+    before = {c["id"] for c in doc.state()["clips"]}
+    doc.call("nest", clips=clips)
+    made = [c["id"] for c in doc.state()["clips"]
+            if c["id"] not in before and (c.get("source") or {}).get("kind") == "nest"]
+    if len(made) != 1:
+        raise RuntimeError(f"nest made {made}")
+    return made[0]
+
+
+class Stage3(Doc):
+    """A `Doc` with `tracks` tracks; pictures, shapes and pairs added by MCP."""
+
+    def __init__(self, client, name, tracks=3):
+        super().__init__(client, name)
+        try:
+            while len(self.state()["tracks"]) < tracks:
+                self.call("add_track")
+            self.tracks = [tr["id"] for tr in self.state()["tracks"]]
+        except Exception:
+            self.close()
+            raise
+
+    def image(self, picture, track, at=0, duration=SEC):
+        before = {m["id"] for m in self.state()["media"]}
+        self.call("add_media", descriptor={"path": str(picture), "kind": "image",
+                                           "width": CW, "height": CH})
+        media = next(m["id"] for m in self.state()["media"] if m["id"] not in before)
+        clip = self.call("add_clip", track=track, media=media, at=at)["new_clips"][0]
+        self.call("trim_end", clip=clip, to=at + duration)
+        return clip
+
+    def shape(self, track, width, height, fill, video=None, at=0, duration=SEC):
+        clip = self.call("add_shape_clip", track=track, at=at, duration=duration,
+                         shape={"kind": "rectangle", "width": width, "height": height,
+                                "fill": fill, "stroke": None})["new_clips"][0]
+        if video:
+            self.video([clip], video)
+        return clip
+
+    def backdrop(self, duration=2 * SEC):
+        return self.shape(self.tracks[0], CW, CH, GREY, duration=duration)
+
+    def video(self, clips, patch):
+        self.call("set_video", clips=clips, patch=patch)
+
+    def pair(self, first, second, kind, track):
+        """`first` over [0, 1 s) then `second`, `kind` between them over OVERLAP, linear."""
+        a = self.image(first, track, 0, SEC)
+        b = self.image(second, track, SEC, SEC)
+        self.call("add_transition", clip=b, kind=kind, duration=OVERLAP, ripple=True)
+        self.call("set_transition_style", clip=b, curve="linear")
+        start = next(c for c in self.state()["clips"] if c["id"] == b)["start"]
+        if start != SEC - OVERLAP:
+            raise RuntimeError(f"the second clip starts at {start}, not {SEC - OVERLAP}")
+        return a, b
+
+    def shot(self, label, at=AT):
+        out = WORK / f"{self.path.stem}-{label}.png"
+        if out.exists():
+            out.unlink()
+        self.call("render_frame", t=at, path=str(out))
+        if not out.exists():
+            raise RuntimeError(f"render_frame {label} wrote no picture")
+        return out
+
+    def without(self, clips, label, at=AT, scope=None):
+        """The frame at `at` with `clips` deleted (inside nest `scope` when given)."""
+        self.call("delete", clips=clips, **({"scope": scope} if scope is not None else {}))
+        try:
+            return self.shot(label, at)
+        finally:
+            self.call("undo")
+
+
+def worst_gap(frame, other, where=None):
+    """The largest channel difference over `where` (every pixel by default) and its pixel."""
+    worst, at = 0.0, None
+    for i in (range(len(frame)) if where is None else where):
+        gap = max(abs(a - b) for a, b in zip(frame[i], other[i]))
+        if gap > worst:
+            worst, at = gap, (i % CW, i // CW)
+    return worst, at
+
+
+def n1(client, files):
+    doc = Stage3(client, "n1")
+    try:
+        doc.backdrop()
+        image = doc.image(files["quarters"], doc.tracks[1])
+        square = doc.shape(doc.tracks[2], 64, 64, WHITE, {"x": 100, "y": -50, "blend": "multiply"})
+        nest = nest_of(doc, [image, square])
+        doc.video([nest], {"x": 40, "y": -20, "scale": 0.8, "opacity": 0.7})
+        flat = doc.shot("flat").read_bytes()
+        doc.video([nest], {"stage": {}})
+        neutral = doc.shot("neutral").read_bytes()
+        doc.video([nest], {"stage": {"lens": 135}})
+        lens = doc.shot("lens").read_bytes()
+        check("N1", flat == neutral == lens, f"render_frame flat = {{}} {flat == neutral}, "
+              f"flat = lens 135 {flat == lens} (a multiply layer in a 70 % nest)")
+    finally:
+        doc.close()
+
+
+def n2(client, files):
+    doc = Stage3(client, "n2")
+    try:
+        doc.backdrop()
+        image = doc.image(files["quarters"], doc.tracks[1])
+        square = doc.shape(doc.tracks[2], 64, 64, WHITE, {"x": 100, "y": -50})
+        nest = nest_of(doc, [image, square])
+        doc.video([nest], {"stage": TILTED})
+        frame = rgb(doc.shot("tilted"))
+        measured, misses = corner_misses(frame, TILTED)
+        white = [(i % CW + 0.5, i // CW + 0.5) for i, c in enumerate(frame) if min(c) > 200]
+        cx = sum(p[0] for p in white) / max(1, len(white))
+        cy = sum(p[1] for p in white) / max(1, len(white))
+        (ox, oy), = oracle_points(TILTED, [(CW / 2 + 100, CH / 2 - 50)])
+        gap = math.hypot(cx - ox, cy - oy)
+        check("N2", measured >= 2 and not misses and len(white) > 300 and gap <= 1.5,
+              f"{measured} corners on the outline" + (f"; {misses}" if misses else "")
+              + f"; the inner square's centre ({cx:.1f}, {cy:.1f}) against the oracle's "
+              f"({ox:.1f}, {oy:.1f}): {gap:.2f} px over {len(white)} px")
+    finally:
+        doc.close()
+
+
+def n3(client, files):
+    doc = Stage3(client, "n3")
+    try:
+        doc.backdrop()
+        red = doc.shape(doc.tracks[1], 200, 200, [1, 0, 0, 1], {"x": -50})
+        blue = doc.shape(doc.tracks[2], 200, 200, [0, 0, 1, 1], {"x": 50})
+        nest = nest_of(doc, [red, blue])
+        # Head-on with the target moved 32 px: the filmed path, exact (F9).
+        doc.video([nest], {"opacity": 0.5, "stage": {"target": {"x": 32 / CW, "y": 0}}})
+        frame = rgb(doc.shot("isolated"))
+        grey = 128
+        isolated = (grey / 2, grey / 2, (255 + grey) / 2)
+        flat = (((255 + grey) / 2) / 2, (grey / 2) / 2, (255 + grey / 2) / 2)
+        red_only = ((255 + grey) / 2, grey / 2, grey / 2)
+        both = frame[(CH // 2) * CW + CW // 2 - 32]
+        left = frame[(CH // 2) * CW + CW // 2 - 100 - 32]
+        gap = max(abs(a - b) for a, b in zip(both, isolated))
+        gap_red = max(abs(a - b) for a, b in zip(left, red_only))
+        check("N3", gap <= 2 and gap_red <= 2,
+              f"the overlap under a 50 % filmed nest reads {both} (isolated {isolated}, flat "
+              f"{tuple(round(v, 1) for v in flat)}), red alone {left} against {red_only}")
+    finally:
+        doc.close()
+
+
+def n4(client, files):
+    doc = Stage3(client, "n4")
+    try:
+        doc.backdrop()
+        a, b = doc.pair(files["quarters"], files["noise"], "cross_dissolve", doc.tracks[1])
+        doc.video([a], {"stage": TILTED})
+        mixed = rgb(doc.shot("mixed", HALF))
+        out_alone = rgb(doc.without([b], "out", HALF))
+        in_alone = rgb(doc.without([a], "in", HALF))
+        worst, at = 0.0, None
+        for i, (m, o, n) in enumerate(zip(mixed, out_alone, in_alone)):
+            gap = max(abs(m[k] - (o[k] + n[k]) / 2) for k in range(3))
+            if gap > worst:
+                worst, at = gap, (i % CW, i // CW)
+        check("N4", worst <= 1.0, f"a dissolve from a filmed clip at p 0.5 against the mean of "
+              f"the two halves alone: worst {worst:.2f}/255 at {at}")
+    finally:
+        doc.close()
+
+
+def n5(client, files):
+    doc = Stage3(client, "n5")
+    try:
+        doc.backdrop()
+        a, b = doc.pair(files["quarters"], files["noise"], "push_left", doc.tracks[1])
+        doc.video([a], {"stage": TILTED})
+        pushed = rgb(doc.shot("pushed", QUARTER))
+        alone = rgb(doc.without([b], "alone", QUARTER))
+        shift = CW // 4
+        where = [y * CW + x for y in range(CH) for x in range(CW - shift - 2)]
+        worst, at = 0.0, None
+        for i in where:
+            gap = max(abs(p - q) for p, q in zip(pushed[i], alone[i + shift]))
+            if gap > worst:
+                worst, at = gap, (i % CW, i // CW)
+        moved = sum(1 for i in where if pushed[i] != alone[i])
+        check("N5", worst <= 1 and moved > 1000,
+              f"a push at p 0.25 against the filmed clip alone moved {shift} px left: worst "
+              f"{worst}/255 at {at}; {moved} pixels differ from the unmoved picture")
+    finally:
+        doc.close()
+
+
+def n6(client, files):
+    doc = Stage3(client, "n6", tracks=2)
+    try:
+        doc.image(files["noise"], doc.tracks[0])
+        cutter = doc.shape(doc.tracks[1], 320, 180, WHITE, {"x": 80, "y": 40})
+        doc.call("set_track", track=doc.tracks[1], matte="alpha")
+        flat = doc.shot("flat").read_bytes()
+        doc.video([cutter], {"stage": TILTED})
+        filmed = doc.shot("filmed").read_bytes()
+        check("N6", flat == filmed and flat,
+              f"a filmed clip on a matte track cuts as its flat picture: bytes equal "
+              f"{flat == filmed}")
+    finally:
+        doc.close()
+
+
+def n7(client, files):
+    doc = Stage3(client, "n7")
+    try:
+        doc.backdrop()
+        image = doc.image(files["quarters"], doc.tracks[1])
+        doc.video([image], {"stage": TILTED})
+        cutter = doc.shape(doc.tracks[2], CW // 2, CH, WHITE, {"x": -CW // 4})
+        doc.call("set_track", track=doc.tracks[2], matte="alpha")
+        cut = rgb(doc.shot("cut"))
+        uncut = rgb(doc.without([cutter], "uncut"))
+        behind = rgb(doc.without([image], "behind"))
+        inside = [i for i in range(CW * CH) if i % CW < CW // 2 - 2]
+        outside = [i for i in range(CW * CH) if i % CW > CW // 2 + 2]
+        kept, at_in = worst_gap(cut, uncut, inside)
+        gone, at_out = worst_gap(cut, behind, outside)
+        shown = sum(1 for i in inside if uncut[i] != behind[i])
+        check("N7", kept <= 1 and gone <= 1 and shown > 1000,
+              f"inside the matte the filmed picture (worst {kept}/255 at {at_in}, {shown} px "
+              f"of it), outside the track behind (worst {gone}/255 at {at_out})")
+    finally:
+        doc.close()
+
+
+def n8(client, files):
+    doc = Stage3(client, "n8", tracks=2)
+    try:
+        doc.backdrop()
+        image = doc.image(files["quarters"], doc.tracks[1])
+        doc.video([image], {"stage": {"roll": 20, "framing": 1.2}})
+        nest = nest_of(doc, [image])
+        doc.video([nest], {"stage": TILTED})
+        frame = rgb(doc.shot("inner"))
+        behind = rgb(doc.without([nest], "behind"))
+        quad = oracle_outline(TILTED)
+        outside = [i for i in range(CW * CH)
+                   if outside_by((i % CW + 0.5, i // CW + 0.5), quad, 2.0)]
+        worst, at = worst_gap(frame, behind, outside)
+        drawn = sum(1 for a, b in zip(frame, behind) if a != b)
+        check("N8", len(outside) > 1000 and worst == 0 and drawn > 1000,
+              f"a filmed clip in a filmed nest: {len(outside)} pixels outside the outer "
+              f"outline, worst {worst}/255 at {at}; {drawn} pixels drawn")
+    finally:
+        doc.close()
+
+
+def n9(client, files):
+    frames = []
+    for name, matted in (("n9-matte", True), ("n9-crop", False)):
+        doc = Stage3(client, name)
+        try:
+            doc.backdrop()
+            image = doc.image(files["quarters"], doc.tracks[1])
+            clips = [image]
+            if matted:
+                clips.append(doc.shape(doc.tracks[2], CW // 2, CH, WHITE, {"x": -CW // 4}))
+                doc.call("set_track", track=doc.tracks[2], matte="alpha")
+            else:
+                doc.video([image], {"crop": {"l": 0, "t": 0, "r": CW // 2, "b": 0}})
+            nest = nest_of(doc, clips)
+            doc.video([nest], {"stage": TILTED})
+            frames.append(rgb(doc.shot("filmed")))
+        finally:
+            doc.close()
+    worst, at = worst_gap(frames[0], frames[1])
+    check("N9", worst <= 2, f"a matte inside a tilted filmed nest against the nest of the "
+          f"pre-cut picture: worst {worst}/255 at {at}")
+
+
+def edge_column(frame, out_alone, in_alone, row, span):
+    """The first column of `span` on `row` from which on every pixel is nearer the outgoing
+    half's than the incoming's — the soft edge's middle — and the columns showing neither half
+    (outside a 5 px band about that edge)."""
+    first, neither = None, []
+    columns = list(span)
+
+    def distance(a, b):
+        return sum(abs(p - q) for p, q in zip(a, b))
+
+    for x in reversed(columns):
+        i = row * CW + x
+        if distance(frame[i], out_alone[i]) > distance(frame[i], in_alone[i]):
+            break
+        first = x
+    for x in columns:
+        i = row * CW + x
+        near_out = max(abs(a - b) for a, b in zip(frame[i], out_alone[i])) <= 2
+        near_in = max(abs(a - b) for a, b in zip(frame[i], in_alone[i])) <= 2
+        if not (near_out or near_in) and (first is None or abs(x - first) > 5):
+            neither.append(x)
+    return first, neither
+
+
+def n10(client, files):
+    doc = Stage3(client, "n10-fade", tracks=2)
+    try:
+        a, b = doc.pair(files["quarters"], files["noise"], "fade_black", doc.tracks[1])
+        doc.video([a], {"stage": TILTED})
+        mid = rgb(doc.shot("mid", HALF))
+        quarter = rgb(doc.shot("quarter", QUARTER))
+        alone = rgb(doc.without([b], "alone", QUARTER))
+        black = max(max(c) for c in mid)
+        worst = max(abs(q[k] - o[k] / 2) for q, o in zip(quarter, alone) for k in range(3))
+        check("N10", black <= 1 and worst <= 1.0,
+              f"a fade through black from a filmed clip: the midpoint's brightest channel "
+              f"{black}/255 (the black background alone); at p 0.25 half the filmed picture, "
+              f"worst {worst:.2f}/255")
+    finally:
+        doc.close()
+    doc = Stage3(client, "n10-wipe", tracks=2)
+    try:
+        a, b = doc.pair(files["noise"], files["quarters"], "wipe", doc.tracks[1])
+        doc.video([a], {"stage": ZOOMED})
+        frame = rgb(doc.shot("wipe", QUARTER))
+        out_alone = rgb(doc.without([b], "out", QUARTER))
+        in_alone = rgb(doc.without([a], "in", QUARTER))
+        first, neither = edge_column(frame, out_alone, in_alone, CH // 4, range(CW))
+        expected = CW // 4
+        check("N10", first is not None and abs(first - expected) <= 2 and not neither,
+              f"a wipe from a filmed clip at p 0.25: its edge at column {first} (expected "
+              f"{expected} ± 2); columns showing neither half {neither[:6]}")
+    finally:
+        doc.close()
+    doc = Stage3(client, "n10-nest", tracks=2)
+    try:
+        a, b = doc.pair(files["noise"], files["quarters"], "wipe", doc.tracks[1])
+        doc.video([a], {"stage": ZOOMED})
+        nest = nest_of(doc, [a, b])
+        inside = next(c for c in doc.state()["clips"] if c["id"] == nest)["source"]["project"]
+        doc.video([nest], {"scale": 0.5, "x": -120, "y": 60})
+        left, top, width, height = CW / 2 - 120 - CW / 4, CH / 2 + 60 - CH / 4, CW / 2, CH / 2
+        frame = rgb(doc.shot("wipe", QUARTER))
+        out_alone = rgb(doc.without([b], "out", QUARTER, scope=inside))
+        in_alone = rgb(doc.without([a], "in", QUARTER, scope=inside))
+        row = int(top + height / 4)
+        span = range(int(left) + 2, int(left + width) - 2)
+        first, neither = edge_column(frame, out_alone, in_alone, row, span)
+        expected = left + width / 4
+        check("N10", first is not None and abs(first - expected) <= 2 and not neither,
+              f"a filmed clip wiping to a flat one in a nest at 0.5 off centre: its edge at "
+              f"column {first} (expected {expected:.0f} ± 2); columns of row {row} showing "
+              f"neither half {neither[:6]}")
+    finally:
+        doc.close()
+
+
+ST3_BODIES = [("N1", n1), ("N2", n2), ("N3", n3), ("N4", n4), ("N5", n5), ("N6", n6),
+              ("N7", n7), ("N8", n8), ("N9", n9), ("N10", n10)]
+
+
+def st3_rows(client):
+    files = pictures()
+    for row, body in ST3_BODIES:
+        if row in selected:
+            attempt(lambda: body(client, files), row)
 
 
 # ---- ST2's probe rows ----------------------------------------------------------------------
@@ -1058,8 +1524,8 @@ def run_tree_mutant(name):
     """An F-row mutant (a mutant app) or a U-row mutant (a probe from a mutated tree)."""
     global selected
     named = MUTANTS[name][0]
-    print(f"ST2 — the {name} MUTANT ({', '.join(named)} must FAIL, {proof_app.config()} "
-          "build)", flush=True)
+    print(f"stage-3d — the {name} MUTANT ({', '.join(named)} must FAIL, "
+          f"{proof_app.config()} build)", flush=True)
     selected = set(named) | ({"Z1"} if set(named) & set(APP_ROWS) else set())
     root, why = mutant_tree(name, WORK.parent / "stage3d-mutant")
     if root is None:
@@ -1146,8 +1612,9 @@ def main():
     if args.mutant:
         return run_mutant(args.mutant)
 
-    print(f"stage-3d — the smooth curve (ST1) and a clip filmed in 3D (ST2) "
-          f"({proof_app.config()} build)", flush=True)
+    print(f"stage-3d — the smooth curve (ST1), a clip filmed in 3D (ST2), and nests, "
+          f"transitions and mattes with filmed clips (ST3) ({proof_app.config()} build)",
+          flush=True)
     probe_rows()
     if selected & set(APP_ROWS):
         files = media()

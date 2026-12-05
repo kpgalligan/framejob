@@ -237,8 +237,10 @@ extension AgentServer {
         + "follows the lens, so a lens change at one framing keeps the target's size). "
         + "{stage: {}} turns it on at the defaults, every key written; null removes it. At the "
         + "neutral camera (target 0, 0, framing 1, no angle, any lens) the clip draws exactly "
-        + "as flat. Refused on an adjustment clip, on a nest clip, and with behind_subject on "
-        + "the same clip, either way. Every number animates in an action's end (set_action_end "
+        + "as flat. A nest clip takes it: its tracks are filmed as one card, their blends and "
+        + "the nest's opacity applying inside the card and to it. Refused on an adjustment clip, "
+        + "and with behind_subject on the same clip, either way. Every number animates in an "
+        + "action's end (set_action_end "
         + "{video: {stage: {tilt}}}); its presence is the clip's own, so an end's stage on a "
         + "clip with none does nothing, and off cannot name it)"
     // The three patch vocabularies, written once: every property group of

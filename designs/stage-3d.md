@@ -169,16 +169,16 @@ recipe without 3D is the text it was.
 
 | With | What happens |
 |---|---|
-| Cross dissolve, zoom transition | Routed, as with a nest clip: the filmed picture is the half |
-| Push, slide, wipe, fade | Played on the filmed picture at the level's composite |
+| Cross dissolve, zoom transition | Routed, as with a nest clip: the filmed picture is the half; decided per instant, so a neutral stage keeps the unrouted pair (ST3) |
+| Push, slide, wipe, fade | Played on the filmed picture: a push or slide's offset and a wipe's edge in the film, the edge in the container's own box; a fade at the composite (ST-8 as amended at ST3) |
 | A matte track the clip is on | Drawn flat, its stage ignored (MT-4's shadow and reflection precedent) |
 | A matte cutting the clip's track | Cuts the filmed picture |
-| Mattes inside a filmed nest | Cut inside the card |
+| Mattes inside a filmed nest | Cut inside the card: the group drawn over the card's canvas, its members placed on the card (`mattes[].stage`) |
 | A 3D clip inside a filmed nest | A level inside the level, filmed onto the outer card |
 | A 3D clip inside a flat nest | Its container is the nest's canvas, placed and clipped where the nest is |
 | Cutout, shadow, reflection, spotlight, hidden regions, cursor | Inside the card (ST-3) |
-| Blend mode, opacity, Hide While Silent | At the composite; inner layers blend with the card only (isolation) |
-| Behind Subject | Refused with `stage` on one clip, both ways; a filmed cut-out layer is no subject (amends CO-50) |
+| Blend mode, opacity, Hide While Silent | At the composite; inner layers blend with the card only (isolation); a nest clip's blend stays refused, so a nest level's is `normal` |
+| Behind Subject | Refused with `stage` on one clip, both ways; a subject cuts a behind layer only on the same card (equal `stage`), so a filmed cut-out layer is no subject for a flat one (amends CO-50) |
 | Adjustment clip | Refused; one inside a filmed nest grades the card below it |
 | Text, shape, image, still, media, graphic clips | Take it |
 | Audio-only clip | No picture to film |
@@ -260,7 +260,9 @@ for a hand-written file, and both doors refuse it).
   the card's edge (ST4); S3D-5 camera motion blur reads as motion (ST5); S3D-6 the sheen slides
   as the camera orbits and is absent head-on; bloom off, subtle and strong (ST6); S3D-7 an HLG
   project's filmed card on an XDR display (ST6); S3D-8 a 3D clip plays smoothly at Half on a 4K
-  project (ST4); S3D-9 the aim lands where drawn and the focus where clicked (ST7).
+  project (ST4); S3D-9 the aim lands where drawn and the focus where clicked (ST7); S3D-10 a nest
+  filmed in 3D reads as one card, and a dissolve and a push into and out of a filmed clip read
+  cleanly (ST3).
 - **Screens.** `designs/screens/05l-clip-3d-camera.md` (ST2, its expect rows grown by ST4),
   `05m-clip-3d-look.md` (ST6), `04d-editor-3d-aim.md` (ST7, the aim mode's hint and the
   outline).
@@ -734,7 +736,82 @@ depth-of-field method, the f-number and bloom parameters (ST-1).
 - **Mutants (6):** `routed` ignoring a 3D clip (N4); the fold continued past the level (N2);
   opacity folded into inner layers (N3); a dissolve walked inside the stage at one depth (N4);
   the matte layer's stage kept (N6); the transition left on the inner layers (N5).
-- **Record:** *(empty)*
+- **Record:**
+  - **The phase (2026-12-04), on `a194fc8b`, uncommitted; no toll.** What landed. Core: new
+    `recipe_stage_walk.rs` (`Filmed`, `LayerStage`, `FrameStages`; `Project::films`,
+    `frame_filmed`, `frame_stages`, `level_entry`; `stage_mattes`): which walk-levels are filmed,
+    level ids by key (the path's first k + 1 ids), each level read from the first instance of its
+    key not drawn into a matte, and the split of matte cut, transition and forced `normal` by
+    walk-level range. `recipe_stage.rs` keeps `StageLevel`, `to_canvas` and `object` (now with
+    `transition` and `dissolves`); ST2's `frame_stages` and `matte_cut` left it.
+    `recipe_matte.rs`'s `FrameMattes` gains `into_level` and `cut_levels`; `recipe_dissolve.rs`
+    answers `unrouted` (each with its walk-level, innermost first) and `dissolve_levels`, routes a
+    cross dissolve or zoom when either clip `films` at its own clip time outside the layer's
+    matte (`routed`'s `filmed`), and measures a half's anchor in its space. `recipe.rs`: the
+    order mattes → `frame_filmed` → `frame_transitions` → `frame_stages` → `stage_mattes`;
+    `frame_in` (the space's own clip entering at opacity 1, clip rects in the space's canvas),
+    `frame_of` = `frame_in` from the canvas, `placement_in` in place of `placement` and
+    `card_placement`; `layer` reads `LayerStage` and answers the layer alone. `nest.rs`'s
+    `Frame::enter` takes the space's size; `recipe_blur.rs`'s `layer_blur` the space;
+    `recipe_subject.rs` the same-card rule (equal `stage`), a copy's `stage` `null` and its
+    group's `stage`; `stage_check.rs` lost the nest refusal. Swift: `encodeLayers` walks a stage
+    depth (`filmed`, defaulted, so `MetalRenderer.swift` is untouched) and sends a level's run to
+    `encodeStage` once the dissolve depth passes its `dissolves`; `encodeDissolve`'s halves by
+    `takeScratch(like:)`; `encodeStage` draws its run through `encodeLayers` over `cardCanvas`;
+    the film block's push or slide offset and wipe, the composite's fade (`StageFilmUniforms` 40
+    floats, `StageCompositeUniforms` 12); `encodeMattes` draws a group with `stage` over its
+    card's canvas; `RecipeStage.dissolves`, `RecipeMatteGroup.stage`; `canBeFilmed` true for a
+    nest; `stageClause`. Nits: (1) the film fragment computes its uv for every fragment, takes
+    `dfdx`/`dfdy` before any return and samples with `gradient2d`; (2) ST-14's ST2 amendment
+    reworded; (3) the 3D Camera checkbox's clips are the selection less any behind a subject
+    (read, turned on and its enabled state), as Clip ▸ Film in 3D's; (4) root `CLAUDE.md`'s
+    `Resources/Shaders/` lines rewrapped. `wc -l`: `recipe_stage_walk.rs` 0 → 385, `recipe.rs`
+    514 → 550, `recipe_stage.rs` 208 → 140, `recipe_dissolve.rs` 247 → 295, `recipe_matte.rs` 219
+    → 232, `recipe_subject.rs` 279 → 285, `recipe_blur.rs` 146 → 142, `nest.rs` 470 → 472,
+    `stage_check.rs` 137 → 128; `Compositor+Stage.swift` 199 → 234, `Compositor+Dissolve.swift` 233
+    → 255, `Compositor+Matte.swift` 348 → 359, `StagePipelines.swift` 149 → 165,
+    `FrameRecipe+Stage.swift` 97 → 104, `FrameRecipe+Mattes.swift` 64 → 68,
+    `VideoPane+StageCamera.swift` 106 → 117, `MetalRenderer.swift` 400 (no line);
+    `core/tests/stage_nest.rs` 420, `stage_transitions.rs` 202.
+  - **Deviations.** The 3D Camera section's camera rows keep their gate on every selected clip
+    having a base stage (`allFilmed`), since their writes go to the whole selection; only the
+    checkbox reads the targets. `frame_of` keeps one caller (`layer`'s canvas arm);
+    `recipe_dissolve.rs` reaches the same answer through `frame_in` from the canvas. N2 measures
+    the inner square's centroid against the oracle's projection of its card point
+    (`oracle_points`, the oracle generalised) within 1.5 px; N3 films head-on with a whole-pixel
+    target shift (F9's exact path) so the isolation is read ± 2; N9's pre-cut picture is the
+    quarters cropped to its left half; N10 (a) adds p 0.25's half-faded picture, and N10's edge
+    column is where each pixel is first nearer the outgoing half (the soft edge's middle).
+    `matte_proof.py`'s `core-dissolve-not-routed` and `core-routed-keeps-transition` anchors moved
+    with `recipe_dissolve.rs`'s lines, `opacity-twice`'s with `recipe.rs`'s.
+  - **Checks.** `cargo test --release --test stage_nest --test stage_transitions --test
+    stage_recipe --test stage_model` 7 + 5 + 6 + 7 green; `--test dissolve_nest --test matte
+    --test matte_nest --test behind_subject --test recipe --test recipe_nest_key --test
+    motion_blur` green, unedited; fmt and clippy clean; `make typecheck` 0 errors and the 4
+    baseline warnings; the probe's typecheck clean; `mutant_anchors.py` PASS (2292 anchors exactly
+    once); `spec_index_proof.py` 1410/1410; `docs_site_proof.py` 0 problems; `ai_docs_r2c_proof.py
+    --only T1,T2,T3` 3/3; `inventory.py --check` 5/5. Debug, `--only N1…N10,F8,U4,Z1` 13/13.
+    `make gate` PASS (names 2 s, typecheck 9 s, fmt 5 s, lint 2 s, test 330 s, app 227 s; 575 s).
+    Release, `RC_PROOF_APP=release python3 tools/proof/stage3d_proof.py`: 30/30 — N1 byte-equal,
+    N2 four corners and the square 0.64 px off, N3 (64, 64, 191) against the isolated (64, 64,
+    191.5), N4 worst 0.50/255, N5 0/255, N6 byte-equal, N7 0/255 both sides, N8 0/255 over 138,680
+    px, N9 0/255, N10 the midpoint black, p 0.25 worst 0.50/255, the edges at 160 and 120,
+    every ST1 and ST2 row as before (SM6 against `a194fc8b`'s Release app), Z1 empty;
+    `RC_PROOF_APP=release python3 tools/proof/matte_proof.py` 46/46. Mutants, each run once: all
+    nine CAUGHT (exit 1) — `routed-ignores-filmed` and `transition-on-inner-layers` on
+    `stage_transitions`, `fold-past-level`, `opacity-into-layers`, `matte-layer-stage-kept`,
+    `matte-space-dropped` and `subject-across-cards` on `stage_nest`; `dissolve-inside-stage` on
+    N4 (worst 26/255) and `push-not-filmed` on N5 (worst 200/255), each on a Debug mutant app.
+    The three re-aimed mutants, each run once: `opacity-twice` CAUGHT (exit 1) on
+    `the_filmed_layer_is_drawn_on_its_card_and_the_level_composites_it`;
+    `matte_proof.py --mutant core-dissolve-not-routed` MUTANT PASS (D0–D8 and CT all failed,
+    37/47) and `--mutant core-routed-keeps-transition` MUTANT PASS (D0 and CT failed, with N7 and
+    D1–D8; 36/47).
+  - **Owed.** S3D-10 in `docs/manual-checks.md`. Recorded limit (ST-8 as amended at ST3): on a
+    doubled surface or a card of another shape than the destination a matte's edge inside the
+    card is resampled, and a blurred-qualifier adjustment on such a card re-makes its selection
+    pair. An inner level's `outline`, and the canvas box of a filmed clip, stay ST7's; a filmed
+    nest clip's `motion_blur` stays ST5's.
 
 ### ST4 — depth of field
 

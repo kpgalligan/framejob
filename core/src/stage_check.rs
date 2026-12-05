@@ -89,28 +89,19 @@ pub(crate) fn clamp_stage(stage: &mut Option<Stage>) {
 }
 
 /// `video.stage` on a clip that cannot be filmed (ST-14): an adjustment
-/// clip draws no picture of its own; a nest clip waits for ST3's level of
-/// many layers; and a clip cannot be both filmed and cut by a subject,
-/// whichever of the two it took first. Fires only when `props` carries a
-/// stage.
+/// clip draws no picture of its own, and a clip cannot be both filmed and
+/// cut by a subject, whichever of the two it took first. A nest clip takes
+/// it (ST3): its layers are filmed as one card. Fires only when `props`
+/// carries a stage.
 pub(crate) fn check_stage_clip(clip: &Clip, props: &VideoProps) -> Result<(), String> {
     if props.stage.is_none() {
         return Ok(());
     }
-    match clip.source {
-        Source::Adjustment => {
-            return Err(format!(
-                "clip {} is an adjustment clip and cannot be filmed in 3D",
-                clip.id
-            ))
-        }
-        Source::Nest { .. } => {
-            return Err(format!(
-                "clip {} shows a nest and cannot be filmed in 3D",
-                clip.id
-            ))
-        }
-        _ => {}
+    if matches!(clip.source, Source::Adjustment) {
+        return Err(format!(
+            "clip {} is an adjustment clip and cannot be filmed in 3D",
+            clip.id
+        ));
     }
     if props.behind_subject {
         return Err(format!(

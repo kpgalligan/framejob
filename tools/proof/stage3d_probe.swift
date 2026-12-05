@@ -22,6 +22,10 @@
 //   selection films only the clip without a stage (the other's tilt 10 kept) as one undo step,
 //   "Film in 3D", which one undo takes back whole; with both filmed it writes `stage: null` to
 //   both in one step.
+// - U4 (ST3) with two clips selected, one put behind a subject: the checkbox is enabled and
+//   commits exactly one edit, "Film in 3D", of one `set_video {stage: {}}` naming only the
+//   other clip — the clips Clip ▸ Film in 3D takes; with only the behind clip selected it is
+//   disabled and a press commits nothing.
 
 import AppKit
 
@@ -43,7 +47,7 @@ guard arguments.count == 2,
     let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any],
     let workPath = request["work"] as? String
 else {
-    for id in ["U1", "U2", "U3"] { row(id, false, "the request could not be read") }
+    for id in ["U1", "U2", "U3", "U4"] { row(id, false, "the request could not be read") }
     printJSON(["rows": rows])
     exit(0)
 }
@@ -331,6 +335,47 @@ if let (document, ids) = makeDocument(clips: 2) {
             : problems.joined(separator: "; "))
 } else {
     row("U3", false, "the fixture could not be made")
+}
+
+// ---- U4 -------------------------------------------------------------------------------------
+
+if let (document, ids) = makeDocument(clips: 2), let event = click {
+    let (other, behind) = (ids[0], ids[1])
+    document.performGroupedEdit(
+        "Behind", [.setVideo(clips: [behind], patch: VideoPatch(behindSubject: true))])
+    var problems: [String] = []
+    if document.project.snapshot.clip(behind)?.video?.behindSubject != true {
+        problems.append("the fixture's clip is not behind a subject")
+    }
+    let pane = clipPane(document, Set(ids), action: nil)
+    let box = checkbox(pane)
+    let enabled = box?.alphaValue == 1
+    sent = []
+    applying = false
+    box?.mouseDown(with: event)
+    applying = true
+    // A press writes `!read()`: a `{}` stage is the press of a box reading off.
+    let op = only()
+    if !enabled || sent.first?.name != "Film in 3D"
+        || op["op"] as? String != "set_video" || !same(op["clips"], [NSNumber(value: other)])
+        || !same(op["patch"], ["stage": [String: Any]()])
+    {
+        problems.append("enabled \(enabled), commits \(commits())")
+    }
+    let alone = checkbox(clipPane(document, [behind], action: nil))
+    sent = []
+    applying = false
+    alone?.mouseDown(with: event)
+    applying = true
+    if alone == nil || alone?.alphaValue == 1 || !sent.isEmpty {
+        problems.append("with only the behind clip selected the checkbox committed \(commits())")
+    }
+    row("U4", problems.isEmpty,
+        problems.isEmpty
+            ? "one set_video {stage: {}} on the other clip; disabled on the behind clip alone"
+            : problems.joined(separator: "; "))
+} else {
+    row("U4", false, "the fixture could not be made")
 }
 
 finish()

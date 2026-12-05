@@ -349,8 +349,8 @@ MUTANTS = {
     # in `recipe_dissolve.rs` (CT runs `dissolve_nest` too).
     "core-dissolve-not-routed": (
         "core/src/recipe_dissolve.rs",
-        "    mixed && nested\n",
-        "    false && mixed && nested\n",
+        "    mixed && (nested || filmed)\n",
+        "    false && mixed && (nested || filmed)\n",
         ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "CT"]),
     "core-zoom-not-routed": (
         "core/src/recipe_dissolve.rs",
@@ -358,8 +358,11 @@ MUTANTS = {
         "matches!(kind, TransitionKind::CrossDissolve)", ["D8", "CT"]),
     "core-routed-keeps-transition": (
         "core/src/recipe_dissolve.rs",
-        "                } else if transition.is_null() {\n",
-        "                }\n                if transition.is_null() {\n", ["D0", "CT"]),
+        "                } else {\n"
+        "                    unrouted.push((level, transition_entry(kind, progress, incoming, partner)));\n",
+        "                }\n                {\n"
+        "                    unrouted.push((level, transition_entry(kind, progress, incoming, partner)));\n",
+        ["D0", "CT"]),
     "core-member-keeps-outer": (
         "core/src/recipe_dissolve.rs",
         "                stopped = true;\n",

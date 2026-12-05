@@ -432,6 +432,11 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Expect:** under Smooth the four positions play as one glide: the clip does not slow or stop at the second or third position, does not swing past any of them, and starts and ends at rest. Under In Out it stops at each position. The lone Smooth action eases in and out exactly as In Out does. The Curve pop-up of a Speed action does not offer Smooth.
 - **Source:** road map "stage-3d" ST1 (spec §11 ST-9); `stage3d_proof.py` SM1–SM3 measure the values, this is the look of the motion.
 
+**S3D-10 — A nest filmed in 3D reads as one card, and transitions with a filmed clip read cleanly**
+- **Do:** 1. On a real recording with a title over it on a second track, select both and choose Clip ▸ Nest (⌘G), set the nest clip's Opacity to 60 % and give the title a Multiply blend. 2. Turn on Film in 3D on the nest clip and set Tilt 25°, Turn −20°, Framing 130 %. 3. Play it in the preview, then export it and play the file. 4. Put a second clip after the nest clip on its track with a 1 s Cross Dissolve between them, and play across it; change the transition to Push Left, then to Wipe, and play each. 5. Turn on Film in 3D on the second clip as well, and play across the dissolve again.
+- **Expect:** the recording and its title move together as one tilted card; where the title overlaps the recording neither shows through the other, and the 60 % applies to the card as a whole over the track behind; the title's Multiply darkens only the recording under it, not the track behind the card. Across the dissolve each side fades as one picture with no dip or flash; the push moves the filmed card out as the other clip arrives with no gap or seam between them; the wipe's edge is one straight line across the frame meeting the other clip with no gap; with both clips filmed the dissolve stays even. The preview and the export look alike.
+- **Source:** road map "stage-3d" ST3 (spec §11 ST-14, ST-8 as amended at ST3); `stage3d_proof.py` N1–N10 measure the isolation, the placement and each transition, this is the look on a real recording.
+
 ## Chrome and looks
 
 **CH-1 — The zoom slider and square controls**

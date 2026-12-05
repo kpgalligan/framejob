@@ -67,6 +67,9 @@ builds them, and which bind once it has.
   path, which samples the surface with no sub-pixel jitter (ST-8), so its first frame is within
   ±1/255 of the flat one. The one visible step is ST-14's isolation: a nest whose inner layers
   blend with what is behind the nest blends inside the card once the level is drawn.
+  Leaving neutral on a nest clip (ST3) shows ST-14's isolation: its inner layers' blends and
+  the nest's opacity, which met what was behind the nest while flat, apply inside the card and to
+  it.
   **Amended at ST2:** neutral is `f64` equality, at the frame's instant, on ST2's five keys: the
   target's two numbers 0, framing 1, tilt, turn and roll 0 (the lens never counts). The shutter's
   times, brightness, exposure, shoulder and bloom join the rule with the phases that add them
@@ -131,6 +134,25 @@ builds them, and which bind once it has.
   none); `transition` is `null` until ST3; `outline` is `null` when a corner is not in front of
   the camera; at ST2 each filmed instance is one level of one layer. The inverse (a canvas point to
   the card's plane) lands with its caller, ST7's `add_camera_action`.
+  **Amended at ST3** (road map "stage-3d", before the code): an instance inside n nest clips has
+  WALK-LEVELS 0…n, w < n the nest clip `inside[w]` and n its own clip, each in the container at
+  depth w. Walk-level w is FILMED at t when that clip's base `video.stage` is present, its
+  evaluated, clamped stage at its own clip time is not neutral, it is not an adjustment clip,
+  and w is below the walk-level of the matte track the layer is drawn into, if any. The filmed
+  walk-levels k₀ < … < k_m are the layer's CHAIN and its `stage` the chain's ids (`null` with
+  none, and on every layer drawn into a matte); a level's key is the instance path's first
+  k + 1 ids, and ids are dense from 0, first seen, layers back to front, each chain outermost
+  first. Level i is composited in the space of level i − 1's card (the canvas for i = 0), and
+  the layer is drawn in level m's; a card's canvas is the container its clip sits in. A level's
+  entry is read from the first instance of its key, back to front, that is not drawn into a
+  matte (a member's cut and routed lists stop at its matte); a level only matte members reach is
+  listed, read from its first member, and never composited. `clip` is the level's clip (a nest
+  level's nest clip); `level` is its walk-level k; `frame` is the placement of level i's
+  container in the space of level i − 1's card, `null` when no nest clip is entered;
+  `transition` is `null` or `{kind, progress, role, partner}`; a new `dissolves` after it counts
+  the layer's routed dissolves at walk-levels ≤ k, which are mixed outside the level; `outline`
+  is ST2's for level 0 and `null` for a level inside another until ST7. A `mattes` entry gains
+  `stage`, the ids of its members' chain, after `mode`, only when that chain is not empty.
 - **ST-8 — The pass: a level is drawn as a run of layers, like a routed dissolve's half, onto a
   surface of its own; filmed in linear light relative to reference white; composited as one
   picture.** In `encodeLayers`, a run of layers sharing a level id at that depth is drawn through
@@ -156,6 +178,22 @@ builds them, and which bind once it has.
   guards on every pipeline, and the proofs' probe builders make `default.metallib` from
   `Compositor.metal` alone, so a second shader file would leave each probe without a renderer.
   So there is no `Stage.metal`, no header check (§4 of the road map) and no `ShaderTransfer.h`.
+  **Amended at ST3** (road map "stage-3d", before the code): at a layer's dissolve depth d and
+  stage depth s, its next level L is `stage[s]`; while d is below L's `dissolves` the routed
+  dissolve is drawn first, as before, and otherwise the contiguous run of layers sharing
+  `stage[s]` is drawn onto L's card (`encodeLayers` at stage depth s + 1 over the card's canvas)
+  and filmed. A dissolve's halves are taken at the size of the pass they lie in. A push or slide
+  moves the filmed picture by `direction × canvas size × (incoming ? p − 1 : p)` (a slide's
+  incoming half only), taken off the canvas pixel after the clip rectangle's test and before the
+  inverse placement, so nothing is resampled; a wipe's edge is measured in the film pass, where
+  the container pixel exists, in the container's own box (the pass when `frame` is `null`, the
+  nest's box otherwise), so it meets a flat partner's edge; a fade is applied at the composite
+  to the straight encoded colour before premultiplying, as the layer stage fades. A matte group
+  whose entry names a card draws its members over that card's canvas into a pool composite;
+  coverages are sampled canvas-normalised, so they hold for a surface of any size. Risk
+  accepted: on a doubled surface or a card of another shape than the destination the matte's
+  edge is resampled, and a blurred-qualifier adjustment on such a card re-makes its selection
+  pair.
 - **ST-9 — The smooth action curve: `smooth` passes through every key of a chain of abutting
   actions with no stop and no overshoot, on any key an action moves.** For an action whose
   `curve` is `smooth`, every number its state interpolates is a cubic Hermite from its start
@@ -265,8 +303,28 @@ builds them, and which bind once it has.
   Silent apply at the composite.
   **Amended at ST2** (what lands now): a layer drawn into a matte publishes no level; a filmed
   layer is neither a subject nor a behind layer in `recipe_subject.rs`; a nest clip refuses
-  `stage` until ST3 ("clip N shows a nest and cannot be filmed in 3D"); a filmed clip's
-  transitions and routed dissolves stay on its layer, drawn inside the card, until ST3.
+  `stage` until ST3 ("clip N shows a nest and cannot be filmed in 3D"); until ST3 a filmed
+  clip's transition stays on its layer and is drawn inside the card, and its routed dissolves
+  mix the already-filmed halves, the dissolve outside the level as ST-8 orders.
+  **Amended at ST3** (road map "stage-3d", before the code): a nest clip takes `stage`; only the
+  adjustment and Behind Subject refusals stay. The split between a layer and its levels (ST-7's
+  terms as amended at ST3): each OWNER — level i the walk-levels (k_{i−1}, k_i], the layer
+  (k_m, n] — takes the matte cut groups whose target track lies at a walk-level it owns, the
+  innermost unrouted transition at a walk-level it owns, and is forced `normal` when an unrouted
+  transition or a routed dissolve lies at one; a level's opacity is its frame's opacity times
+  its clip's own moved opacity (the leaf's with Hide While Silent's gate), so a nest level's
+  opacity reaches no inner layer (isolation); its blend is its clip's evaluated blend unless
+  forced. `video.blend` on a nest clip stays refused by `check_blend`, so a nest level's blend is
+  `normal`. A layer with no level and no matte keeps its `matte`, innermost transition and blend
+  exactly as before. A cross dissolve or zoom at walk-level w is routed when ST2's rule holds or
+  w is below the layer's matte level and either of its two clips is filmed off neutral at its
+  own clip time at that instant — so a neutral stage keeps the unrouted pair and ST-4's bytes. A
+  routed half's `anchor` is measured in the dissolve's space: the card of the innermost filmed
+  walk-level below w, or the canvas. A matte member is drawn flat into its group (`stage`
+  `null`) but placed in its space, and the group's `mattes` entry names the card it is drawn
+  in. A subject cuts a behind layer only when the two layers' `stage` values are equal (one card
+  or none), replacing ST2's exclusion of filmed layers; a subject copy's `stage` is `null` and
+  its group's entry carries the original's `stage` when it has one.
 - **ST-15 — The UI and the MCP mirror.** Two sections on the Picture tab, after Transform:
   "3D Camera" (Film in 3D, target, framing, tilt, turn, roll, lens; from ST4 focus, f-number and
   the method; from ST7 Aim on Canvas) and "3D Look" (light, brightness, bloom, exposure,

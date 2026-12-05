@@ -65,7 +65,7 @@ pub(crate) use crate::recipe_hash::content_hash;
 pub(crate) use crate::recipe_layer::RecipeLayer;
 pub use crate::recipe_options::RecipeOptions;
 use crate::recipe_selection::{select_layers, LayerFacts};
-use crate::recipe_stage::{matte_cut, StageLevel};
+use crate::recipe_stage_walk::{stage_mattes, LayerStage};
 use crate::recipe_text::burn_in_layer;
 use crate::time::Ticks;
 
@@ -134,33 +134,30 @@ impl Project {
             .into_iter()
             .filter(|i| i.covers(t) && !self.inert_adjustment(i))
             .collect();
-        let mattes = self.frame_mattes(&instances);
+        let mut mattes = self.frame_mattes(&instances);
+        // Which walk-levels are filmed in 3D (`recipe_stage_walk.rs`, spec
+        // §11 ST-7), after the mattes: a level inside a matte is drawn flat.
+        let filmed = self.frame_filmed(&instances, t, &mattes.into_level);
         // So are the routed dissolves (`recipe_dissolve.rs`, spec §11 MT-8):
-        // their ids are dense over the frame.
-        let transitions = self.frame_transitions(&instances, t);
-        // And the 3D levels (`recipe_stage.rs`, spec §11 ST-7), after the
-        // mattes: a layer drawn into a matte is drawn flat.
-        let stages = self.frame_stages(&instances, t, &mattes.drawn_into);
-        let mut levels: Vec<Value> = Vec::new();
+        // their ids are dense over the frame, and a filmed clip's are routed.
+        let transitions = self.frame_transitions(&instances, t, &filmed);
+        // And the 3D levels, which split each layer's cut, transition and
+        // blend with the levels it is drawn into (ST-14).
+        let stages = self.frame_stages(&instances, t, &filmed, &mattes, &transitions);
+        let listed = stage_mattes(std::mem::take(&mut mattes.listed), &mattes, &stages.layer);
         let layers: Vec<Value> = instances
             .iter()
-            .zip(mattes.drawn_into.iter().zip(mattes.layer))
-            .zip(transitions.transition.into_iter().zip(transitions.dissolve))
-            .zip(stages)
-            .map(
-                |(((instance, (drawn_into, matte)), (transition, dissolve)), stage)| {
-                    let roles = LayerRoles {
-                        drawn_into: *drawn_into,
-                        matte,
-                        transition,
-                        dissolve,
-                        stage,
-                    };
-                    let (layer, level) = self.layer(instance, t, &assignment, roles, opts.ungraded);
-                    levels.extend(level);
-                    layer
-                },
-            )
+            .zip(mattes.drawn_into.iter())
+            .zip(transitions.dissolve)
+            .zip(stages.layer)
+            .map(|(((instance, drawn_into), dissolve), stage)| {
+                let roles = LayerRoles {
+                    drawn_into: *drawn_into,
+                    dissolve,
+                    stage,
+                };
+                self.layer(instance, t, &assignment, roles, opts.ungraded)
+            })
             .collect();
         // The qualifier's two options (spec §11 GR-13): a selection whose
         // clip is not on the frame draws no layers on black.
@@ -176,8 +173,7 @@ impl Project {
         // Text Behind Subject (spec §11 CO-50): the subject copies and their
         // groups, merged after the track groups; the inputs come back as
         // they went in when no behind clip is cut by a subject.
-        let (mut layers, facts, listed) =
-            self.frame_subjects(&instances, t, layers, facts, mattes.listed);
+        let (mut layers, facts, listed) = self.frame_subjects(&instances, t, layers, facts, listed);
         // A copy, a cut layer and every matte member drawn sharp (CU-111).
         sharpen_matted(&mut layers);
         let (mut layers, black) = select_layers(layers, &facts, &opts);
@@ -221,8 +217,8 @@ impl Project {
         out.insert("mattes".to_string(), listed);
         // The 3D levels by id, only when one exists (ST-7), so every recipe
         // without 3D is the text it was.
-        if !levels.is_empty() {
-            out.insert("stages".to_string(), Value::Array(levels));
+        if !stages.levels.is_empty() {
+            out.insert("stages".to_string(), Value::Array(stages.levels));
         }
         Value::Object(out)
     }
@@ -239,7 +235,7 @@ impl Project {
 
     /// One layer of the recipe, its roles in the frame given (`LayerRoles`);
     /// `ungraded` writes its `video.color` neutral and removes its look (spec
-    /// §11 GR-4, GR-7). With a 3D level, the level's `stages` entry beside it.
+    /// §11 GR-4, GR-7).
     fn layer(
         &self,
         instance: &Instance,
@@ -247,14 +243,22 @@ impl Project {
         assignment: &Assignment,
         roles: LayerRoles,
         ungraded: bool,
-    ) -> (Value, Option<Value>) {
+    ) -> Value {
         let LayerRoles {
             drawn_into,
-            matte,
-            transition,
             dissolve,
             stage,
         } = roles;
+        // The layer's own share of its cut and transition (ST-14): what lies
+        // outside its 3D levels went to them (`recipe_stage_walk.rs`).
+        let LayerStage {
+            chain,
+            space,
+            own,
+            transition,
+            matte,
+            mixed,
+        } = stage;
         // Clip time: 0 is the clip's first frame, which is what actions are
         // measured in (spec §5.4). The clip's own first frame, not the
         // instance's — a nest clip's edge cuts a nested clip short without
@@ -289,7 +293,12 @@ impl Project {
         }
         let video = &moved;
         let (source, source_size) = self.layer_source(instance, &evaluated, clip_t, assignment);
-        let frame = self.frame_of(instance, t);
+        // Placed in its space (ST-7): the card of its innermost 3D level, the
+        // fold stopped there, or the canvas.
+        let frame = match space {
+            None => self.frame_of(instance, t),
+            space => self.frame_in(instance, space, instance.inside.len(), t),
+        };
         let placed = frame.place(video);
 
         // How this layer combines with what is already on the canvas
@@ -321,11 +330,13 @@ impl Project {
         // A matte layer forces `normal` too (MT-4): what it draws into is a
         // cleared target of its own, and its blend mode does nothing there.
         // So does a routed dissolve (MT-8): its half is drawn alone and mixed,
-        // as a transition's pair is, and the core says so in one place.
-        let blend = if transition.is_null() && dissolve.is_null() && !drawn_into {
-            video.blend
-        } else {
+        // as a transition's pair is, and the core says so in one place. Only
+        // the transitions and dissolves the layer owns count (`mixed`); a
+        // filmed layer is `normal` on its card, its level taking the blend.
+        let blend = if mixed || drawn_into || own {
             BlendMode::Normal
+        } else {
+            video.blend
         };
 
         // Step 0's conversion is the MEDIA's (spec §11 GR-16): every clip of a
@@ -340,19 +351,15 @@ impl Project {
 
         // A filmed layer (spec §11 ST-7) is drawn on its card at its own
         // container's placement, at full opacity, `normal`, uncut and
-        // unclipped: the level takes the flat layer's opacity, blend and
-        // matte cut, and applies them once, at its composite.
-        let (placed, blend, matte, level) = match &stage {
-            Some(level) => {
-                let object =
-                    level.object(instance.clip.id, placed.opacity, blend, matte_cut(&matte));
-                let on_card = Frame {
-                    opacity: 1.0,
-                    ..Frame::TOP.place(video)
-                };
-                (on_card, BlendMode::Normal, Value::Null, Some(object))
+        // unclipped: its level takes its opacity, blend and matte cut, and
+        // applies them once, at its composite.
+        let placed = if own {
+            Frame {
+                opacity: 1.0,
+                ..placed
             }
-            None => (placed, blend, matte, None),
+        } else {
+            placed
         };
 
         // Motion blur (spec §11 CU-111, CU-114): none on a layer drawn sharp.
@@ -363,12 +370,12 @@ impl Project {
             || video.shadow.is_some()
             || is_adjustment(instance.clip);
         let shutter = self.layer_shutter(instance, t, video, sharp);
-        let blur = self.layer_blur(instance, shutter.as_ref(), stage.is_some());
+        let blur = self.layer_blur(instance, shutter.as_ref(), space);
         let ends = shutter
             .as_ref()
             .map(|s| (instance.clip_time(s.ends.0), instance.clip_time(s.ends.1)));
 
-        let layer = RecipeLayer {
+        RecipeLayer {
             clip: instance.clip.id,
             source,
             source_size,
@@ -382,9 +389,12 @@ impl Project {
             cutout: self.layer_cutout(instance.clip, &evaluated.video),
             blur,
             nest: self.layer_nest(instance, t),
-            stage: stage.map_or(Value::Null, |level| {
-                Value::Array(vec![Value::from(level.id)])
-            }),
+            // A matte member is drawn flat into its group (ST-14).
+            stage: if drawn_into || chain.is_empty() {
+                Value::Null
+            } else {
+                Value::Array(chain.into_iter().map(Value::from).collect())
+            },
             input,
             // No blend on an ungraded frame (GR-4, GR-34).
             curve_blends: if ungraded {
@@ -393,27 +403,24 @@ impl Project {
                 &evaluated.curve_blends
             },
         }
-        .object();
-        (layer, level)
+        .object()
     }
 
-    /// Where `instance` is placed at `t`: its props moved by `video.motion`
-    /// and folded through every nest clip above it — `layer`'s placement,
-    /// asked again by `recipe_dissolve.rs` for a routed half's anchor.
-    pub(crate) fn placement(&self, instance: &Instance, t: Ticks) -> Frame {
+    /// Where `instance` is placed at `t` in `space`: its props moved by
+    /// `video.motion` and folded through the nest clips from the space down
+    /// ([`Project::frame_in`]) — `layer`'s placement, asked again by
+    /// `recipe_dissolve.rs` for a routed half's anchor and by
+    /// `recipe_blur.rs` for a blurred layer's samples. `None` is the canvas.
+    pub(crate) fn placement_in(
+        &self,
+        instance: &Instance,
+        space: Option<usize>,
+        t: Ticks,
+    ) -> Frame {
         let clip_t = instance.clip_time(t);
         let evaluated = self.evaluate_clip(instance.clip, clip_t);
-        self.frame_of(instance, t)
+        self.frame_in(instance, space, instance.inside.len(), t)
             .place(&self.moved(instance, clip_t, &evaluated))
-    }
-
-    /// Where `instance` is placed at `t` on its own container, no nest
-    /// folded in: a filmed layer's blur samples (spec §11 ST-7), placed as
-    /// the filmed layer is.
-    pub(crate) fn card_placement(&self, instance: &Instance, t: Ticks) -> Frame {
-        let clip_t = instance.clip_time(t);
-        let evaluated = self.evaluate_clip(instance.clip, clip_t);
-        Frame::TOP.place(&self.moved(instance, clip_t, &evaluated))
     }
 
     /// The `nest` key of `instance`'s layer (spec §7.3): `null` for a clip
@@ -426,8 +433,9 @@ impl Project {
         };
         // `frame_of` computed this same level-0 value for the layer already;
         // the repeat is deliberate. Passing it through would change
-        // `frame_of`'s return for its three callers (`layer` and `placement`
-        // here, `recipe_dissolve.rs`), and the repeat costs one
+        // `frame_in`'s return for its callers (`layer` and `placement_in`
+        // here, `recipe_dissolve.rs`, `recipe_stage_walk.rs`), and the repeat
+        // costs one
         // `evaluate_clip` per nested layer, which `frame_of`'s doc accepts.
         let moved = self.nest_moved(&instance.inside, 0, t);
         let mut out = Map::new();
@@ -442,9 +450,14 @@ impl Project {
 
     /// A clip's evaluated props with `video.motion` turned into placement —
     /// one of `motion::apply`'s two call sites, whose module doc is the whole
-    /// argument; `layer` and `placement` both read it. Here and not in
-    /// `evaluate_clip` on purpose (spec §11, R5-4).
-    fn moved(&self, instance: &Instance, clip_t: Ticks, evaluated: &Evaluated) -> VideoProps {
+    /// argument; `layer`, `placement_in` and a 3D level's opacity read it.
+    /// Here and not in `evaluate_clip` on purpose (spec §11, R5-4).
+    pub(crate) fn moved(
+        &self,
+        instance: &Instance,
+        clip_t: Ticks,
+        evaluated: &Evaluated,
+    ) -> VideoProps {
         motion::apply(
             &evaluated.video,
             clip_t,
@@ -467,10 +480,35 @@ impl Project {
     /// them and lives entirely inside one `frame_recipe` call, so it is
     /// worth adding the day a deep nest shows up in a profile.
     pub(crate) fn frame_of(&self, instance: &Instance, t: Ticks) -> Frame {
+        self.frame_in(instance, None, instance.inside.len(), t)
+    }
+
+    /// [`Frame::TOP`] entered through the nest clips at walk-levels
+    /// `[space.unwrap_or(0), to)`, every clip rect in the space's canvas: the
+    /// project's for `None`, else the card of the 3D level at walk-level
+    /// `space` — the container its clip sits in (spec §11 ST-7). With a
+    /// space, its own clip enters at opacity 1: its opacity is the level's,
+    /// applied once at its composite (ST-14's isolation).
+    pub(crate) fn frame_in(
+        &self,
+        instance: &Instance,
+        space: Option<usize>,
+        to: usize,
+        t: Ticks,
+    ) -> Frame {
+        let from = space.unwrap_or(0);
+        let depth = instance.inside.len();
+        let size = self.container(&instance.inside[..from.min(depth)]);
         let mut frame = Frame::TOP;
-        for (level, enclosing) in instance.inside.iter().enumerate() {
-            let moved = self.nest_moved(&instance.inside, level, t);
-            frame = frame.enter(&moved, enclosing.nest, &self.canvas);
+        for level in from..to.min(depth) {
+            let Some(enclosing) = instance.inside.get(level) else {
+                break;
+            };
+            let mut moved = self.nest_moved(&instance.inside, level, t);
+            if space == Some(level) {
+                moved.opacity = 1.0;
+            }
+            frame = frame.enter(&moved, enclosing.nest, size);
         }
         frame
     }
@@ -480,7 +518,7 @@ impl Project {
     /// folded into every layer inside it by `frame_of` and published by the
     /// `nest` key. Its SIZE is the nest's frozen canvas and its CONTAINER is
     /// whatever encloses IT, which is what `level` is for.
-    fn nest_moved(&self, inside: &[Enclosing], level: usize, t: Ticks) -> VideoProps {
+    pub(crate) fn nest_moved(&self, inside: &[Enclosing], level: usize, t: Ticks) -> VideoProps {
         let enclosing = &inside[level];
         let clip_t = t.saturating_sub(enclosing.origin);
         let evaluated = self.evaluate_clip(enclosing.clip, clip_t);
@@ -496,15 +534,13 @@ impl Project {
 
 /// A layer's roles in the frame, each answered once per frame over the
 /// covering instances: whether it is drawn into a matte rather than onto the
-/// canvas and its `matte` key (`recipe_matte.rs`), and its `transition` and
-/// `dissolve` (`recipe_dissolve.rs`, spec §11 MT-8), and its 3D level
-/// (`recipe_stage.rs`, spec §11 ST-7).
+/// canvas (`recipe_matte.rs`), its `dissolve` (`recipe_dissolve.rs`, spec
+/// §11 MT-8), and its 3D chain with its own share of the cut, transition
+/// and blend (`recipe_stage_walk.rs`, spec §11 ST-7, ST-14).
 struct LayerRoles {
     drawn_into: bool,
-    matte: Value,
-    transition: Value,
     dissolve: Value,
-    stage: Option<StageLevel>,
+    stage: LayerStage,
 }
 
 pub(crate) fn missing_source() -> Value {

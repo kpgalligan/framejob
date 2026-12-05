@@ -3479,6 +3479,30 @@
      "where": "Clip tab ▸ Picture ▸ 3D Camera ▸ Lens"
     },
     {
+     "id": "film-in-3d-nest",
+     "name": "Film a nest in 3D",
+     "summary": "Film every track of a nest as one card, the nest's opacity on the whole card and its blends inside it.",
+     "page": "canvas/film-in-3d",
+     "anchor": "film-a-nest-as-one-card",
+     "where": "Clip ▸ Film in 3D"
+    },
+    {
+     "id": "film-in-3d-transitions",
+     "name": "Transitions with 3D clips",
+     "summary": "Cross dissolves and zooms mix the filmed picture; pushes, slides, wipes and fades play on it.",
+     "page": "canvas/film-in-3d",
+     "anchor": "transitions",
+     "where": "Clip tab ▸ Picture ▸ 3D Camera"
+    },
+    {
+     "id": "film-in-3d-mattes",
+     "name": "Mattes with 3D clips",
+     "summary": "A matte cuts the filmed picture, mattes inside a filmed nest cut inside the card, and a clip on a matte track is drawn flat.",
+     "page": "canvas/film-in-3d",
+     "anchor": "mattes",
+     "where": "Track ▸ Matte"
+    },
+    {
      "id": "film-in-3d-animate",
      "name": "Camera moves",
      "summary": "Every camera value animates through actions, and the Smooth curve carries a move through several of them.",
@@ -3681,6 +3705,14 @@
      "page": "canvas/mattes-in-nests",
      "anchor": "transitions",
      "where": "Timeline"
+    },
+    {
+     "id": "matte-nests-filmed-in-3d",
+     "name": "Mattes in a nest filmed in 3D",
+     "summary": "A matte inside a nest filmed in 3D cuts inside the card before the camera films it.",
+     "page": "canvas/mattes-in-nests",
+     "anchor": "nests-filmed-in-3d",
+     "where": "Track ▸ Matte"
     }
    ]
   },

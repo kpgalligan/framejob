@@ -2504,7 +2504,9 @@ fragment float4 framejob_motion_blur_fragment(ShadowVaryings in [[stage_in]],
 // mipmapped surface in linear light relative to reference white; that surface
 // FILMED by the level's pinhole camera into a destination-sized target; and
 // the filmed picture COMPOSITED on the pass with the level's opacity, blend
-// mode and matte cut. The uniform blocks are mirrored FIELD FOR FIELD in
+// mode, matte cut and transition (a push, slide or wipe in the film, a fade at
+// the composite; ST-8 as amended at ST3). The uniform blocks are mirrored FIELD
+// FOR FIELD in
 // `StagePipelines.swift` under `LayerUniforms`' layout contract: scalars only,
 // a multiple of 16 bytes. In every block `hlg` is 1 in an HLG project and
 // `linear` is 1 when the canvas blends in linear light (HD-16), where the
@@ -2556,7 +2558,18 @@ struct StageFilmUniforms {
     float forwardX;
     float forwardY;
     float forwardZ;
+    // A push or slide's offset of the filmed picture in canvas pixels, taken
+    // off the canvas pixel; a wipe (1, else 0), its progress, whether this is
+    // the incoming half, and its direction (`TransitionCode`).
+    float offsetX;
+    float offsetY;
+    float wipe;
+    float wipeProgress;
+    float wipeIncoming;
+    float wipeDirX;
+    float wipeDirY;
     float reserved0;
+    float reserved1;
 };
 
 struct StageCompositeUniforms {
@@ -2566,6 +2579,12 @@ struct StageCompositeUniforms {
     float linear;
     float destWidth;
     float destHeight;
+    // The level's transition (`TransitionCode`); only the two fades are read
+    // here, and `liftedWhite` is Fade Through White's white in HLG (HD-13 (f)).
+    float transitionKind;
+    float transitionProgress;
+    float transitionIncoming;
+    float liftedWhite;
     float reserved0;
     float reserved1;
 };
@@ -2600,18 +2619,24 @@ fragment float4 framejob_stage_decode_fragment(ShadowVaryings in [[stage_in]],
 // card's plane z = 0, sampled trilinearly with anisotropy at the hit's uv;
 // transparent where the ray does not meet the card in front or leaves it.
 // No sub-pixel jitter: head-on, every sample lands on a texel centre (ST-8).
+// Every fragment computes its uv, denominators guarded, and takes the uv's
+// derivatives before any return, so the mip level and anisotropy are defined
+// in every quad, along the card's outline and a clip edge included.
 fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
                                              constant StageFilmUniforms &u [[buffer(0)]],
                                              texture2d<float> linearSurface [[texture(0)]],
                                              sampler samp [[sampler(0)]]) {
     float2 px = canvasPixels(in.position.xy, float2(u.canvasPerDestX, u.canvasPerDestY));
     float2 canvasCentre = float2(u.canvasWidth, u.canvasHeight) * 0.5;
+    bool clipped = false;
     if (u.clipEnabled > 0.5) {
         float2 rel = rotate2(px - float2(u.clipX, u.clipY), -u.clipRotation);
-        if (abs(rel.x) > u.clipW * 0.5 || abs(rel.y) > u.clipH * 0.5) {
-            return float4(0.0);
-        }
+        clipped = abs(rel.x) > u.clipW * 0.5 || abs(rel.y) > u.clipH * 0.5;
     }
+    // A push or slide moves the filmed picture inside its clip rectangle, as a
+    // flat layer moves inside its nest's: off the canvas pixel after the
+    // rectangle's test, before the inverse placement, so nothing is resampled.
+    px -= float2(u.offsetX, u.offsetY);
     float2 size = max(float2(u.sizeWidth, u.sizeHeight), float2(1.0));
     float2 q = rotate2(px - canvasCentre - float2(u.frameX, u.frameY), -u.frameRotation)
         / max(u.frameScale, 1e-4) + size * 0.5;
@@ -2620,28 +2645,41 @@ fragment float4 framejob_stage_film_fragment(ShadowVaryings in [[stage_in]],
     float3 eye = float3(u.eyeX, u.eyeY, u.eyeZ);
     float3 dir = u.focal * float3(u.forwardX, u.forwardY, u.forwardZ)
         + fx * float3(u.rightX, u.rightY, u.rightZ) + fy * float3(u.upX, u.upY, u.upZ);
-    if (abs(dir.z) < 1e-9) {
-        return float4(0.0);
-    }
-    float t = -eye.z / dir.z;
-    if (t <= 0.0) {
-        return float4(0.0);
-    }
+    bool parallel = abs(dir.z) < 1e-9;
+    float t = -eye.z / (parallel ? 1e-9 : dir.z);
     float3 hit = eye + t * dir;
     float2 card = max(float2(u.cardWidth, u.cardHeight), float2(1e-6));
     float2 uv = float2(hit.x / card.x + 0.5, 0.5 - hit.y / card.y);
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+    float2 uvDx = dfdx(uv);
+    float2 uvDy = dfdy(uv);
+    if (clipped || parallel || t <= 0.0
+        || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         return float4(0.0);
     }
+    float4 c = linearSurface.sample(samp, uv, gradient2d(uvDx, uvDy));
+    // A wipe's edge in the container's own box (ST-8 as amended at ST3), the
+    // layer stage's rule with the container pixel in place of the layer's
+    // box, so it meets a flat partner's edge in the same container.
+    if (u.wipe > 0.5) {
+        float2 at = q / size;
+        float axis = abs(u.wipeDirY) > abs(u.wipeDirX) ? at.y : at.x;
+        if (u.wipeDirX < 0.0 || u.wipeDirY < 0.0) {
+            axis = 1.0 - axis;
+        }
+        float p = clamp(u.wipeProgress, 0.0, 1.0);
+        float edge = smoothstep(p - 0.005, p + 0.005, axis);
+        c *= u.wipeIncoming > 0.5 ? (1.0 - edge) : edge;
+    }
     // Rounded to nearest, as the decode's output is.
-    return float4(half4(linearSurface.sample(samp, uv)));
+    return float4(half4(c));
 }
 
 // The filmed picture laid on the pass once: straight colour, times reference
-// white, the project's transfer applied (none on a linear canvas), clamped to
-// the working range (PR-1), premultiplied, weighed by the level's opacity and
-// its matte cut, and blended with the level's mode. It reads the destination
-// through `[[color(0)]]`, so its pipeline has blending OFF.
+// white, the project's transfer applied (none on a linear canvas), faded as
+// the layer stage fades a fade through black or white, clamped to the working
+// range (PR-1), premultiplied, weighed by the level's opacity and its matte
+// cut, and blended with the level's mode. It reads the destination through
+// `[[color(0)]]`, so its pipeline has blending OFF.
 fragment float4 framejob_stage_composite_fragment(ShadowVaryings in [[stage_in]],
                                                   constant StageCompositeUniforms &u [[buffer(0)]],
                                                   texture2d<float> filmed [[texture(0)]],
@@ -2653,6 +2691,22 @@ fragment float4 framejob_stage_composite_fragment(ShadowVaryings in [[stage_in]]
     float3 c = f.rgb / max(a, 1e-4) * stageWhite(u.hlg);
     if (u.linear < 0.5) {
         c = blendEncode(c, u.hlg);
+    }
+    int kind = int(u.transitionKind + 0.5);
+    if (kind == kTransitionFadeBlack || kind == kTransitionFadeWhite) {
+        float p = clamp(u.transitionProgress, 0.0, 1.0);
+        float3 fade = kind == kTransitionFadeWhite
+            ? (u.hlg > 0.5 ? float3(u.liftedWhite) : float3(1.0)) : float3(0.0);
+        if (u.linear > 0.5) {
+            fade = blendDecode(fade, u.hlg);
+        }
+        if (u.transitionIncoming > 0.5) {
+            c = mix(fade, c, clamp((p - 0.5) * 2.0, 0.0, 1.0));
+            a *= p >= 0.5 ? 1.0 : 0.0;
+        } else {
+            c = mix(c, fade, clamp(p * 2.0, 0.0, 1.0));
+            a *= p < 0.5 ? 1.0 : 0.0;
+        }
     }
     c = saturate(c);
     float cover = matte.sample(samp, in.position.xy

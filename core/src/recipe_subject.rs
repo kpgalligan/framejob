@@ -16,8 +16,11 @@
 //! index than B's track in that container's tracks. So a subject inside a
 //! nest behind a top-level title cuts it, and a top-level camera never cuts
 //! a title inside a nest (the nest's composite is one picture to the
-//! timeline; the title is not in it). No clip names another, so no edit
-//! breaks the relation.
+//! timeline; the title is not in it). A subject cuts a behind layer only
+//! when the two layers' `stage` values are equal — drawn on one 3D card, or
+//! both on the canvas (spec §11 ST-14 as amended at ST3) — so a filmed
+//! layer's picture is never cut flat, nor cuts one. No clip names another,
+//! so no edit breaks the relation.
 //!
 //! ### The contract with the compositor
 //!
@@ -27,12 +30,14 @@
 //! (`recipe_matte.rs`) keep their ids and order. Each listed subject gets a
 //! copy inserted directly after it — the original layer with exactly
 //! `blend: "normal"`, `shadow: null`, `reflection: null`,
-//! `cutout.background: "remove"`, `cutout.subject_copy: true` (appended) and
-//! `matte: {into: s, cut: <the original's track-matte cut>}`, every other
-//! key kept (CO-51, MT-4's third override) — whose Show Selection fact is
-//! drawn-into. Each behind layer's `matte` gains its subjects' ids in `cut`,
-//! ascending; each group `{group: s, mode: "alpha_inverted"}` is appended to
-//! `mattes` after every track group. A frame with no behind layer cut by a
+//! `cutout.background: "remove"`, `cutout.subject_copy: true` (appended),
+//! `matte: {into: s, cut: <the original's track-matte cut>}` and `stage:
+//! null` (a matte member is drawn flat), every other key kept (CO-51, MT-4's
+//! third override) — whose Show Selection fact is drawn-into. Each behind
+//! layer's `matte` gains its subjects' ids in `cut`, ascending; each group
+//! `{group: s, mode: "alpha_inverted"}`, with the original's `stage` after
+//! `mode` when it is drawn on a card, is appended to `mattes` after every
+//! track group. A frame with no behind layer cut by a
 //! subject comes back exactly as it went in, so its bytes are what they
 //! were before the flag existed.
 
@@ -50,10 +55,10 @@ fn has_cutout(layer: &Value) -> bool {
     layer.get("cutout").is_some_and(|c| !c.is_null())
 }
 
-/// Whether a layer object is filmed in 3D (`stage` non-null): neither a
-/// subject nor a behind layer (spec §11 ST-14).
-fn filmed(layer: &Value) -> bool {
-    layer.get("stage").is_some_and(|s| !s.is_null())
+/// A layer object's `stage`: the 3D card it is drawn on, `null` for the
+/// canvas (spec §11 ST-14).
+fn stage_of(layer: &Value) -> Value {
+    layer.get("stage").cloned().unwrap_or(Value::Null)
 }
 
 /// The ids a layer's `matte` names, `into` and `cut` alike.
@@ -89,6 +94,7 @@ fn subject_copy(layer: &Value, group: u64) -> Value {
         object.insert("shadow".to_string(), Value::Null);
         object.insert("reflection".to_string(), Value::Null);
         object.insert("matte".to_string(), Value::Object(matte));
+        object.insert("stage".to_string(), Value::Null);
         if let Some(Value::Object(cutout)) = object.get_mut("cutout") {
             cutout.insert("background".to_string(), Value::from("remove"));
             cutout.insert("subject_copy".to_string(), Value::Bool(true));
@@ -149,7 +155,6 @@ impl Project {
             .enumerate()
             .filter(|(i, instance)| {
                 !drawn_into(*i)
-                    && !layers.get(*i).is_some_and(filmed)
                     && !is_adjustment(instance.clip)
                     && self
                         .evaluate_clip(instance.clip, instance.clip_time(t))
@@ -162,16 +167,13 @@ impl Project {
             return (layers, facts, mattes);
         }
         let subjects: Vec<usize> = (0..instances.len())
-            .filter(|i| {
-                !drawn_into(*i)
-                    && layers
-                        .get(*i)
-                        .is_some_and(|layer| has_cutout(layer) && !filmed(layer))
-            })
+            .filter(|i| !drawn_into(*i) && layers.get(*i).is_some_and(has_cutout))
             .collect();
 
         // Which subjects cut which behind layers; a subject is listed only
         // when it cuts one.
+        let stages: Vec<Value> = layers.iter().map(stage_of).collect();
+        let same_card = |a: usize, b: usize| stages.get(a) == stages.get(b);
         let mut cuts: Vec<Vec<usize>> = vec![Vec::new(); instances.len()];
         let mut listed: Vec<usize> = Vec::new();
         for &s in &subjects {
@@ -183,7 +185,7 @@ impl Project {
                 let Some(target) = instances.get(b) else {
                     continue;
                 };
-                if self.subject_behind(subject, target) {
+                if same_card(s, b) && self.subject_behind(subject, target) {
                     if let Some(list) = cuts.get_mut(b) {
                         list.push(s);
                     }
@@ -234,10 +236,14 @@ impl Project {
             Value::Array(groups) => groups,
             _ => Vec::new(),
         };
-        for k in 0..listed.len() {
+        for (k, s) in listed.iter().enumerate() {
             let mut entry = Map::new();
             entry.insert("group".to_string(), Value::from(first + k as u64));
             entry.insert("mode".to_string(), json(&TrackMatte::AlphaInverted));
+            // The card the copy is drawn on (spec §7.3 `mattes`).
+            if let Some(stage) = stages.get(*s).filter(|stage| !stage.is_null()) {
+                entry.insert("stage".to_string(), stage.clone());
+            }
             groups.push(Value::Object(entry));
         }
         (out_layers, out_facts, Value::Array(groups))

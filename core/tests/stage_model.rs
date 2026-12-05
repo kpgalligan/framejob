@@ -2,9 +2,9 @@
 //!
 //! Pinned here against values written in this file: `set_video {stage: {}}`
 //! writes all six keys at their defaults in order, and `null` removes the
-//! group; every key's range is refused in `in_range`'s sentence; the three
-//! clip refusals (an adjustment clip, a nest clip, Behind Subject either
-//! way); an action end's `stage` on a clip with no base stage does nothing,
+//! group; every key's range is refused in `in_range`'s sentence; the two
+//! clip refusals (an adjustment clip, Behind Subject either way), and a nest
+//! clip taking a stage (ST3); an action end's `stage` on a clip with no base stage does nothing,
 //! and on a filmed clip animates every number; `off` naming `video.stage`
 //! refused; and an evaluated end clamped into the ranges.
 
@@ -136,7 +136,7 @@ fn every_range_is_refused_in_its_own_sentence() {
 }
 
 #[test]
-fn an_adjustment_clip_a_nest_and_behind_subject_are_refused() {
+fn an_adjustment_clip_and_behind_subject_are_refused_and_a_nest_takes_a_stage() {
     let handle = project(json!({}), json!([]));
     let adjusted = handle.apply(&json!({ "op": "add_adjustment_clip", "track": 3,
                                          "at": 0, "duration": SEC }));
@@ -156,10 +156,13 @@ fn an_adjustment_clip_a_nest_and_behind_subject_are_refused() {
         .find(|c| c["source"]["kind"] == json!("nest"))
         .map(|c| int(c, "/id") as u64)
         .expect("a nest clip");
-    assert_eq!(
-        nested.errors(&set(nest, json!({ "stage": {} }))),
-        format!("clip {nest} shows a nest and cannot be filmed in 3D")
-    );
+    let filmed_nest = nested.apply(&set(nest, json!({ "stage": {} })));
+    let value = filmed_nest.value();
+    let stage = &array(&value, "/clips")
+        .iter()
+        .find(|c| int(c, "/id") as u64 == nest)
+        .expect("the nest clip")["video"]["stage"];
+    assert_eq!(stage["framing"], json!(1.0), "{value}");
     let sentence = "clip 11 cannot be both filmed in 3D and put behind a subject";
     let behind = handle.apply(&set(11, json!({ "behind_subject": true })));
     assert_eq!(behind.errors(&set(11, json!({ "stage": {} }))), sentence);

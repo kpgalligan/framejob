@@ -288,7 +288,9 @@ Films the clip in 3D: its picture on a flat card, filmed by a camera aimed at it
 
 With the target at the centre, framing 1 and no tilt, turn or roll, the clip draws exactly as it does flat, whatever the lens.
 
-It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D"), on a nest clip ("clip 9 shows a nest and cannot be filmed in 3D"), and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90".
+On a nest clip, every track inside the nest is filmed as one card: the nest's opacity applies to the filmed card, and a blend inside it blends only with the card. See [Film a nest as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
+
+It's refused on an adjustment clip ("clip 4 is an adjustment clip and cannot be filmed in 3D") and on a clip with `behind_subject`, either way round ("clip 3 cannot be both filmed in 3D and put behind a subject"). A value out of range is refused by name, for example "video.stage.tilt must be between -85 and 85, not 90".
 
 **In an action.** Every number animates in an action's end, for example `set_action_end {video: {stage: {tilt: 30}}}`. Whether the clip is filmed is the clip's own: on a clip with no `stage`, an action's `stage` does nothing, and `off` can't name it ("video.stage cannot be keyed off at an action's end; set_video {stage: null} removes it").
 

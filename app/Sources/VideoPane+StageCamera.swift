@@ -5,13 +5,15 @@ import AppKit
 /// checkbox and Reset are the clip's — one base `set_video` named "Film in 3D" whatever is
 /// selected, since the group's presence is the base's at every time (ST-5) and
 /// `structural(video:for:)` sends a `stage` null, or any write to a clip with no base stage,
-/// there. The camera rows write a sparse `StagePatch` through the inspector's one rule: the
-/// selected action's end, else the base; they are enabled when every selected clip has a base
-/// stage. Rust decides what the camera films; nothing here computes it.
+/// there. The checkbox reads and turns on the clips Clip ▸ Film in 3D does: the selection less
+/// any clip put behind a subject, which a stage refuses (ST-14), and it is disabled with none.
+/// The camera rows write a sparse `StagePatch` through the inspector's one rule: the selected
+/// action's end, else the base; they are enabled when every selected clip has a base stage.
+/// Rust decides what the camera films; nothing here computes it.
 extension VideoPane {
 
-    /// Every selected clip with pixels can be filmed: neither a nest clip (until ST3) nor an
-    /// adjustment clip, the two the core refuses (ST-14).
+    /// Every selected clip with pixels can be filmed: not an adjustment clip, the one kind the
+    /// core refuses (ST-14); a nest clip is filmed as one card.
     var allStageable: Bool {
         let clips = binding.videoClips
         return !clips.isEmpty && clips.allSatisfy(\.canBeFilmed)
@@ -25,12 +27,21 @@ extension VideoPane {
 
     func stageCameraSection() -> InspectorSection {
         let binding = self.binding
-        func anyOn() -> Bool { binding.videoClips.contains { $0.video?.stage != nil } }
-        let allOn: () -> Bool = { [weak self] in self?.allFilmed ?? false }
+        // The checkbox's clips: the selection less any put behind a subject, as Clip ▸ Film in
+        // 3D's (`EditorViewController+Stage.swift`).
+        func targets() -> [ClipSnapshot] {
+            binding.videoClips.filter { $0.video?.behindSubject != true }
+        }
+        func anyOn() -> Bool { targets().contains { $0.video?.stage != nil } }
+        func allOn() -> Bool {
+            let clips = targets()
+            return !clips.isEmpty && clips.allSatisfy { $0.video?.stage != nil }
+        }
+        let cameraOn: () -> Bool = { [weak self] in self?.allFilmed ?? false }
         func stage() -> StageProps { binding.videoProps.stage ?? StageProps() }
-        // Only the clips without a stage take one, so a filmed clip keeps its camera.
+        // Only the targets without a stage take one, so a filmed clip keeps its camera.
         func onOps() -> [ReelOp] {
-            binding.videoClips.filter { $0.video?.stage == nil }.flatMap {
+            targets().filter { $0.video?.stage == nil }.flatMap {
                 binding.ops(video: VideoPatch(stage: .some(StagePatch())), for: $0)
             }
         }
@@ -42,7 +53,7 @@ extension VideoPane {
         let check = OptionCheckboxControl(
             label: "Film in 3D", read: allOn,
             write: { value in binding.apply("Film in 3D", value ? onOps() : offOps()) },
-            enabled: { true }, onEdit: { binding.edited() })
+            enabled: { !targets().isEmpty }, onEdit: { binding.edited() })
         let angle = StageProps.angleMax
         let roll = StageProps.rollMax
         let target = StageProps.targetMax * 100
@@ -63,44 +74,44 @@ extension VideoPane {
                     min: -target, max: target, quick: [-25, 0, 25],
                     read: { stage().target.x * 100 },
                     ops: { camera(StagePatch(targetX: $0 / 100)) },
-                    mixed: { binding.mixedVideo { $0.stage?.target.x } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.target.x } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Target Y", binding, name: "3D Target Y", unit: "%", decimals: 1,
                     min: -target, max: target, quick: [-25, 0, 25],
                     read: { stage().target.y * 100 },
                     ops: { camera(StagePatch(targetY: $0 / 100)) },
-                    mixed: { binding.mixedVideo { $0.stage?.target.y } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.target.y } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Framing", binding, name: "3D Framing", unit: "%", decimals: 0,
                     min: framing.lowerBound * 100, max: framing.upperBound * 100,
                     quick: [25, 50, 100, 150],
                     read: { stage().framing * 100 },
                     ops: { camera(StagePatch(framing: $0 / 100)) },
-                    mixed: { binding.mixedVideo { $0.stage?.framing } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.framing } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Tilt", binding, name: "3D Tilt", unit: "°", decimals: 1,
                     min: -angle, max: angle, quick: [-30, 0, 30],
                     read: { stage().tilt },
                     ops: { camera(StagePatch(tilt: $0)) },
-                    mixed: { binding.mixedVideo { $0.stage?.tilt } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.tilt } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Turn", binding, name: "3D Turn", unit: "°", decimals: 1,
                     min: -angle, max: angle, quick: [-30, 0, 30],
                     read: { stage().turn },
                     ops: { camera(StagePatch(turn: $0)) },
-                    mixed: { binding.mixedVideo { $0.stage?.turn } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.turn } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Roll", binding, name: "3D Roll", unit: "°", decimals: 1,
                     min: -roll, max: roll, quick: [-15, 0, 15],
                     read: { stage().roll },
                     ops: { camera(StagePatch(roll: $0)) },
-                    mixed: { binding.mixedVideo { $0.stage?.roll } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.roll } }, enabled: cameraOn),
                 inspectorValueRow(
                     "Lens", binding, name: "3D Lens", unit: " mm", decimals: 0,
                     min: lens.lowerBound, max: lens.upperBound, quick: [24, 35, 50, 85],
                     read: { stage().lens },
                     ops: { camera(StagePatch(lens: $0)) },
-                    mixed: { binding.mixedVideo { $0.stage?.lens } }, enabled: allOn),
+                    mixed: { binding.mixedVideo { $0.stage?.lens } }, enabled: cameraOn),
             ])
     }
 }

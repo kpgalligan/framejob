@@ -70,10 +70,16 @@ pub(crate) struct MatteKey {
 
 /// What [`Project::frame_mattes`] answers: per instance, in the order given,
 /// the layer's `matte` value and whether it is drawn into a matte (and so
-/// never onto the canvas); and the recipe's `mattes` list.
+/// never onto the canvas); and the recipe's `mattes` list. `into_level` is
+/// the walk-level (nest depth, 0 the timeline) of the matte track a layer is
+/// drawn into; `cut_levels`, aligned with the layer's `matte.cut`, the
+/// walk-level of each cutting group's target track — its key's path length —
+/// so a 3D level can take the cuts outside it (`recipe_stage_walk.rs`).
 pub(crate) struct FrameMattes {
     pub layer: Vec<Value>,
     pub drawn_into: Vec<bool>,
+    pub into_level: Vec<Option<usize>>,
+    pub cut_levels: Vec<Vec<usize>>,
     pub listed: Value,
 }
 
@@ -114,15 +120,20 @@ impl Project {
 
         let mut layer = Vec::with_capacity(roles.len());
         let mut drawn_into = Vec::with_capacity(roles.len());
+        let mut into_level = Vec::with_capacity(roles.len());
+        let mut cut_levels = Vec::with_capacity(roles.len());
         for role in &roles {
             let into = role.into.as_ref().map(|(k, mode)| id_of(k, *mode));
-            let mut cut: Vec<usize> = role
+            let mut cuts: Vec<(usize, usize)> = role
                 .cuts
                 .iter()
                 .filter(|(k, _)| listed(k))
-                .map(|(k, mode)| id_of(k, *mode))
+                .map(|(k, mode)| (id_of(k, *mode), k.path.len()))
                 .collect();
-            cut.sort_unstable();
+            cuts.sort_unstable();
+            let (cut, levels): (Vec<usize>, Vec<usize>) = cuts.into_iter().unzip();
+            cut_levels.push(levels);
+            into_level.push(role.into.as_ref().map(|(k, _)| k.path.len()));
             drawn_into.push(into.is_some());
             layer.push(if into.is_none() && cut.is_empty() {
                 Value::Null
@@ -160,6 +171,8 @@ impl Project {
         FrameMattes {
             layer,
             drawn_into,
+            into_level,
+            cut_levels,
             listed: Value::Array(mattes),
         }
     }

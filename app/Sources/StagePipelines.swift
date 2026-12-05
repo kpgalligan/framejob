@@ -18,7 +18,7 @@ struct StageDecodeUniforms {
 }
 
 /// The film pass's uniform block, mirroring `StageFilmUniforms` in `Compositor.metal` FIELD
-/// FOR FIELD: 32 floats, 128 bytes.
+/// FOR FIELD: 40 floats, 160 bytes.
 struct StageFilmUniforms {
     var canvasPerDestX: Float = 1
     var canvasPerDestY: Float = 1
@@ -53,11 +53,21 @@ struct StageFilmUniforms {
     var forwardX: Float = 0
     var forwardY: Float = 0
     var forwardZ: Float = -1
+    /// A push or slide's offset of the filmed picture, canvas pixels (ST-8 as amended at ST3).
+    var offsetX: Float = 0
+    var offsetY: Float = 0
+    /// 1 for a wipe, whose edge is drawn here in the container's box; else 0.
+    var wipe: Float = 0
+    var wipeProgress: Float = 0
+    var wipeIncoming: Float = 0
+    var wipeDirX: Float = 0
+    var wipeDirY: Float = 0
     var reserved0: Float = 0
+    var reserved1: Float = 0
 }
 
 /// The composite's uniform block, mirroring `StageCompositeUniforms` in `Compositor.metal`
-/// FIELD FOR FIELD: 8 floats, 32 bytes.
+/// FIELD FOR FIELD: 12 floats, 48 bytes.
 struct StageCompositeUniforms {
     /// The level's `BlendMode.shaderCode`.
     var blendMode: Float = 0
@@ -66,6 +76,12 @@ struct StageCompositeUniforms {
     var linear: Float = 0
     var destWidth: Float = 1
     var destHeight: Float = 1
+    /// The level's transition, `TransitionCode`'s; the shader reads only the two fades.
+    var transitionKind: Float = 0
+    var transitionProgress: Float = 0
+    var transitionIncoming: Float = 0
+    /// Fade Through White's white in an HLG project (spec §11 HD-13 (f)); 0 in SDR.
+    var liftedWhite: Float = 0
     var reserved0: Float = 0
     var reserved1: Float = 0
 }

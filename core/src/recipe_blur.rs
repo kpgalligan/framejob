@@ -5,9 +5,10 @@
 //! shutter — `None` when the evaluated `video.motion_blur` is 0 or the layer
 //! is drawn sharp (CU-111's list, which `layer` computes) — and hands it to
 //! [`Project::layer_blur`] for the key and to `recipe_cursor.rs` for the
-//! cursor's `shutter`. Each sample is the layer's own placement
-//! (`Project::placement`, so a nested layer follows its nest's fold and
-//! `clip_rect`) at a sub-frame time `motion_blur.rs`'s offsets give, clamped
+//! cursor's `shutter`. Each sample is the layer's own placement in its space
+//! (`Project::placement_in`, so a nested layer follows its nest's fold and
+//! `clip_rect`, stopped at its 3D level) at a sub-frame time
+//! `motion_blur.rs`'s offsets give, clamped
 //! into the instance's span so no sample reads outside the clip. A layer
 //! whose every sample equals the first does not move across the shutter, and
 //! its key is `null`, so a still layer draws exactly as it did.
@@ -64,13 +65,14 @@ impl Project {
     /// The `blur` key (CU-114): `null`, or `{"shutter": s, "samples": [{x,
     /// y, scale, rotation, clip_rect}; N]}` from the layer's placement at
     /// each sample time; `null` when every sample equals the first (f64 ==,
-    /// `clip_rect` included). A `filmed` layer's samples are placed on its
-    /// card as the layer is, no nest folded in (spec §11 ST-7).
+    /// `clip_rect` included). The samples are placed in the layer's `space`
+    /// as the layer is: the card of its innermost 3D level, the fold stopped
+    /// there, or the canvas for `None` (spec §11 ST-7).
     pub(crate) fn layer_blur(
         &self,
         instance: &Instance,
         shutter: Option<&Shutter>,
-        filmed: bool,
+        space: Option<usize>,
     ) -> Value {
         let Some(shutter) = shutter else {
             return Value::Null;
@@ -78,13 +80,7 @@ impl Project {
         let placed: Vec<Frame> = shutter
             .times
             .iter()
-            .map(|&time| {
-                if filmed {
-                    self.card_placement(instance, time)
-                } else {
-                    self.placement(instance, time)
-                }
-            })
+            .map(|&time| self.placement_in(instance, space, time))
             .collect();
         let Some(first) = placed.first() else {
             return Value::Null;

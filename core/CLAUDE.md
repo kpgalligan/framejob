@@ -255,28 +255,40 @@ governs a module now.
   is `model_props.rs`'s; the copy drops it too. `cutout_check.rs` also holds hide while
   silent's checks (format 43, spec §11 CO-92): `check_hide_silent`,
   `Project::check_hide_silent_clip` and `restore_base_video_keys` (`video_gate.rs`'s entry).
-- `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `recipe_stage.rs` — Film in 3D
-  (format 45, road map "stage-3d" ST2, spec §11 ST-2…ST-7, ST-14). `model_stage.rs` `Stage`
+- `model_stage.rs` · `stage_check.rs` · `stage_camera.rs` · `recipe_stage.rs` ·
+  `recipe_stage_walk.rs` — Film in 3D (format 45, road map "stage-3d" ST2, ST3, spec §11
+  ST-2…ST-7, ST-14). `model_stage.rs` `Stage`
   (`video.stage`, after `hide_silent`, written only when set, every key written, `{}` the
   defaults) with `StagePoint`, the `STAGE_*` ranges, the card's 320 mm and the sensor's 36 mm,
   `STAGE_DOUBLE_BELOW` and `is_neutral` (exact equality on target, framing, tilt, turn and roll;
   the lens never counts), re-exported through `model_props.rs`. `stage_check.rs` `check_stage`
   (one line in `check_video`), `clamp_stage` (one line in `clamp_video`, NaN to the default),
   `check_stage_clip` (one line in `settle_video` after `check_behind_subject_clip`: an
-  adjustment clip, a nest clip until ST3, and `behind_subject` either way, refused) and
+  adjustment clip and `behind_subject` either way refused; a nest clip takes it, ST3) and
   `restore_base_stage` (one line in `restore_base_video_keys`: no base stage, no key; an object
   kept; anything else the base's whole); `edit_action_end.rs`'s `not_a_target` refuses `off`
   naming it, and `patch.rs`'s template carries it. `stage_camera.rs` is pure: `Camera`,
   `card_mm`, `focal`, `camera` (ST-2's eye, basis and focus distance) and `outline` (the card's
   corners in container pixels, `None` behind the camera); the inverse lands with its caller in
-  ST7. `recipe_stage.rs` `frame_stages` (after the mattes: which instances are filmed — present,
-  not neutral, not drawn into a matte, not a nest or adjustment clip — with dense ids and each
-  `StageLevel`, the outline carried into canvas pixels through `frame`), `StageLevel::object`
-  (one `stages` entry) and `matte_cut`. `recipe.rs`'s `layer` takes the level as a fourth role
-  (`LayerRoles.stage`), writes the filmed layer on its container (`Frame::TOP.place`, opacity 1,
-  `normal`, uncut, unclipped) and answers the level's entry beside it; `card_placement` places
-  its blur samples the same way (`recipe_blur.rs`'s `layer_blur` takes `filmed`);
-  `recipe_subject.rs` leaves a filmed layer out of both subjects and behind layers.
+  ST7. `recipe_stage_walk.rs` (ST3, ST-7 and ST-14 as amended at ST3): `Project::films` (a
+  clip's evaluated stage off neutral, `None` unevaluated with no base stage), `frame_filmed`
+  (each instance's filmed WALK-LEVELS, below its matte level: `Filmed`), `frame_stages` (after
+  the mattes, the filmed levels and the transitions: level ids by key, dense, first seen; each
+  level's entry read from the first instance of its key not drawn into a matte; each layer's
+  `LayerStage` — its chain, its space, `own`, and its share of the matte cut, the transition
+  and the forced `normal` by walk-level range) and `stage_mattes` (`"stage"` after `mode` on a
+  `mattes` entry drawn on a card). `recipe_stage.rs` `StageLevel`, `StageLevel::object` (one
+  `stages` entry, with `transition` and `dissolves`) and `to_canvas`. `recipe.rs`'s
+  `frame_recipe_opts` runs mattes → `frame_filmed` → `frame_transitions` → `frame_stages` →
+  `stage_mattes`; `layer` reads the `LayerStage` (`LayerRoles.stage`), places the layer through
+  `frame_in` from its space (the fold stopped at its innermost level; a filmed own clip at
+  opacity 1, `normal`), and answers the layer alone; `frame_in` enters the nest clips below a
+  space, the space's own clip at opacity 1, clip rects in its card (`Frame::enter` takes the
+  space's size), `frame_of` is `frame_in` from the canvas, and `placement_in` places an
+  instance in a space for `recipe_dissolve.rs`'s anchors and `recipe_blur.rs`'s samples
+  (`layer_blur` takes the space). `recipe_subject.rs` lets a subject cut a behind layer only on
+  the same card (equal `stage` values); a copy's `stage` is `null` and its group carries the
+  original's.
 - `motion_blur.rs` · `recipe_blur.rs` — motion blur (format 42, road map "creator-jobs"
   CU11a, spec §11 CU-110…CU-114): `motion_blur.rs` `MOTION_BLUR_SAMPLES` (CU-S5's N, 16),
   `check_motion_blur` (one line in `check_video`), `clamp_motion_blur` (one line in
@@ -1225,7 +1237,10 @@ governs a module now.
   matte track's id) and `frame_mattes`, over the recipe's covering instances:
   each layer's `matte` (`into`, `cut`), whether it is drawn into a matte, and
   the listed groups, deepest container first. A layer's levels are walked
-  inner to outer, each level's cut asked BEFORE its own matte test.
+  inner to outer, each level's cut asked BEFORE its own matte test. It also
+  answers each layer's `into_level` (the walk-level of its matte track) and
+  `cut_levels` (each cut's target walk-level), which `recipe_stage_walk.rs`
+  splits between a layer and its 3D levels.
 - `recipe_subject.rs` — Text Behind Subject at one instant (spec §11 CO-50,
   CO-51): `frame_subjects`, called once by `recipe.rs` before
   `select_layers`, finds which layers with a non-null `cutout`, not drawn
@@ -1245,12 +1260,16 @@ governs a module now.
 - `recipe_dissolve.rs` — the transitions a layer plays at one instant (spec
   §7.3, §11 MT-8), walking its levels inner to outer. A `cross_dissolve` or
   `zoom` whose container is a nest, or one of whose clips is a nest clip, is
-  ROUTED (`routed`, the one predicate): an entry in the layer's `dissolve`
-  with its kind and its half's anchor, ids dense in first-seen order,
-  outermost first. The innermost unrouted level is its `transition`. A layer
-  drawn into a matte keeps only the dissolves at or inside its first matte
-  level. It is the crate's one walk of a layer's transition levels;
-  `recipe.rs` has none.
+  ROUTED (`routed`, the one predicate), and so is one either of whose clips
+  is filmed in 3D off neutral outside the layer's matte (ST3): an entry in the
+  layer's `dissolve` with its kind and its half's anchor (in the space of the
+  innermost 3D level outside it), ids dense in first-seen order, outermost
+  first, with each entry's walk-level (`dissolve_levels`). The unrouted
+  answers are kept with their walk-levels, innermost first (`unrouted`);
+  `recipe_stage_walk.rs` gives the innermost of each owner's range to the
+  layer or its level. A layer drawn into a matte keeps only the dissolves at
+  or inside its first matte level. It is the crate's one walk of a layer's
+  transition levels; `recipe.rs` has none.
 - `recipe_words.rs` — what a timed text PAGE shows at one instant:
   `Words::of(text, clip_t, duration)` answers five keys — `word` (how many
   of `text.words` have started, 0 to n), `word_pop` (0..1 through the active

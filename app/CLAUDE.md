@@ -531,33 +531,41 @@ detail there.
   `AgentServer+MediaFolder.swift` (`import_media` on a folder) share it.
 - `StageProps.swift` · `FrameRecipe+Stage.swift` · `StagePipelines.swift` ·
   `StageSurfaces.swift` · `Compositor+Stage.swift` · `VideoPane+StageCamera.swift` ·
-  `EditorViewController+Stage.swift` — Film in 3D (format 45, road map "stage-3d" ST2, spec §11
-  ST-5, ST-7, ST-8, ST-15). Rust decides the camera; nothing here computes one.
+  `EditorViewController+Stage.swift` — Film in 3D (format 45, road map "stage-3d" ST2, ST3,
+  spec §11 ST-5, ST-7, ST-8, ST-15). Rust decides the camera; nothing here computes one.
   `StageProps.swift` the read-only mirror of `video.stage` (`StagePoint`, `StageProps`, lenient
   with the core's defaults; `VideoProps.stage`), `StagePatch` (the sparse write
   `VideoPatch.stage` carries, a `T??`: `.some(nil)` writes null, an empty patch writes `{}`, on
-  at the defaults) and `ClipSnapshot.canBeFilmed` (not a nest or adjustment clip).
-  `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage`, `RecipeStageFrame`,
-  `RecipeStageCamera`; `FrameRecipe.stages`, `RecipeLayer.stage`). `StagePipelines.swift` the
+  at the defaults) and `ClipSnapshot.canBeFilmed` (not an adjustment clip; a nest clip is filmed
+  as one card). `FrameRecipe+Stage.swift` the recipe's `stages` (`RecipeStage` with its
+  `transition` and `dissolves`, `RecipeStageFrame`, `RecipeStageCamera`; `FrameRecipe.stages`,
+  `RecipeLayer.stage`). `StagePipelines.swift` the
   per-frame object on `MetalRenderer` (`stage`, guarded in its init): the decode, film and
   composite pipelines on `framejob_shadow_vertex` — all three fragments in `Compositor.metal`,
-  because every probe's `default.metallib` is that file alone — the uniform mirrors, the
+  because every probe's `default.metallib` is that file alone — the uniform mirrors (the film's
+  push or slide offset and wipe, the composite's fade), the
   trilinear sampler (anisotropy 16, clamp to zero), the frame's levels by id (`beginFrame`, from
   `encodeMattes`' first line) and `StageError`. `StageSurfaces.swift` the pool keyed by size and
   mips, working format, render target and shader read/write, released after
-  `MattePool.keepFrames` untaken frames. `Compositor+Stage.swift` `encodeStage` — `encodeLayers`'
-  non-dissolve arm sends a layer whose `stage` is non-empty there before the adjustment check:
-  the level's coverage (`MatteCoverage.texture(cut:)`; the level's cut joins `MattePlan`), the
-  layer drawn by `prepare`/`drawLayer` on a surface of the container's size at the destination's
-  scale (× `surface`, long edge ≤ 8,192), decoded into a mipmapped twin in light over reference
-  white, filmed into a destination-sized target, composited with the level's opacity, blend and
-  cut — and `takeScratch(like:)` / `giveScratch`, the matte pool's composite at the pool's size,
-  a `StageSurfaces` texture otherwise, which `drawBlurred` also takes its target from.
+  `MattePool.keepFrames` untaken frames. `Compositor+Stage.swift` `encodeStage` — `encodeLayers`
+  sends the contiguous run of layers whose `stage[filmed]` names one level there once the
+  dissolve depth has passed the level's `dissolves` (ST-8 as amended at ST3): the level's
+  coverage (`MatteCoverage.texture(cut:)`; the level's cut joins `MattePlan`), the run drawn by
+  `encodeLayers` one stage depth deeper over `cardCanvas` (the level's size with the pass's
+  background, range and blending) on a surface of the container's size at the pass's scale
+  (× `surface`, long edge ≤ 8,192), so a level inside it is filmed onto it and a dissolve inside
+  it mixed on it, decoded into a mipmapped twin in light over reference white, filmed into a
+  target the pass's size (a push or slide's offset, a wipe's edge in the container's box),
+  composited with the level's opacity, blend, cut and fade — and `takeScratch(like:)` /
+  `giveScratch`, the matte pool's composite at the pool's size, a `StageSurfaces` texture
+  otherwise, which `drawBlurred` and a routed dissolve's halves also take their targets from.
   `VideoPane+StageCamera.swift` the 3D Camera section (`video.stage_camera`), registered in
   `ClipPane.makeSections()` directly after Transform when `allStageable`: Film in 3D (one base
   `set_video` step "Film in 3D"; `structural(video:for:)` sends a null stage, or any write to a
-  clip with no base stage, to the base) and the camera rows through `ops(video:)`, enabled when
-  every clip has a base stage. `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
+  clip with no base stage, to the base; it reads and turns on the selection less any clip put
+  behind a subject, as the menu item does, and is disabled with none) and the camera rows
+  through `ops(video:)`, enabled when every clip has a base stage.
+  `EditorViewController+Stage.swift` Clip ▸ Film in 3D (after Remove
   Background, no key) and `validateStageAction`, one chain line in the frozen
   `EditorViewController.swift`. `CanvasEditTarget.held(by:cutoutBase:)` keeps a non-null `stage`
   only when the cut's end names it; `AgentCatalog+VideoPatch.swift`'s `stageClause` is the MCP
@@ -3033,8 +3041,10 @@ the key map behind it.
   backdrop (spec §11 W-16). A routed `cross_dissolve` or `zoom` (a layer's
   `dissolve`, spec §11 MT-8) is `Compositor+Dissolve.swift`'s. `encodeLayers`
   walks a layer list — the canvas's in `render`, a group's members in
-  `encodeMattes` — and draws each routed dissolve's two halves into two pool
-  targets, then mixes them onto the pass with the seventh pipeline
+  `encodeMattes` (over a 3D card's canvas when the group's `stage` names one),
+  a level's run on its card — at a dissolve depth and a stage depth, and draws
+  each routed dissolve's two halves into two targets the pass's size
+  (`takeScratch(like:)`), then mixes them onto the pass with the seventh pipeline
   (`framejob_dissolve_fragment`), which scales a zoom's halves about their
   anchors there. `drawLayer` is the one per-layer draw both use.
 - `LayerRenderers.swift` · `LayerRenderersText.swift` · `LayerRenderersReveal.swift`

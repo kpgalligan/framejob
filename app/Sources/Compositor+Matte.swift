@@ -279,8 +279,19 @@ extension MetalRenderer {
                 clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0),
                 pipeline: pipeline, sampler: sampler)
             guard pass.open() != nil else { throw MatteError.noTarget }
+            // A group inside a 3D card draws its members over that card's canvas, still into a
+            // pool composite: coverages are sampled canvas-normalised, so they hold on a
+            // surface of any size (spec §11 ST-8 as amended at ST3).
+            var drawnOn = canvas
+            if let id = group.stage.last {
+                guard let level = stage.level(id) else {
+                    pass.suspend()
+                    throw StageError.noLevel
+                }
+                drawnOn = Self.cardCanvas(level, like: canvas)
+            }
             try encodeLayers(
-                members, depth: 0, among: recipe.layers, coverage: coverage, canvas: canvas,
+                members, depth: 0, among: recipe.layers, coverage: coverage, canvas: drawnOn,
                 pass: &pass, request: request, instruction: instruction, live: &live)
             pass.suspend()
             composites[step.group] = (composite, group.mode)

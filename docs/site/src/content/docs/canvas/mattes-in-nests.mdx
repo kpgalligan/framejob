@@ -60,9 +60,21 @@ A **Cross Dissolve** or **Zoom** works differently when one of its two clips is 
 
 Push, slide, wipe and fade transitions aren't mixed this way. They apply to each layer on its own.
 
+The same mix is used when either clip of a **Cross Dissolve** or **Zoom** is [filmed in 3D](/canvas/film-in-3d/#transitions) and its camera is away from its default.
+
+## Nests filmed in 3D
+
+When a nest clip is [filmed in 3D](/canvas/film-in-3d/#film-a-nest-as-one-card), its tracks are drawn on one card before the camera films it, and its mattes work on that card:
+
+- A matte inside the nest cuts inside the card, so the camera films the picture already cut.
+- A matte on the timeline cutting the nest clip's track cuts the filmed picture.
+- A nest clip on a matte track is drawn flat as the matte, and its Film in 3D is ignored.
+- At a soft matte edge inside the card, the card's own layers are what show through, never the tracks behind the nest.
+
 ## Related
 
 - [Matte tracks](/canvas/matte-tracks/)
+- [Film in 3D](/canvas/film-in-3d/)
 - [Nests](/editing/nests/)
 - [Work inside a nest](/editing/inside-a-nest/)
 - [Transition styles](/motion/transition-styles/)

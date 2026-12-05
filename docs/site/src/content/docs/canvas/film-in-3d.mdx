@@ -41,6 +41,31 @@ The card is the clip's whole canvas, so a small picture-in-picture clip is a sma
 
 **Reset** in the section's header turns Film in 3D off.
 
+## Film a nest as one card
+
+A [nest](/editing/nests/) clip can be filmed in 3D too. Every track inside it is drawn on one card, the size of the canvas the nest clip sits in, and the camera films that card. Group several tracks with **Nest**, then turn on Film in 3D on the nest clip to move them in 3D together.
+
+Once the camera leaves its default, the nest is drawn as one picture:
+
+- The nest clip's opacity applies to the whole filmed card, so overlapping clips inside it no longer show through each other.
+- A blend mode on a clip inside the nest blends with the other clips on the card, not with the tracks behind the nest.
+- The nest clip's own position, scale, rotation and crop place its contents on the card, as they do flat.
+
+A clip filmed in 3D inside a filmed nest is a card on the nest's card: it's filmed first, and the nest's camera films the result. A filmed clip inside a nest that isn't filmed is placed and clipped where the nest puts it.
+
+## Transitions
+
+- A **cross dissolve** or **zoom** with a filmed clip mixes the filmed picture with the other clip, whichever of the two is filmed.
+- A **push**, **slide**, **wipe** or **fade** plays on the filmed picture: a push or slide moves it, a wipe's edge sweeps across the frame where the clip sits, and a fade through black or white fades it.
+- A transition on a nest clip filmed in 3D plays on the whole card. A transition between clips inside it plays on the card.
+- While the camera is at its default the clip isn't filmed, so its transitions play exactly as they do flat.
+
+## Mattes
+
+- A [matte track](/canvas/matte-tracks/) cutting a filmed clip's track cuts the filmed picture.
+- Matte tracks inside a filmed nest cut inside the card, before the camera films it.
+- A clip on a matte track is drawn flat as the matte, with Film in 3D ignored, and so is a nest clip on a matte track.
+
 ## Move the camera over time
 
 Every camera value animates. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
@@ -49,9 +74,8 @@ Film in 3D itself belongs to the clip, so the checkbox and **Reset** change the 
 
 ## Good to know
 
-- Adjustment clips and nest clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D".
-- A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. A filmed cut-out clip doesn't count as a subject for another clip either.
-- A clip on a [matte track](/canvas/matte-tracks/) is drawn flat as the matte.
+- Adjustment clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D". An adjustment clip inside a filmed nest grades the clips below it on the card.
+- A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. **Film in 3D** and its checkbox leave a clip put behind a subject out of the selection. A cut-out clip cuts a clip behind it only when both are on the same filmed card, or neither is filmed.
 - For a close-up below 75% framing, the card is drawn at twice the frame's size, so the picture stays sharp.
 - On the canvas, the selection box and handles are still the clip's flat placement.
 - The preview, saved frames and every export draw the same picture.
