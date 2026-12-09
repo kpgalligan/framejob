@@ -34036,11 +34036,14 @@ python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
 
 The recorded runs are in `archive/stage-3d.md`'s ST8 record.
 
-## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; sixteen mutants; spec §11 FV-1…FV-12, FV-35, FV-43, FV-45, §7.9m)
+## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; sixteen mutants; spec §11 FV-1…FV-12, FV-35, FV-43, FV-45…FV-47, §7.9m)
 
 Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
 built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
-is a second saved project, closed; F9 adds a graphic written over MCP. No media file is needed. Every build and every run goes
+is a second saved project, closed; F9 adds a graphic written over MCP. The second launch pins
+`PINS`, the editor's layout at the app's defaults (`LAYOUT`: `-FrameJobTimelineHeight 300
+-FrameJobInspectorWidth 304 -FrameJobTimelineTrackHeight 1 -FrameJobSafeGuidesVisible <false/>`,
+spec §11 FV-47) and `PICK_PINS`, all in the argument domain. No media file is needed. Every build and every run goes
 through the screen lock (`python3 tools/demo-video/screen_lock.py <command>`):
 the foreground tier takes the front, and Doctored's video pipeline may be recording on the Mac.
 
@@ -34082,7 +34085,18 @@ since the last `check` (FV-45): each posted down's ordinal since `demo_prepare`,
 (`undispatched`, `front`, `stale-target`, `early-up`, `delivered`), its step, the seconds around
 it and its two states; the lane and targets proofs import `check` and gain it.
 
+Before the foreground tier the proof waits for an idle, unlocked Mac (`demo_idle.gate`, spec §11
+FV-46): 60 s without keyboard or mouse input, for at most 300 s, outside the tier's bound; a
+locked console is refused at once. A refusal fails every selected foreground row by name with
+"the idle wait: the console is locked; nothing was posted. Run it again with the Mac unlocked."
+or "the idle wait: no 60 s without keyboard or mouse input in 300 s; nothing was posted. Run it
+again when the Mac is free.", never a skip; the background rows never wait. A `--mutant` run
+whose wait refused prints "mutant NAME: the control could not be performed — <sentence>" and
+exits 2 before any verdict: it is re-run, never scored. `python3 tools/proof/demo_idle.py
+--selftest` (I1–I7, stand-in clocks, no app) is the wait's check.
+
 ```sh
+python3 tools/proof/demo_idle.py --selftest
 python3 tools/demo-video/screen_lock.py make app-debug
 python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_driver_proof.py [--only B7,F4]
 RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_driver_proof.py
@@ -34093,12 +34107,13 @@ The recorded runs are in `designs/feature-videos.md`'s FV1a record, and F9's and
 mutants' in its FV2a record (Release 21/21; `pick-unsent` an expected survivor; `pick-ungrouped`
 an expected survivor (no ⌘Z row can tell it apart; the pick stays grouped per FV-5)).
 
-## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; twelve mutants; spec §11 FV-13…FV-21, FV-33, §7.9m)
+## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; twelve mutants; spec §11 FV-13…FV-21, FV-33, FV-46, FV-47, §7.9m)
 
 One launch of the app under test on a scratch home, with `-RCDevDemoDriver YES`,
-`demo_driver_proof.PINS`, the Reflection, Wheels and Curves sections pinned open, the Picture and
+`demo_driver_proof.PINS`, `demo_driver_proof.LAYOUT` (the editor's layout at the app's defaults,
+FV-47: a Release instance reads the owner's pane sizes otherwise), the Reflection, Wheels and Curves sections pinned open, the Picture and
 Color sub-tabs' other sections pinned closed (`CLOSED`) and `-FrameJobSnappingEnabled NO`, all in the argument domain. It imports `demo_driver_proof`'s
-`Doc`, `check`, `launch` and `PINS`, `timeline_transcript_proof.say` and
+`Doc`, `check`, `launch`, `PINS` and `LAYOUT`, `timeline_transcript_proof.say` and
 `docs_bugs_b5_proof.cube`. The fixture is built over MCP: two tracks; text clips Alpha and Beta
 abutting on track 0, a second Alpha and the 0.2 s Tiny on track 1; the shape Box with one action;
 an adjustment clip; a spoken WAV on track 0, read on the Mac by the Transcript tab; a 2³ `.cube`;
@@ -34130,6 +34145,16 @@ The foreground rows run together under 60 s. The mutants: `status-on-main` → T
 `save-ahead-untaken` → TF11, `ahead-kept` → TF12, and since FV0 `flag-as-whole` → TB2 and
 `at-unclamped` → TB3. The export sheet's commit is never pressed
 here (it writes `FrameJobExportChoice` and counts toward the contribution reminder).
+
+Before the foreground tier the proof waits for an idle, unlocked Mac (`demo_idle.gate`, spec §11
+FV-46): 60 s without keyboard or mouse input, for at most 300 s, outside the tier's bound and
+after TF9's transcript is read; a locked console is refused at once. A refusal fails every selected foreground row by name with
+"the idle wait: the console is locked; nothing was posted. Run it again with the Mac unlocked."
+or "the idle wait: no 60 s without keyboard or mouse input in 300 s; nothing was posted. Run it
+again when the Mac is free.", never a skip; the background rows never wait. A `--mutant` run
+whose wait refused prints "mutant NAME: the control could not be performed — <sentence>" and
+exits 2 before any verdict: it is re-run, never scored. `python3 tools/proof/demo_idle.py
+--selftest` (I1–I7, stand-in clocks, no app) is the wait's check.
 
 ```sh
 python3 tools/demo-video/screen_lock.py make app-debug
@@ -34252,11 +34277,11 @@ python3 tools/proof/demo_video_mutants.py --all
 
 The recorded runs are in `designs/feature-videos.md`'s FV3a record.
 
-## Road map "feature-videos" FV3b — the action lane's identifiers and `choose` on a menu button (`demo_lane_proof.py`; six mutants; spec §11 FV-39…FV-41, §7.9m)
+## Road map "feature-videos" FV3b — the action lane's identifiers and `choose` on a menu button (`demo_lane_proof.py`; six mutants; spec §11 FV-39…FV-41, FV-46, FV-47, §7.9m)
 
 One launch of the app under test on a scratch home, with `demo_targets_proof.LAUNCH` (the
-driver's switch, `demo_driver_proof.PINS`, the Clip tab's sections pinned, snapping off, all in
-the argument domain). It imports `demo_driver_proof`'s `Doc`, `check` and `launch`. The fixture
+driver's switch, `demo_driver_proof.PINS` and `LAYOUT`, the Clip tab's sections pinned, snapping
+off, all in the argument domain). It imports `demo_driver_proof`'s `Doc`, `check` and `launch`. The fixture
 is built over MCP: the shape Box (5–9 s, track 0) with one action (1–3 s of clip time), selected,
 the Clip tab shown. Every build and every run goes through the screen lock.
 
@@ -34276,6 +34301,16 @@ The foreground rows run together under 60 s. The mutants, each a tree copy's Deb
 `menu-keys-logged` → LF4, `menu-one-key` → LF4, `menu-pointer-undrawn` → LF4. No export is
 committed and no persisting menu item is performed.
 
+Before the foreground tier the proof waits for an idle, unlocked Mac (`demo_idle.gate`, spec §11
+FV-46): 60 s without keyboard or mouse input, for at most 300 s, outside the tier's bound; a
+locked console is refused at once. A refusal fails every selected foreground row by name with
+"the idle wait: the console is locked; nothing was posted. Run it again with the Mac unlocked."
+or "the idle wait: no 60 s without keyboard or mouse input in 300 s; nothing was posted. Run it
+again when the Mac is free.", never a skip; the background rows never wait. A `--mutant` run
+whose wait refused prints "mutant NAME: the control could not be performed — <sentence>" and
+exits 2 before any verdict: it is re-run, never scored. `python3 tools/proof/demo_idle.py
+--selftest` (I1–I7, stand-in clocks, no app) is the wait's check.
+
 ```sh
 python3 tools/demo-video/screen_lock.py make app-debug
 python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py [--only LF4]
@@ -34285,11 +34320,13 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py -
 
 The recorded runs are in `designs/feature-videos.md`'s FV3b record.
 
-## Road map "feature-videos" FV3c — the lost clicks measured (`demo_click_soak.py`; spec §11 FV-43…FV-45, #683)
+## Road map "feature-videos" FV3c — the lost clicks measured (`demo_click_soak.py`; spec §11 FV-43…FV-46, #683)
 
 The measurement, not a pass/fail proof: launches made as `demo_lane_proof.py`'s are
-(`demo_targets_proof.LAUNCH`, `demo_lane_proof.fixture`, `demo_prepare` and the wait for active
-and key), each cycle six clicks, one run each, each read back over MCP: `band` (the action's band
+(`demo_targets_proof.LAUNCH` with `LAYOUT`, `demo_lane_proof.fixture`, the idle wait of FV-46 —
+60 s without input in at most 300 s, a locked console refused at once, a refusal printed `FAILED
+<launch> idle: <sentence>` and ending that launch — then `demo_prepare` and the wait for active
+and key, a launch never active and key ending too), each cycle six clicks, one run each, each read back over MCP: `band` (the action's band
 and a 1 s `wait` for `actionlane.curve`), `add` and `remove` (`actionlane.addaction` at 8 s and
 `actionlane.remove`, the action count), `menu` (`choose` Arrow on `timelinebar.addshape`, one new
 clip, undone), `tab-document` and `tab-clip` (`select_inspector_tab` read back). A click is LOST
@@ -34297,11 +34334,19 @@ when its run ended `done` and nothing changed (`band`: failed on its `wait`; `me
 no menu within 3 s"), and its line carries `demo_driver_proof.press_report`; any other failed
 run is FAILED with its sentence and counts in neither tally; a delivered click with a press class
 other than `delivered` prints CARRIED. The last line tallies the classes of lost and delivered
-presses, `front-at-post` beside them, and the presses with hardware input within 1 s. Exit 0
-nothing lost or failed, 1 a press lost, 3 only other failures, 2 nothing ran. Not in `make test`
-or the gate; about 8 minutes at its defaults (6 launches × 6 cycles, bound 540 s).
+presses, `front-at-post` beside them, the `touched` clicks, and the presses with hardware input
+within 1 s. A cycle with hardware input after its set-up is set aside whole (`TOUCHED
+<launch>.<cycle>: hardware input during the cycle; <k> clicks set aside`), its clicks counted as
+`touched` and in no other tally. No new launch or cycle starts once `--bound` seconds of the
+soak's own time have passed. The idle wait (at most 300 s a launch) is not counted; the time
+line prints it. Exit 0 nothing lost or failed, 1 a press lost, 3 only other failures, 2 every
+click set aside or none ran (nothing was measured). `--selftest` (S1–S4: a touched cycle, the
+exit codes, the last line; stand-in statuses, no app) is the tally's check. Not in `make test`
+or the gate; about 4–5 minutes at its defaults (6 launches × 6 cycles, bound 540 s), plus any
+idle wait.
 
 ```sh
+python3 tools/proof/demo_click_soak.py --selftest
 RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_click_soak.py
 python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_click_soak.py --launches 1 --cycles 2
 ```

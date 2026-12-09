@@ -1,4 +1,4 @@
-# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, from 2026-12-09)
+# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c and FV3d, from 2026-12-09)
 
 Part of spec §11, *Decisions made — do not re-litigate*. The index of every decision is
 [`README.md`](README.md). Part 1 is [`feature-videos.md`](feature-videos.md) (FV-1…FV-21, the
@@ -8,6 +8,9 @@ FV2a…FV3b).
 FV-43 and FV-45 were recorded at FV3c, before its code; FV-44 after its first measurement and
 before any fix's code. FV3c is #683: a click the demo driver posts sometimes does nothing (FV3b's
 record: LF3's Add Action once, LF4 and LF5's "opened no menu", TF6's Clip tab, LF1's band once).
+FV-46 and FV-47 were recorded at FV3d, before its code: the four demo-driver proofs wait for an
+idle, unlocked Mac and pin their layout (FV3c's record: the targets proof's ten Release runs at
+9/17 on the owner's pane sizes, and two mutants unscored on a locked console).
 The road map is `designs/feature-videos.md`; the tools are §7.9m.
 
 - **FV-43 — A posted press logs the app's state when it is posted and when it is dispatched;
@@ -105,3 +108,49 @@ The road map is `designs/feature-videos.md`; the tools are §7.9m.
   fix is chosen from the two tallies (FV-44): a key selects one only when a lost press carries it
   and at most 1 in 20 delivered presses does, since a class that marks clicks that land too is
   not their cause.
+
+- **FV-46 — The demo-driver proofs wait for an idle, unlocked Mac before they post, and refuse by
+  name past the bound.** `tools/proof/demo_idle.py` holds the wait. It runs before each row
+  proof's foreground tier (`demo_driver_proof.py`, `demo_targets_proof.py`,
+  `demo_lane_proof.py`: in `app_rows`, outside `foreground_rows`) and before each soak launch's
+  `prepare` (`demo_click_soak.py`, after the fixture); a background row never waits. The wait is
+  FV-25's: 60 s without keyboard or mouse input, for at most 300 s, on the clock
+  `tools/demo-video/take.py`'s `idle_seconds` reads (imported, never copied). Before each idle
+  reading it reads the console's lock (`IOConsoleLocked` in `ioreg -n Root -d1 -a`, the parse
+  of `insert_flash_probe.py`'s `console_locked`; a failed read answers unlocked), and a locked
+  console refuses at once: "the idle wait: the console is locked; nothing was posted. Run it
+  again with the Mac unlocked." Past the bound: "the idle wait: no 60 s without keyboard or mouse
+  input in 300 s; nothing was posted. Run it again when the Mac is free." `record.wait_for_idle`
+  is not reused: its sentence says "nothing was recorded" and it raises `SystemExit`. A refusal
+  fails each selected foreground row by name with the sentence (through `check`, so a run since
+  adds its press report) and never skips one (only the recording proof's granted tier skips for a
+  host condition); in a `--mutant` run it ends the run with exit 2 as "mutant <name>: the control
+  could not be performed — <sentence>", before any verdict, so a refused run is re-run, never
+  scored CAUGHT or SURVIVED. The wait is outside each proof's `FOREGROUND_BOUND` (measured from
+  after it) and outside the soak's `--bound`: no new soak launch or cycle starts once `--bound`
+  seconds of the soak's own time have passed, the idle wait (at most 300 s a launch) not
+  counted. The soak reads "input since" at each cycle's end (the hardware clock under the
+  seconds since the cycle began, after its set-up): a cycle a person touched is set aside, its
+  clicks counted as `touched` and in no other tally, printed `TOUCHED <launch>.<cycle>: hardware
+  input during the cycle; <k> clicks set aside`; its exit is 2 when every click was set aside
+  (none ran included): nothing was measured. A soak launch whose wait refuses prints `FAILED <n>
+  idle: <sentence>` and ends that launch; a launch whose `prepare` does not make the window
+  active and key ends too, cycling nothing. Not in `make test` or the gate, like the proofs they
+  serve; the check of this change is `demo_idle.py --selftest` (I1–I7: the bound, at once, a
+  clock reaching 60, input since, a lock at once and mid-wait, the gate, the lock's parse, all
+  with stand-ins, no real input, no `ioreg`, no app) and `demo_click_soak.py --selftest` (S1–S4:
+  a touched cycle, the exit codes, the last line; stand-in statuses, no app).
+
+- **FV-47 — The demo-driver proofs pin the editor's layout at the app's defaults in the argument
+  domain.** A Release instance reads the owner's own `com.kgalligan.FrameJob`, where
+  `FrameJobTimelineHeight` 161 and `FrameJobInspectorWidth` 439 put TB3, TF1–TF3, TF5, TF6, TF8
+  and TF9's targets off screen (FV3c's ten Release runs at 9/17). `demo_driver_proof.LAYOUT` is
+  `-FrameJobTimelineHeight 300 -FrameJobInspectorWidth 304 -FrameJobTimelineTrackHeight 1
+  -FrameJobSafeGuidesVisible <false/>`: the app's own defaults (`EditorViewController`'s
+  `defaultTimelineHeight`, `defaultInspectorWidth` = `DS.panelWidth`, `trackHeight = 1`, safe
+  guides off), plain digit strings because `double(forKey:)` and `integer(forKey:)` read a
+  string, so a parse failure cannot silently become 0. The driver proof's "on" launch takes it
+  (`SWITCH + PINS + LAYOUT + PICK_PINS`), and `demo_targets_proof.LAUNCH` (`ddp.SWITCH + PINS +
+  ddp.LAYOUT + …`), which `demo_lane_proof.py` and `demo_click_soak.py` launch with. It is never a
+  write to a domain: the argument domain only, `mcp.py`'s `DEFAULTS MOVED` guard silent, and no
+  proof drags a pane divider, so `savePaneSize` writes nothing. `PINS` is unchanged.

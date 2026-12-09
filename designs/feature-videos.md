@@ -977,3 +977,68 @@ highlight. `demo_targets_proof.LAUNCH` pins `-FrameJobTimelineHeight` and
 `-FrameJobInspectorWidth` in the argument domain, and its ten Release runs are taken again. The
 two mutants are run with the console unlocked. `app/CLAUDE.md`'s demo-driver entry gains
 `DemoPressState.swift` (an agent edits no CLAUDE.md). The commit.
+
+## FV3d — the proofs wait for an idle, unlocked Mac and pin their layout (2026-12-09)
+
+FV3c's record owed two things: `demo_targets_proof.py`'s ten Release runs at 9/17 on the owner's
+pane sizes, and the two mutants unscored on a locked console. Recorded in spec §11 FV-46 and
+FV-47 before the code (`designs/spec/11-decisions/feature-videos-3.md`). Uncommitted in the
+feature worktree.
+
+**What landed:**
+- `tools/proof/demo_idle.py` (new): the wait (FV-25's 60 s in at most 300 s on
+  `take.idle_seconds`, imported), the console's lock read before each idle reading
+  (`IOConsoleLocked`, `insert_flash_probe.py`'s parse) and refused at once, "input since", the
+  proofs' `gate` (a refusal fails each selected foreground row by name through `check`, never a
+  skip, and is kept in `refused`) and `--selftest` I1–I7 (FV-46).
+- `demo_driver_proof.py`, `demo_targets_proof.py`, `demo_lane_proof.py`: the gate before the
+  foreground tier, outside `foreground_rows` and so outside `FOREGROUND_BOUND`; a `--mutant` run
+  whose wait refused ends "the control could not be performed — <sentence>", exit 2, before any
+  verdict. `demo_driver_proof.LAYOUT` (timeline 300, inspector 304, track height 1, safe guides
+  off: the app's defaults) in the driver's "on" launch and `demo_targets_proof.LAUNCH`, which the
+  lane proof and the soak launch with (FV-47).
+- `demo_click_soak.py`: the wait after each launch's fixture and before its `prepare` (a refusal
+  `FAILED <n> idle: …` ends the launch); the wait subtracted from both bound checks and printed on
+  the time line; each cycle buffered and tallied by the pure `Tally.cycle`, a cycle with hardware
+  input after its set-up set aside as `TOUCHED` (`touched` on the last line); `exit_code` (2 when
+  every click was set aside or none ran); `--selftest` S1–S4. The FV3c review's nits: `add` takes
+  back an action a raised or failed run left, `menu` undoes a new clip in a `finally`, and a
+  launch not active and key ends (nit 1, nit 2); the README's time is "about 4–5 minutes at its
+  defaults … plus any idle wait" (nit 3).
+- `tools/proof/README.md`'s FV1a, FV1b, FV3b and FV3c sections.
+
+**What each run printed** (under the screen lock, `/Applications/Frame Job.app` the only other
+instance, never signalled):
+- `demo_idle.py --selftest`: I1–I7 PASS, 7/7. `demo_click_soak.py --selftest`: S1–S4 PASS, 4/4.
+  `py_compile` of the five files: clean. `mutant_anchors.py`: PASS (the `MUTANTS` tables
+  untouched). `spec_index_proof.py`: 1472/1472.
+- Debug (`make app-debug` built): the soak `--launches 1 --cycles 2`, 40 s, 24 s of it the idle
+  wait (one "waiting for 60 s" line): 12 clicks, 12 delivered, 0 lost, 0 failed otherwise, 0
+  touched; exit 0.
+- Release (the tree's Release app was current, so `make app` was not run): `demo_targets_proof.py`
+  ten runs back to back, each 17/17, 51–53 s a run, the foreground tier 43.7–44.2 s, no idle wait:
+  `LAYOUT` puts every target FV3c's runs found off screen back on it. `demo_lane_proof.py` three
+  runs, each 8/8 (21–22 s, the tier 19.1 s). `demo_driver_proof.py` three runs, each 21/21 (33 s,
+  the tier 25.4–25.5 s). No `Frame Job: ` line and no `DEFAULTS MOVED` in any of the sixteen.
+- Release soak `--launches 2 --cycles 3`: 120 s, 75 s of it the idle wait (launch 1 waited once:
+  hardware input under 60 s before it); 36 clicks, 36 delivered, 0 lost, 0 failed otherwise, 0
+  touched; hardware input within 1 s of 0 presses; exit 0.
+- The mutants, each a tree copy's Debug app: `press-dispatch-unlogged` CAUGHT (F8 "0 downs with
+  dispatched"), 75 s; `post-times` CAUGHT (F8 "0 re-timed at dispatch"), 70 s. Neither waited or
+  was refused.
+- `make gate`: PASS in 159 s (names 2 s, test 155 s; typecheck, fmt, lint and app skipped as
+  unchanged).
+
+**Idle waits, lock refusals, touched cycles seen:** two idle waits, both in the soak (24 s on
+Debug, 75 s on Release), neither refused; no lock refusal; no touched cycle. So the lock
+refusal, the bound's refusal, a row proof's gate refusing and a mutant run's exit 2 ran only
+under `demo_idle.py --selftest` (I1, I5, I6); the soak's touched path and exit 2 only under its
+selftest (S1–S3); and nit 1's undo branches (`add`'s take-back of an action a raised or failed
+run left, `menu`'s undo after a raise) and nit 2's return (a launch never active and key) ran in
+no run: every click in these runs was delivered.
+
+**Owed:** #683 is unchanged (a longer soak and a reading past the press inside the control,
+FV-44). The review's one code nit goes with it: in `demo_click_soak.py`'s `add` and `menu`
+clicks, a read-back in the `finally` that raises hides the run's own error, so the FAILED line
+would name the wrong cause. (The `app/CLAUDE.md` line for `DemoPressState.swift` landed with
+FV3c.) Review: pass, two nits; the wrapping nit was fixed before the commit.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The demo driver's core (road map "feature-videos" FV1a, FV2a and FV3c, spec §11 FV-1…FV-12,
-FV-35, FV-43, FV-45, §7.9m).
+"""The demo driver's core (road map "feature-videos" FV1a, FV2a, FV3c and FV3d, spec §11
+FV-1…FV-12, FV-35, FV-43, FV-45…FV-47, §7.9m).
 
     python3 tools/proof/demo_driver_proof.py [--only B3,F2] [--mutant NAME] [--app PATH]
 
@@ -9,8 +9,9 @@ Every Frame Job build and foreground run goes through the screen lock
 takes the front and Doctored's pipeline may be recording on this Mac.
 
 Two launches of the app under test, each on a scratch home; the second pins the inspector
-shown and its Transform section open in the argument domain (`PINS`), and the graphic's
-Properties section open (`PICK_PINS`, F9). The fixture is built over MCP
+shown and its Transform section open in the argument domain (`PINS`), the editor's layout at the
+app's own defaults (`LAYOUT`: timeline 300, inspector 304, track height 1, safe guides off; spec
+§11 FV-47), and the graphic's Properties section open (`PICK_PINS`, F9). The fixture is built over MCP
 from a text clip: project A holds one 4 s text clip on its first track and a marker at 3 s;
 project B is a second saved project, closed.
 
@@ -43,6 +44,14 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
   `OptionCheckboxControl` and `OptionButtonControl`: `verify` passed on a live control of each
   class (the title, the label, the items and the `itemPicked:` selector; the swatch has nothing
   to read), with nothing posted.
+
+Before the foreground tier the proof waits for the Mac to be idle and unlocked
+(`demo_idle.gate`, spec §11 FV-46): 60 s without keyboard or mouse input, for at most
+300 s, a locked console refused at once. A refusal fails every selected foreground row by name
+with its sentence ("the idle wait: the console is locked; nothing was posted. Run it again
+with the Mac unlocked." or "the idle wait: no 60 s without keyboard or mouse input in 300 s;
+nothing was posted. Run it again when the Mac is free."), never a skip. The wait is outside
+the foreground tier's bound; the background rows never wait.
 
 **Foreground** (same launch, after `demo_prepare`; all runs together under 45 s):
 - F1: `demo_prepare`'s content is 1280 × 720 and `active` and the window's `key` turn true
@@ -110,6 +119,8 @@ a continuous panel's action when its color is set, FV-35). `status-on-main` move
 `demo_targets_proof.py` (FV1b, spec §11 FV-21), whose TF2 asks `demo_status` while the lane
 holds main. FV3c's `press-dispatch-unlogged` (F8: the line writing a press's `dispatched` state
 removed; FV-45).
+A `--mutant` run whose idle wait refused prints "mutant NAME: the control could not be
+performed — <sentence>" and exits 2, before any verdict: it is re-run, never scored.
 
 Debug by default (`RC_PROOF_APP=release` for the record). No media file is needed.
 """
@@ -124,6 +135,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "graphics_spike"))
 import bounded  # noqa: E402
+import demo_idle  # noqa: E402
 import dev_tools  # noqa: E402
 import mcp  # noqa: E402
 import proof_app  # noqa: E402
@@ -147,6 +159,14 @@ PINS = ["-FrameJobInspectorCollapsed", "NO",
 # The `on` launch only: the graphic's Properties section open (F9). `PINS` is imported by
 # `demo_targets_proof.py` and stays as it is.
 PICK_PINS = ["-FrameJobInspectorSection.graphic.properties", "<false/>"]
+# The editor's layout at the app's own defaults (spec §11 FV-47): a Release instance reads the
+# owner's domain, where `FrameJobTimelineHeight` 161 and `FrameJobInspectorWidth` 439 put TB3,
+# TF1–TF3, TF5, TF6, TF8 and TF9's targets off screen. `defaultTimelineHeight` 300,
+# `defaultInspectorWidth` (`DS.panelWidth`) 304, `trackHeight` 1, safe guides off; plain digit
+# strings, which `double(forKey:)` and `integer(forKey:)` read. The argument domain only: nothing
+# is written. The "on" launch here and `demo_targets_proof.LAUNCH` take it.
+LAYOUT = ["-FrameJobTimelineHeight", "300", "-FrameJobInspectorWidth", "304",
+          "-FrameJobTimelineTrackHeight", "1", "-FrameJobSafeGuidesVisible", "<false/>"]
 DISABLED = "The demo driver is off for this launch. Launch with -RCDevDemoDriver YES"
 NAMES = ["demo_prepare", "demo_run", "demo_status"]
 
@@ -972,7 +992,7 @@ def parity(log, tag):
 
 def app_rows(binary):
     plans = [("off", [], set(OFF_ROWS)),
-             ("on", SWITCH + PINS + PICK_PINS, set(BACK_ROWS + FORE_ROWS))]
+             ("on", SWITCH + PINS + LAYOUT + PICK_PINS, set(BACK_ROWS + FORE_ROWS))]
     for tag, arguments, rows in plans:
         if not selected & rows:
             continue
@@ -991,7 +1011,8 @@ def app_rows(binary):
                     if wanted(*BACK_ROWS):
                         background_rows(doc)
                     if wanted(*FORE_ROWS):
-                        foreground_rows(doc)
+                        if demo_idle.gate(FORE_ROWS, selected, check) is None:
+                            foreground_rows(doc)
                     doc.close()
         finally:
             launched.stop()
@@ -1050,6 +1071,9 @@ def main():
     if binary.suffix == ".app":
         binary = proof_app.executable(binary)
     app_rows(binary)
+    if args.mutant and demo_idle.refused:
+        print(f"mutant {args.mutant}: the control could not be performed — {demo_idle.refused}")
+        return 2
     failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
     passed = [name for name in results if name not in failed]
     print(f"\n{len(passed)}/{len(results)} rows passed" + (f"; failed {failed}" if failed else ""))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The demo driver's editor targets (road map "feature-videos" FV1b, spec §11 FV-13…FV-21,
-§7.9m).
+"""The demo driver's editor targets (road map "feature-videos" FV1b and FV3d, spec §11
+FV-13…FV-21, FV-46, FV-47, §7.9m).
 
     python3 tools/proof/demo_targets_proof.py [--only TB3,TF2] [--mutant NAME] [--app PATH]
 
@@ -9,7 +9,8 @@ Every Frame Job build and foreground run goes through the screen lock
 takes the front and Doctored's pipeline may be recording on this Mac.
 
 One launch of the app under test on a scratch home, with `-RCDevDemoDriver YES`,
-`demo_driver_proof.PINS`, the Reflection, Wheels and Curves sections pinned open, the Picture and
+`demo_driver_proof.PINS`, `demo_driver_proof.LAYOUT` (the editor's layout at the app's defaults,
+spec §11 FV-47), the Reflection, Wheels and Curves sections pinned open, the Picture and
 Color sub-tabs' other sections pinned closed (`CLOSED`: so what a row reads fits on screen
 whatever the owner's domain stores) and `-FrameJobSnappingEnabled NO`, all in the argument domain (nothing written; `mcp.py`'s
 `DEFAULTS MOVED` guard is the check). The fixture is built over MCP: two tracks; text clips
@@ -32,6 +33,14 @@ first Alpha's reflection on.
   `down` row and `dispatch.tagged` 0.
 - TB4: failed at once, by name, in under 1 s: the bare `{"clip": "Alpha"}` (two match), an
   `edge` of Tiny (too narrow for grabs), a `ruler` time on the marker.
+
+Before the foreground tier the proof waits for the Mac to be idle and unlocked
+(`demo_idle.gate`, spec §11 FV-46): 60 s without keyboard or mouse input, for at most
+300 s, a locked console refused at once. A refusal fails every selected foreground row by name
+with its sentence ("the idle wait: the console is locked; nothing was posted. Run it again
+with the Mac unlocked." or "the idle wait: no 60 s without keyboard or mouse input in 300 s;
+nothing was posted. Run it again when the Mac is free."), never a skip. The wait is outside
+the foreground tier's bound (after TF9's transcript is read); the background rows never wait.
 
 **Foreground** (after `demo_prepare`; every run together under 60 s, the seconds printed), each
 read through `get_project` unless said:
@@ -93,6 +102,8 @@ and posts nothing), `save-ahead-untaken` (TF11: Save Frame's take gone, so its p
 `ahead-kept` (TF12: the notes not cleared when a run ends), `flag-as-whole` (TB2: a JSON
 boolean read as 1 or 0, so the run starts) and `at-unclamped` (TB3: `at` 0 and 1 not held clear
 of the trim edges, so Beta is not grabbable there).
+A `--mutant` run whose idle wait refused prints "mutant NAME: the control could not be
+performed — <sentence>" and exits 2, before any verdict: it is re-run, never scored.
 
 Debug by default (`RC_PROOF_APP=release` for the record). The export sheet's commit is never
 pressed here: confirming it writes `FrameJobExportChoice` and counts toward the contribution
@@ -110,6 +121,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "graphics_spike"))
 import demo_driver_proof as ddp  # noqa: E402
+import demo_idle  # noqa: E402
 from demo_driver_proof import Doc, PINS, check, launch  # noqa: E402
 from docs_bugs_b5_proof import cube  # noqa: E402
 import mcp  # noqa: E402
@@ -132,7 +144,7 @@ CLOSED = ["video.stage_camera", "video.stage_look", "video.behind_subject", "vid
           "video.hide_silent", "video.crop", "video.corner", "video.chroma", "video.cutout",
           "video.cursor", "video.shadow", "video.filters", "video.spotlight", "video.obscure",
           "video.adjustment", "video.qualifier", "video.light", "video.color", "video.look"]
-LAUNCH = (ddp.SWITCH + PINS
+LAUNCH = (ddp.SWITCH + PINS + ddp.LAYOUT
           + [arg for s in SECTIONS for arg in (f"-FrameJobInspectorSection.{s}", "<false/>")]
           + [arg for s in CLOSED for arg in (f"-FrameJobInspectorSection.{s}", "<true/>")]
           + ["-FrameJobSnappingEnabled", "NO"])
@@ -827,7 +839,8 @@ def app_rows(binary):
         if wanted(*FORE_ROWS):
             if "tokens" not in state and wanted("TF9"):
                 state["tokens"] = attempt(lambda: words(doc), "TF9")
-            foreground_rows(doc)
+            if demo_idle.gate(FORE_ROWS, ddp.selected, check) is None:
+                foreground_rows(doc)
         doc.close()
     finally:
         launched.stop()
@@ -885,6 +898,9 @@ def main():
     if binary.suffix == ".app":
         binary = proof_app.executable(binary)
     app_rows(binary)
+    if args.mutant and demo_idle.refused:
+        print(f"mutant {args.mutant}: the control could not be performed — {demo_idle.refused}")
+        return 2
     results = ddp.results
     failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
     passed = [name for name in results if name not in failed]

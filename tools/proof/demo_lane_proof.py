@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The demo driver names the action lane's controls and picks from a button's menu (road map
-"feature-videos" FV3b, spec §11 FV-39…FV-41, §7.9m).
+"feature-videos" FV3b and FV3d, spec §11 FV-39…FV-41, FV-46, FV-47, §7.9m).
 
     python3 tools/proof/demo_lane_proof.py [--only LF4] [--mutant NAME] [--app PATH]
 
@@ -9,8 +9,8 @@ Every Frame Job build and foreground run goes through the screen lock
 Doctored's pipeline may be recording on this Mac.
 
 One launch of the app under test on a scratch home, with `demo_targets_proof.LAUNCH` (the demo
-driver's switch, `demo_driver_proof.PINS`, the Clip tab's sections pinned and snapping off, all
-in the argument domain: nothing written; `mcp.py`'s `DEFAULTS MOVED` guard is the check). The
+driver's switch, `demo_driver_proof.PINS` and `LAYOUT`, the Clip tab's sections pinned and
+snapping off, all in the argument domain: nothing written; `mcp.py`'s `DEFAULTS MOVED` guard is the check). The
 fixture is built over MCP: one shape clip Box (5–9 s, track 0) with one action (1–3 s of clip
 time), selected, the Clip tab shown.
 
@@ -19,6 +19,14 @@ time), selected, the Clip tab shown.
   on `timelinebar.addshape`), each with a bogus last step, are refused naming that last step.
 - LB2: with Box selected and no action selected, `wait {until: {"id": "actionlane.addaction"}}`
   holds, and `{"id": "actionlane.curve"}` (the detail row is hidden) fails naming it.
+
+Before the foreground tier the proof waits for the Mac to be idle and unlocked
+(`demo_idle.gate`, spec §11 FV-46): 60 s without keyboard or mouse input, for at most
+300 s, a locked console refused at once. A refusal fails every selected foreground row by name
+with its sentence ("the idle wait: the console is locked; nothing was posted. Run it again
+with the Mac unlocked." or "the idle wait: no 60 s without keyboard or mouse input in 300 s;
+nothing was posted. Run it again when the Mac is free."), never a skip. The wait is outside
+the foreground tier's bound; the background rows never wait.
 
 **Foreground** (after `demo_prepare`; every run together under 60 s, the seconds printed), each
 read through `get_project`:
@@ -52,6 +60,8 @@ SURVIVED (exit 1) otherwise. Six: `lane-curve-unnamed` (LF1: the curve's identif
 `menu-item-first` (LF5: a missing title taken as the first row), `menu-keys-logged` (LF4: the
 arrow keys logged, as `type` rows), `menu-one-key` (LF4: one ↓ whatever the highlight) and
 `menu-pointer-undrawn` (LF4: no drawn moves to the item).
+A `--mutant` run whose idle wait refused prints "mutant NAME: the control could not be
+performed — <sentence>" and exits 2, before any verdict: it is re-run, never scored.
 
 Debug by default (`RC_PROOF_APP=release` for the record). No export is committed and no
 persisting menu item is performed.
@@ -68,6 +78,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "graphics_spike"))
 import demo_driver_proof as ddp  # noqa: E402
+import demo_idle  # noqa: E402
 from demo_driver_proof import Doc, check, launch  # noqa: E402
 from demo_targets_proof import LAUNCH  # noqa: E402
 import mcp  # noqa: E402
@@ -472,7 +483,8 @@ def app_rows(binary):
         if wanted(*BACK_ROWS):
             background_rows(doc)
         if wanted(*FORE_ROWS):
-            foreground_rows(doc)
+            if demo_idle.gate(FORE_ROWS, ddp.selected, check) is None:
+                foreground_rows(doc)
         doc.close()
     finally:
         launched.stop()
@@ -530,6 +542,9 @@ def main():
     if binary.suffix == ".app":
         binary = proof_app.executable(binary)
     app_rows(binary)
+    if args.mutant and demo_idle.refused:
+        print(f"mutant {args.mutant}: the control could not be performed — {demo_idle.refused}")
+        return 2
     results = ddp.results
     failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
     passed = [name for name in results if name not in failed]
