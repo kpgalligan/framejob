@@ -18,9 +18,10 @@ The beats follow the editor's own paths:
 - Font, Outline, Backdrop and Reveal are `TextPane`'s sections, each closed by default. The family is
   Anton, which is bundled and has one face, so it looks the same on every Mac. Size is a field.
 - Add Shape is `EditorViewController.showAddShapeMenu`, an `NSMenu` under the button with no menu
-  item and no key of its own. The driver's `choose` takes pop-up buttons only, so the arrow is
-  picked with the keyboard, as a person can: the click opens the menu, ↓ four times reaches Arrow
-  and Return picks it. The click and the keys stay in ONE run (no cue between them).
+  item and no key of its own. `choose` on `timelinebar.addshape` picks from it (spec §11 FV-40):
+  the click on the button is posted, so the menu opens on screen, the pointer is drawn to Arrow
+  and clicks it, and the arrow lands as one undo step. Batch 1's take used ↓ four times and
+  Return, which showed the highlight walking down but never the pointer on the item (retake 1).
 - A new arrow is a 320 x 120 px box with the line from its bottom left to its top right, and its
   head at the end. Its body drags the box; the round handle at either end moves that end inside
   the box (`CanvasEndpointSession`, "Move Endpoint"), so the box goes beside the summit first. A
@@ -44,6 +45,9 @@ TICKS = 600000
 FILL = 1920 / 2500  # the photo's width onto the canvas's; its height then covers 1080
 WORDS = "Summit by noon"
 CAPTION = {"x": -184, "y": 310, "width": 1300}  # over the canvas's foot, clear of the ruler
+# The arrow beat's bar sits right of Add Shape (about x 507-541 in the cut): centred at x 776, as
+# the others are, it hid the click on the button and the pointer going to it (retake 1, take 1).
+ARROW_CAPTION = {"x": 200, "y": 310, "width": 1300}
 NAVY, ORANGE = "#12324a", "#e8622c"
 
 CENTER = [960, 540]         # canvas px: where a new clip lands
@@ -179,19 +183,15 @@ def beats():
         {
             "name": "An arrow",
             "zoom": False,
-            "caption": CAPTION,
+            "caption": ARROW_CAPTION,
             "say": "Click Add Shape and choose Arrow. In Stroke, make it wide and orange. Drag it "
                    "beside the words, then drag each end to aim it.",
             "steps": [
                 {"action": "click", "target": {"ruler": 2.5}, "settle": 0.1},
                 {"cue": "Click Add Shape", "lead": 0.3},
-                {"action": "click", "target": {"id": "timelinebar.addshape"}, "settle": 0.5,
+                {"action": "choose", "target": {"id": "timelinebar.addshape"}, "item": "Arrow",
+                 "settle": 0.5,
                  "chip": {"label": "TIMELINE BAR", "text": "Add Shape ▸ Arrow"}},
-                {"action": "key", "keys": "down", "settle": 0.12},
-                {"action": "key", "keys": "down", "settle": 0.12},
-                {"action": "key", "keys": "down", "settle": 0.12},
-                {"action": "key", "keys": "down", "settle": 0.4},
-                {"action": "key", "keys": "return", "settle": 0.4},
                 {"cue": "In Stroke", "lead": 0.3},
                 section("Stroke", True, settle=0.2),
                 slide("Width", "Stroke", 16, seconds=0.6, settle=0.2),

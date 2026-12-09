@@ -1042,3 +1042,42 @@ FV-44). The review's one code nit goes with it: in `demo_click_soak.py`'s `add` 
 clicks, a read-back in the `finally` that raises hides the run's own error, so the FAILED line
 would name the wrong cause. (The `app/CLAUDE.md` line for `DemoPressState.swift` landed with
 FV3c.) Review: pass, two nits; the wrapping nit was fixed before the commit.
+
+## FV3e retakes (2026-12-09)
+
+Three batch-1 videos retaken with FV3a and FV3b's fixes, one agent each, every take under the
+screen lock and waiting for an idle Mac (`--idle-limit 2400`). Uncommitted in the feature
+worktree: the three storyboards only; no graphic, footage, Swift, core or pipeline Python
+changed. Each batch-1 cut and contact sheet is kept in `out/<slug>/previous/`. Every cut: HEVC
+Main 10 1920 × 1080, −14.0 LUFS, $0 (ElevenLabs narration only, Matilda), no input, owner prefs
+unchanged, every still looked at. Status: all three **clean**.
+
+| Video | Cut (batch 1) | Takes | What changed | Filed from it |
+|---|---|---|---|---|
+| `animate-with-actions` | 105.78 s, −1.95 dBTP (107.79 s) | 2 | The curve beat batch 1 dropped: "Its curve" after "Play it" clicks the band again and sets Curve to In Out with `choose` on `actionlane.curve` (FV-39), then plays it; the In Out play ramps up and down frame by frame in the cut. Room made by cutting the "Motion presets" explainer (the exit moving with a trimmed edge is no longer told). Captions moved from y 185 to 145 for the take's taller timeline. | #684 |
+| `save-frame-and-gif` | 55.87 s, −1.9 dBTP (55.53 s) | 2 | jellyfish.png held 4 s after Save Frame… and jellyfish.gif played 4 s after the export, each with `show` (FV-37) in its own beat with no caption, in place of the chips that stood for the files; six beats. Caption moved to y 265, clear of the ruler the I and O clicks use. | — (#681, #682, #649 seen again) |
+| `text-and-shapes` | 58.33 s, −2.0 dBTP (58.08 s) | 1, re-assembled once | Arrow picked from Add Shape's menu with `choose` on `timelinebar.addshape` (FV-40) in place of ↓ ×4 and Return; the menu opened on the first try. The arrow beat's caption bar moved right (`ARROW_CAPTION`, x 200): at its default place it covered the Add Shape click, as it did in batch 1's cut. | — (#662 seen again) |
+
+`findings` was empty in every report but Save a frame's: the export sheet, 480 × 807 pt in
+1600 × 900 (#649).
+
+**Filed** (`ai-drafted`, `low-priority`, `feature-video`): #684 the action lane's Curve pop-up
+reads "Linea" at the default inspector width (seen in batch 1's cut; the pop-up asks for 70 pt,
+which holds the title, but gives up width when the row is short).
+
+**Not filed** (the pipeline's, owed to it):
+1. A take's pane sizes differ from one take to the next for the same story: the same 1600 × 900
+   content and `-FrameJobTimelineHeight 245` gave a timeline about 206 pt and an inspector about
+   307 pt on 2026-12-08, and about 237 pt and 331 pt in both takes on 2026-12-09, moving the
+   canvas's foot from frame y 776 to 737 and the ruler 27 pt. Probable cause, read and not
+   measured: the stored timeline height is clamped to 60 % of the split view at the window's
+   first size, and the split view rescales its panes when `demo_prepare` sizes the window. Two of
+   the three stories moved their captions for it. FV-47 pins the proofs' layout, not a take's.
+2. Nothing flags a caption bar over the control a line names: the arrow beat's bar hid the Add
+   Shape click in batch 1's cut and in this retake's first assembly, and neither still nor
+   `report.json` showed it; only cut frames did. The run log holds both the bar's span and the
+   `down` rows, so the assembly could flag it as it flags a dialog past the content.
+
+`catalog.py`: 13 videos.
+
+**Owed:** the owner's review of the three cuts; the two pipeline items above; the commit.

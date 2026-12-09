@@ -1,6 +1,7 @@
-"""Animate with actions (road map "feature-videos", batch 1): an action on a photo, its end set on
-the canvas by scaling, moving and turning it, an entrance and an exit on a shape from the motion
-presets, Zoom to Region, and motion blur. A long video.
+"""Animate with actions (road map "feature-videos", batch 1, retake 1): an action on a photo, its
+end set on the canvas by scaling, moving and turning it, its curve changed from Linear to In Out in
+the action lane, an entrance and an exit on a shape from the motion presets, Zoom to Region, and
+motion blur. A long video.
 
 The media is `red-tram-16x9.jpg` (Gabriel Garcia Marengo on Unsplash, `red-tram.jpg` in Doctored's
 photos folder cut to 2048 x 1152; its row is in footage/CREDITS.md): a red tram in a street, one
@@ -19,6 +20,11 @@ The beats follow the editor's own paths:
   corner handle `CanvasScaleSession` (the opposite corner pinned), a drag inside the box
   `CanvasMoveSession`, the round grip `CanvasRotateSession`; undo names Scale, Move and Rotate. At
   the action's end the box on screen IS that end, so it lands where the pointer lets go.
+- The Clip tab's action lane shows the selected action's detail row
+  (`ActionLaneView.buildDetailControls`): its Curve pop-up is `actionlane.curve` (spec §11 FV-39),
+  titled by `Curve.laneName` (Linear, In, Out, In Out, Smooth). `choose` picks In Out through the
+  house pop-up's own `itemPicked(_:)` (FV-6 (a)): the click is drawn, no menu shows, and the write
+  is `setAction(curve:)`, undo "Action Curve". The band's drawn curve changes with it.
 - Clip ▸ Motion ▸ In and Out are `EditorViewController.setMotionIn/setMotionOut` ("Set Motion"),
   0.5 s each, on any clip with a picture: here the shape. A Slide names its direction of travel, so
   Slide Left arrives from the right edge and Slide Right leaves past it.
@@ -30,19 +36,25 @@ The beats follow the editor's own paths:
 - Space plays and stops (`handleEditorCharacter`, or the canvas's key-up while it has the focus).
 
 A shape's handles resize its box, which no action animates (the site's "Edit on the canvas"), so
-scale, move and rotate are shown on the photo and the arrow gets the presets. The action lane's
-Curve pop-up has no label or identifier the driver can name, so the curve is not shown.
+scale, move and rotate are shown on the photo and the arrow gets the presets. The first play is
+Linear and the one after the Curve change is In Out, so the two plays show the difference.
+Retake 1 made room for the curve beat by dropping batch 1's third explainer ("Motion presets": a
+preset tied to the clip's ends, moving with a trimmed edge; the entrance and exit beat still
+shows the presets).
 
-The layout: 1600 x 900 pt recorded; the timeline asks for 245 pt (the editor gives it about 207 at
-this height), so the arrow's row and the photo's both show at the Medium track height, whose bands
-carry their numbers. Every app beat takes `"zoom": False` (the Film in 3D pilot's lesson). The
-chips sit over the canvas's top right, which the shrunk photo leaves clear. Every sentence is short
-enough for one caption line at the canvas's foot: take 1's two-line captions reached past it. The
-Motion blur beat clears the selection before it parks mid-zoom, because the trial's park showed the
-selected box's edges across the blurred picture; Play it stops before the arrow's 2.8 s.
+The layout: 1600 x 900 pt recorded; the timeline asks for 245 pt (the editor gave it about 206 pt in
+batch 1 and 237 pt in retake 1: the pane sizes are not the same from take to take), so the arrow's
+row and the photo's both show at the Medium track height, whose bands carry their numbers. Every app
+beat takes `"zoom": False` (the Film in 3D pilot's lesson). The chips sit over the canvas's top
+right, which the shrunk photo leaves clear. Every sentence is short enough for one caption line at
+the canvas's foot: take 1's two-line captions reached past it. The caption sits high enough to stay
+inside the canvas at either layout. The Motion blur beat clears the selection before it parks
+mid-zoom, because the trial's park showed the selected box's edges across the blurred picture; Play
+it stops before the arrow's 2.8 s.
 
 The take's arithmetic (the trial of 2026-12-08): the drags leave action 1's end at scale 0.563,
-x −257, y −26, rotation −5.6°, and the rectangle gives the zoom scale 1.82.
+x −257, y −26, rotation −5.6°, and the rectangle gives the zoom scale 1.82. The history is Add
+Action, Scale, Move, Rotate, Action Curve, Set Motion, Set Motion, Zoom to Region, Motion Blur.
 """
 
 import shutil
@@ -54,7 +66,9 @@ SOURCE = "red-tram.jpg"
 INK = [0.063, 0.098, 0.082, 1]    # #101915, the brand's ink
 BRASS = [0.949, 0.757, 0.306, 1]  # #F2C14E
 TICKS = 600000
-CAPTION = {"x": -184, "y": 185, "width": 1150}  # one line over the canvas's foot, under the shrunk photo
+# One line inside the canvas's foot, under the shrunk photo. 145, not batch 1's 185: retake 1's
+# first take had a 237 pt timeline (batch 1: 206 pt), and the bar at 185 crossed the canvas's foot.
+CAPTION = {"x": -184, "y": 145, "width": 1150}
 CHIP = {"x": 1000, "y": 200}                     # over the canvas's top right, clear of the photo
 
 # Canvas pixels. The corner drag takes the photo to 60 % about its top-left corner, the move puts
@@ -184,6 +198,25 @@ def beats():
             ],
         },
         {
+            "name": "Its curve",
+            "zoom": False,
+            "caption": CAPTION,
+            "say": "Click the band again, and set its Curve to In Out. Now the move is slow at both "
+                   "ends.",
+            "steps": [
+                {"cue": "Click the band", "lead": 0.3},
+                {"action": "click", "target": {"action": {"clip": "Tram", "number": 1}},
+                 "settle": 0.4, "late": True},
+                {"cue": "set its Curve", "lead": 0.3},
+                {"action": "choose", "target": {"id": "actionlane.curve"}, "item": "In Out",
+                 "settle": 0.8, "late": True,
+                 "chip": {"label": "ACTION LANE", "text": "Curve  ·  In Out"}},
+                {"action": "click", "target": {"ruler": 0.5}, "settle": 0.1},
+                {"cue": "Now the move", "lead": 0.5},
+                *play(1.7, settle=1.4),  # the same span as Play it, so the two compare
+            ],
+        },
+        {
             "name": "An entrance and an exit",
             "zoom": False,
             "caption": CAPTION,
@@ -293,26 +326,15 @@ STORY = {
                 "mark_words": ["it's over", "stays there", "another action", "moves it on"],
             }],
         },
-        {
-            "name": "Motion presets",
-            "say": "A motion preset is tied to the clip's ends: an entrance, or an exit. Trim the "
-                   "clip, and each one moves with its edge.",
-            "tail": 1.3,
-            "overlays": [{
-                "name": "fj-actions",
-                "props": {"scene": "presets", "title": "MOTION PRESETS",
-                          "footer": "CLIP  ▸  MOTION"},
-                "mark_words": ["tied to", "an entrance", "an exit", "Trim the"],
-            }],
-        },
     ],
     "beats": beats,
     "outro": {"say": "That's animating with actions, in Frame Job."},
     "about": {
         "title": "Animate with actions in Frame Job",
         "description": "Animate a clip with actions: Clip ▸ Add Action, the numbered band, setting "
-                       "the action's end on the canvas by scaling, moving and turning a photo, an "
-                       "entrance and an exit for a shape from Clip ▸ Motion, Zoom to Region with Z, "
+                       "the action's end on the canvas by scaling, moving and turning a photo, its "
+                       "Curve set to In Out in the action lane, an entrance and an exit for a shape "
+                       "from Clip ▸ Motion, Zoom to Region with Z, "
                        "and Motion Blur in Transform. Photo: Gabriel Garcia Marengo on Unsplash.",
         "tags": ["Frame Job", "video editing", "animation", "motion", "keyframes", "zoom",
                  "motion blur", "macOS"],

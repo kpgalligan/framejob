@@ -1,6 +1,7 @@
 """Save a frame, export a GIF (road map "feature-videos", batch 1): File ▸ Save Frame… writes the
 frame at the playhead as a picture; I and O mark a range, Loop plays it, and the export sheet
-writes that range as an Animated GIF. A short video.
+writes that range as an Animated GIF. A short video. Retaken on 2026-12-09 (retakes 1) to show the
+two files the take writes (`show`, FV-37) in place of the chips that stood in for them.
 
 The media is `jellyfish-blue.jpg` (Lance Anderson on Unsplash, from Doctored's photos folder; its
 row is in footage/CREDITS.md): blue jellyfish drifting in pale water, 2509 x 1672, so it fills the
@@ -16,8 +17,8 @@ The beats follow the editor's own paths:
   `EditorViewController.saveFrameCommand` (`EditorViewController+SaveFrame.swift`): the time is
   fixed when the command runs, the frame is drawn by `FrameWriter` as an export draws it, at the
   canvas's full size, and a success shows nothing at all. The save is answered ahead (FV-19), so
-  no panel shows and the format is the one the file's extension names (PNG); the chip on the
-  pointer's rest over the picture names the file, because nothing on screen does.
+  no panel shows and the format is the one the file's extension names (PNG). The next beat shows
+  the picture the take wrote (`show`, FV-37): jellyfish.png, 1920 x 1080.
 - The Loop button (`toolbar.loop`) goes on first (take 2's middle still caught "With Loop on"
   before the click). I and O are `setInPoint` and `setOutPoint` through `handleEditorCharacter`
   (Mark ▸ Set In and Set Out have no shortcut shown, so each key has a chip). Loop repeats the
@@ -27,16 +28,19 @@ The beats follow the editor's own paths:
   Format: and Range: are `NSPopUpButton`s in the sheet's grid, chosen by their labels; Range: lists
   In/out range only while a range is set. The readout under the grid is `summary(for:)`
   (`ExportSheetResolve.swift`): for a GIF the size, the rate, the length, then "N frames, no audio".
-- Export… is `ExportSheetCommit.exportClicked`; its save is answered ahead, and the file is written
-  behind the Exporting sheet (`ExportProgressSheetController`), whose status line ends
-  "Exported “jellyfish.gif”." (a GIF has no sound, so no loudness figures) with Show in Finder and
-  Close. The export sheet writes no queue job, so the beat waits for Show in Finder; the finished
-  sheet stays up to the outro with the pointer resting on Close and a chip naming the file.
+- Export… is `ExportSheetCommit.exportClicked`; its save is answered ahead (its click's chip names
+  the file), and the file is written behind the Exporting sheet (`ExportProgressSheetController`),
+  whose status line ends "Exported “jellyfish.gif”." (a GIF has no sound, so no loudness figures)
+  with Show in Finder and Close. The export sheet writes no queue job, so the next beat waits for
+  Show in Finder, the finished sheet stays up, and the beat then plays the GIF the take wrote
+  (`show`): 480 x 270, 50 frames, the lower third sliding in.
 
 Nothing in the app shows a saved picture or a written GIF (a success of Save Frame shows nothing,
-and Show in Finder leaves the app), so the results are shown by what Frame Job does show: the frame
-the canvas holds when it is saved, Loop playing the passage the GIF holds, the readout's numbers
-and the finish line.
+and Show in Finder leaves the app), so each file is shown by the cut itself, framed as the result
+(FV-37). A show beat sets no `caption`: the default bar, at the frame's foot, is the one the show
+clears. That bar would cover the ruler click and the export sheet's Export… (about 944-978 of
+1080 lines), so each show has a beat of its own after the beat whose step wrote its file, and the
+step's beat keeps its caption over the canvas's foot.
 
 The layout is the pilots', 1600 x 900 pt recorded (the export sheet is 807 pt tall), the timeline
 asked for 200 pt with the small track height. Every app beat takes `"zoom": False`; the export
@@ -59,7 +63,10 @@ FILL = 1920 / 2509  # the photo's width onto the canvas's; its height then cover
 TEMPLATE = (Path(__file__).resolve().parents[3] / "build" / "Build" / "Products" / "Release"
             / "Frame Job.app" / "Contents" / "Resources" / "GraphicTemplates" / "lower-third.js")
 FRAME_AT, IN_AT, OUT_AT, WRAP_FROM = 3.0, 1.0, 5.0, 4.0
-CAPTION = {"x": -184, "y": 310, "width": 1300}  # over the canvas's foot, clear of the ruler
+# Over the canvas's foot, clear of the ruler and of the lower third (its box ends at 726 of 1080
+# lines): retake 1's first take put the ruler at about 898 lines, 32 higher than batch 1's, and
+# the range beat's two-line caption at y 310 (778-920) covered its clicks on the ruler.
+CAPTION = {"x": -184, "y": 265, "width": 1300}
 # Under the focus on the export sheet: at the frame's foot, over its buttons and clear of the
 # readout, which the zoom puts at about 830 of 1080 lines (trial fg1's sheet geometry).
 SHEET_CAPTION = {"x": -120, "y": 440, "width": 1300}
@@ -113,10 +120,9 @@ def beats():
         {
             "name": "Save Frame",
             "zoom": False,
-            "tail": 0.5,
+            "tail": 0.3,  # the menu's chip and the frame carry on into the next beat
             "caption": CAPTION,
-            "say": "Click the ruler, then choose File, Save Frame. That frame is saved as a "
-                   "picture, at full size.",
+            "say": "Click the ruler, then choose File, Save Frame.",
             "steps": [
                 {"action": "click", "target": {"id": "timelinebar.fit"}, "settle": 0.3},
                 {"cue": "Click the ruler", "lead": 0.2},
@@ -127,12 +133,17 @@ def beats():
                 {"action": "panel", "answer": "save", "file": "$EXPORTS/jellyfish.png",
                  "ahead": True, "settle": 0},
                 {"action": "menu", "path": ["File", "Save Frame…"], "settle": 0.4},
-                # On "picture", so the chip (2.6 s) still holds at the beat's end (take 1's
-                # chip on "That frame" was gone by the closing still).
-                {"cue": "picture", "lead": 0.0},
-                {"action": "move", "target": {"viewer": [1300, 420]}, "settle": 1.5,
-                 "chip": {"label": "SAVED", "text": "jellyfish.png  ·  1920 × 1080"}},
             ],
+        },
+        {
+            # The picture Save Frame wrote, over the canvas that still holds its frame.
+            "name": "The saved picture",
+            "zoom": False,
+            "tail": 0.4,
+            "say": "That frame is saved as a picture, at full size.",
+            "steps": [],
+            "show": {"file": "$EXPORTS/jellyfish.png", "seconds": 4.0, "label": "SAVED",
+                     "text": "jellyfish.png  ·  1920 × 1080"},
         },
         {
             "name": "A range on a loop",
@@ -155,7 +166,7 @@ def beats():
                 {"action": "click", "target": {"ruler": WRAP_FROM}, "settle": 0.2},
                 key("space", "Space  ·  play", settle=0),
                 {"action": "wait", "seconds": 2.8},
-                key("space", "Space  ·  stop", settle=0.8),
+                key("space", "Space  ·  stop", settle=0.4),
             ],
         },
         {
@@ -163,8 +174,9 @@ def beats():
             "zoom": False,  # a sheet: auto zoom chases its controls
             "focus": {"scale": 1.6, "beats": 1, "on": "moves"},
             "caption": SHEET_CAPTION,
+            # "No audio" is left to the readout: the GIF's own beat says "silent".
             "say": "Choose File, Export. Pick Animated GIF, and the range you marked. It's 480 "
-                   "by 270, 50 frames, no audio.",
+                   "by 270, 50 frames.",
             "steps": [
                 {"cue": "Choose File", "lead": 0.3},
                 {"action": "menu", "path": ["File", "Export…"], "settle": 0.4},
@@ -180,30 +192,36 @@ def beats():
                 {"action": "choose", "target": {"label": "Range:"}, "item": "In/out range",
                  "settle": 0.3, "late": True},
                 {"cue": "It's 480", "lead": 0.3},
-                {"action": "move", "target": {"button": "Export…"}, "settle": 2.4,
+                {"action": "move", "target": {"button": "Export…"}, "settle": 2.0,
                  "late": True},
             ],
         },
         {
             "name": "Export",
             "zoom": False,
-            "caption": CAPTION,
-            "say": "Click Export, and the GIF is written: a silent loop of the range.",
+            "caption": CAPTION,  # over the canvas's foot, clear of the sheet's Export…
+            "say": "Click Export.",
             "steps": [
                 {"cue": "Click Export", "lead": 0.2},
                 {"action": "panel", "answer": "save", "file": "$EXPORTS/jellyfish.gif",
                  "ahead": True, "settle": 0},
                 {"action": "click", "target": {"button": "Export…"}, "settle": 0.3, "late": True,
                  "chip": {"label": "SAVED AS", "text": "jellyfish.gif"}},
-                # Take 1 wrote the GIF in about 3.5 s behind the Exporting sheet.
-                {"action": "wait", "until": {"button": "Show in Finder"}, "timeout": 60,
-                 "expect": 3.5, "settle": 0.3, "late": True},
-                # The finished sheet stays up to the end, its 13 pt line named by a chip. No click
-                # follows the move: a move's chip is placed at the beat's next press.
-                {"action": "move", "target": {"button": "Close"}, "settle": 2.1, "late": True,
-                 "chip": {"label": "EXPORTED",
-                          "text": "jellyfish.gif  ·  480 × 270  ·  50 frames"}},
             ],
+        },
+        {
+            # The GIF is written behind the Exporting sheet; then it plays, framed as the result.
+            "name": "The GIF",
+            "zoom": False,
+            "say": "The GIF is written: a silent loop of the range.",
+            "steps": [
+                # Batch 1's takes wrote the GIF in about 3.5 s from the click, which the Export
+                # beat's 2.6 s takes the first part of.
+                {"action": "wait", "until": {"button": "Show in Finder"}, "timeout": 60,
+                 "expect": 2.0, "settle": 0.3, "late": True},
+            ],
+            "show": {"file": "$EXPORTS/jellyfish.gif", "seconds": 4.0, "label": "EXPORTED",
+                     "text": "jellyfish.gif  ·  480 × 270  ·  50 frames"},
         },
     ]
 
@@ -228,7 +246,7 @@ STORY = {
         {
             "name": "A still and a loop",
             "say": "Save Frame writes one picture. An animated GIF is a short, silent loop.",
-            "tail": 1.0,
+            "tail": 0.8,
             "overlays": [{
                 "name": "fj-card",
                 "props": {"title": "A STILL AND A LOOP",
