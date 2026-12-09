@@ -72,6 +72,8 @@ codecs:
 # `mutant_anchors.py` (#554) reads every proof's mutant table without importing the proof
 # and counts each anchor in the file it names, exactly once; `--selftest` is the reader
 # over synthetic proofs in scratch trees. No app, no build.
+# `tools/demo-video/selftest.py` (road map "feature-videos" FV0, spec §11 FV-34) is the
+# feature-video pipeline's pure rows: no app, no ffmpeg, nothing outside a scratch folder.
 # `agent_test.py --selftest` (road map "swift-helper" SA1, spec §11 SA-12) is the suite's
 # scratch-path guard over scratch folders, no SwiftPM; then `make agent-test`, below.
 # `agent_build_proof.py` (SA3, spec §11 SA-8) is tools/agent/build_helper.sh's rules over toy
@@ -111,6 +113,7 @@ test: rust codecs
 	python3 tools/proof/ai_docs_r2c_proof.py --only T1,T2,T3
 	python3 tools/proof/mutant_anchors.py --selftest
 	python3 tools/proof/mutant_anchors.py
+	python3 tools/demo-video/selftest.py
 
 # The Swift assistant helper's suite (agent/Tests; no network, dummy keys, nothing paid), road
 # map "swift-helper" SA1: `swift test` on agent/ with FJ_AGENT_STRICT=1 (its own targets'

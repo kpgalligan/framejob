@@ -1,0 +1,237 @@
+# Writing a Frame Job feature-video storyboard
+
+For whoever writes the next `stories/<name>.py`. The pipeline's decisions are spec §11 FV-22…FV-34
+(`designs/spec/11-decisions/feature-videos-2.md`); the demo driver's steps, targets and log rows
+are spec §7.9m (`designs/spec/07.9m-agent-demo-driver.md`, FV-1…FV-21); the road map, its
+record and the list of videos are `designs/feature-videos.md`. The pipeline is Doctored's, ported
+(`~/devel/doctored/scripts/demo-video/`, read-only). Copy `stories/prototype.py`: its docstring
+names the code path each beat follows (the controller, the menu action), as every story's must.
+
+## Formats
+
+Set `"format"` and `"pages"` (the `docs/site/src/content/docs/<page>.mdx` paths, no extension,
+the video belongs on).
+
+- **long**, 90–110 s, a major feature: title, 2–3 explainer beats (motion graphics,
+  `graphics/fj-*.js`), the app beats, outro.
+- **short**, 30–60 s, one focused feature: title, at most one explainer beat (`"explain": []` is
+  fine), 2–4 app beats, outro. Its title card may be 3 s instead of 4.5.
+
+`python3 tools/demo-video/build.py <story> --plan` voices every line and prints each beat's least
+length; check the total against the format before recording. A wait with `cut` counts as the
+seconds it keeps, as the video will (the recording still counts its whole `expect`).
+
+## Narration
+
+- Short lines in Frame Job's own terms: the menu path, the button's title, the section's name.
+- Never mention or compare with another editor.
+- Say only what the code shows is true. Read the handler before writing the line; a line about
+  behavior the take does not show does not go in.
+- The story's `about` holds the title, the description and the tags (`<slug>.meta.json`).
+- The house voice is ElevenLabs' Matilda; `"voice": "say"` (or `--voice say`) uses macOS `say`,
+  free, for a draft or a prototype.
+
+## Timing
+
+- A cue, `{"cue": "words", "lead": s}`, starts the steps after it when the narration reaches
+  those words. Put the click that a line names on its words ("Click the ruler").
+- Hold every visible result at least 2 s before the next change (`settle`, a beat's `tail`,
+  `min`). A result shown for half a second is a retake.
+- Slow work is waited for, never guessed: `wait {until: {"button": "Show in Finder"}}`,
+  `{"until": "no-sheet"}`. A long wait takes `cut {keep, chip}` and `expect`. `wait {until:
+  "idle"}` is the Export Queue and the analysis lane (FV-8): the export sheet's own Export…
+  writes behind the Exporting sheet, not the queue, so wait for that sheet's Show in Finder.
+
+## Steps and targets
+
+Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` (`from`, `to` or
+`by`, `seconds`, `modifiers`), `slide`, `choose`, `scroll`, `key`, `type`, `menu` (`path`,
+`state`), `wait` (`seconds`, or `until` and `timeout`), `place` and `panel`. Each takes `glide` and
+`settle`; any other key is refused by name.
+
+- Generic targets: `{"id"}` (an accessibility identifier, with `at` fractions and `in`),
+  `{"button"}`, `{"slider"}`, `{"label"}`, `{"row"}`, `{"tab"}`; `"in": "<section>"` narrows one to
+  an open inspector section.
+- The timeline: `{"clip": name, "track", "nth", "at"}` (a clip's shown name; a split's pieces
+  share it, so name the piece with `nth`, 0-based in start order; `at` 0 and 1 are held clear of
+  the trim edges), `{"edge": {clip, "side"}}` (a drag trims; with `["opt", "shift"]` it rolls),
+  `{"timeline": {"time", "track"}}`, `{"ruler": seconds}`, `{"playhead": true}`,
+  `{"action": {clip, "number", "edge"}}`.
+- The inspector: `{"inspector": "Clip/Picture"}`, `{"section": "Transform"}` (a header; `click
+  {state}` opens or closes it).
+- The viewer: `{"viewer": [x, y]}` in canvas pixels, `{"handle": {clip, "which"}}`.
+- `{"media": name}` (a drag from it is drawn, not posted, and lands in one undo step),
+  `{"word": text}`, `{"wheel"}`, `{"strip"}`, `{"curve"}`.
+- The toolbar and timeline bar have identifiers: `toolbar.play`, `timelinebar.split`, and the
+  rest in FV-20.
+
+Step keys the builder reads and the driver never sees: `{"cue", "lead"}`, `chip`, a wait's `cut`
+and `expect`, and `late` (the step's target appears only mid-take, such as a split's second piece
+or a sheet's button; `--check` does not resolve it).
+
+## Zoom, focus and chips
+
+- A beat inside a sheet takes `"zoom": False`: auto zoom chases the controls into a corner and
+  loses the picture the sheet changes.
+- A beat's `"focus": {"scale": 2, "beats": 1}` zooms on its drags when the detail is too small
+  at 1080p; `"on": "moves"` centers it on where the beat's move steps rest, `"on": "presses"` also
+  takes every click. Its zoom is placed in uncut time, so a story cannot have both a focus and a
+  cut wait.
+- Every menu step gets a chip over the top left of the canvas for 3 s; a step's `"chip"` props
+  change its text or place. A bare key (space, J, K, L) has no keycap, so give its step a `chip`
+  naming the key and what it did. A save answered ahead shows nothing on screen: chip the click
+  that writes it. A beat's `"chip": (label, text)` stays up through the beat.
+
+## Listen beats
+
+The take records Frame Job's own sound as its own track (`system_audio`, FV-23), and the cut
+mutes it everywhere but a **listen** beat: `"listen": True`, with `min` (seconds) and no `say`.
+In the cut the beat's span of the recording's sound is copied onto a `Take audio` track that
+ducks the narration and the bed, so the viewer hears what the app played (before and after
+Enhance Voice, say). A listen beat takes no `cue` step (a cue is timed from narration) and no
+`cut` wait.
+
+Give a listen beat a `tone` (Hz; `min` at least 2) when the sound holds a frequency the rest of
+the cut does not: the build measures it in the export (`report.json`'s `listens[].tone`, inside
+the span against outside it), and under 6 dB apart is the finding `listen-not-heard`. The bed
+holds 440 Hz and nothing above 523 Hz, so a test tone is 1000 Hz. A take whose recording has no
+sound (`take.audio_tracks` 0) stops a listen story before the assembly, and a muted output
+stops it before anything is voiced: unmute the Mac first.
+
+## Captions
+
+`"captions": True` puts the narration's sentences on screen as `fj-caption` clips on a
+`Captions` track (near the foot). A beat's `"caption": {"x", "y", "width"}` moves the cues that
+start in it (1080-line units from the frame's center, and the wrap width): beside a tall sheet,
+or away from what the line is about.
+
+## What the take opens
+
+A take launches its own copy of the Release app on a cleared domain and a private home (FV-26):
+`"media"` lists files in `$FJ_DEMO_VIDEOS/footage/` (default `~/devel/framejob-videos/footage/`),
+cloned into the take's folder and imported in order; a missing one is made by the story's
+`"make": {name: callable(path)}`, which also writes its row in `footage/CREDITS.md`.
+`"setup": callable(client, take)` makes MCP calls on the new project before the recording (place
+a clip, name it, add a track): `take` holds `media` (`{name: id}`), `project` (pass it as every
+call's `project`), `exports` and `folder`. The project is then saved, closed and opened again, so
+the undo stack starts empty and report.json's `take.history` is exactly what the take did.
+
+- The copy starts from an empty preferences domain, so the inspector's sections and snapping are
+  at their defaults. Snapping off goes in `"launch"` (`["-FrameJobSnappingEnabled", "NO"]`).
+  A section is opened or closed by a click step, never a launch argument: a section pinned by
+  `-FrameJobInspectorSection.<id>` snaps back to the pin whenever the pane rebuilds (the playhead
+  entering an action, say), overriding the click that changed it (the Film in 3D pilot's trial).
+- `"content": [w, h]` is the recorded window's content in points, 16:9, 1280 × 720 by default.
+  At that size the inspector's scroll view may be only 206 pt tall (fv1b measured it against the
+  curve editor's 292 pt plot): a Color-tab story takes a larger `content` (up to 1728 × 972 on
+  the built-in display).
+- `"cloud": ["assemblyai"]` and `"assistant": True` lend the take copies of the owner's keys
+  (FV-27); give `"cloud_seconds"` (the audio a take sends) and `"assistant_budget"` (dollars an
+  attempt) so the $20 ledger can refuse a take before it starts (FV-28).
+
+## Panels and save panels
+
+- A save is answered AHEAD: `panel {answer: "save", file: "$EXPORTS/<name>", ahead: true}` before
+  the step that opens the save panel (the export sheet's Export…, File ▸ Save Frame…), which then
+  shows no panel and writes into the take's own Exports folder; report.json's `take.exports`
+  lists what landed, with its bytes. A plain `save` and `choose` are refused at parse.
+- A run that ends clears a save answered ahead (FV-19), and every cue starts a new run: put the
+  `panel` step after the beat's last cue before the click it answers, in the same run. The
+  prototype's first take put it first and the system save panel showed.
+- The export sheet is 807 pt tall: at the default 720 pt content its Export… is off camera. A
+  story that presses it takes `"content": [1440, 810]`.
+- `panel {answer: "cancel"}` sends a panel in front its cancel.
+- `place {window, at}` moves another window (the Export Queue, Settings) over the run's window.
+
+## Pitfalls
+
+- An inspector checkbox (`OptionCheckboxControl`) takes no `state`: click it without, and set its
+  starting value over MCP in `setup` (FV-6). `pick` is refused: set a color over MCP.
+- A move on the canvas inside a clip's action is held: put a handle drag before the action
+  starts, as `demo_targets_proof.py` TF7 does.
+- An inspector section must be open and on screen for `in`: open it with a `click {section,
+  state: true}` and `scroll` to it first.
+- The save answered ahead is taken only by the export sheet's commit and Save Frame (FV-19); the
+  caption and graphic save panels, and the open panels, need their three lines when a video
+  needs them.
+- A JSON `true` is not a clip id, a track index or an action number: each is refused (FV-33).
+- Return in a sheet's text field presses its default button; a click into a text field leaves
+  the caret after the old value: `cmd+a`, then `type`.
+
+## Story keys at a glance
+
+- Story: `slug` (hyphens), `format`, `pages`, `media`, `make`, `setup`, `launch`, `content`,
+  `title` (`fj-title`'s kicker, title, subtitle), `intro`, `explain`, `beats` (a list or a
+  zero-argument callable), `outro` (`say`, optional `next`), `about` (`title`, `description`,
+  `tags`); optional `captions`, `cloud`, `assistant`, `assistant_budget`, `cloud_seconds`,
+  `voice`, `music`, `music_volume`, `chip_at`.
+- Explainer beat: `name`, `say`, `overlays` (`[{name, props, at, duration, mark_words}]`: an
+  `fj-card` or `fj-timeline` lights each row or clip as the narration reaches its words), `tail`
+  (0.8 s past the line), `min`.
+- App beat: `name`, `say`, `steps`, `tail` (0.7 s), `min`, `zoom`, `focus`, `chip`, `caption`;
+  or `listen: True` with `min` and an optional `tone`, and no `say`.
+- Refused by name (Doctored's, not taken here): `photo`, `document`, `make_document`, `open`,
+  `files`, `view`, `models`, `working_limit_gib`, `alerts`, `relaunch`, `unsaved_session`,
+  `terminal`, `app_folder`, `youtube`.
+
+## Finding problems is part of the job
+
+Every take reports the problems it shows, in Frame Job and in the pipeline: confusing or wrong
+labels, truncated text, flashes, slow or blank previews, layout problems, controls hard to reach,
+wrong behavior, crashes, and bugs met in the assembly copy (cursor files, auto zoom, graphics,
+captions, export), which are Frame Job's too. Say what you did, what happened and what you
+expected.
+
+Any sheet, panel or modal window taller than the recorded content (720 pt by default), or
+reaching past one of its edges, is a **dialog-too-tall** problem: name it and its menu path, its
+height and the content's. Report it even when the story enlarges `content` to make the video
+work. The run logs every sheet and modal window it sees, and report.json lists them as `dialogs`,
+with the ones past the content as `dialog_overflows`.
+
+report.json's `findings` carry what the build saw itself (FV-32): each dialog past the content,
+a cursor problem, a graphic or export warning, loudness more than 0.5 LU from −14, a moved key of
+the owner's domain, a `Frame Job: ` line in a log, a flat picture, `take-audio-missing` and
+`listen-not-heard`. What you see that the build cannot goes in `out/<slug>/notes.md`. The scripts
+file nothing: the batch's filer step searches the open issues, then files one per problem with
+`ai-drafted`, `feature-video` and `low-priority` (unless it is urgent by the root CLAUDE.md's
+rule).
+
+## Checking a video
+
+1. `--plan`, then `--check`, then a plain run (one take, after the screen lock and 60 s without
+   input, then the assembly); `--reuse` re-assembles the last take when every beat's length
+   still fits.
+2. Look at every still in `out/<slug>/stills/` (title, explain*, beat*a/b at the middle and end
+   of each beat, the end taken before a focus zooms out and before the outro card), or one
+   contact sheet of them:
+   `montage -font /System/Library/Fonts/Supplemental/Arial.ttf out/<slug>/stills/*.png -tile 6x
+   -geometry 480x270+4+4 out/<slug>/stills/contact.png` (without `-font` it fails here with
+   "unable to read font").
+   A video passes when its stills are clean: the result each line names is on screen, nothing is
+   cut off, no chip covers what matters.
+3. report.json: `take.history` holds the edits the story made, `take.owner_prefs_changed` is
+   empty, `export.loudness` is −14 LUFS, each listen tone passes, `spend.dollars` is what you
+   expected, and `findings` is read row by row.
+4. `python3 tools/demo-video/catalog.py` adds it to `~/devel/framejob-videos/catalog.json` and
+   `CATALOG.md`.
+
+## Background checks
+
+`python3 tools/demo-video/build.py <story> --check` checks a story without a take: a copy of the
+Release app under `com.kgalligan.FrameJob.demo-video.check-<pid>` (a domain of its own, so it
+never clears another agent's), never prepared, on the story's project; every beat's driver steps
+with a bogus last step must be refused naming that step (every step before it parsed), and every
+target not on a `late` step must resolve with one `wait {until, timeout: 1}`. It voices nothing
+and reads no key. A background run posts no event: clicks, menus and sheets need a take.
+
+## Builds, takes and stopping them
+
+- Every build and every foreground run goes through `python3 tools/demo-video/screen_lock.py
+  <command…>`: it holds the Mac's one screen lock (Doctored's file), because a build during a
+  take drops frames from the recording. `build.py` takes the lock itself for the take and again
+  for the assembly; never run it under `fv-screen-lock.py`, which takes the same lock without
+  telling it and would wait forever.
+- A take prints `worst case N s` before it takes the lock. Run it in the background, wait for it
+  once up to that bound, and stop it only with `kill -TERM <build.py's pid>`: its clean-up then
+  stops both instances, withdraws lent keys, deletes the copies' domains and writes the spend
+  line. SIGKILL runs none of that.

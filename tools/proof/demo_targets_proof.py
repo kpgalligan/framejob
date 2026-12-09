@@ -24,10 +24,12 @@ first Alpha's reflection on.
   row), each with a bogus last step, is refused naming that last step: every step before it
   parsed.
 - TB2: refused by name: an unread sibling, two kind keys, `at` out of range, a bad `side`,
-  `which`, wheel name and curve arity, a plain `save`, `choose`.
+  `which`, wheel name and curve arity, a JSON boolean as `clip`, `track` and `action`'s `number`
+  (FV-33), a plain `save`, `choose`.
 - TB3: `wait {until}` over every kind and `in`, in runs between MCP set-ups (the timeline and
-  viewer; the inspector; the graders; the media rows; a word; `no-sheet`), each ends `done`
-  with a `hit` per step, no `down` row and `dispatch.tagged` 0.
+  viewer, with Beta at `at` 0 and 1 kept clear of its trim edges (FV-33); the inspector; the
+  graders; the media rows; a word; `no-sheet`), each ends `done` with a `hit` per step, no
+  `down` row and `dispatch.tagged` 0.
 - TB4: failed at once, by name, in under 1 s: the bare `{"clip": "Alpha"}` (two match), an
   `edge` of Tiny (too narrow for grabs), a `ruler` time on the marker.
 
@@ -77,15 +79,17 @@ read through `get_project` unless said:
 
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`),
 builds that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row
-fails, SURVIVED (exit 1) otherwise. Ten: `status-on-main` (TF2: `demo_status` on main, moved
+fails, SURVIVED (exit 1) otherwise. Twelve: `status-on-main` (TF2: `demo_status` on main, moved
 here from `demo_driver_proof.py`), `sibling-kept` (TB2: an unread sibling key kept),
 `clip-first-match` (TB4: an ambiguous clip taken as the first), `hit-unchecked` (TB4: an edge's
 check gone), `row-unreflected` (TF1: the track index taken as the display row),
 `viewer-view-points` (TF7: no `canvasToView`), `scope-unnarrowed` (TF6: `in` looks in the whole
 window), `section-state-unread` (TF6: the `states` row gone, so the step fails as not on screen
 and posts nothing), `save-ahead-untaken` (TF11: Save Frame's take gone, so its panel shows, the run's
-`no-sheet` wait fails, a run cancels it and the file's bound is not waited out) and
-`ahead-kept` (TF12: the notes not cleared when a run ends).
+`no-sheet` wait fails, a run cancels it and the file's bound is not waited out),
+`ahead-kept` (TF12: the notes not cleared when a run ends), `flag-as-whole` (TB2: a JSON
+boolean read as 1 or 0, so the run starts) and `at-unclamped` (TB3: `at` 0 and 1 not held clear
+of the trim edges, so Beta is not grabbable there).
 
 Debug by default (`RC_PROOF_APP=release` for the record). The export sheet's commit is never
 pressed here: confirming it writes `FrameJobExportChoice` and counts toward the contribution
@@ -184,6 +188,15 @@ MUTANTS = {
          "        }\n", "")], "a save panel showed", False),
     "ahead-kept": (["TF12"], [
         (RUN, "        DemoDriver.clearAhead()\n", "")], None, False),
+    "flag-as-whole": (["TB2"], [
+        (INSPECTOR,
+         "        guard !isFlag(number), let value = Int(exactly: number.doubleValue), value >= 0 "
+         "else {\n",
+         "        guard let value = Int(exactly: number.doubleValue), value >= 0 else {\n")],
+        None, False),
+    "at-unclamped": (["TB3"], [
+        (TIMELINE, "            x = min(max(x, rect.minX + grab), rect.maxX - grab)\n",
+         "            _ = grab\n")], "not grabbable there", False),
 }
 
 state = {}
@@ -333,6 +346,9 @@ TB2_REFUSALS = [
     ({"handle": {"clip": "Box", "which": "corner"}}, "which is top-left"),
     ({"wheel": "offset"}, "wheel is lift, gamma or gain"),
     ({"curve": [0.1, 0.2, 0.3]}, "curve is [input] or [input, output]"),
+    ({"clip": True}, "clip needs clip, a clip's shown name or its whole id"),
+    ({"clip": "Alpha", "track": False}, "track is a track's name or its index"),
+    ({"action": {"clip": "Box", "number": True}}, "action's number is 1 or more"),
 ]
 TB2_STEPS = [
     ({"action": "panel", "answer": "save", "file": "/tmp/x.png"},
@@ -403,6 +419,7 @@ def background_rows(doc):
         doc.call("set_selection", clips=[ids["box"]])
         run("timeline and viewer", [
             {"clip": "Beta"}, {"clip": "Alpha", "track": 0}, {"clip": "Alpha", "nth": 1},
+            {"clip": "Beta", "at": 0}, {"clip": "Beta", "at": 1},
             {"edge": {"clip": "Beta", "side": "start"}},
             {"timeline": {"time": 7, "track": 1}}, {"ruler": 1}, {"playhead": True},
             {"action": {"clip": "Box", "number": 1}},

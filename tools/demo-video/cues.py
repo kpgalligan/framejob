@@ -1,0 +1,368 @@
+"""The pure arithmetic of a feature-video build (road map "feature-videos" FV0, spec §11
+FV-29, FV-30): how long a step takes, how a beat splits at its cues, which waits come out of the
+recording and where a host time lands in the cut, the caption cues, an overlay's marks, a focus's
+points, the dialog report, the listen spans, the crop, and the story's validation.
+
+Cut from Doctored's `scripts/demo-video/build.py`; no app, no ffmpeg and no network here, so
+`selftest.py` runs every function in `make test`. Times are host seconds (the run's log) or
+seconds of the cut; points are global (top-left origin, y down) or the movie's pixels.
+"""
+
+import json
+import os
+from pathlib import Path
+
+import voice
+
+WARMUP = 2.0       # seconds of recording before the first beat
+VOICE_LEAD = 0.35  # a beat's narration starts this long after the beat
+CARD_OVERLAP = 0.5
+HOLD = 0.6         # a caption cue holds this long past its sentence when the next is far
+BUILDER_KEYS = ("chip", "cut", "expect", "late")  # step keys the builder reads, never sent
+EXPORTS = "$EXPORTS"  # a panel step's `file` folder: the take's own Exports folder
+CANVAS = (1920, 1080)
+DEFAULT_CONTENT = (1280, 720)
+# A story's `format`: "long" (90-110 s: title, 2-3 explainer beats, app beats, outro) or
+# "short" (30-60 s: title, at most one explainer beat, 2-4 app beats, outro). The least seconds
+# of each format's title card, and the length each aims at, which --plan checks against.
+INTRO_FLOOR = {"long": 4.5, "short": 3.0}
+FORMAT_SECONDS = {"long": (90, 110), "short": (30, 60)}
+# Doctored's story keys that Frame Job's pipeline does not take (FV-29), refused by name.
+DROPPED = ("photo", "document", "make_document", "open", "files", "view", "models",
+           "working_limit_gib", "alerts", "relaunch", "unsaved_session", "terminal",
+           "app_folder", "youtube")
+STORY_KEYS = {"slug", "format", "pages", "media", "make", "setup", "launch", "content", "title",
+              "intro", "explain", "beats", "outro", "about", "captions", "cloud", "assistant",
+              "assistant_budget", "cloud_seconds", "voice", "music", "music_volume", "chip_at"}
+APP_BEAT_KEYS = {"name", "say", "steps", "tail", "min", "zoom", "focus", "chip", "caption",
+                 "listen", "tone"}
+EXPLAIN_KEYS = {"name", "say", "overlays", "tail", "min"}
+
+
+# ---------------------------------------------------------------- steps
+
+def step_seconds(step, cut=False):
+    """A generous guess at a step's length: its own seconds, its settle and a glide. A wait for
+    work the take cannot time says how long it expects to wait (`expect`), so the recording is
+    long enough; a `type` step adds its text at its rate. With `cut`, a wait that carries `cut`
+    counts only the seconds it keeps (`wait_cuts`), as the video will."""
+    if "cue" in step:
+        return 1.0
+    extra = 0.0 if step["action"] in ("wait", "key", "menu", "panel") else 0.9
+    typing = len(step.get("text", "")) / step.get("rate", 10) if step["action"] == "type" else 0
+    expect = step.get("expect", 0)
+    if cut and "cut" in step:
+        expect = min(expect, step["cut"].get("keep", 1.5))
+    return step.get("seconds", 0) + expect + typing + step.get("settle", 0.3) + extra
+
+
+def sent_step(step, exports=None):
+    """A step as the driver sees it: the builder's keys taken out, and a panel's
+    `"$EXPORTS/<name>"` file resolved to the take's Exports folder."""
+    sent = {k: v for k, v in step.items() if k not in BUILDER_KEYS}
+    if sent.get("action") == "panel" and isinstance(sent.get("file"), str) \
+            and sent["file"].startswith(EXPORTS + "/"):
+        name = sent["file"][len(EXPORTS) + 1:]
+        sent["file"] = str(Path(exports or EXPORTS) / name)
+    return sent
+
+
+def segments(beat, exports=None):
+    """A beat's steps split at its cues: [(cue or None, lead, steps)]. A cue step,
+    `{"cue": "words", "lead": seconds}`, is the builder's own: the steps after it start when the
+    narration reaches those words (less `lead`, 0.15 s by default)."""
+    out = [(None, 0.0, [])]
+    for step in beat["steps"]:
+        if "cue" in step:
+            out.append((step["cue"], step.get("lead", 0.15), []))
+        else:
+            out[-1][2].append(sent_step(step, exports))
+    if not out[0][2]:  # a beat that opens on a cue still needs a run to mark its start
+        out[0] = (None, 0.0, [{"action": "wait", "seconds": 0, "settle": 0}])
+    return [seg for seg in out if seg[2]]
+
+
+def driver_steps(beat, exports=None):
+    """Every step of a beat the driver would run, in order, cues left out (`--check`)."""
+    return [sent_step(s, exports) for s in beat["steps"] if "cue" not in s]
+
+
+def targets(beats):
+    """Every distinct target the beats name (a step's `target`, `from`, `to`, and a wait's
+    `until` object), in first-seen order, leaving out a step marked `late` (its target appears
+    only mid-take)."""
+    seen, out = set(), []
+    for beat in beats:
+        for step in beat["steps"]:
+            if "cue" in step or step.get("late"):
+                continue
+            for key in ("target", "from", "to", "until"):
+                value = step.get(key)
+                if isinstance(value, dict):
+                    text = json.dumps(value, sort_keys=True)
+                    if text not in seen:
+                        seen.add(text)
+                        out.append(value)
+    return out
+
+
+# ---------------------------------------------------------------- the cut
+
+def wait_cuts(beats, marks, run_log):
+    """The stretches of the recording to cut, [(host from, host to, waited, step)]: one per
+    `wait {until}` step that carries `cut {keep, chip}`. The run logs such a step when its
+    condition holds, with how long it `waited`. The cut keeps the wait's first two thirds of
+    `keep` seconds (1.5 by default) and its last third, and never starts before the beat's
+    narration has ended."""
+    cuts = []
+    for beat, mark in zip(beats, marks):
+        waits = [s for s in beat["steps"] if s.get("action") == "wait" and "until" in s]
+        if not any("cut" in s for s in waits):
+            continue
+        held = [e for e in run_log if e["kind"] == "step" and e.get("action") == "wait"
+                and "waited" in e and mark["start"] <= e["t"] <= mark["end"]]
+        for step, entry in zip(waits, held):
+            if "cut" not in step:
+                continue
+            keep = step["cut"].get("keep", 1.5)
+            spoken = mark["start"] + VOICE_LEAD + beat.get("_vo", 0.0) + 0.4
+            a = max(entry["t"] - entry["waited"] + keep * 2 / 3, spoken)
+            b = entry["t"] - keep / 3
+            if b - a > 0.5:
+                cuts.append((a, b, entry["waited"], step))
+    return cuts
+
+
+def on_timeline(host, cuts, app_at, first):
+    """A host time's place in the cut: everything after a cut wait slides left by it, and a time
+    inside one lands on its cut point. `first` is the first beat's host start, which lands at
+    `app_at`."""
+    removed = sum(max(0.0, min(host, b) - a) for a, b, _, _ in cuts)
+    return app_at + host - first - removed
+
+
+def listen_spans(beats, marks, timeline):
+    """Each listen beat's span in the cut's seconds: [{"beat", "from", "to", "hz"}], `hz` its
+    `tone` or None. `timeline` maps a host time into the cut (`on_timeline`)."""
+    spans = []
+    for beat, mark in zip(beats, marks):
+        if beat.get("listen"):
+            spans.append({"beat": beat["name"], "from": round(timeline(mark["start"]), 3),
+                          "to": round(timeline(mark["end"]), 3), "hz": beat.get("tone")})
+    return spans
+
+
+def caption_cues(lines):
+    """The narration as caption cues, [(start, end, sentence)] in the cut's seconds, one per
+    sentence (`voice.sentences`). `lines` holds (start, text, wav, spoken seconds). A cue holds
+    until the next begins when that is within `HOLD` seconds, else `HOLD` past its sentence,
+    and never past the next cue's start, so held cues touch with no gap: Doctored's 40 ms gap
+    blanked the caption bar for a frame at every change."""
+    cues = []
+    for at, text, wav, spoken in lines:
+        for start, end, sentence in voice.sentences(wav, text, spoken):
+            cues.append([at + VOICE_LEAD + start, at + VOICE_LEAD + end, sentence])
+    cues.sort(key=lambda cue: cue[0])
+    for i in range(len(cues) - 1):
+        a, b, _ = cues[i]
+        following = cues[i + 1][0]
+        cues[i][1] = min(max(b, min(following, b + HOLD)), following)
+    return [tuple(cue) for cue in cues]
+
+
+def srt(cues, path):
+    """Writes `cues` as an .srt."""
+
+    def stamp(seconds):
+        millis = int(round(seconds * 1000))
+        return "%02d:%02d:%02d,%03d" % (millis // 3600000, millis // 60000 % 60,
+                                        millis // 1000 % 60, millis % 1000)
+
+    with open(path, "w") as f:
+        for i, (a, b, text) in enumerate(cues, 1):
+            f.write(f"{i}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n")
+    return path
+
+
+def mark_fractions(beat, words, start, seconds):
+    """An explainer overlay's `mark_words` as its graphic's `marks` prop: for each of the words,
+    in order, the fraction of the overlay's clip (`start` seconds into the beat, `seconds` long)
+    where the narration begins to speak it, from the voice's character timestamps when it has
+    them (`voice.word_time`)."""
+    at, out = 0, []
+    for word in words:
+        spoken, at = voice.word_time(beat["_wav"], beat["say"], beat["_vo"], word, at)
+        out.append(round(min(max((VOICE_LEAD + spoken - start) / seconds, 0.0), 1.0), 3))
+    return ",".join(str(m) for m in out)
+
+
+def focus_points(run_log, start, end, on_moves=False, presses=False):
+    """The global points a beat's `focus` centers on, from the run log between host times
+    `start` and `end`: a drag's pointer between its press and release, or for `on_moves` where
+    each `move` step's glide came to rest. `presses` also takes every click's pointer from its
+    press to its release, the press included."""
+    pressing = ("drag", "click") if presses else ("drag",)
+    points, dragging, pressed, moving, rest = [], False, False, False, None
+    for entry in run_log:
+        if not start <= entry["t"] <= end:
+            continue
+        if entry["kind"] == "step":
+            if rest:
+                points.append(rest)
+            rest = None
+            moving = on_moves and entry.get("action") == "move"
+            dragging, pressed = not on_moves and entry.get("action") in pressing, False
+        elif entry["kind"] in ("down", "up"):
+            pressed = dragging and entry["kind"] == "down"
+            if pressed and presses:
+                points.append((entry["x"], entry["y"]))
+        elif entry["kind"] == "move" and moving:
+            rest = (entry["x"], entry["y"])
+        elif entry["kind"] == "move" and pressed:
+            points.append((entry["x"], entry["y"]))
+    if rest:
+        points.append(rest)
+    return points
+
+
+def dialog_report(run_log, default_height=DEFAULT_CONTENT[1]):
+    """The sheets and modal windows the take showed, from the run's `dialog` rows: one row per
+    dialog and size, with its height and how far it reached past each edge of the recorded
+    content (points, positive: past it). The second list keeps those taller or wider than the
+    content or past an edge by more than a point, or taller than the default content though
+    the story recorded more: each is a `dialog-too-tall` finding (FV-32)."""
+    rows = {}
+    for entry in run_log:
+        if entry["kind"] != "dialog":
+            continue
+        _, _, width, height = entry["frame"]
+        _, _, content_w, content_h = entry["content"]
+        past = {edge: round(value, 1) for edge, value in entry["past"].items()}
+        panel = entry.get("panel", False)
+        row = {"title": entry["title"] or entry["controller"], "controller": entry["controller"],
+               "modal": entry["modal"], "panel": panel,
+               "width": round(width), "height": round(height),
+               "content": [round(content_w), round(content_h)], "past": past,
+               "too_tall": not panel and height > content_h + 1,
+               "too_wide": not panel and width > content_w + 1,
+               "taller_than_default": not panel and height > default_height + 1}
+        key = (row["title"], row["controller"], row["width"], row["height"])
+        if key not in rows or max(past.values()) > max(rows[key]["past"].values()):
+            rows[key] = row
+    dialogs = list(rows.values())
+    overflows = [d for d in dialogs if d["too_tall"] or d["too_wide"] or d["taller_than_default"]
+                 or any(value > 1 for value in d["past"].values())]
+    return dialogs, overflows
+
+
+def crop(geometry, content, canvas=CANVAS):
+    """The recording cropped to `content` ([x, y, w, h] global points: the window's content) and
+    fitted to the canvas: {left, top, right, bottom, width, height (movie pixels), ppp (pixels a
+    point), scale, patch (set_video's: scale, x, y, crop)}. A content taller than 16:9 is fitted
+    to the canvas's height, black at its sides; a 16:9 one fills it."""
+    sx, sy, sw, _ = (v / 100 for v in geometry["source_frame"])
+    movie_w, movie_h = geometry["movie_size"]
+    ppp = movie_w / sw
+    cx, cy, cw, ch = content
+    left, top = (cx - sx) * ppp, (cy - sy) * ppp
+    right = movie_w - left - cw * ppp
+    bottom = movie_h - top - ch * ppp
+    scale = min(canvas[0] / (cw * ppp), canvas[1] / (ch * ppp))
+    patch = {"scale": scale, "x": -(left - right) / 2 * scale, "y": -(top - bottom) / 2 * scale,
+             "crop": {"l": round(left), "t": round(top), "r": round(right), "b": round(bottom)}}
+    return {"left": left, "top": top, "right": right, "bottom": bottom, "width": cw * ppp,
+            "height": ch * ppp, "ppp": ppp, "sx": sx, "sy": sy, "scale": scale, "patch": patch}
+
+
+# ---------------------------------------------------------------- validation
+
+def _refuse(slug, text):
+    raise SystemExit(f"story {slug}: {text}")
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def validate(story, beats):
+    """Refuses, by name, a story or beat the pipeline cannot build (SystemExit). Reads nothing
+    from disk: whether a media file exists is the builder's to check."""
+    slug = story.get("slug", "?")
+    for key in DROPPED:
+        if key in story:
+            _refuse(slug, f"{key} is not taken by Frame Job's pipeline (FV-29)")
+    unknown = sorted(set(story) - STORY_KEYS)
+    if unknown:
+        _refuse(slug, f"unknown story keys {unknown}")
+    for key in ("slug", "title", "intro", "beats", "outro", "about"):
+        if key not in story:
+            _refuse(slug, f"needs {key}")
+    if story.get("format", "long") not in INTRO_FLOOR:
+        _refuse(slug, f"format {story['format']!r}: \"long\" or \"short\"")
+    media = story.get("media", [])
+    if not isinstance(media, list) or not all(isinstance(m, str) and m and os.sep not in m
+                                              for m in media):
+        _refuse(slug, "media is a list of file names in footage/")
+    extra = sorted(set(story.get("make", {})) - set(media))
+    if extra:
+        _refuse(slug, f"make names {extra}, which media does not list")
+    for provider in story.get("cloud", []):
+        if provider != "assemblyai":
+            _refuse(slug, f"cloud {provider!r}: only \"assemblyai\"")
+    content_w, content_h = story.get("content", DEFAULT_CONTENT)
+    tall = abs(content_w * 9 - content_h * 16) > 16
+    if tall and content_w * 9 > content_h * 16:
+        _refuse(slug, f"content {content_w} x {content_h}: wider than 16:9")
+    has_cut = False
+    for beat in story.get("explain", []):
+        stray = sorted(set(beat) - EXPLAIN_KEYS)
+        if stray:
+            _refuse(slug, f"explainer beat {beat.get('name')!r} takes no {stray}")
+        if not beat.get("say"):
+            _refuse(slug, f"explainer beat {beat.get('name')!r} needs say")
+    for beat in beats:
+        name = beat.get("name", "?")
+        if "document" in beat:
+            _refuse(slug, f"beat {name!r}: document is not taken by Frame Job's pipeline (FV-29)")
+        stray = sorted(set(beat) - APP_BEAT_KEYS)
+        if stray:
+            _refuse(slug, f"beat {name!r} takes no {stray}")
+        if tall and (beat.get("zoom", True) or beat.get("focus")):
+            _refuse(slug, f"content {content_w} x {content_h} is taller than 16:9, so beat "
+                          f"{name!r} takes zoom False and no focus")
+        steps = beat.get("steps", [])
+        cue_steps = [s for s in steps if "cue" in s]
+        cut_waits = [s for s in steps if s.get("action") == "wait" and "cut" in s]
+        has_cut = has_cut or bool(cut_waits)
+        for step in steps:
+            if "late" in step and not isinstance(step["late"], bool):
+                _refuse(slug, f"beat {name!r}: late is true or false")
+            if step.get("action") == "panel" and "file" in step and not (
+                    isinstance(step["file"], str) and step["file"].startswith(EXPORTS + "/")
+                    and "/" not in step["file"][len(EXPORTS) + 1:]
+                    and step["file"][len(EXPORTS) + 1:]):
+                _refuse(slug, f"beat {name!r}: a panel's file is \"{EXPORTS}/<name>\", written "
+                              "into the take's own Exports folder")
+        if beat.get("listen"):
+            if "say" in beat:
+                _refuse(slug, f"beat {name!r}: a listen beat has no say (its sound is the take's)")
+            if not _number(beat.get("min")) or beat["min"] <= 0:
+                _refuse(slug, f"beat {name!r}: a listen beat needs min (seconds)")
+            if cue_steps:
+                _refuse(slug, f"beat {name!r}: a listen beat takes no cue step (a cue is timed "
+                              "from the beat's narration, which a listen beat has none of)")
+            if cut_waits:
+                _refuse(slug, f"beat {name!r}: a listen beat takes no cut wait (its sound would "
+                              "be cut)")
+            if "tone" in beat:
+                if not _number(beat["tone"]) or beat["tone"] <= 0:
+                    _refuse(slug, f"beat {name!r}: tone is a frequency in Hz")
+                if beat["min"] < 2:
+                    _refuse(slug, f"beat {name!r}: a tone beat needs min of at least 2 s")
+        else:
+            if "tone" in beat:
+                _refuse(slug, f"beat {name!r}: tone is only on a listen beat")
+            if not beat.get("say"):
+                _refuse(slug, f"beat {name!r} needs say (or listen: True)")
+    if has_cut and any(b.get("focus") for b in beats):
+        _refuse(slug, "a focus and a cut wait in one story (a focus is placed in uncut time)")

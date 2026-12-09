@@ -1668,3 +1668,21 @@ unlocked Mac; paste each score into the issue in the Source.
 - **Do:** Next time the Mac is in Low Power Mode anyway (`pmset -g | grep powermode` reads 1), run `cd mcp-proxy && cargo test --release --test stdio`, then `make test`.
 - **Expect:** both pass. If a test fails with `no answer within …`, the line ends with the host's power state and load; paste it into a new issue. Issue batch B93 changed the proxy tests to wait up to 60 s for the proxy to start, then time each request alone. The failure did not reproduce on AC power, so the fix is untested on a throttled host.
 - **Source:** #244.
+
+## Feature videos
+
+The feature-video pipeline (`tools/demo-video/`, road map "feature-videos"). What a script
+measures is in each build's `report.json`: the history, the owner's domain, the loudness, and
+that a listen beat's tone is THERE (`listens[].tone`). What only a person can judge is below.
+
+**VID-1 — The prototype looks and sounds right**
+- **Do:** 1. Build it once: `python3 tools/demo-video/build.py prototype` (see
+  `tools/demo-video/STYLE.md`; it takes the screen for about a minute). 2. Play
+  `~/devel/framejob-videos/out/prototype/prototype.mp4` from start to end with sound on.
+- **Expect:** the drawn pointer meets the controls it clicks and drags (the ruler, Clip ▸ Split,
+  the second piece's end edge, the export sheet's Export…, Close) as each happens; the narration
+  sits clearly over the music bed; the listen beat's tone sits at a comfortable level beside the
+  narration, neither drowned out nor much louder.
+- **Answer:** did the pointer meet the UI, and did the narration and the listen beat sit well
+  over the bed?
+- **Source:** road map "feature-videos" FV0 (spec §11 FV-29, FV-30).

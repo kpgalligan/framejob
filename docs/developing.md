@@ -117,6 +117,14 @@ tools/licenses/  acknowledgements.py (every build's third-party notices,
                  Contents/Resources/Acknowledgements.txt) and its selftest
                  (acknowledgements_selftest.py), the one vendored text it needs
                  (spdx/MIT.txt) and PROVENANCE.md.
+tools/demo-video/ The feature-video pipeline (road map "feature-videos" FV0):
+                 build.py (a storyboard voiced, recorded in one take of a renamed
+                 Release copy, assembled and exported), take.py, record.py,
+                 assemble.py, cues.py, spend.py, voice.py, music.py, catalog.py,
+                 screen_lock.py (every build while videos are made), selftest.py
+                 (`make test`), graphics/fj-*.js, stories/ and STYLE.md (how to
+                 write a storyboard). Footage and output live in
+                 ~/devel/framejob-videos/.
 tools/proof/     The verification scripts: mcp.py (the MCP client), the
                  per-feature proofs and probes, harness/ (the offscreen chrome
                  capture), swift_build.py, proof_app.py, gate.py.

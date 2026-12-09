@@ -226,7 +226,9 @@ ahead, and the proof that holds them (`tools/proof/demo_targets_proof.py`).
   `ProjectSnapshot.name(of:)`, or its whole id as a number), `track` (a track's name or its index
   in `get_project`'s `tracks`, 0 the back-most) and `nth` (0-based among the matches in start
   order); two matches with no `nth` throw "2 clips are named Alpha; add track or nth.", none is
-  not on screen.
+  not on screen. **Amended at FV0 (FV-33):** `DemoArgs.whole` answers nil for a JSON
+  `true` or `false`, so `clip`, `track` and `action`'s `number` refuse a boolean in their own
+  sentences, as `nth` does.
 
 - **FV-14 — The timeline's targets: `TimelineLayout` for every point, `TimelineContentView.hit(at:)`
   for every check.** Points are in the content view's space and converted to the window.
@@ -245,7 +247,10 @@ ahead, and the proof that holds them (`tools/proof/demo_targets_proof.py`).
   `pinnedY + rulerHeight` is not on screen. The ruler and the header column answer `hitTest` nil,
   so the content view takes their clicks. A `drag` from an `edge` trims; with
   `modifiers: ["opt", "shift"]` it rolls, and from a `clip` it slips, because `beginGesture` reads
-  the press's flags.
+  the press's flags. **Amended at FV0 (FV-33):** on a clip wider than
+  `TimelineLayout.edgeGrab × 3` a `clip` target's point is held at least `edgeGrab + 1` pt
+  inside each end, so `at` 0 and 1 land on the body, not in the trim zones; a bad `at` is "Step
+  N: at is a fraction 0…1 along the clip; the ends are kept clear of its trim edges."
 
 - **FV-15 — The inspector's targets.** `{"inspector": title}` is an `InspectorTab` title at
   FV-6's `{"tab"}` point, else a `ClipSubTab` title at the middle of `ClipSubTabsView.cellRect`;
@@ -334,9 +339,10 @@ ahead, and the proof that holds them (`tools/proof/demo_targets_proof.py`).
   and the playhead, TF5 an action's edge, TF6 the inspector tabs, a section's `state` and `in`,
   TF7 a canvas handle, TF8 a media row dropped (and a LUT row refused), TF9 a word selection,
   TF10 a wheel and a curve point, TF11 Save Frame answered ahead, TF12 a note cleared at a run's
-  end and `no-sheet`; Z1. Ten mutants: `status-on-main` (TF2, moved from FV-12), `sibling-kept`,
+  end and `no-sheet`; Z1. The mutants: `status-on-main` (TF2, moved from FV-12), `sibling-kept`,
   `clip-first-match`, `hit-unchecked`, `row-unreflected`, `viewer-view-points`,
-  `scope-unnarrowed`, `section-state-unread`, `save-ahead-untaken` and `ahead-kept`. The export
+  `scope-unnarrowed`, `section-state-unread`, `save-ahead-untaken` and `ahead-kept`, and, since
+  FV0 (FV-33), `flag-as-whole` (TB2) and `at-unclamped` (TB3). The export
   sheet's commit is never pressed by a proof on the tree's bundle (confirming it writes
   `FrameJobExportChoice` and counts toward the contribution reminder); its landing is FV0's first
   take's, on the renamed copy. The proof drives the app and is not in `make test` or the gate.

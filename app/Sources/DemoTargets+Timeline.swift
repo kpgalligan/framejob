@@ -178,7 +178,8 @@ struct DemoClipTarget: DemoTargetKind {
         var at = 0.5
         if let given = siblings["at"] {
             guard let value = DemoArgs.number(given), (0...1).contains(value) else {
-                throw DemoDriverError(message: "Step \(step): at is a fraction 0…1 along the clip.")
+                throw DemoDriverError(message: "Step \(step): at is a fraction 0…1 along the clip; "
+                    + "the ends are kept clear of its trim edges.")
             }
             at = value
         }
@@ -192,7 +193,12 @@ struct DemoClipTarget: DemoTargetKind {
               let clip = try ref.find(in: owner.snapshot),
               let rect = DemoTimeline.rect(of: clip, owner)
         else { return nil }
-        let point = CGPoint(x: rect.minX + CGFloat(at) * rect.width, y: DemoTimeline.stripY(rect))
+        var x = rect.minX + CGFloat(at) * rect.width
+        if rect.width > TimelineLayout.edgeGrab * 3 {  // clear of the trim zones (FV-33)
+            let grab = TimelineLayout.edgeGrab + 1
+            x = min(max(x, rect.minX + grab), rect.maxX - grab)
+        }
+        let point = CGPoint(x: x, y: DemoTimeline.stripY(rect))
         guard let hit = DemoTimeline.hit(point, lane: true, content, owner, window: window,
                                          detail: "clip \(clip.id) at \(at)")
         else { return nil }

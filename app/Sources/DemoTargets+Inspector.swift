@@ -105,8 +105,11 @@ enum DemoArgs {
         CFGetTypeID(number) == CFBooleanGetTypeID()
     }
 
+    /// A whole number from 0, never a JSON true or false (spec §11 FV-33).
     static func whole(_ number: NSNumber) -> Int? {
-        guard let value = Int(exactly: number.doubleValue), value >= 0 else { return nil }
+        guard !isFlag(number), let value = Int(exactly: number.doubleValue), value >= 0 else {
+            return nil
+        }
         return value
     }
 

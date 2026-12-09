@@ -322,3 +322,250 @@ Relink…), each three lines when a video needs it; `pick` on a house swatch and
 checkbox (FV-6); the Clip tab's own action lane, a track header and its switches, markers, fade
 handles, the volume line, the Preview window as a panel, timeline scroll and zoom steps, a word or
 row scrolled out of view, more job kinds in `idle`.
+
+## FV0 — the feature-video pipeline (2026-12-07)
+
+**What landed** (uncommitted in the feature worktree): the decisions FV-22…FV-34 (spec §11
+`feature-videos-2.md`; FV-13, FV-14 and FV-21 amended in place); Doctored's pipeline ported into
+`tools/demo-video/`, cut by concern — `take.py` (the screen lock, the idle and input clocks,
+`on_signals`, the two renamed copies, `Instance`, key lending, `prepare`, the grant, the
+flat-picture and band-level measures, the undo walk), `windows.py`, `spend.py` (the $20 ledger),
+`cues.py` (the pure arithmetic and `validate`), `record.py` (the take, the attempts, the clean-up,
+`--check`), `assemble.py` (the cut, the listen beats, the export, the tone measure), `build.py`
+(the command, `plan`, the report and its findings), `voice.py`, `music.py`, `fjcursor.py`,
+`catalog.py` and `screen_lock.py`; `selftest.py` (S1–S12) as a `make test` line; seven `fj-*`
+graphics with Frame Job's mark and wordmark paths; `STYLE.md`; `stories/prototype.py`; and two
+target fixes in the driver (FV-33: `DemoArgs.whole` refuses a JSON boolean; a `clip` target's
+point held clear of the trim edges), with `demo_targets_proof.py`'s three TB2 refusals, two TB3
+targets and the mutants `flag-as-whole` and `at-unclamped`. Not here (FV4): `pages.py`,
+`publish.py`, the site's Videos section and Bunny.
+
+**Measured** (the prototype, a 35 s short on `proto-bars.mp4`, voiced with `say`, on the tree's
+Release app):
+- `--check`: 4 beats parsed (each refused at its bogus last step), the 2 non-late targets
+  resolved (`{"ruler": 4}`, `{"ruler": 1}`, at 42 pt a second), 5 late steps left out.
+- Take 1 failed in its Export beat: the `panel` step answered the save ahead in the beat's first
+  run, which ended before the cue's run pressed Export…, and a run that ends clears the note
+  (FV-19), so the system save panel showed and Show in Finder never appeared within 120 s; and the
+  export sheet is 807 pt tall, 87 pt past the default 720 pt content, so Export… was pressed off
+  camera. The story now answers the save in the click's own run (STYLE.md's pitfall) and records
+  1440 × 810 pt. Take 2 ran end to end, but the flat-picture measure read nothing (ffmpeg's
+  `metadata=print` writes at the info level, which `-v error` hides); it now prints to stdout.
+- Take 3, the recorded one: attempt 1 with no input reset; `record_screen` asked for 48 s; beats
+  6.2, 3.2, 4.6 and 8.0 s; the history `Split`, `Trim Clip`; the project 2 clips, 6.5 s; the
+  Exports folder `prototype.mp4`, 6,064,859 bytes — the export sheet's save answered ahead
+  landed on the renamed copy (owed by FV1b); the owner's domain unchanged; the picture `ymin`
+  15, `ymax` 236; `audio_tracks` 1. **The renamed recorder recorded the subject**: every still
+  shows its window (the recorder leaves out only its own bundle identifier). The assembly took
+  18.3 s, its export 11.6 s: HEVC Main 10, 1920 × 1080, 34.93 s, −14.0 LUFS integrated, −2.2
+  dBTP; 4 chips, 4 auto-zoom actions over 2 visits, no cut (the Show in Finder wait held 1.12 s,
+  under its 1.5 s keep). `record.ASSEMBLY_ALLOWANCE` is set from these: 120 s.
+- The listen beat: **the recording's system-audio track was digital silence** (−91.0 dB over all
+  48 s) while the subject played the 1 kHz tone (the playhead moved from 1 s, the meter showed a
+  level). The Mac's output was muted (`output muted:true`), the host state road map 3's ADR
+  records ("a muted output reaches the tap unreliably"). The measure caught it as designed:
+  1000 Hz read −91.0 dB inside the span and −46.2 dB outside, the finding `listen-not-heard`.
+  The tone's 6 dB pass is owed to a take on an unmuted output. The review's fix pass made a
+  listen story refuse a muted output before anything is voiced (`take.output_muted`, FV-30), so
+  a muted host is named rather than filed as `listen-not-heard`.
+- `--reuse`: the same 34.93 s, 4 chips, no cut and the listen span 18.803–23.396 s; assembled in
+  15 s (the export 7 s); its stills exist.
+- The findings: `dialog-too-tall` (the export sheet, `ExportSheetController`, 480 × 807 pt,
+  taller than the default 720 pt content), filed as
+  [#649](https://github.com/kpgalligan/framejob/issues/649) with the new `feature-video` label;
+  and the host-state `listen-not-heard` above, not filed (a muted output, not Frame Job).
+- Dollars spent: $0 (three ledger lines of $0; the ledger's total unchanged). No ElevenLabs call:
+  `voices/` holds only `say` lines.
+- FV-33: `demo_targets_proof.py --only TB2,TB3` passed on Debug and on the Release app (TB2 12
+  refused by name, TB3 8 runs; no `DEFAULTS MOVED`); `make typecheck` printed its four baseline
+  warnings; `DemoTargets+Timeline.swift` is 399 lines. Both new mutants CAUGHT: `flag-as-whole`
+  (TB2: `{"clip": true}` started a run) and `at-unclamped` (TB3: "Beta is not grabbable there:
+  the timeline answers clip 3's end edge."). The ten earlier mutants' anchors were not touched.
+- `selftest.py`: 18 rows (S1–S12, S6 as seven) passed, with no app and no ffmpeg.
+
+**Owed:** a take with the tone heard (an unmuted output, with the owner's agreement); VID-1
+(`docs/manual-checks.md`).
+
+## FV2 — the Film in 3D pilot (2026-12-07)
+
+The owner asked for this pilot first ("Start Film in 3D pilot", 2026-12-07), ahead of the two
+pilots the phase list names; it is for the owner's review before any batch. Uncommitted in the
+feature worktree.
+
+**What landed:** `tools/demo-video/stories/film_in_3d.py` (long; the title, three explainer
+beats, eight app beats, the outro) and `tools/demo-video/graphics/fj-stage.js`, the explainer:
+a drawn skyline on a card in perspective, projected through the camera `stage_camera.rs`
+describes (target, tilt, turn, distance framing × card width × lens ÷ 36 mm), in three scenes:
+`card` (the picture flat, then a card, the frame around it transparent, the tracks behind),
+`camera` (the stage from above and aside, the camera's sight line, its frame's footprint on the
+card and what it films) and `focus` (the tilted card blurring away from its focus as the
+f-number falls). Footage `chicago-sunset.jpg` (Kevin Young on Unsplash, Doctored's copy) with its
+row in `footage/CREDITS.md`. No Swift, core, graphic or pipeline Python changed. The project is
+built in `setup` (the photo filling the canvas for 12 s, named Skyline, a dark plate behind it
+from `add_background`); Film in 3D is off when the take starts.
+
+**The app beats** (each on its own code path, named in the story's docstring): Clip ▸ Film in 3D
+(nothing changes at the default camera); 3D Camera's Tilt 15°, Turn −30°, Framing 150%;
+f-number 1.4; 3D Look's Light Strength 400%, Light Around 150°, Brightness 150%, Bloom 80%;
+Clip ▸ Aim 3D Camera and an ⌥-click on the towers, played (a rack focus, "Set 3D Focus"); Aim 3D
+Camera again and a drag over the towers, played (the camera glides into a close-up, "Aim 3D
+Camera"); Clip ▸ Add Action, a click on its band (which parks the playhead at the action's end,
+so the preview shows the end the rows set), Turn 25° and Framing 150% (the camera swings out);
+Esc, Transform's Motion Blur 50%, played, and parked mid-move. Left out: Roll, Lens and Depth of
+Field's method in the app (time; the explainer's readout shows a lens change), and a nest as one
+card (one photo reads the depth more plainly).
+
+**Taken and measured.**
+- `--check`: 10 targets resolved, the 18 inspector steps `late` (their sections exist only once
+  the clip is selected and filmed), 0 problems.
+- A foreground trial before the first take (a scratch script under `screen_lock.py`: the take's
+  launch and project, each beat's steps with no cue waits, `snapshot_ui` after each): all eight
+  beats `done`, the history exactly the story's 15 edits.
+- `--plan` with the house voice: intro 4.6 s, explainer 25.8 s, app floors 65.2 s, outro 5.3 s;
+  its estimate said about 125 s ("outside 90–110 s"), the cut came out at 105.6 s.
+- Take 1 (attempt 1, after one build refused at its 300 s idle limit while the owner worked):
+  103.88 s, no findings. Its stills failed: auto zoom chased the inspector's sliders and the
+  ruler's clicks, so beats 2, 4, 7 and 8 showed the inspector or the timeline while the picture
+  changed off screen; explain3 ended at f/9.2 (its last mark came late and the ramp ran past
+  the clip); the light at 300%, 135° hardly read; two-line captions covered the canvas's foot.
+- Take 2: zoom off on the five inspector beats, the light at 400%, 150°, the explainer's ramps
+  held to end by 94 % of the clip with a 1.4 s tail, one short sentence per caption. 105.55 s;
+  the remaining zoom (beats 1, 5, 6) jumped to the unnarrated ruler click and hid the aim mode's
+  hint above the canvas.
+- **Take 3, the cut:** every app beat `"zoom": False`. `out/film-in-3d/film-in-3d.mp4`, 105.57 s,
+  HEVC 10-bit 1920 × 1080, 27.4 MB, −14.0 LUFS integrated, −2.16 dBTP; attempt 1, no input
+  reset; beats 9.1, 9.9, 5.5, 12.1, 8.1, 7.2, 9.2 and 9.3 s; `take.history` the 15 edits (Film
+  in 3D, 3D Tilt, 3D Turn, 3D Framing, 3D f-number, 3D Light Strength, 3D Light Around, 3D
+  Brightness, 3D Bloom, Set 3D Focus, Aim 3D Camera, Add Action, 3D Turn, 3D Framing, Motion
+  Blur); `owner_prefs_changed` empty; no dialogs; `findings` empty; 12 chips, 0 zooms, no cut;
+  assembly 32.8 s, its export 18.9 s; $0 (no cloud call; the narration was ElevenLabs'
+  characters). No `Frame Job: ` line in any of the three instances' logs.
+- Playback in the cut: the 1 s camera move with motion blur changed on 30 of its 30 frames; the
+  aim's glide held 2 of about 45 (take 1). No one-frame flash in a whole-cut scan. The take's own
+  recording is HEVC Main 8-bit, 3456 × 2234 at 120 fps, about 13 Mbps; its skies show no banding
+  at full size.
+
+**Found** (for the batch's filer; none filed here):
+- A section pinned closed by a launch argument (`-FrameJobInspectorSection.video.transform
+  <true/>`, as STYLE.md's "What the take opens" suggests for a section) re-closes whenever the
+  pane is rebuilt after a click opened it, because the argument domain outranks the click's
+  write; the foreground trial showed Transform shut itself when the playhead entered an action.
+  The story closes Transform with a click instead. A pipeline and STYLE.md matter, not the app's.
+- The stage light's sheen adds nothing visible at its defaults (100%, 45°, 35°, 30%) on this
+  bright photo at tilt 15°, turn −30°; it read only near the maximum, 400%, around 150°, as a
+  milky veil over the card's lower half.
+- The aim mode's hint ("Drag a rectangle to aim the camera at it · ⇧ fills · ⌥-click sets the
+  focus · Esc to cancel") is a small pill at the top of the preview pane, above the canvas, not
+  across the picture as the site's page says; it is easy to miss.
+- After Clip ▸ Add Action the playhead stays at the action's start, so camera rows edited for the
+  action's end change nothing in the preview until the band is clicked (which parks the playhead
+  at the end). Read from the code (`addActionAtPlayheadCommand` against `selectAction(_:on:)`);
+  the takes click the band, so no still shows it.
+- The 3D Camera section's 14 rows and 3D Look's 10 do not fit the inspector at 1280 × 720 pt;
+  the story records 1600 × 900 pt and closes Transform and then 3D Camera to keep each section's
+  rows on screen (a target scrolled wholly out of view cannot be named, so a scroll back up would
+  not resolve).
+- `--plan`'s estimate (cue steps 1 s, every other step 0.9 s on top) ran about 18 % over the real
+  cut and warned "outside its 90-110 s" for a video that fit.
+- STYLE.md's contact-sheet line fails on this Mac without a font: `montage: unable to read font`;
+  `-font /System/Library/Fonts/Supplemental/Arial.ttf` makes it work.
+
+**Owed:** the owner's review of the cut (`out/film-in-3d/film-in-3d.mp4`, the contact sheet
+`out/film-in-3d/stills/contact.png`).
+
+**Filed from the pilot (2026-12-08):**
+[#650](https://github.com/kpgalligan/framejob/issues/650) the stage light's sheen at its defaults,
+[#651](https://github.com/kpgalligan/framejob/issues/651) the Aim 3D Camera hint and its docs,
+[#652](https://github.com/kpgalligan/framejob/issues/652) the inspector at 1280 × 720,
+[#653](https://github.com/kpgalligan/framejob/issues/653) an action's end edits not shown (read from
+code, `unverified`). The section-pinning advice and the `montage` line in `tools/demo-video/STYLE.md`
+were corrected by hand. Owed to the pipeline (a small litecode run before the batch): `--plan`
+overestimates (about 125 s planned for a 105.6 s cut).
+
+## FV2 — Motion graphics (2026-12-08)
+
+The owner asked for it after the Film in 3D pilot ("Continue with motion graphics", 2026-12-08); a
+second pilot for review before the batch. Uncommitted in the feature worktree.
+
+**What landed:** `tools/demo-video/stories/motion_graphics.py` (long; the title, three explainer
+beats, eight app beats, the outro) and `tools/demo-video/graphics/fj-graphic.js`, the explainer, in
+three scenes: `module` (a module's file, its schema and `render`, beside the frame it draws: a
+checkerboard until a lower third slides in as the frame count runs, a strip of five frames lit as
+each is drawn, then a drawn valley showing through where the graphic draws nothing), `props` (the
+schema's text, colour and number lit on the narration's words, then the inspector's field, swatch
+and slider, each changed in turn and drawn in the frame) and `templates` (the 23 templates under
+their four categories in the sheet's order, the categories lit, then the Lower third copied into
+"your project · graphics/" as `lower-third.js`). Footage `lookout-wall.jpg` (Joshua Earle on
+Unsplash, Doctored's copy; 2592 × 1459, filling the canvas at scale 0.7407) with its row in
+`footage/CREDITS.md`. No Swift, core, graphic or pipeline Python changed. `setup` places the photo
+for 16 s, named Lookout; no graphic is in the project when the take starts.
+
+**The app beats** (each on its own code path, named in the story's docstring): Insert ▸ Graphic…,
+the categories Screencast, Social & YouTube and Titles & Text clicked with the preview looping, then
+Title card; Insert (a new track above the photo) and a ruler click to 2 s; the title field retyped
+"Above the Valley" with Return; the playhead to 4.5 s, Insert ▸ Graphic…, Titles & Text, Lower
+third, Insert, the ruler to 6.2 s; Title "Ridge Lookout" and subtitle "Day three, above the
+valley"; Clip ▸ Add Action, a click on its band, size 64 → 104 at the action's end, played (the
+name grows over one second); the playhead to 10 s, Insert ▸ Graphic…, Data & Time, Bar chart,
+Insert; played (the bars grow). **Left out:** changing a colour, which the brief asked for — every
+template's colour is an `OptionSwatchControl` and the driver refuses `pick` (FV-6 (c)), so no step
+can set one (a STOP item for the orchestrator: the driver's `pick` on a house swatch).
+
+**Taken and measured.**
+- `--check`: 6 targets resolved, 16 late steps (the sheet's rows and buttons and the Properties
+  rows exist only mid-take), 0 problems.
+- A foreground trial (a scratch script under `screen_lock.py`, the take's launch and project, each
+  beat's steps with no cue waits): all seven beats of the draft `done`, the history exactly the
+  eight edits; every late target resolved (the sheet's rows as `NSTableView row N in a sheet`,
+  `graphicbrowser.insert`, `{label: "title", in: "Properties"}` as a 191 × 22 `InspectorNameField`,
+  the action band by `nth`, the size slider at 1.567 a point). With the default M track height the
+  168 pt timeline showed only the graphics track once the title card landed, so the launch adds
+  `-FrameJobTimelineTrackHeight 0` (S), and both tracks show.
+- `--plan` with the house voice: intro 4.5 s, explainer 29.0 s, app floors 49.4 s, outro 4.7 s; it
+  estimated 114 s ("outside 90–110 s") for a 101.0 s cut.
+- Take 1 (attempt 3; two spoiled by the owner's input): 99.69 s, no findings. Its stills: the
+  caption at the canvas's foot covered the Insert Graphic sheet's button row, and the "Space · stop"
+  chip at the default top left covered the Bar chart's title.
+- Take 2 (attempt 1): the sheet beats' captions moved over the sheet's empty lists (y +130), the
+  chart beat split in two with its Space chips at the canvas's top right; 100.02 s, clean but for
+  the chart beat's end still, taken while the sheet was still fading.
+- **Take 3, the cut** (attempt 3): the chart's Insert held 1.2 s. `out/motion-graphics/
+  motion-graphics.mp4`, 100.98 s, HEVC Main 10 1920 × 1080, 20.6 MB, −14.0 LUFS integrated,
+  −1.9 dBTP; beats 10.6, 6.6, 7.5, 8.5, 7.6, 11.2, 5.9 and 5.2 s; `take.history` the eight edits
+  (Insert Graphic, Graphic title, Insert Graphic, Graphic Title, Graphic subtitle, Add Action,
+  Graphic size, Insert Graphic); `owner_prefs_changed` empty; one dialog, the Insert Graphic sheet
+  (920 × 568 pt in 1600 × 900, no overflow); `findings` empty; 11 chips, 0 zooms, no cut; assembly
+  41 s, its export 18 s; $0. No `Frame Job: ` line in any instance's log. Contact sheet
+  `out/motion-graphics/stills/contact.png`. Every app beat is `"zoom": False` (the pilot's lesson);
+  no `focus`: a focus centred on an inspector field clamps to the window's right and would crop
+  the title card's title and the lower third at the canvas's left, and each result reads large on
+  the canvas while the inspector's 11 pt rows draw about 13 px in the cut.
+
+**Found** (for the batch's filer; none filed here; detail and stills in
+`out/motion-graphics/notes.md` and `out/motion-graphics/findings/`):
+- Every Insert from the Insert Graphic sheet draws the canvas well black for one or two frames
+  before the new picture (all three inserts in all three takes; about 17 ms in the raw recording).
+  A `set_graphic` edit never did.
+- After Insert the playhead sits on the clip's first frame, where most templates have not entered:
+  the Title card shows its bare gradient and the Lower third nothing, so the person sees nothing of
+  what they inserted until they move the playhead; the sheet's looping preview of the Lower third
+  also starts on an empty checkerboard.
+- Every graphic clip reads "{} Graphic" on the timeline until it is named, so a Title card, a Lower
+  third and a Bar chart cannot be told apart there.
+- The Lower third's Properties rows mix a label and raw keys: "Title", then "subtitle", "accent",
+  "size", "boxed", "align".
+- The driver cannot set a colour (`pick`, FV-6 (c)): the STOP item above.
+- `--plan`'s estimate ran about 13 % over the cut (114 s planned, 101.0 s cut), as the pilot found.
+
+**Owed:** the colour beat (the driver's `pick` first, then one more take); the owner's review of the
+cut.
+
+**Filed from the Motion graphics video (2026-12-08):**
+[#654](https://github.com/kpgalligan/framejob/issues/654) inserting a graphic flashes the canvas black
+for two frames (visible in the cut),
+[#655](https://github.com/kpgalligan/framejob/issues/655) nothing visible on the playhead's frame
+after an insert, [#656](https://github.com/kpgalligan/framejob/issues/656) every graphic clip reads
+"{} Graphic", [#657](https://github.com/kpgalligan/framejob/issues/657) the Lower third's mixed
+property labels. Owed before a retake with a colour beat: `pick` on a house swatch (FV-6 (c)'s
+refusal lifted now that a video needs it) and the #654 fix; `--plan`'s overestimate (114 s planned
+for a 101 s cut) with them.

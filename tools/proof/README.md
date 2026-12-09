@@ -34081,7 +34081,7 @@ python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_d
 
 The recorded runs are in `designs/feature-videos.md`'s FV1a record.
 
-## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; ten mutants; spec §11 FV-13…FV-21, §7.9m)
+## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; twelve mutants; spec §11 FV-13…FV-21, FV-33, §7.9m)
 
 One launch of the app under test on a scratch home, with `-RCDevDemoDriver YES`,
 `demo_driver_proof.PINS`, the Reflection, Wheels and Curves sections pinned open, the Picture and
@@ -34095,8 +34095,8 @@ a marker at 9.5 s; Alpha's reflection on. Every build and every run goes through
 | Row | Claim |
 |---|---|
 | TB1 | One step list per new kind (and `in`, `no-sheet`, a save ahead, a drag from a media row), each with a bogus last step, is refused naming that last step |
-| TB2 | Refused by name: an unread sibling, two kind keys, `at` out of range, a bad `side`, `which`, wheel name and curve arity, a plain `save`, `choose` |
-| TB3 | Never prepared: `wait {until}` over every kind and `in`, in runs between MCP set-ups, ends `done` with a hit per step, no `down` row and `dispatch.tagged` 0 |
+| TB2 | Refused by name: an unread sibling, two kind keys, `at` out of range, a bad `side`, `which`, wheel name and curve arity, a JSON boolean as `clip`, `track` and `action`'s `number` (FV-33), a plain `save`, `choose` |
+| TB3 | Never prepared: `wait {until}` over every kind and `in` (Beta at `at` 0 and 1 held clear of its trim edges, FV-33), in runs between MCP set-ups, ends `done` with a hit per step, no `down` row and `dispatch.tagged` 0 |
 | TB4 | Failed at once, by name, under 1 s: the bare `{"clip": "Alpha"}`, an `edge` of Tiny, a `ruler` time on the marker |
 | TF1 | Drag `clip` Beta to a `timeline` point on track 1: on track 1 at 6 s, to the frame; ⌘Z |
 | TF2 | Drag Alpha's end `edge` over 3 s to 1.5 s: its end to the frame; `demo_status` asked through the drag answers `running` in under 0.5 s with `host_now` between the `down` and the `up` (the lane holds main-thread tools for the live trim); ⌘Z |
@@ -34115,7 +34115,8 @@ a marker at 9.5 s; Alpha's reflection on. Every build and every run goes through
 The foreground rows run together under 60 s. The mutants: `status-on-main` → TF2,
 `sibling-kept` → TB2, `clip-first-match` → TB4, `hit-unchecked` → TB4, `row-unreflected` → TF1,
 `viewer-view-points` → TF7, `scope-unnarrowed` → TF6, `section-state-unread` → TF6,
-`save-ahead-untaken` → TF11 and `ahead-kept` → TF12. The export sheet's commit is never pressed
+`save-ahead-untaken` → TF11, `ahead-kept` → TF12, and since FV0 `flag-as-whole` → TB2 and
+`at-unclamped` → TB3. The export sheet's commit is never pressed
 here (it writes `FrameJobExportChoice` and counts toward the contribution reminder).
 
 ```sh
