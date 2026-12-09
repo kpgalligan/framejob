@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01RhVrf6XRebMUgc3XM9dMxP",
+  "agent_id": "a3f9c6b2c943fefde",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary: proofs idle and layout",
+  "token_usage": {
+    "input_tokens": 30,
+    "cache_creation_tokens": 117460,
+    "cache_read_tokens": 1134956,
+    "output_tokens": 27925,
+    "api_call_count": 15
+  },
+  "started_at": "2026-12-09T12:39:35.8977-05:00",
+  "completed_at": "2026-12-09T12:44:24.999026-05:00"
+}

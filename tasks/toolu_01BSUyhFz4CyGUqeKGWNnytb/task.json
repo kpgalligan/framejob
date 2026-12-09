@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01BSUyhFz4CyGUqeKGWNnytb",
+  "agent_id": "aa8ecc8b30945c265",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review: proofs idle and layout",
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 121040,
+    "cache_read_tokens": 1012225,
+    "output_tokens": 10529,
+    "api_call_count": 13
+  },
+  "started_at": "2026-12-09T13:58:34.956382-05:00",
+  "completed_at": "2026-12-09T14:00:14.072677-05:00"
+}

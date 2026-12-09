@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01SH1Nw9FiTrhAiCiNkxt3aq",
+  "agent_id": "a11c2749eb306cf5a",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage: proofs idle and layout",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 41880,
+    "cache_read_tokens": 77491,
+    "output_tokens": 642,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-09T12:34:43.233238-05:00",
+  "completed_at": "2026-12-09T12:34:48.602251-05:00"
+}
