@@ -134,66 +134,68 @@ plain wall works) and one outdoors (F5–F8).
 
 ## The videos
 
-Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips above.
+Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips above. "Status" (2026-12-09):
+"made" is cut and waiting for the owner's review; "batch 2" runs with the S1 stock clips in place of the
+footage named; "needs" names the owner's clips it waits for.
 
 ### Long
 
-| Slug | What it shows | Footage |
-|---|---|---|
-| `editor-tour` | The Welcome window, a new project, importing media, the Media tab, tracks, the viewer, the inspector's tabs, playing, the export sheet. | F1, S1 |
-| `first-edit` | Cutting a talking head: adding clips, Clip ▸ Split, trimming edges, ripple delete, closing gaps, slip and roll, snapping, undo. | F1, S1 |
-| `record-screen` | The recorder panel: a display or a window, microphone and system audio, the camera beside the screen, pause and stop, the recording landing in the project with its cursor kept separate. | live, S3 |
-| `cursor-and-zoom` | Polishing a screen recording: the cursor's size, smoothing and click ripples, Auto Zoom, a zoom placed by hand, shortcut overlays, Speed Up Typing. | S3 |
-| `edit-by-transcript` | The Transcript tab: transcribing on the Mac, following along, finding a word, deleting words to cut the video, shortening pauses. | F1 |
-| `remove-fillers` | Remove Filler Words with AssemblyAI, Remove Silences, cutting a false start. | F2 (cloud) |
-| `word-captions` | Generate Captions, word caption looks and styles, editing a word, re-laying, exporting SRT and burning in. | F1 |
-| `better-voice` | Enhance Voice, Normalize to −16 LUFS, the loudness meter, the Sound tab's chain (EQ, hum, gate, de-esser, leveller), voice isolation; heard before and after. | F9 |
-| `music-and-voice` | Music under a voice: track volume and pan, ducking by speech, fades and crossfades, J and L cuts, exporting stems. | F1, S1, S4 |
-| `sync-and-multicam` | Synchronize Audio (the RØDE file to the cameras), a multicam set-up, switching angles while playing, copying pieces. | F1, F3 |
-| `switch-by-speaker` | Switch by Speaker and camera layouts (only with F4). | F4 |
-| `grading-basics` | The Color tab: Light, the wheels, curves, the waveform and vectorscope, Show Ungraded, copying a grade to other clips. | S1, F11 |
-| `log-and-luts` | Camera log found on import (Apple Log, V-Log L), the media's colour setting, looks and a `.cube` LUT. | F8, F3 |
-| `secondary-grading` | One colour changed: an adjustment clip, a qualifier with Show Selection, Hue vs Hue and Hue vs Sat. | F11 |
-| `hdr` | An iPhone HDR clip: how it is read, the HDR scopes, Show SDR Version, exporting HLG or HDR10 with an SDR version. | F7 |
-| `speed-ramps` | Changing speed, a speed ramp on the action lane, keeping pitch, Retime Range. | F10 |
-| `animate-with-actions` | The action lane: adding an action, moving, scaling and rotating on the canvas, presets, entrances and exits, zoom to a region, motion blur. | S1 |
-| `motion-graphics` | The graphic browser and templates: a lower third and a title, editing their properties, animating one; custom graphics are best written by AI agents, over MCP or with the Assistant in the app (owner, 2026-12-08). | F1 |
-| `vertical-version` | Make Vertical Version, Follow Subject, reframing a clip, safe areas. | F1, F5 |
-| `text-behind-subject` | Text behind the subject, removing a background, a matte track. | F6 |
-| `film-in-3d` | Film in 3D: the card, aiming the camera on the canvas, depth of field, the light and bloom. | S3, S1 |
-| `export` | The export sheet: presets, formats (H.264, HEVC, ProRes, AV1, VP9), the range, loudness, chapters, the Export Queue. | F1 |
-| `assistant` | The Assistant tab asked to tighten a talking head (remove the silences, add captions), its edits on the timeline, its cost line. | F2 (Anthropic) |
-| `agents-mcp` | Copy MCP Command, then Claude Code in a terminal editing the open project. | F1, S1 |
+| Slug | What it shows | Footage | Status |
+|---|---|---|---|
+| `editor-tour` | The Welcome window, a new project, importing media, the Media tab, tracks, the viewer, the inspector's tabs, playing, the export sheet. | F1, S1 | batch 2, stock clips |
+| `first-edit` | Cutting a talking head: adding clips, Clip ▸ Split, trimming edges, ripple delete, closing gaps, slip and roll, snapping, undo. | F1, S1 | needs F1 |
+| `record-screen` | The recorder panel: a display or a window, microphone and system audio, the camera beside the screen, pause and stop, the recording landing in the project with its cursor kept separate. | live, S3 | needs S3, a scripted screen recording, not made yet |
+| `cursor-and-zoom` | Polishing a screen recording: the cursor's size, smoothing and click ripples, Auto Zoom, a zoom placed by hand, shortcut overlays, Speed Up Typing. | S3 | needs S3, a scripted screen recording, not made yet |
+| `edit-by-transcript` | The Transcript tab: transcribing on the Mac, following along, finding a word, deleting words to cut the video, shortening pauses. | F1 | needs F1 |
+| `remove-fillers` | Remove Filler Words with AssemblyAI, Remove Silences, cutting a false start. | F2 (cloud) | needs F2 |
+| `word-captions` | Generate Captions, word caption looks and styles, editing a word, re-laying, exporting SRT and burning in. | F1 | needs F1 |
+| `better-voice` | Enhance Voice, Normalize to −16 LUFS, the loudness meter, the Sound tab's chain (EQ, hum, gate, de-esser, leveller), voice isolation; heard before and after. | F9 | needs F9 |
+| `music-and-voice` | Music under a voice: track volume and pan, ducking by speech, fades and crossfades, J and L cuts, exporting stems. | F1, S1, S4 | needs F1 |
+| `sync-and-multicam` | Synchronize Audio (the RØDE file to the cameras), a multicam set-up, switching angles while playing, copying pieces. | F1, F3 | needs F1, F3 |
+| `switch-by-speaker` | Switch by Speaker and camera layouts (only with F4). | F4 | needs F4 (optional; dropped without it) |
+| `grading-basics` | The Color tab: Light, the wheels, curves, the waveform and vectorscope, Show Ungraded, copying a grade to other clips. | S1, F11 | batch 2, stock clips |
+| `log-and-luts` | Camera log found on import (Apple Log, V-Log L), the media's colour setting, looks and a `.cube` LUT. | F8, F3 | needs F3, F8 |
+| `secondary-grading` | One colour changed: an adjustment clip, a qualifier with Show Selection, Hue vs Hue and Hue vs Sat. | F11 | batch 2, stock clips |
+| `hdr` | An iPhone HDR clip: how it is read, the HDR scopes, Show SDR Version, exporting HLG or HDR10 with an SDR version. | F7 | batch 2, stock clips |
+| `speed-ramps` | Changing speed, a speed ramp on the action lane, keeping pitch, Retime Range. | F10 | needs F10 |
+| `animate-with-actions` | The action lane: adding an action, moving, scaling and rotating on the canvas, presets, entrances and exits, zoom to a region, motion blur. | S1 | made |
+| `motion-graphics` | The graphic browser and templates: a lower third and a title, editing their properties, animating one; custom graphics are best written by AI agents, over MCP or with the Assistant in the app (owner, 2026-12-08). | F1 | made |
+| `vertical-version` | Make Vertical Version, Follow Subject, reframing a clip, safe areas. | F1, F5 | needs F1, F5 |
+| `text-behind-subject` | Text behind the subject, removing a background, a matte track. | F6 | needs F6 |
+| `film-in-3d` | Film in 3D: the card, aiming the camera on the canvas, depth of field, the light and bloom. | S3, S1 | made |
+| `export` | The export sheet: presets, formats (H.264, HEVC, ProRes, AV1, VP9), the range, loudness, chapters, the Export Queue. | F1 | batch 2, stock clips |
+| `assistant` | The Assistant tab asked to tighten a talking head (remove the silences, add captions), its edits on the timeline, its cost line. | F2 (Anthropic) | needs F2 |
+| `agents-mcp` | Copy MCP Command, then Claude Code in a terminal editing the open project. | F1, S1 | needs F1 |
 
 ### Short
 
-| Slug | What it shows | Footage |
-|---|---|---|
-| `projects-and-media` | Canvas size and frame rate, importing (WebM too), relinking, consolidating, a new project from a range. | S1 |
-| `timeline-basics` | Tracks, track height, hiding and locking, zooming and scrolling, snapping. | S1 |
-| `markers-and-range` | Markers, the in and out range, looping. | F1 |
-| `split-at-shots` | Split at Shot Changes on a montage. | S2 |
-| `j-and-l-cuts` | J and L cuts on linked sound. | F1, S1 |
-| `freeze-and-reverse` | A freeze frame and a reversed clip. | F10 |
-| `nests` | Nesting clips, editing inside, nest copies. | S1 |
-| `transitions` | Adding a transition, its style and length: a cross dissolve, a zoom, a push. | S1 |
-| `picture-in-picture` | Move, scale, crop and corner radius: the presenter over B-roll. | F1, S1 |
-| `backgrounds` | A blurred background behind a vertical clip in a landscape project. | F5 |
-| `blend-modes` | Blend modes and a light leak. | S1 |
-| `text-and-shapes` | A text clip, its style, outline and backdrop, shapes and arrows, a text reveal. | S1 |
-| `chroma-key` | Keying a green screen. | F12 or stock |
-| `effects` | Shadow, reflection, spotlight, obscuring a face or a plate. | S1 |
-| `hide-while-silent` | A camera bubble that hides while nobody speaks. | F1, S3 |
-| `voice-over` | Recording a voice-over onto the timeline. | F9 |
-| `match-audio` | Match Audio: the phone-microphone clip made to sound like the RØDE. | F9 |
-| `hum-and-noise` | Hum removal and noise reduction. | S5, F9 |
-| `adjustment-clips` | Grading many clips at once with an adjustment clip. | S1 |
-| `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 |
-| `save-frame-and-gif` | Saving a frame, exporting a GIF. | S1 |
-| `graphic-modules` | Editing a graphic's module in the Graphic tab, and that a custom one is best written by an AI agent, over MCP or with the Assistant (owner, 2026-12-08). | S1 |
-| `data-graphics` | The Data & Time templates: a Counter, a Gauge and a Countdown, their properties typed. | S1 |
-| `social-graphics` | The Social & YouTube templates: a Subscribe button, a Handle tag and an End screen. | S1 |
-| `screencast-graphics` | The Screencast templates over a screen recording: a Step badge, Keyboard keys and an Arrow highlight. | S3 |
+| Slug | What it shows | Footage | Status |
+|---|---|---|---|
+| `projects-and-media` | Canvas size and frame rate, importing (WebM too), relinking, consolidating, a new project from a range. | S1 | batch 2, stock clips |
+| `timeline-basics` | Tracks, track height, hiding and locking, zooming and scrolling, snapping. | S1 | batch 2, stock clips |
+| `markers-and-range` | Markers, the in and out range, looping. | F1 | batch 2, stock clips |
+| `split-at-shots` | Split at Shot Changes on a montage. | S2 | batch 2, stock clips |
+| `j-and-l-cuts` | J and L cuts on linked sound. | F1, S1 | needs F1 |
+| `freeze-and-reverse` | A freeze frame and a reversed clip. | F10 | batch 2, stock clips |
+| `nests` | Nesting clips, editing inside, nest copies. | S1 | made |
+| `transitions` | Adding a transition, its style and length: a cross dissolve, a zoom, a push. | S1 | made |
+| `picture-in-picture` | Move, scale, crop and corner radius: the presenter over B-roll. | F1, S1 | batch 2, stock clips |
+| `backgrounds` | A blurred background behind a vertical clip in a landscape project. | F5 | batch 2, stock clips |
+| `blend-modes` | Blend modes and a light leak. | S1 | made |
+| `text-and-shapes` | A text clip, its style, outline and backdrop, shapes and arrows, a text reveal. | S1 | made |
+| `chroma-key` | Keying a green screen. | F12 or stock | needs a green-screen clip (F12 or stock) |
+| `effects` | Shadow, reflection, spotlight, obscuring a face or a plate. | S1 | batch 2, stock clips |
+| `hide-while-silent` | A camera bubble that hides while nobody speaks. | F1, S3 | needs F1 |
+| `voice-over` | Recording a voice-over onto the timeline. | F9 | needs F9 |
+| `match-audio` | Match Audio: the phone-microphone clip made to sound like the RØDE. | F9 | needs F9 |
+| `hum-and-noise` | Hum removal and noise reduction. | S5, F9 | needs F9 |
+| `adjustment-clips` | Grading many clips at once with an adjustment clip. | S1 | batch 2, stock clips |
+| `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 | batch 2, stock clips |
+| `save-frame-and-gif` | Saving a frame, exporting a GIF. | S1 | made |
+| `graphic-modules` | Editing a graphic's module in the Graphic tab, and that a custom one is best written by an AI agent, over MCP or with the Assistant (owner, 2026-12-08). | S1 | made |
+| `data-graphics` | The Data & Time templates: a Counter, a Gauge and a Countdown, their properties typed. | S1 | made |
+| `social-graphics` | The Social & YouTube templates: a Subscribe button, a Handle tag and an End screen. | S1 | made |
+| `screencast-graphics` | The Screencast templates over a screen recording: a Step badge, Keyboard keys and an Arrow highlight. | S3 | made |
 
 ## FV1a — the demo driver's core (2026-12-07)
 
