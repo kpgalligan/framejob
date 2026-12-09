@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01XtKYxPNYGDhUqD1KgQuL3D",
+  "agent_id": "a87c9f9cbb11b9ec5",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review fv2a",
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 101583,
+    "cache_read_tokens": 832455,
+    "output_tokens": 9291,
+    "api_call_count": 13
+  },
+  "started_at": "2026-12-08T16:10:34.715771-05:00",
+  "completed_at": "2026-12-08T16:12:00.351971-05:00"
+}

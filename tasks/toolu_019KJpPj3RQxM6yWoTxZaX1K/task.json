@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_019KJpPj3RQxM6yWoTxZaX1K",
+  "agent_id": "a0ca49956e4c5f6ea",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage fv2a",
+  "token_usage": {
+    "input_tokens": 8,
+    "cache_creation_tokens": 42354,
+    "cache_read_tokens": 118255,
+    "output_tokens": 969,
+    "api_call_count": 4
+  },
+  "started_at": "2026-12-08T15:11:43.154307-05:00",
+  "completed_at": "2026-12-08T15:11:53.732278-05:00"
+}

@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01KR7MW7v69vSN8i1pxoXCdU",
+  "agent_id": "abc0154de4af7908d",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review fix-654",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 119256,
+    "cache_read_tokens": 1182197,
+    "output_tokens": 16127,
+    "api_call_count": 16
+  },
+  "started_at": "2026-12-08T19:28:59.01851-05:00",
+  "completed_at": "2026-12-08T19:32:02.989178-05:00"
+}

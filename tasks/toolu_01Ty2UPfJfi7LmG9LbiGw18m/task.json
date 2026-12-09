@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Ty2UPfJfi7LmG9LbiGw18m",
+  "agent_id": "aa5a87ad09b43db37",
+  "subagent_type": "general-purpose",
+  "task_description": "Motion graphics video",
+  "token_usage": {
+    "input_tokens": 438,
+    "cache_creation_tokens": 978859,
+    "cache_read_tokens": 69131573,
+    "output_tokens": 183101,
+    "api_call_count": 212
+  },
+  "started_at": "2026-12-08T13:52:51.434635-05:00",
+  "completed_at": "2026-12-08T15:10:36.129153-05:00"
+}

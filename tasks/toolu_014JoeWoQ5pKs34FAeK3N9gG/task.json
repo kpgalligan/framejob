@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_014JoeWoQ5pKs34FAeK3N9gG",
+  "agent_id": "a49ed48e019e68ec0",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "litecode design fv2a",
+  "token_usage": {
+    "input_tokens": 134,
+    "cache_creation_tokens": 276029,
+    "cache_read_tokens": 11304543,
+    "output_tokens": 75493,
+    "api_call_count": 67
+  },
+  "started_at": "2026-12-08T15:11:56.050432-05:00",
+  "completed_at": "2026-12-08T15:24:51.917956-05:00"
+}

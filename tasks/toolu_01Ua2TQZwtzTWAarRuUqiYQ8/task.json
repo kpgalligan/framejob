@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Ua2TQZwtzTWAarRuUqiYQ8",
+  "agent_id": "a802ebb45afc6ada4",
+  "subagent_type": "general-purpose",
+  "task_description": "Film in 3D pilot video",
+  "token_usage": {
+    "input_tokens": 456,
+    "cache_creation_tokens": 526595,
+    "cache_read_tokens": 74942890,
+    "output_tokens": 169505,
+    "api_call_count": 222
+  },
+  "started_at": "2026-12-07T23:17:22.852731-05:00",
+  "completed_at": "2026-12-08T00:19:31.524106-05:00"
+}
