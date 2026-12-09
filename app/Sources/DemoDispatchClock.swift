@@ -15,8 +15,8 @@ import AppKit
 /// release, never passes the monitor, which sees only `sendEvent` dispatch. Its entry keeps
 /// its post time, which in a tracking loop is when it is read.
 final class DemoDispatchClock {
-    /// The log index and host time of a dispatched tagged event.
-    var onDispatch: ((Int, Double) -> Void)?
+    /// The log index, host time and event of a dispatched tagged event.
+    var onDispatch: ((_ index: Int, _ time: Double, _ event: NSEvent) -> Void)?
 
     private var monitor: Any?
     private var nextSequence = 0
@@ -75,7 +75,7 @@ final class DemoDispatchClock {
         counts.tagged += 1
         lastSeenSequence = max(lastSeenSequence, sequence)
         lastSeenAt = DemoDriver.hostNow()
-        onDispatch?(index, lastSeenAt)
+        onDispatch?(index, lastSeenAt, event)
         if event.type == .mouseMoved { deliverHover(event) }
     }
 

@@ -897,3 +897,83 @@ back-to-back Release lane runs still lost one click (LF3's Add Action; LF5 then 
 `OptionFieldControl`'s quick-value menu and right-click context menus stay untaken (FV-40).
 `app/CLAUDE.md`'s map gains `DemoDriverMenus.swift`, the fifth table and the lane's seven
 identifiers (an agent edits no CLAUDE.md). The commit.
+
+## FV3c — the lost clicks (2026-12-09)
+
+#683: a click the demo driver posts sometimes does nothing. Recorded in spec §11 FV-43 and FV-45
+before the code and FV-44 after the measurement, before any fix's code
+(`designs/spec/11-decisions/feature-videos-3.md`, a new file: `feature-videos-2.md` was at 433
+lines). Uncommitted in the feature worktree.
+
+**What landed:**
+- `DemoPressState.swift` (dev only): the app's state at a point — active, key, main, the
+  frontmost app, the hit view's class, the nearest control's `isEnabled`, the first responder,
+  a popped menu, a modal window, the run loop's mode, and the seconds since the last hardware
+  input (FV-43).
+- `DemoRun.click` writes a posted `down`'s `press` and answers its log index (`lastPress`);
+  `DemoDispatchClock.onDispatch` hands over the event, and `DemoRun.dispatched` writes the down's
+  `dispatched` beside the re-timing. No other row changes.
+- `demo_driver_proof.py`: `post_time`, `press_pairs` (a press and its release paired by post time:
+  `finish` sorts by `t`, where an early release sits before its press), `PRESS_CLASSES`,
+  `press_classes`, `press_report`; `check` appends the report of every run `Doc.run` ended since
+  the last check to a failed row (the lane and targets proofs gain it through their import); F8
+  pairs through `press_pairs` and wants `press` on every posted down and `dispatched` on one;
+  mutant `press-dispatch-unlogged` (sixteen). `demo_lane_proof.py`: LF3 removes only what its Add
+  added; LF5 (c) guarded. `tools/proof/demo_click_soak.py`, the measurement (FV-45).
+- §7.9m's log rows, §7.4's row, `tools/proof/README.md` (FV1a, FV1b, FV3b and a new FV3c section).
+
+**The measurement before** (Release, `/Applications/Frame Job.app` the only other instance, under
+the screen lock): (a) the soak at its defaults, 262 s: 216 clicks, 216 delivered, 0 lost, 0 failed
+otherwise, hardware input within 1 s of 0 presses. (b) `--launches 12 --cycles 3`, 274 s: 216
+clicks, 208 delivered, 1 lost, 7 failed otherwise, hardware input within 1 s of 58 presses. Something
+was lost, so (c) did not run. Tallies: lost `{delivered: 1, front-at-post: 0}`; delivered
+`{delivered: 424, front-at-post: 0}`. The lost press, 5.2 `menu` ("opened no menu within 3 s"):
+classes `[delivered]`, on `GhostButton` (enabled), active and key at its post and its dispatch,
+its release posted 0.066 s after its post and after its dispatch, no hardware input for 10.3 s.
+The seven FAILED, all `menu`, all "the menu's highlight did not reach Arrow." (1.3, 3.1, 6.1, 6.2,
+8.1, 9.2, 10.3), all in (b), the run with hardware input near 58 presses.
+
+**The cause:** not found. The one lost press carries `delivered` alone, which every delivered
+press carries, so by FV-45's rule no key selects a fix and neither fix A (the front checked at the
+press) nor fix B (a release after its press's dispatch) was built (FV-44). The press reached the
+enabled button it was aimed at, in front, with its release after its dispatch: what failed is past
+the press (the button's action, the menu's begin-tracking, or the item's rect).
+
+**The measurement after** (the gate's Release app, the same code), 265 s: 216 clicks, 214
+delivered, 1 lost, 1 failed otherwise (exit 1); lost `{delivered: 1, front-at-post: 0}`;
+delivered `{front: 1, delivered: 213, front-at-post: 1}`; hardware input within 1 s of 16
+presses. The lost press, 1.1 `menu` ("opened no menu"): `[delivered]` again, on `GhostButton`,
+active and key, with hardware input 0.006 s before it. CARRIED 1.6 `remove`: `[front]`, Brave
+Browser in front at its post and its dispatch with hardware input 0.029 s before, and the click
+still removed the action (a `GhostButton` takes a first click). FAILED 2.1 `menu`: the highlight
+again. In all, 801 s of soak: 648 clicks, 2 lost (both `menu`, both `[delivered]`), 8 failed on
+the menu's highlight.
+
+**What each run printed:**
+- `make typecheck`: 0 errors, the 4 baseline warnings. `mutant_anchors.py`: PASS.
+  `spec_index_proof.py`: every check passed.
+- On Debug: `demo_driver_proof.py --only F8` 2/2 (15 logs, 8 downs with `dispatched`);
+  `demo_lane_proof.py --only LF3,LF5` 3/3; the soak `--launches 1 --cycles 2` 12 of 12 delivered.
+- `make gate` (under the screen lock): PASS in 314 s (names 2 s, typecheck 11 s, test 292 s, app
+  8 s; fmt and lint skipped as unchanged); after `press_report` stopped writing a clause for a run
+  with no posted press, PASS in 144 s (test 141 s).
+- Release, five and five: `demo_lane_proof.py` 10 of 10 at 8/8; `demo_driver_proof.py` 10 of 10 at
+  21/21; `demo_targets_proof.py` 0 of 10: eight at 9/17 (TB3, TF1–TF3, TF5, TF6, TF8, TF9: their
+  targets "not on screen") and the last two at 4/17 ("another app has the front": the console had
+  locked). The 9/17 is the owner's own defaults domain, which a Release instance reads: it now
+  holds `FrameJobTimelineHeight` 161 (the Debug domain's 334) and `FrameJobInspectorWidth` 439, and
+  `demo_targets_proof.LAUNCH` pins neither, so the timeline is too short for track 1 and TB3's
+  Box action. The same proof on Debug, on the same sources, passed 17/17.
+- The mutants `press-dispatch-unlogged` and `post-times`, each a tree copy's Debug app: neither
+  could be scored: F1 failed in both ("the window was never active and key") with the console
+  locked (`CGSSessionScreenIsLocked` true, no hardware input for 25 minutes), a host condition.
+
+**Owed:** #683 stays open: a longer soak (about 1,300 clicks, some 27 minutes, for three lost
+presses) and a reading past the press inside the control — whether `showAddShapeMenu` ran, when
+`NSMenu`'s begin-tracking came, and whether the item's `accessibilityFrame()` stayed empty (FV-44).
+FV-40's pick failed on the menu's highlight 8 times, all in the two soaks with hardware input
+near their presses and none in the one without: a real pointer over a popped menu moves its
+highlight. `demo_targets_proof.LAUNCH` pins `-FrameJobTimelineHeight` and
+`-FrameJobInspectorWidth` in the argument domain, and its ten Release runs are taken again. The
+two mutants are run with the console unlocked. `app/CLAUDE.md`'s demo-driver entry gains
+`DemoPressState.swift` (an agent edits no CLAUDE.md). The commit.

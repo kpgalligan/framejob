@@ -28,13 +28,24 @@ extension DemoRun {
         record(["kind": "move", "x": Double(point.x), "y": Double(point.y), "drawn_only": true])
     }
 
+    /// A posted press or release; a press's row carries the state as it is posted (`press`,
+    /// FV-43) and becomes `lastPress`. Answers the row's log index.
+    @discardableResult
     func click(_ type: NSEvent.EventType, at point: CGPoint, window: NSWindow, count: Int,
-               flags: NSEvent.ModifierFlags) {
+               flags: NSEvent.ModifierFlags) -> Int {
         var entry: [String: Any] = ["kind": type == .leftMouseDown ? "down" : "up",
                                     "x": Double(point.x), "y": Double(point.y), "button": 0,
                                     "count": count]
         if !flags.isEmpty { entry["modifiers"] = Self.names(flags) }
-        post(type, at: point, window: window, count: count, flags: flags, entry: record(entry))
+        let pressed = type == .leftMouseDown
+        if pressed {
+            let location = window.convertPoint(fromScreen: DemoDriver.screenPoint(point))
+            entry["press"] = DemoPressState.read(at: location, in: window)
+        }
+        let index = record(entry)
+        if pressed { lastPress = index }
+        post(type, at: point, window: window, count: count, flags: flags, entry: index)
+        return index
     }
 
     private func post(_ type: NSEvent.EventType, at point: CGPoint, window: NSWindow, count: Int,

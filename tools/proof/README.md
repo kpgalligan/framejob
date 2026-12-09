@@ -34036,7 +34036,7 @@ python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
 
 The recorded runs are in `archive/stage-3d.md`'s ST8 record.
 
-## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; fifteen mutants; spec §11 FV-1…FV-12, FV-35, §7.9m)
+## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; sixteen mutants; spec §11 FV-1…FV-12, FV-35, FV-43, FV-45, §7.9m)
 
 Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
 built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
@@ -34063,7 +34063,7 @@ the foreground tier takes the front, and Doctored's video pipeline may be record
 | F6 | File ▸ Save As… then `panel {answer: cancel}` leaves no sheet |
 | F7 | `panel {answer: open, ahead}` then File ▸ Open… opens B with no `dialog` row |
 | F9 | Run before F7. A graphic with a `color` property Tint and a `number` Size, inserted and selected, its Properties section pinned open (`PICK_PINS`): (a) `pick {label: "Tint", in: "graphic.properties"}` "#2a9d8f" ends `done` with `tint` "#2a9d8f", one `pick` row with `shown` and `was_open` false after a drawn `down` and `up`, a hit on an `OptionSwatchControl` and no `dialog` row; (b) a second pick "#e76f51" then `key cmd+z` leaves `tint` "#2a9d8f" with no `activate` or `dialog` row, and `redo`, `undo`, `undo` answer "Graphic Tint" with "#e76f51", "#2a9d8f" and no `tint`, the clip kept; (c) `pick` on Size fails in under 1 s with "not a color swatch", no `step`, `pick` or `down` row, `tint` unchanged |
-| F8 | Every foreground log: each row's keys its kind's (§7.9m, a drawn `move`'s `drawn_only` and the save-ahead `panel` row among them), `t` never falls, each `down` followed by its `up`, some row re-timed at dispatch, every point on the screen |
+| F8 | Every foreground log: each row's keys its kind's (§7.9m, a drawn `move`'s `drawn_only`, the save-ahead `panel` row and a posted `down`'s `press` and `dispatched` among them), `t` never falls, each `down` followed by its `up` in post-time order (`press_pairs`, FV-43), some row re-timed at dispatch, every posted `down` with `press` and at least one with `dispatched`, every point on the screen |
 | Z1 | No `Frame Job: ` line in either instance's log |
 
 The foreground rows run together under 45 s. The mutants: `switch-ignored` → R1–R3,
@@ -34074,8 +34074,13 @@ F8, `menu-ungrouped` → F2, `state-always-posted` → F4 (d) and `house-state-r
 `#rrggbb` check dropped) → B2, `pick-any-view` (a view with no swatch answered "not on screen")
 → F9 (c), `pick-ungrouped` (the pick outside its undo group) → F9 (b) (an expected survivor), `pick-panel-left` (the
 closing `orderOut` removed) → F9 (a), `pick-panel-opaque` (the panel left opaque) → F9 (a) and
-`pick-unsent` (the panel's action never sent) → F9 (a) (an expected survivor). `status-on-main` moved to
-`demo_targets_proof.py`'s TF2 at FV1b (spec §11 FV-21).
+`pick-unsent` (the panel's action never sent) → F9 (a) (an expected survivor); and FV3c's
+`press-dispatch-unlogged` (the line writing a press's `dispatched` state removed) → F8 ("0 downs
+with dispatched"). `status-on-main` moved to `demo_targets_proof.py`'s TF2 at FV1b (spec §11
+FV-21). A failed row carries "; presses: " and the press report of every run `Doc.run` ended
+since the last `check` (FV-45): each posted down's ordinal since `demo_prepare`, its classes
+(`undispatched`, `front`, `stale-target`, `early-up`, `delivered`), its step, the seconds around
+it and its two states; the lane and targets proofs import `check` and gain it.
 
 ```sh
 python3 tools/demo-video/screen_lock.py make app-debug
@@ -34261,9 +34266,9 @@ the Clip tab shown. Every build and every run goes through the screen lock.
 | LB2 | Never prepared, Box selected and no action selected: `wait {until: {"id": "actionlane.addaction"}}` holds; `{"id": "actionlane.curve"}` fails naming it |
 | LF1 | The action's band clicked, `choose {"id": "actionlane.curve"}` In Out: the curve `ease_in_out`, the `choose` row `item` alone; one ⌘Z restores it |
 | LF2 | Start and length typed through `actionlane.start` and `actionlane.length` (click, ⌘A, `type`, Return): each to the frame, each one undo step |
-| LF3 | `actionlane.addaction` at the playhead, then `actionlane.remove`: the action count up one, then down one |
+| LF3 | `actionlane.addaction` at the playhead, then `actionlane.remove`: the action count up one, then down one; Remove pressed only after Add added one, so a lost Add fails the row with its counts and the fixture's action stays (FV-45) |
 | LF4 | `choose {"id": "timelinebar.addshape"}` Arrow: one new arrow shape clip; posted moves, `down`, `up`, then drawn moves, `down`, `up`, then `choose {item, rect, keys}`; the last drawn move and the drawn press and release inside `rect`, `rect` non-empty and clear of the button, no `key`, `type` or `dialog` row; one ⌘Z removes it |
-| LF5 | (a) Hexagon fails naming the four titles, no clip added, and the next run's `choose` of Rectangle ends `done`; (b) `timelinebar.split` fails in under 1 s by FV-40's sentence, no `down` row, the project unchanged; (c) `actionlane.curve` with Bounce fails as "with an item Bounce is not on screen", the curve unchanged |
+| LF5 | (a) Hexagon fails naming the four titles, no clip added, and the next run's `choose` of Rectangle ends `done`; (b) `timelinebar.split` fails in under 1 s by FV-40's sentence, no `down` row, the project unchanged; (c) `actionlane.curve` with Bounce fails as "with an item Bounce is not on screen", the curve unchanged; a Box with no action is "(c) FAIL Box has no action (want 1)", never an exception (FV-45) |
 | Z1 | No `Frame Job: ` line in the instance's log |
 
 The foreground rows run together under 60 s. The mutants, each a tree copy's Debug app:
@@ -34279,3 +34284,26 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py -
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV3b record.
+
+## Road map "feature-videos" FV3c — the lost clicks measured (`demo_click_soak.py`; spec §11 FV-43…FV-45, #683)
+
+The measurement, not a pass/fail proof: launches made as `demo_lane_proof.py`'s are
+(`demo_targets_proof.LAUNCH`, `demo_lane_proof.fixture`, `demo_prepare` and the wait for active
+and key), each cycle six clicks, one run each, each read back over MCP: `band` (the action's band
+and a 1 s `wait` for `actionlane.curve`), `add` and `remove` (`actionlane.addaction` at 8 s and
+`actionlane.remove`, the action count), `menu` (`choose` Arrow on `timelinebar.addshape`, one new
+clip, undone), `tab-document` and `tab-clip` (`select_inspector_tab` read back). A click is LOST
+when its run ended `done` and nothing changed (`band`: failed on its `wait`; `menu`: only "opened
+no menu within 3 s"), and its line carries `demo_driver_proof.press_report`; any other failed
+run is FAILED with its sentence and counts in neither tally; a delivered click with a press class
+other than `delivered` prints CARRIED. The last line tallies the classes of lost and delivered
+presses, `front-at-post` beside them, and the presses with hardware input within 1 s. Exit 0
+nothing lost or failed, 1 a press lost, 3 only other failures, 2 nothing ran. Not in `make test`
+or the gate; about 8 minutes at its defaults (6 launches × 6 cycles, bound 540 s).
+
+```sh
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_click_soak.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_click_soak.py --launches 1 --cycles 2
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV3c record.

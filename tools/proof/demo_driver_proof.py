@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The demo driver's core (road map "feature-videos" FV1a and FV2a, spec §11 FV-1…FV-12, FV-35,
-§7.9m).
+"""The demo driver's core (road map "feature-videos" FV1a, FV2a and FV3c, spec §11 FV-1…FV-12,
+FV-35, FV-43, FV-45, §7.9m).
 
     python3 tools/proof/demo_driver_proof.py [--only B3,F2] [--mutant NAME] [--app PATH]
 
@@ -81,14 +81,21 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
   unchanged.
 - F8: over every foreground run's log: each row's keys are its kind's (§7.9m: a drawn drag's
   `move` may carry `drawn_only`, and a save-ahead `panel` row its `file` and `directory`), `t` never
-  falls, each `down` is followed by an `up` of the same `drawn_only`, at least one row was
-  re-timed at dispatch (`posted` ≤ `t`), and every point lies inside the screen.
+  falls, each `down` is followed by an `up` of the same `drawn_only` in post-time order
+  (`press_pairs`, FV-43), at least one row was re-timed at dispatch (`posted` ≤ `t`), every posted
+  `down` carries `press` and at least one carries `dispatched`, and every point lies inside the
+  screen.
+
+A failed row carries "; presses: " and the press report (`press_report`, FV-45) of every run
+`Doc.run` ended since the last `check`: each posted down's ordinal since `demo_prepare`, its
+classes, its step, the seconds around it and its two states. `demo_lane_proof.py` and
+`demo_targets_proof.py` import `check` and `Doc`, so their failed rows carry it too.
 
 **Z1**: no `Frame Job: ` line in either instance's log.
 
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`),
 builds that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row
-fails, SURVIVED (exit 1) otherwise. Fifteen: `switch-ignored` (R1–R3), `unread-key-kept` (B2),
+fails, SURVIVED (exit 1) otherwise. Sixteen: `switch-ignored` (R1–R3), `unread-key-kept` (B2),
 `activate-unprepared` (B6), `reader-renamed` (B7: the pop-up's `items` read as a name no
 control has), `selector-renamed` (B7: the pop-up's selector a name it does not answer to),
 `post-times` (F8), `menu-ungrouped` (F2), `state-always-posted` (F4 (d)), `house-state-read`
@@ -101,7 +108,8 @@ own undo step, FV-35), `pick-panel-left` (F9 (a): the closing `orderOut` removed
 `pick-unsent` (F9 (a): the panel's action never sent; an expected survivor, since AppKit sends
 a continuous panel's action when its color is set, FV-35). `status-on-main` moved to
 `demo_targets_proof.py` (FV1b, spec §11 FV-21), whose TF2 asks `demo_status` while the lane
-holds main.
+holds main. FV3c's `press-dispatch-unlogged` (F8: the line writing a press's `dispatched` state
+removed; FV-45).
 
 Debug by default (`RC_PROOF_APP=release` for the record). No media file is needed.
 """
@@ -150,7 +158,8 @@ ROWS = OFF_ROWS + BACK_ROWS + FORE_ROWS + ["Z1"]
 # The keys each log row's kind may carry, besides `kind` and `t` (spec §7.9m).
 ROW_KEYS = {
     "move": {"x", "y", "posted", "drawn_only"},
-    "down": {"x", "y", "button", "count", "modifiers", "drawn_only", "posted"},
+    "down": {"x", "y", "button", "count", "modifiers", "drawn_only", "posted", "press",
+             "dispatched"},
     "up": {"x", "y", "button", "count", "modifiers", "drawn_only", "posted"},
     "key": {"keys", "code"},
     "type": {"text"},
@@ -196,6 +205,10 @@ MUTANTS = {
         "OptionPopupControl has no itemChosen:", False),
     "post-times": (["F8"], [
         (RUN, '        log[index]["posted"] = log[index]["t"]\n', "")], " 0 re-timed", False),
+    # FV3c (FV-43, FV-45): a press's dispatched state never written.
+    "press-dispatch-unlogged": (["F8"], [
+        (RUN, '        log[index]["dispatched"] = DemoPressState.read(at: event.locationInWindow, '
+         'in: window)\n', "")], " 0 downs with dispatched", False),
     "menu-ungrouped": (["F2"], [
         (PLAN, "                _ = UIMenu.perform(item, target: target, window: window)\n",
          "                _ = item.action.map { NSApp.sendAction($0, to: target, from: item) }\n")],
@@ -240,11 +253,19 @@ MUTANTS = {
 results = {}
 selected = set(ROWS)
 state = {}
+# The (status, posted downs before it since `demo_prepare`) of each run `Doc.run` ended since the
+# last `check`, whose failed row carries their press report (spec §11 FV-45).
+recent = []
+presses = {"since_prepare": 0}
 
 
 def check(name, ok, detail=""):
+    reports = [press_report(status, since) for status, since in recent]
+    recent.clear()
     if name not in selected:
         return
+    if not ok:
+        detail += "".join(f"; presses: {report}" for report in reports if report)
     results.setdefault(name, []).append((bool(ok), detail))
     print(f"  {'ok  ' if ok else 'FAIL'} {name} {detail}", flush=True)
 
@@ -262,6 +283,87 @@ def wanted(*names):
     return bool(selected & set(names))
 
 
+# ---- presses (spec §11 FV-43, FV-45) -----------------------------------------------
+
+PRESS_CLASSES = ["undispatched", "front", "stale-target", "early-up", "delivered"]
+
+
+def post_time(row):
+    return row.get("posted", row["t"])
+
+
+def press_pairs(log):
+    """Each `down` with the row after it by post time (ties by log position) when that row is an
+    `up`, else None: a finished log is sorted by `t`, where an early release sits before its
+    press, so nothing pairs by log position."""
+    rows = [(post_time(row), i, row) for i, row in enumerate(log)
+            if row.get("kind") in ("down", "up")]
+    ordered = [row for _, _, row in sorted(rows, key=lambda item: (item[0], item[1]))]
+    pairs = []
+    for k, row in enumerate(ordered):
+        if row["kind"] != "down":
+            continue
+        after = ordered[k + 1] if k + 1 < len(ordered) else None
+        pairs.append((row, after if after is not None and after["kind"] == "up" else None))
+    return pairs
+
+
+def press_classes(down, up):
+    press, dispatched = down.get("press") or {}, down.get("dispatched")
+    classes = []
+    if dispatched is None:
+        classes.append("undispatched")
+    if any(not s.get("active", True) or not s.get("key", True)
+           for s in [press] + ([dispatched] if dispatched else [])):
+        classes.append("front")
+    if dispatched is not None and press.get("hit") != dispatched.get("hit"):
+        classes.append("stale-target")
+    if up is not None and post_time(up) < down["t"]:
+        classes.append("early-up")
+    return classes or ["delivered"]
+
+
+def posted_rows(log):
+    return [row for row in log if row.get("kind") in ("move", "down", "up", "key", "type")
+            and not row.get("drawn_only")]
+
+
+def press_report(status, since_prepare):
+    """One clause per posted down of the run: its ordinal since `demo_prepare`, its classes, the
+    step's hit class, the step before it, an `activate` before it, the seconds since the posted
+    row before it and from it to its up, both states in full, and hardware input near it; ""
+    for a run that posted no press."""
+    log = status.get("log", [])
+    steps = [row for row in log if row.get("kind") == "step"]
+    activates = [row for row in log if row.get("kind") == "activate"]
+    posted = sorted(posted_rows(log), key=post_time)
+    clauses = []
+    ordinal = since_prepare
+    for down, up in press_pairs(log):
+        if down.get("drawn_only"):
+            continue
+        ordinal += 1
+        at = post_time(down)
+        before = [row for row in steps if row["t"] <= at]
+        step = before[-1] if before else {}
+        previous = before[-2].get("action") if len(before) > 1 else "run start"
+        hit = (step.get("hit") or "no hit").split(" ")[0]
+        activated = any(row["t"] < at for row in activates)
+        earlier = [row for row in posted if post_time(row) < at]
+        gap = f"{at - post_time(earlier[-1]):.3f} s" if earlier else "none"
+        held = f"{post_time(up) - at:.3f} s" if up is not None else "no up"
+        press, dispatched = down.get("press"), down.get("dispatched")
+        idles = [s["idle"] for s in (press, dispatched)
+                 if s and isinstance(s.get("idle"), (int, float)) and 0 <= s["idle"] < 1]
+        clauses.append(
+            f"press {ordinal} [{', '.join(press_classes(down, up))}] step "
+            f"{step.get('index', '?')} {step.get('action', '?')} on {hit} after {previous}"
+            f"{', after activate' if activated else ''}; {gap} since the last posted row, "
+            f"down→up {held}; press {press}; dispatched {dispatched}"
+            + (f"; hardware input {min(idles):.3f} s before" if idles else ""))
+    return " | ".join(clauses)
+
+
 # ---- the project and its runs ---------------------------------------------------
 
 class Doc:
@@ -274,6 +376,8 @@ class Doc:
         client.call("new_project", path=self.path)
 
     def call(self, tool, **arguments):
+        if tool == "demo_prepare":
+            presses["since_prepare"] = 0
         return self.client.call_with(tool, {**self.a, **arguments})
 
     def project(self):
@@ -290,6 +394,10 @@ class Doc:
         while True:
             status = self.client.call("demo_status", run=started["run"])
             if status["state"] != "running":
+                recent.append((status, presses["since_prepare"]))
+                presses["since_prepare"] += sum(
+                    1 for row in status.get("log", [])
+                    if row.get("kind") == "down" and not row.get("drawn_only"))
                 return status
             if during:
                 during(status)
@@ -802,11 +910,11 @@ def foreground_rows(doc):
         attempt(f7, "F7")
 
     def f8():
-        problems, posted, rows = [], 0, 0
+        problems, posted, rows, dispatched = [], 0, 0, 0
         screen = state.get("screen")
         for log in logs:
             last = None
-            for i, row in enumerate(log):
+            for row in log:
                 rows += 1
                 kind = row.get("kind")
                 extra = set(row) - {"kind", "t"} - ROW_KEYS.get(kind, set())
@@ -824,14 +932,16 @@ def foreground_rows(doc):
                     if not (screen[0] <= x <= screen[0] + screen[2]
                             and screen[1] <= y <= screen[1] + screen[3]):
                         problems.append(f"{kind} at {x},{y} off the screen {screen}")
-                if kind == "down":
-                    after = next((r for r in log[i + 1:] if r.get("kind") in ("down", "up")),
-                                 None)
-                    if not after or after["kind"] != "up" or bool(after.get("drawn_only")) \
-                            != bool(row.get("drawn_only")):
-                        problems.append("a down not followed by its up")
-        check("F8", rows > 0 and posted > 0 and not problems,
-              f"{len(logs)} logs, {rows} rows, {posted} re-timed at dispatch; "
+                if kind == "down" and not row.get("drawn_only"):
+                    if "press" not in row:
+                        problems.append("a posted down without press")
+                    dispatched += "dispatched" in row
+            for down, up in press_pairs(log):
+                if up is None or bool(up.get("drawn_only")) != bool(down.get("drawn_only")):
+                    problems.append("a down not followed by its up")
+        check("F8", rows > 0 and posted > 0 and dispatched > 0 and not problems,
+              f"{len(logs)} logs, {rows} rows, {posted} re-timed at dispatch, {dispatched} downs "
+              f"with dispatched; "
               + (f"PROBLEMS {problems[:5]}" if problems else "every row's shape holds"))
     if wanted("F8"):
         attempt(f8, "F8")

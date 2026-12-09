@@ -41,6 +41,8 @@ final class DemoRun {
     var dialogs: [Int: (frame: NSRect, since: Double, logged: Bool)] = [:]
     /// The modal windows `centreModal` has looked at, by window number: each is placed once.
     var centred: Set<Int> = []
+    /// The log index of the last posted `down` (spec §11 FV-43).
+    var lastPress: Int?
 
     /// Starts a run at once. `start` is the pointer's first global point (the window's centre
     /// when nil). Refused while another run is going.
@@ -90,7 +92,9 @@ final class DemoRun {
     private func begin() {
         DemoDriverMenus.watch()
         record(["kind": "move", "x": Double(pointer.x), "y": Double(pointer.y)])
-        clock.onDispatch = { [weak self] index, time in self?.dispatched(index, at: time) }
+        clock.onDispatch = { [weak self] index, time, event in
+            self?.dispatched(index, at: time, event: event)
+        }
         clock.start()
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
@@ -117,11 +121,13 @@ final class DemoRun {
     }
 
     /// A tagged event reached `sendEvent`: its entry's time becomes the dispatch time, and the
-    /// post time is kept beside it (DV-11).
-    private func dispatched(_ index: Int, at time: Double) {
+    /// post time is kept beside it (DV-11); a press's row also gains the state then (FV-43).
+    private func dispatched(_ index: Int, at time: Double, event: NSEvent) {
         guard log.indices.contains(index) else { return }
         log[index]["posted"] = log[index]["t"]
         log[index]["t"] = time
+        guard event.type == .leftMouseDown, let window = event.window ?? window else { return }
+        log[index]["dispatched"] = DemoPressState.read(at: event.locationInWindow, in: window)
     }
 
     func tick() {

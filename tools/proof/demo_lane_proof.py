@@ -27,7 +27,8 @@ read through `get_project`:
 - LF2: start and length typed through `actionlane.start` and `actionlane.length` (a click,
   ⌘A, `type`, Return): each read back to the frame, and each one undo step (`undo` twice).
 - LF3: `actionlane.addaction` at the playhead, then `actionlane.remove`: the action count up one,
-  then down one.
+  then down one. Remove is pressed only when Add added one action; otherwise the row fails with
+  its counts and the fixture's action stays (FV-45).
 - LF4: `choose {"id": "timelinebar.addshape"}` Arrow: one new arrow shape clip; the rows after
   the step's own are posted moves, a posted `down` and `up`, drawn moves, a drawn `down` and
   `up`, then `choose {item, rect, keys}`; the last drawn move and the drawn press and release
@@ -37,7 +38,10 @@ read through `get_project`:
   and the next run (a `choose` of Rectangle on the same button) ends `done`, its clip undone;
   (b) `choose {"id": "timelinebar.split"}` fails in under 1 s by `menuButton`'s sentence, with
   no `down` row and the project unchanged; (c) `actionlane.curve` with Bounce fails as "with an
-  item Bounce is not on screen", the curve unchanged.
+  item Bounce is not on screen", the curve unchanged; a Box with no action is (c) failing as
+  "(c) FAIL Box has no action (want 1)", never an exception (FV-45).
+
+A failed row carries `demo_driver_proof.press_report` of each run since the last check (FV-45).
 
 **Z1**: no `Frame Job: ` line in the instance's log.
 
@@ -339,8 +343,11 @@ def foreground_rows(doc):
         before = len(box(doc)["actions"])
         added = doc.run([{"action": "click", "target": {"id": "actionlane.addaction"}}])
         more = len(box(doc)["actions"])
-        removed = doc.run([{"action": "click", "target": {"id": "actionlane.remove"}}])
-        after = len(box(doc)["actions"])
+        # Remove only what Add added: otherwise it would take the fixture's own action (FV-45).
+        removed, after = {"state": "not pressed"}, more
+        if more == before + 1:
+            removed = doc.run([{"action": "click", "target": {"id": "actionlane.remove"}}])
+            after = len(box(doc)["actions"])
         check("LF3", added["state"] == "done" and removed["state"] == "done"
               and more == before + 1 and after == before,
               f"add {summary(added)}, remove {summary(removed)}; actions {before} → {more} → "
@@ -425,14 +432,18 @@ def foreground_rows(doc):
                       f"rows, clips {'unchanged' if unchanged else 'CHANGED'}"))
         if not unchanged:
             doc.call("undo")
-        curve = action(doc)["curve"]
-        bounce = doc.run([band, {"action": "choose", "target": {"id": "actionlane.curve"},
-                                 "item": "Bounce"}])
-        after = action(doc)["curve"]
-        parts.append((bounce["state"] == "failed"
-                      and "with an item Bounce is not on screen" in bounce.get("failure", "")
-                      and after == curve,
-                      f"(c) {summary(bounce)}, curve {curve} → {after}"))
+        actions = box(doc)["actions"]
+        if not actions:
+            parts.append((False, "(c) Box has no action (want 1)"))
+        else:
+            curve = actions[0]["curve"]
+            bounce = doc.run([band, {"action": "choose", "target": {"id": "actionlane.curve"},
+                                     "item": "Bounce"}])
+            after = (box(doc)["actions"] or [{}])[0].get("curve")
+            parts.append((bounce["state"] == "failed"
+                          and "with an item Bounce is not on screen" in bounce.get("failure", "")
+                          and after == curve,
+                          f"(c) {summary(bounce)}, curve {curve} → {after}"))
         check("LF5", all(ok for ok, _ in parts),
               "; ".join(d if ok else d.replace(")", ") FAIL", 1) for ok, d in parts))
     if wanted("LF5"):

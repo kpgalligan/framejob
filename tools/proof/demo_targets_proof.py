@@ -77,6 +77,9 @@ read through `get_project` unless said:
 
 **Z1**: no `Frame Job: ` line in the instance's log.
 
+A failed row carries `demo_driver_proof.press_report` of each run `Doc.run` ended since the last
+check (spec §11 FV-45; TF2's run is polled here and carries none).
+
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`),
 builds that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row
 fails, SURVIVED (exit 1) otherwise. Twelve: `status-on-main` (TF2: `demo_status` on main, moved

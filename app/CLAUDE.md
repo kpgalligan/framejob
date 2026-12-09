@@ -4987,7 +4987,10 @@ free.
   `DemoRun+Events.swift` posting, presses, `centreModal` and the dialog
   log; `DemoRunPlan.swift` the planned movements and drawn clicks;
   `DemoRunBoard.swift` the lock-guarded board `demo_status` reads off main;
-  `DemoDispatchClock.swift` dispatch re-timing and hover delivery;
+  `DemoDispatchClock.swift` dispatch re-timing and hover delivery (it hands
+  each dispatched event to `onDispatch`); `DemoPressState.swift` the app's
+  state read when a press is posted and again when it is dispatched, the
+  log's `press` and `dispatched`, FV-43;
   `DemoStep.swift` / `DemoStep+Parse.swift` the step vocabulary and its
   parse (an unread key is refused; a plain `panel` save and `choose` are
   refused, FV-9, FV-19, while a save answered ahead is taken; `pick` sets a
