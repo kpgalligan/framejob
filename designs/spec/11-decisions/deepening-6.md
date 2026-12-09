@@ -4,7 +4,7 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 The entries continue [`deepening.md`](deepening.md), so a citation never has to say which file. This
-file holds #601, and a new decision of this kind is appended here. It is new because
+file holds #601 and #654, and a new decision of this kind is appended here. It is new because
 [`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
 
 - **#601 — a clip ripple closes up to the neighbour that begins inside a
@@ -77,3 +77,84 @@ file holds #601, and a new decision of this kind is appended here. It is new bec
   "begins inside", the backstop and the moved-tracks rule;
   `refusal_proof.py` section 12 (12b–12e red on the unfixed Debug build,
   then green on Release).
+- **#654 — a structural edit's item swap keeps the old picture on the
+  canvas until the new item displays a frame.** (Recorded before the fix was
+  verified; the issue's own expectation, from the Motion graphics video's
+  takes.) Every Insert ▸ Graphic… turned the preview black for about two
+  frames. The cause, measured on the unfixed tree by
+  `insert_flash_probe.py` (1 ms samples of the editor's own layer): an
+  inserted clip adds instruction boundaries, so `Playback.update` takes the
+  structural arm and `finishRebuild` replaces the player's item; from the
+  swap the `AVPlayerLayer` displays no buffer until the new item's first
+  composed frame, 13–40 ms over six runs on a quiet host (T0, the paused
+  insert, 17–29 ms; Insert ▸ Shape and its undo alike; about 1 s and more
+  with the host loaded by other builds), while a property edit's longest
+  run with no buffer is 0 ms. The canvas
+  background (`PreviewCanvasView.layoutCanvas`), black by default, shows
+  through. The gap is long because AVFoundation makes a new `Compositor`
+  per item, so its renderer's caches start empty.
+  (a) The source and the layer. The compositor keeps the last frame it
+  finished (`Compositor.lastComposedFrame`, under its lock, never cleared),
+  and the hold is that frame's IOSurface on a plain `CALayer` named
+  `FrameJobPreviewHold`, a sibling of the player layer in its superlayer,
+  `zPosition` 1, `.resizeAspect`, the player layer's frame, hidden when idle
+  (`PreviewHold.swift`). Every write is in a transaction with actions
+  disabled, and `begin` flushes it. A `cacheDisplay` of the editor's view
+  paints the hold (measured 2026-12-08, the well's centre at
+  `insert_flash_probe.py` E1's held moment: mean 146.4 with the hold up, 0
+  on the unfixed tree). So a capture taken while a hold is up (the offscreen
+  harness; `snapshot_ui` with `fill_preview` false) may show the outgoing
+  picture in the well where it otherwise shows the canvas background. Its
+  window is from a structural edit's swap, on an item that had composed a
+  frame, to the new item's first displayed frame, never later than `limit`
+  after the landing ((c)): 13–40 ms on a quiet host. Both captures settle
+  on two byte-identical passes 20 ms apart, which a still hold that long
+  can satisfy, so a capture can meet one. That is accepted, for these
+  reasons and no others: nothing about the picture is claimed offscreen
+  (pixel claims go over MCP); the harness and `snapshot_ui` capture a
+  settled editor, and a hold lives only in that window; `snapshot_ui`'s
+  default fill is a view above the player's host and covers a hold.
+  (b) The begin. `beginHolds()` is `finishRebuild`'s first statement after
+  `holding = false` in its success arm, while the outgoing item is current
+  and `built` is its composition. A frame with no IOSurface, or none at all,
+  changes nothing (a hold already up stays). Two exceptions: no hold for an
+  HLG composition (a plain `CALayer` is not known to show an HLG surface as
+  the player layer does), and none paused at or past the outgoing
+  composition's end (`refreshPausedFrame`'s test), where the end tick
+  displays black whatever was composed last, so a hold would paint a
+  picture that was not on screen.
+  (c) The release. The landing is the first completed seek on the new item
+  (`holdsLanded()`, `seekFinished()`'s second statement, before the
+  `pendingSeek` return: `finishRebuild` bumps `seekSerial`, so every
+  completion heard after a `begin` is the new item's, and a position queued
+  behind it — a scrub, a held arrow key — never postpones it). Playing, the
+  hold ends there. Paused, it ends at the first poll, at once and then every
+  1/120 s on a run-loop `Timer` in the common modes, where the player layer
+  displays a buffer whose IOSurface is not the held one, and never later
+  than `PreviewHold.limit`, 0.5 s, after the landing. A hold hears its
+  landing once: later seeks never restart the limit. Dropping the item
+  (`startRebuild`'s empty-plan arm, a held build that failed, `invalidate()`)
+  ends every hold at once.
+  (d) Every layer. Each `AVPlayerLayer` `Playback` makes has its own hold:
+  `holds[0]` is `playerLayer`'s, and `makePreviewLayer()` appends the
+  preview window's.
+  (e) Not done here, by name: an HLG composition's swap still blanks (an
+  HDR gap, kept open as an issue); an edit made paused at or past the end is
+  not held (seeked there the layer already shows black; a transport that
+  PLAYED to the end may still show its last frame, and blanks as before);
+  the forced rebuild after `Playback.invalidate()`
+  (`EditorViewController.reversedMediaDidChange`: a reversed copy or a
+  loudness cache landing) still blanks; `recompose()` (Preview Quality, Show
+  SDR Version) is not an item swap; the gap itself is not shortened (no
+  sharing of the renderer's caches across compositors, no second player).
+  (f) Proof and what only a person sees. `insert_flash_probe.py` reads the
+  player layers and the hold layer, never the screen: the hold up at every
+  sample from the swap to the new item's first displayed buffer, its
+  surface the one displayed before, no animation, its release within 100 ms
+  of that buffer at rest and under a scrub, none for a property edit, an
+  HLG composition or an edit at the end, its end when the item is dropped,
+  the preview window's own hold; it claims nothing about a capture, and
+  E1's detail prints the `cacheDisplay` reading with the hold up,
+  unscored; eight hand mutants. Colour, orientation and whether the flush
+  reaches the screen before the swap are the person's: `docs/manual-checks.md`
+  PB-20.

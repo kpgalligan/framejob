@@ -143,6 +143,11 @@ the same way.
 - **Expect:** Threads falls by about twenty and Memory by tens of megabytes; neither stays where it was with five open.
 - **Source:** #568, #592, spec §11 #568 and #592 (`document_close_probe.py` scores the player, the editor leaving its window by `close_project`'s door and by the close button, and the editor freed while the window is held; `open_documents_proof.py` O4 and O5 score the threads and the memory falling, and O6 counts no editor left, all in an instance driven in the background over MCP). A front app with a person at it, closing by the button, is measured only here.
 
+**PB-20 — Inserting a graphic keeps the picture on the canvas**
+- **Do:** 1. Paused on a photo, choose Insert ▸ Graphic… and insert a Title card. 2. Move the playhead later and insert a Lower third. 3. Press ⌘Z. 4. Insert one more graphic and drag the playhead at once. 5. Open View ▸ Preview Window and repeat steps 1–4 there.
+- **Expect:** the old picture stays until the new one appears, with no black frame, no shift in colour or brightness, nothing upside down or resized, and the picture following the drag.
+- **Source:** #654, spec §11 #654; `insert_flash_probe.py` reads the player layers and the hold layer, never the screen.
+
 **JOB-60 — Remove Background's edges**
 - **Do:** On S-TH1, S-TH2 and S-TH5 (`samples/README.md`; until they exist, any recording of yourself in a busy room with hair, glasses and moving hands), turn Remove Background on and wait for Status to read Ready. Step through hair, hands in motion, glasses and the outline against the room at Edge −0.5, 0 and 0.5.
 - **Expect:** the outline stays on the person; Edge moves it in and out.

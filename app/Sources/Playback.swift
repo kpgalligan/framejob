@@ -143,6 +143,8 @@ final class Playback {
     private var itemEndObserver: NSObjectProtocol?
     /// True once the document closed (`shutDown()`): no item is built again (spec §11 #568).
     private(set) var isShutDown = false
+    /// One hold per player layer across an item swap (#654): [0] is `playerLayer`'s.
+    private(set) var holds: [PreviewHold] = []
 
     init(recipeKey: Int) {
         self.recipeKey = recipeKey
@@ -152,6 +154,7 @@ final class Playback {
         GraphicPrefetch.shared.beginKeeping(recipeKey)
         playerLayer = AVPlayerLayer(player: player)
         playerLayer.videoGravity = .resizeAspect
+        holds = [PreviewHold(layer: playerLayer)]
         // The player must not resume at the end of an item: the playhead
         // stops there and the user decides what happens next. Only a loop
         // says otherwise (`syncItemEndAction`).
@@ -235,6 +238,7 @@ final class Playback {
         GraphicPrefetch.shared.dropKept(recipeKey)
         player.pause()
         player.replaceCurrentItem(with: nil)
+        endHolds()
         built = nil
         builtPlanJSON = nil
         builtAudioDSP = .empty
@@ -331,6 +335,7 @@ final class Playback {
     func makePreviewLayer() -> AVPlayerLayer {
         let layer = AVPlayerLayer(player: player)
         layer.videoGravity = .resizeAspect
+        holds.append(PreviewHold(layer: layer))
         return layer
     }
 
@@ -355,6 +360,7 @@ final class Playback {
             builtPlanJSON = request.planJSON
             builtAudioDSP = request.audioDSP
             player.replaceCurrentItem(with: nil)
+            endHolds()
             if held { endHoldWithoutItem() }
             return
         }
@@ -402,6 +408,7 @@ final class Playback {
             // A held scope change drops the outgoing item rather than keep it (#185).
             if holding {
                 player.replaceCurrentItem(with: nil)
+                endHolds()
                 built = nil
                 builtPlanJSON = nil
                 builtAudioDSP = .empty
@@ -413,6 +420,7 @@ final class Playback {
             rebuildLog.built(generation: generation)
             #endif
             holding = false
+            beginHolds()
             let time = currentTime
             let rate = player.rate
             let item = AVPlayerItem(asset: composition.composition)

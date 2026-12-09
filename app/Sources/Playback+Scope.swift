@@ -42,6 +42,7 @@ extension Playback {
     /// refresh waiting.
     func seekFinished() {
         isSeeking = false
+        holdsLanded()
         if let next = pendingSeek {
             pendingSeek = nil
             startSeek(to: next)

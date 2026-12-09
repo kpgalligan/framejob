@@ -2498,6 +2498,12 @@ the key map behind it.
 **Playback and rendering.**
 - `Playback.swift` (+`Meter`, +`PreviewQuality`, +`Step`, +`Scope`, +`Prefetch`, +`Loop`) — one
   `AVPlayer` over the plan's composition; the transport, JKL, the rate KVO;
+  a structural rebuild's item swap is covered by a hold (spec §11 #654, §7.6
+  rule 3): `holds`, one `PreviewHold` per player layer (the editor's and,
+  from `makePreviewLayer()`, the Preview window's), `beginHolds()` in
+  `finishRebuild`'s success arm and `endHolds()` beside each
+  `replaceCurrentItem(with: nil)`, with `Playback+Scope.swift`'s
+  `seekFinished()` calling `holdsLanded()` before its `pendingSeek` return;
   `shutDown()` is the document's close: it latches `isShutDown`, discards a
   rebuild in flight and calls `invalidate()`, and `update` returns before
   publishing once shut (spec §11 #568); `invalidate()` alone stays
@@ -2929,7 +2935,16 @@ the key map behind it.
   discriminant, append only) and `target(of:in:)` (the core's
   `matte_target`, for the chrome only); `TrackSnapshot.matte` decodes it
   leniently.
-- `Compositor.swift` · `MetalRenderer.swift` (`final class MetalRenderer`:
+- `PreviewHold.swift` — the hold over a player layer across a structural
+  rebuild's item swap (spec §11 #654): a plain `CALayer` sibling above the
+  player layer showing the outgoing compositor's `lastComposedFrame`
+  (its IOSurface, so a `cacheDisplay` may paint it), begun before the swap
+  and released at the new item's first displayed frame, at most its
+  limit after the first completed seek, or at once when playing; none is
+  begun for an HLG composition or a paused playhead at the timeline's end.
+  `tools/proof/insert_flash_probe.py` is its proof.
+- `Compositor.swift` (it keeps `lastComposedFrame`, set under its lock
+  after each frame finishes, for `PreviewHold`) · `MetalRenderer.swift` (`final class MetalRenderer`:
   the device, the pipelines, the caches and `render`; a pure move out of
   `Compositor.swift`, issue batch B95) · `Compositor+Sources.swift` (a
   layer's source texture: `source(for:…)`, `texture(from:)`) ·

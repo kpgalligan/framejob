@@ -34041,7 +34041,7 @@ The recorded runs are in `archive/stage-3d.md`'s ST8 record.
 Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
 built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
 is a second saved project, closed; F9 adds a graphic written over MCP. No media file is needed. Every build and every run goes
-through the screen lock (`python3 ~/.claude/litecode/framejob/fv-screen-lock.py <command>`):
+through the screen lock (`python3 tools/demo-video/screen_lock.py <command>`):
 the foreground tier takes the front, and Doctored's video pipeline may be recording on the Mac.
 
 | Row | Claim |
@@ -34078,10 +34078,10 @@ closing `orderOut` removed) → F9 (a), `pick-panel-opaque` (the panel left opaq
 `demo_targets_proof.py`'s TF2 at FV1b (spec §11 FV-21).
 
 ```sh
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py make app-debug
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py [--only B7,F4]
-RC_PROOF_APP=release python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py --mutant NAME
+python3 tools/demo-video/screen_lock.py make app-debug
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_driver_proof.py [--only B7,F4]
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_driver_proof.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_driver_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV1a record, and F9's and the six `pick-…`
@@ -34127,10 +34127,88 @@ The foreground rows run together under 60 s. The mutants: `status-on-main` → T
 here (it writes `FrameJobExportChoice` and counts toward the contribution reminder).
 
 ```sh
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py make app-debug
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py [--only TB3,TF2]
-RC_PROOF_APP=release python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py
-python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py --mutant NAME
+python3 tools/demo-video/screen_lock.py make app-debug
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_targets_proof.py [--only TB3,TF2]
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_targets_proof.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_targets_proof.py --mutant NAME
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV1b record.
+
+## The insert flash (`insert_flash_probe.py`; eight mutants; spec §11 #654)
+
+**The instrument.** `insert_flash_probe.swift` is compiled as `main.swift` against the whole of
+`app/Sources` through `swift_build.py` (`media_less_playback_probe.py`'s scaffold: the app's
+`Compositor.metal`, `Fonts` and `Blank.mp4` beside it), and opens real editor windows on two
+fixtures it writes under `work/insert-flash/`: `sdr.framejob` (a 432 × 280 black canvas, one
+3 s white-PNG image clip) and `hlg.framejob` (the same with `"output": "hlg"`), with `card.js`, a
+full-canvas `#808080` module. From just before each edit it samples the editor's own
+`AVPlayerLayer` for 1.5 s in 1 ms run-loop slices: the current item, `Playback.isSeeking`,
+`displayedPixelBuffer()` (its 40 × 40 mean and IOSurface id) and the hold layer, found as the
+sublayer named `FrameJobPreviewHold`, so the probe names no symbol the fix adds and builds over
+the unfixed tree too (`--sources PATH`). It reads layers, never the screen, and claims nothing
+about a capture. Held rebuilds use `scope_playhead_probe.swift`'s `arm` / `waitHeld` / `release`
+over `Playback.rebuildHop`. The edits: T0 Insert ▸ Graphic…'s body at 0 s, T1 the same at 1.5 s,
+S Insert ▸ Shape, U undo, N a property-only edit; then Q1's scrub (`Playback.seek(to:)` twice
+per slice across the swap), O2 an edit at the timeline's end, W1 with View ▸ Preview Window
+open, E1 with the rebuild held; H1 on `hlg`. The docstring has every row's claim. `[pic]` rows
+are skipped by name on a locked console. Exit is `cache_pass_probe.py`'s rule.
+
+**Host state is an input.** The new item's first displayed frame is what the timing rows (C, R,
+Q1, W1) wait for, and two host conditions push it past `PreviewHold.limit` (0.5 s) on both trees
+alike, which is not a black frame but an "uncovered" hold that has ended by rule:
+
+- a loaded host: at a 1-minute load of about 130–200 the first frame came 1–1.4 s after the
+  swap. The probe prints `load average:` first and before `scores:`; a recorded run starts under
+  100, and a mutant's or the baseline's first build (about 55 s on every core) raises it, so
+  the run after a build is not a recorded one.
+- an occluded window: the probe's editor window opens on the main screen, and when that screen
+  is covered (2026-12-08: MonitorControl's opaque "Window Shade for Display 1" over the built-in
+  display) the layer displays about once a second. Every swap's gap then reads 1.02–1.23 s on
+  both trees at a load under 30, and Q1's scrub never lands a frame ("scrub rested").
+
+**The measured flash, unfixed tree** (quiet host, window on screen; six runs): G1 and G2 pass, N
+(the property edit) has 0 ms with no displayed buffer, and every structural edit has none from
+the swap to the new item's first frame: T0 17–29 ms, T1 23–32 ms, S 20–26 ms, U 13–39 ms
+(13–40 ms in all, at least one 60 Hz frame every time). No composed black frame (mean < 8)
+appears between the old and the new picture. Every C row fails with that gap uncovered; O1,
+A1, E1 and W1 fail for want of a hold; N1, H1, Q1 and O2 pass.
+
+**E1's `wellMean`, unscored.** At E1's held moment the well's centre (21 × 21 px) in a
+`cacheDisplay` of the editor's view reads 146.4 with the hold up and 0 on the unfixed tree: a
+`cacheDisplay` paints a hold (spec §11 #654 (a)).
+
+**O2's means.** Paused at the timeline's end and settled, the displayed mean before the edit is 0
+(the end tick displays black whatever was composed last), and the edit's swap shows no hold.
+
+```sh
+python3 tools/demo-video/screen_lock.py make rust
+python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.py --mutant NAME
+git archive d37183014a6bf9d447f62cd024661909fd3a8b25 app/Sources | tar -x -C tools/proof/work/insert-flash/baseline
+python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.py --sources tools/proof/work/insert-flash/baseline/app/Sources
+```
+
+| Run | Load at start / before `scores:` | Result |
+|---|---|---|
+| tree (2026-12-08 17:51, instrument before A1 read every edit) | 43 / 852 (its own build) | 18/18, exit 0; gaps T0 18.6, T1 18.7, S 19.8, U 25.6, W1 19.0 ms, 0 uncovered in each; Q1 take 0, hold last seen 22.8 ms after the swap |
+| tree (18:22, the same instrument, build reused) | 99 / 64 | 18/18, exit 0 |
+| `--mutant no-hold` (`beginHolds()` call removed) | 64 / 146 | caught: C·T0 23.4, C·T1 25.6, C·S 20.5, C·U 24.5 ms uncovered; O1, E1 (`wellMean` 0), W1 25.9 ms |
+| `--mutant release-at-landing` (the paused arm ends at once) | 92 / 200 | caught: C·T0 5.7 of 16.8 ms uncovered (C·T1 18.9, C·S 18.4, C·U 8.9, W1 19.2) |
+| `--mutant no-release` (the poll's `end()` removed) | 90 / 164 | R·T0 fails honestly (hold still up 202–206 ms after the first frame, gap 28.5 ms); R·T1, R·S, R·U failed with no first frame in 1.5 s (host state) |
+| `--mutant animated` (`setDisableActions(true)` removed), A1 reading T0 only | 98 / 138 | SURVIVED: T0's hold had no animation keys; T1's, S's and U's first samples carried `contents` and `transition`. A1 now reads all four |
+| `--mutant animated`, A1 reading all four | 18 / 28 (window occluded) | caught: A1 (T1, S, U animated) |
+| `--mutant drop-keeps-hold` | 28 / 20 (window occluded) | caught: E1 (the hold still up with every clip deleted) |
+| `--mutant hold-hlg` | 10 / 14 (window occluded) | caught: H1 |
+| `--mutant hold-at-end` | 14 / 14 (window occluded) | caught: O2 |
+| `--mutant landed-at-rest` | 14 / 18 (window occluded) | caught as `scrub rested`, not by the release under a scrub (host state) |
+| tree, A1 reading all four | 43 / 24 (window occluded) | 10/18: C·T0, C·T1, C·S, R·T0, R·T1, R·S, W1, Q1 fail with no first frame in 1.5 s; H1's and O2's gaps (no hold) 1.22 and 1.02 s (host state) |
+| baseline | 20 / 17 (window occluded) | 9/18: every gap 1.02–1.21 s; Q1 `scrub rested` (host state) |
+| tree, final instrument, the shade lifted (the recorded run) | 6.9 / 8.4 | 18/18, exit 0; gaps T0 20.4, T1 22.8, S 18.9, U 23.4, W1 23.5 ms, 0 uncovered in each; Q1 take 0, hold last seen 28.5 ms; E1 `wellMean` 146.4 |
+| `--mutant release-at-landing`, the shade lifted | 8.0 / 11.2 | caught: C·T0 9.6, C·T1 11.5, C·S 19.3, C·U 17.5, W1 9.7 ms uncovered |
+| `--mutant no-release`, the shade lifted | 11.2 / 8.7 | caught: R·T0, R·T1, R·S, R·U (and Q1) failed, the hold still up after the first frame |
+| `--mutant landed-at-rest`, the shade lifted | 8.7 / 6.9 | caught: Q1 on take 0, the hold last seen 1000 ms after the swap |
+| baseline, the shade lifted | 6.9 / 4.3 | 10/18: G1, G2, N1, H1, Q1, O2 and the R rows pass; C·T0 23.9, C·T1 18.6, C·S 19.5, C·U 21.9, W1 17.1 ms uncovered; O1, A1 and E1 fail (no hold) |
+
+The last five rows are the recorded runs, on the final instrument with the window on an unshaded
+screen.

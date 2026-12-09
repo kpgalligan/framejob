@@ -125,6 +125,15 @@ class Compositor: NSObject, AVVideoCompositing {
     private var frames = 0
     private var totalSeconds = 0.0
     private var worstSeconds = 0.0
+    private var composed: CVPixelBuffer?
+
+    /// The last frame this compositor finished; nil before the first. Read and written under
+    /// `lock`. A rebuild's item swap holds it on the canvas (`PreviewHold.swift`, #654).
+    var lastComposedFrame: CVPixelBuffer? {
+        lock.lock()
+        defer { lock.unlock() }
+        return composed
+    }
 
     override init() {
         renderer = MetalRenderer()
@@ -236,6 +245,7 @@ class Compositor: NSObject, AVVideoCompositing {
                 recipe: recipe, into: destination, request: request, instruction: instruction,
                 converts: canConformColorOfSourceFrames)
             request.finish(withComposedVideoFrame: destination)
+            lock.withLock { composed = destination }
             #if FRAMEJOB_DEV_TOOLS
             PlaybackTrials.shared.served(
                 key, ticks: ticks, seconds: CFAbsoluteTimeGetCurrent() - started,
