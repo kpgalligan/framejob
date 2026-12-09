@@ -756,3 +756,60 @@ problems, owed to the pipeline:
 `catalog.py`: 13 videos, no page missing.
 
 **Owed:** the owner's review of the ten cuts; the seven pipeline items above; the commit.
+
+## FV3a — four pipeline fixes (2026-12-09)
+
+Items 3–6 of FV3 batch 1's "Not filed" list, recorded in spec §11 FV-37 and FV-38 before the code
+(FV-26, FV-29, FV-31 and FV-34 amended). Items 1 and 2 (the driver) are the sibling run's;
+item 7 is done. Uncommitted in the feature worktree.
+
+**What landed:**
+- A beat's `show {file: "$EXPORTS/<name>", seconds, label, text}` (FV-37): `cues.validate`'s
+  show arm; `cues.show_hold`, `beat_end`, `show_span`, `shown_file`, `show_layout`;
+  `beat_seconds` and the take (`record_once`) hold a show beat `seconds + 0.2` past its last
+  step; `record.keep_exports` keeps the attempt's Exports folder in `work/exports/`; in the cut,
+  `Results` and `Result files` tracks (only when a story has a show), the file (a GIF made a
+  ProRes `.mov` by `assemble.playable`) over the new `graphics/fj-result.js` plate and scrim,
+  both faded 0.3 s; `show<NN>.png`, a show beat's `b` still taken before its show, and
+  report.json's `shows`.
+- A step's chip at its own step (`cues.chip_time`), every chip ended 0.15 s before the next
+  show; `fj-card`'s detail column past its widest label and its footer's spaces kept; `build.py`
+  warns of a "/" in any narration line in every mode, and `--plan` and `--check` print each show
+  (FV-38).
+- `selftest.py` S14–S19 (39 rows); `tools/proof/demo_video_mutants.py`, nine mutants; `STYLE.md`
+  (the show section, a step chip's place, the card, the "/" rule, the stills) and
+  `tools/proof/README.md` follow.
+
+**What each run printed:**
+- `selftest.py`: 39/39 ok (S14 "move 10.5, click 11.6, bare move 12.0"; S17 layout
+  [348.44, 172.0, 1223.11, 688.0] and [480.0, 246.0, 960.0, 540.0]; S10 "13 modules" with
+  `fj-result.js`).
+- `demo_video_mutants.py --all`: 9/9 caught at exactly their rows: `chip-next-press` S14,
+  `show-outside` S15 keys, `show-unsaved` S15 unsaved, `show-missing` S16 absent,
+  `show-no-room` S16 no-room, `show-untimed` S17 seconds, `show-unheld` S17 end,
+  `slash-unwarned` S18, `card-column-fixed` S19. `mutant_anchors.py`: PASS, the new table's 9
+  anchors read.
+- The card, rendered by an assembly copy at frame 150 against 2c90a252's `fj-card.js`: K1 (Save
+  a frame's props) and K2 (the prototype's), the old card as written against the new with the
+  footer single-spaced, byte-equal; K3, both as written, differ, and the new cards show the
+  footers' doubled spaces with nothing else moved; K4, a row "Animated GIF": before, the label
+  ran into "A silent loop…"; after, the detail column starts clear of it.
+- The fixture: Save a frame's kept take (`take.json`, `run-log.json` copied into a scratch
+  `$FJ_DEMO_VIDEOS`; the raw recording read where it is), its "Save Frame" and "Export" beats
+  given a 2.0 s show of a 1920 × 1080 PNG and a 480 × 270 12.5 fps 4 s GIF made from
+  `jellyfish-blue.jpg`, their caption and last-step chips dropped; `--reuse` exit 0 in 15 s (the
+  export 7 s), 55.52 s, −14.0 LUFS, 7 chips. `shows`: jellyfish.png still 1920 × 1080 at
+  18.691–20.691 s, jellyfish.gif gif 480 × 270 at 47.834–49.834 s. `findings`: the export
+  sheet's `dialog-too-tall` alone (#649), no `graphic-warning`. Looked at: `show01.png` and
+  `show02.png` (the plate, the label and name, the file in its window, the caption bar at the
+  foot clear of both); the export at 48.4 s and 49.2 s (the GIF's frames differ, the jellyfish
+  moved); `beat01b.png` and `beat04b.png` (no scrim and no plate). The only file written under
+  `~/devel/framejob-videos` was the take's `.demo.fjcursor`, rewritten from the same run log.
+- `make gate` (under the screen lock): PASS in 148 s (names 2 s, test 145 s; typecheck, fmt,
+  lint and app skipped as unchanged).
+
+**Owed:** the Save a frame story's `show` beats, its stale comment ("a move's chip is placed at the
+beat's next press") and its retake, with the next video batch: its kept take's files were in the
+take's temporary folder, which `record()` removes, so only a new take has them. A re-assembly of
+Save a frame or the prototype now draws its card's footer with the doubled spaces it was written
+with. The commit.

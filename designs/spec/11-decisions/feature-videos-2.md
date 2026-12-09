@@ -246,3 +246,89 @@ when a video needed it), and `--plan`'s estimate, which ran 13–18 % over both 
   `take.json`, `run-log.json` and cached voice lines, the rule gives 106.2 s and 100.5 s (+0.6 %,
   −0.5 %). `record.recorded_seconds` and `worst_case` still read `_estimate`; `_floor`,
   `CARD_OVERLAP` and the total's formula are unchanged.
+
+FV-37 and FV-38 were recorded at FV3a, before its code: four of the pipeline's own problems that
+FV3 batch 1 listed and did not file (`designs/feature-videos.md`, "Not filed", items 3–6).
+
+- **FV-37 — A beat can show a file its take wrote, framed as the result; the take's Exports
+  folder is kept (amends FV-26, FV-31).** An app beat takes `"show": {"file": "$EXPORTS/<name>",
+  "seconds": 3.0, "label": "SAVED", "text": "<name>"}`; only `file` is required, `seconds`
+  defaults to `cues.SHOW_SECONDS` (3.0), `label` to "SAVED" and `text` to the file's name.
+  `cues.validate` refuses, each in `beat '<name>': …` naming the file: a key outside `file`,
+  `seconds`, `label` and `text`; a `file` that is not `"$EXPORTS/<name>"` with a non-empty name
+  holding no "/" (a panel's own test); a suffix outside `cues.SHOW_KINDS` (`.png`, `.jpg`,
+  `.jpeg`, `.heic` a still; `.gif` a GIF; `.mp4`, `.mov` a movie); a name no `panel` step with
+  `answer: "save"` and that `file` saves in this beat or an earlier one; `seconds` not a number of
+  at least `SHOW_MIN` (2.0); `label` or `text` not a string. It reads nothing from disk. The show
+  is the beat's LAST `seconds`, ending `SHOW_TAIL` (0.2 s) before the beat does: the take holds
+  the beat `seconds + SHOW_TAIL` past the end of its last step (`record_once` ends a beat at
+  `cues.beat_end(start, _floor, now, beat)`, `max(start + _floor, now + show_hold)`), and
+  `cues.beat_seconds` counts the same hold, so `--plan` and the recorded length include it;
+  `_floor` and `--reuse`'s check are unchanged. A take keeps its Exports folder:
+  `record.keep_exports` replaces `work/exports/` with a copy of the attempt's Exports folder
+  inside `record()`'s `try`, after its last check and before the `finally` removes the take's
+  folder (`take.json` keeps listing names and bytes). In the cut, a story with a show gets two
+  tracks, `Results` then `Result files`, after `Overlays` and before `Chips` (`Captions` and
+  `Cards` stay in front); a story without one makes the same calls as before. Per show:
+  `cues.show_span` answers its host span (`mark.end − SHOW_TAIL − seconds` to `mark.end −
+  SHOW_TAIL`) and refuses, before the assembly copy launches, a beat whose last `step` row began
+  after the span starts (a take not held for it: "record a new take"); `cues.shown_file` finds
+  the file in `work/exports/`, refusing a name the take did not list and one it listed that the
+  folder does not hold. A still is imported as it is; a GIF, which Frame Job imports as a still
+  (`MediaImporter.imageTypes`), first becomes a ProRes `.mov` in `work/shown/`
+  (`assemble.playable`: ffmpeg `-ignore_loop 0`, `fps=25`, an even size, held on its last frame
+  when it does not loop, `seconds + 0.5` long); a movie is imported as it is, refused by name when
+  shorter than `seconds` and muted when it has sound. The file is one clip on `Result files` over
+  the span, scaled and placed by `cues.show_layout`: `scale = min(1224 / w, 688 / h, 2.0)`
+  (`SHOW_BOX`, `SHOW_MAX_SCALE`), its plate (a 112-unit header, the window, 20 units of pad at
+  the sides and foot) centred in the band y 60–880 (`SHOW_BAND`) and on the canvas's width, so
+  the window's centre is (960, 516) and its `set_video` offset (0, −24); both fade in and out
+  over `SHOW_FADE` (0.3 s). Behind it, on `Results`, `graphics/fj-result.js` ("Frame Job
+  result", static: nothing in it depends on the frame) draws an ink scrim over the canvas at
+  `scrim` (0.55) and a plate in the chip's look: `label` in IBM Plex Mono over `text` in Source
+  Sans 3 (`xml:space="preserve"`), then the window's ink with the plate's stroke, the plate as
+  wide as the widest of the window plus 40, its text plus 60 and its label plus 60, centred on
+  the window. Each show is a still
+  `show<NN>.png` at its middle, and a show beat's closing still (`beat<NN>b`) is taken 0.15 s
+  before its show begins, as one before a focus zooms out is. report.json's `shows` lists each
+  as `{beat, file, kind, size, from, to}` in the cut's seconds. A show beat sets no `caption`:
+  `Captions` is in front of `Result files`, and the band clears only the default bar (one line at
+  y 906–994); a bar lifted to y 310 spans 806–894 over a 1920 × 1080 file's window, whose foot is
+  at 860. `validate` does not refuse the pair; `STYLE.md` says it. Why: nothing in the app shows
+  a saved still or a written GIF (Save Frame's success shows nothing, Show in Finder leaves the
+  app), so FV3 batch 1's Save a frame video showed the results by what Frame Job does show; the
+  file itself, framed as the result in the cut, is what the viewer wanted to see. A show inserted
+  between beats or timed by a cue, APNG, WebM and sound files, and a byte check against
+  `take.json` are left out.
+
+- **FV-38 — A step's chip at its step, `fj-card`'s label column and footer, and "/" in
+  narration (amends FV-29, FV-31, FV-34).** (a) A chip on a step other than a menu, key or panel
+  is placed by `cues.chip_time(run_log, entry, beat_end)`: the first `down` row inside the
+  step's own window (from its `step` row to the next `step` row, else the beat's end); with none,
+  where its last `move` row in that window came to rest; else the step's begin. Before, it was
+  the first `down` row anywhere up to the beat's end, so a `move` step's chip landed at the next
+  click's press. Every chip still ends 0.15 s before the next begins, and now also 0.15 s before
+  the next show begins (the 0.5 s floor kept). (b) `fj-card`'s detail column starts at `max(300,
+  34 + the widest label + 32)` units from the card's pad, the widest measured with
+  `measureText(label, labelFont)` over the rows, and the wrap width shrinks by the same; a card
+  whose labels fit the 300 draws byte for byte as before. Its footer `<text>` carries
+  `xml:space="preserve"`, so a footer's doubled spaces draw: both cards in the tree (Save a
+  frame's and the prototype's) have them, so a re-assembly of either moves its footer, and
+  neither story is edited. (c) `build.py` prints `warning: <where>: the voice reads "/" aloud:
+  <line>` for every line with a "/" (`cues.slash_lines`: the intro, an explainer beat's, an app
+  beat's or the outro's), in every mode, after `validate`: the house voice spent 0.64 s reading
+  the slash of "In/out" as a word. It refuses nothing and adds no finding. (d) `--plan` appends
+  `(shows <name> N s)` to a show beat's line, and `--plan` and `--check` print `show: beat
+  '<name>' holds <name> for N s` per show. (e) The selftest gains S14–S19: S14 `chip_time` (a
+  move then a later click, a click, a move with no `move` rows), S15 `validate`'s show refusals
+  one row each and one accepted, S16 `show_span` and its no-room refusal, `shown_file` (kept, not
+  listed, listed and absent) and `record.keep_exports` replacing an older folder on scratch, S17
+  `beat_seconds` and `beat_end` with a show and `show_layout` at 1920 × 1080 and 480 × 270, S18
+  `slash_lines` (one per place, none for a listen beat or a clean story), S19 `fj-card.js`'s text
+  pins (the footer's `xml:space="preserve"`, no `x0 + pad + 300 * u`, `measureText(` on the
+  label). `tools/proof/demo_video_mutants.py` holds nine mutants of these decisions in a
+  `MUTANTS` table (`{name: (file, anchor, replacement, [rows])}`), each run on a fresh mirror
+  under `tools/proof/work/demo-video-mutants/<name>/` (a copy of `tools/demo-video`, the tree's
+  `tools/proof`, `app` and `designs` linked) by the mirror's own selftest, and exits 0 only when
+  each fails exactly its rows; it is not in `make test` or the gate (`mutant_anchors.py` counts
+  its anchors there).

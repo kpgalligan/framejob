@@ -29,17 +29,20 @@ export function render(frame, props, ctx) {
     { clamp: true });
   const labelFont = { family: "Source Sans 3", size: 46 * u, weight: 700 };
   const detailFont = { family: "Source Sans 3", size: 36 * u, weight: 400 };
+  // The detail column clears the widest label (spec §11 FV-38), never nearer than 300.
+  const widest = Math.max(0, ...rows.map(([label]) => measureText(label, labelFont).width));
+  const column = Math.max(300 * u, 34 * u + widest + 32 * u);
   const items = rows.map(([label, detail], i) => {
     const at = Number.isFinite(marks[i]) ? marks[i] : (i + 1) / (rows.length + 1);
     const lit = interpolate(ctx.progress, [at, at + 0.04], [0, 1], { clamp: true });
     const y = y0 + pad + 70 * u + i * rowHeight;
-    const detailLines = wrapText(detail || "", width - pad * 2 - 300 * u, detailFont).slice(0, 2);
+    const detailLines = wrapText(detail || "", width - pad * 2 - column, detailFont).slice(0, 2);
     return `<g opacity="${0.28 + 0.72 * lit}">
       <rect x="${x0 + pad}" y="${y + 18 * u}" width="${10 * u}" height="${56 * u}" rx="${3 * u}"
             fill="${lit > 0.5 ? EMBER : TEAL}"/>
       <text x="${x0 + pad + 34 * u}" y="${y + 62 * u}" font-family="'Source Sans 3'" font-weight="700"
             font-size="${labelFont.size}" fill="${PAPER}">${escapeXml(label)}</text>
-      ${textLines(detailLines, { x: x0 + pad + 300 * u, y: y + 58 * u, lineHeight: 42 * u,
+      ${textLines(detailLines, { x: x0 + pad + column, y: y + 58 * u, lineHeight: 42 * u,
                                  anchor: "start", fill: "#d9d5cb", font: detailFont })}
     </g>`;
   });
@@ -51,7 +54,7 @@ export function render(frame, props, ctx) {
       <text x="${x0 + pad}" y="${y0 + pad + 30 * u}" font-family="'IBM Plex Mono'" font-weight="500"
             font-size="${26 * u}" letter-spacing="${5 * u}" fill="${BRASS}">${escapeXml(props.title)}</text>
       ${items.join("")}
-      <text x="${x0 + pad}" y="${y0 + height - pad + 10 * u}" font-family="'IBM Plex Mono'" font-weight="500"
+      <text x="${x0 + pad}" y="${y0 + height - pad + 10 * u}" xml:space="preserve" font-family="'IBM Plex Mono'" font-weight="500"
             font-size="${22 * u}" letter-spacing="${3 * u}" fill="${PAPER}" opacity="0.6">${escapeXml(props.footer)}</text>
     </g>`);
 }

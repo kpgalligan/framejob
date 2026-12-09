@@ -14,6 +14,7 @@ graphics are the `fj-*` modules, captions are `fj-caption` clips on a `Captions`
 
 import json
 import shutil
+import subprocess
 import tempfile
 import time
 from pathlib import Path
@@ -51,6 +52,26 @@ def tone_measure(movie, span, seconds):
     return {"hz": hz, "inside_db": inside, "outside_db": max(outside) if outside else None}
 
 
+def playable(path, seconds, folder):
+    """A GIF as a ProRes `.mov` in `folder` (spec §11 FV-37): Frame Job imports a GIF as a still.
+    25 fps at an even size, looping as the GIF loops and held on its last frame when it does
+    not, `seconds + 0.5` long."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    movie = folder / (Path(path).stem + ".mov")
+    length = seconds + 0.5
+    made = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-ignore_loop", "0", "-i", str(path),
+         "-vf", f"fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2,"
+                f"tpad=stop_mode=clone:stop_duration={length:.3f}",
+         "-t", f"{length:.3f}", "-an", "-c:v", "prores_ks", "-profile:v", "3",
+         "-pix_fmt", "yuv422p10le", str(movie)], capture_output=True, text=True)
+    if made.returncode != 0:
+        raise RuntimeError(f"{Path(path).name}: ffmpeg could not make it playable: "
+                           f"{made.stderr.strip()[-400:]}")
+    return movie
+
+
 def assemble(story, beats, saved, work, out):
     """Builds the cut from a saved take and exports it. Answers the report's assembly keys."""
     slug = story["slug"]
@@ -74,6 +95,15 @@ def assemble(story, beats, saved, work, out):
     total = outro_at + story["_outro_len"]
     spans = cues.listen_spans(beats, marks, on_timeline)
     warnings = []
+    # Each beat's show (FV-37), checked before the assembly copy launches: its span, cut seconds.
+    shows = []
+    for index, (beat, mark) in enumerate(zip(beats, marks)):
+        if beat.get("show"):
+            a, b = cues.show_span(beat, mark, run_log)
+            path = cues.shown_file(beat, saved.get("exports"), work / "exports")
+            shows.append({"index": index, "beat": beat, "path": path,
+                          "kind": cues.SHOW_KINDS[path.suffix.lower()],
+                          "from": on_timeline(a), "to": on_timeline(b)})
 
     folder = Path(tempfile.mkdtemp(prefix="fj-assembly-"))
     copy = instance = None
@@ -109,18 +139,25 @@ def assemble(story, beats, saved, work, out):
             arguments = {"name": name} if index is None else {"name": name, "index": index}
             return new_id(call("add_track", **arguments), "new_tracks")
 
-        backdrop, overlays, chips = track("Backdrop"), track("Overlays"), track("Chips")
+        backdrop, overlays = track("Backdrop"), track("Overlays")
+        if shows:
+            results, result_files = track("Results"), track("Result files")
+        chips = track("Chips")
         captions_track, cards = track("Captions"), track("Cards")
         take_audio = track("Take audio", 0)
         voices, bed = track("Voice", 0), track("Music", 0)
 
-        def graphic(on, name, at, seconds, props, fade_out=None):
+        def graphic(on, name, at, seconds, props, fade_out=None, fade_in=None):
             clip = new_id(call("add_graphic_clip", track=on, name=name, at=ticks(at),
                                duration=ticks(at + seconds) - ticks(at), props=props),
                           "new_clips")
+            motion = {}
+            if fade_in:
+                motion["in"] = {"kind": "fade", "duration": ticks(fade_in)}
             if fade_out:
-                call("set_video", clips=[clip], patch={
-                    "motion": {"out": {"kind": "fade", "duration": ticks(fade_out)}}})
+                motion["out"] = {"kind": "fade", "duration": ticks(fade_out)}
+            if motion:
+                call("set_video", clips=[clip], patch={"motion": motion})
             return clip
 
         def sound(on, path, at):
@@ -236,6 +273,38 @@ def assemble(story, beats, saved, work, out):
                                                          seconds)
                 graphic(overlays, overlay["name"], intro + beat["_start"] + start, seconds, props)
 
+        # Shows (FV-37): the file on Result files over its plate on Results, both faded.
+        fade = {"kind": "fade", "duration": ticks(cues.SHOW_FADE)}
+        for show in shows:
+            seconds = show["to"] - show["from"]
+            path = show["path"]
+            if show["kind"] == "gif":
+                path = playable(path, seconds, work / "shown")
+            shown_media = call("import_media", path=str(path))["media"]
+            row = next(m for m in call("get_project")["project"].get("media", [])
+                       if m["id"] == shown_media)
+            if show["kind"] == "movie" and row.get("duration", 0) / TICKS < seconds:
+                raise RuntimeError(f"beat {show['beat']['name']!r}: {path.name} is "
+                                   f"{row.get('duration', 0) / TICKS:.2f} s, shorter than its "
+                                   f"{seconds:.2f} s show")
+            shown_clip = new_id(call("add_clip", track=result_files, media=shown_media,
+                                     at=ticks(show["from"])), "new_clips")
+            call("trim_end", clip=shown_clip, to=ticks(show["to"]))
+            if show["kind"] == "movie" and row.get("has_audio"):
+                call("set_audio", clips=[shown_clip], patch={"muted": True})
+            show["size"] = [row["width"], row["height"]]
+            layout = cues.show_layout(show["size"])
+            call("set_video", clips=[shown_clip], patch={
+                "scale": layout["scale"], "x": layout["x"], "y": layout["y"],
+                "motion": {"in": fade, "out": fade}})
+            x, y, width, height = layout["window"]
+            spec = show["beat"]["show"]
+            graphic(results, "fj-result", show["from"], seconds,
+                    {"label": spec.get("label", "SAVED"),
+                     "text": spec.get("text", cues.show_name(spec)),
+                     "x": x, "y": y, "width": width, "height": height},
+                    fade_out=cues.SHOW_FADE, fade_in=cues.SHOW_FADE)
+
         # Chips: the beat's own, one for every menu the take chose, a key's, a panel's and any
         # other step's `chip`, and a cut wait's. Each chip ends before the next begins.
         planned = []
@@ -265,8 +334,7 @@ def assemble(story, beats, saved, work, out):
                 for entry, step in zip(begun, chosen):
                     if not step.get("chip"):
                         continue
-                    press = next((e["t"] for e in run_log if e["kind"] == "down"
-                                  and entry["t"] <= e["t"] <= mark["end"]), entry["t"])
+                    press = cues.chip_time(run_log, entry, mark["end"])
                     props = dict(chip_base, label=action.upper())
                     props.update(step["chip"])
                     planned.append((on_timeline(press) - 0.1, 2.6, props))
@@ -278,6 +346,9 @@ def assemble(story, beats, saved, work, out):
         for i, (at, seconds, props) in enumerate(planned):
             if i + 1 < len(planned):
                 seconds = max(0.5, min(seconds, planned[i + 1][0] - at - 0.15))
+            following = [show["from"] for show in shows if show["from"] > at]
+            if following:  # a chip ends before the next show begins (FV-38)
+                seconds = max(0.5, min(seconds, min(following) - at - 0.15))
             graphic(chips, "fj-chip", at, seconds, props)
 
         # Sound: narration ducks the bed; a listen beat has no voice clip and no caption.
@@ -323,6 +394,9 @@ def assemble(story, beats, saved, work, out):
         checks = [("title", min(2.5, intro - 0.3)), ("outro", outro_at + 2.5)]
         for i, beat in enumerate(story["explain"], 1):
             checks.append((f"explain{i}", intro + beat["_start"] + beat["_len"] * 0.8))
+        for i, show in enumerate(shows, 1):
+            checks.append((f"show{i:02d}", (show["from"] + show["to"]) / 2))
+        show_from = {show["index"]: show["from"] for show in shows}
         with open(package / "project.json") as f:
             clips = json.load(f).get("clips", [])
         moves = sorted((clip_start + a["start"] / TICKS,
@@ -340,6 +414,8 @@ def assemble(story, beats, saved, work, out):
             for share, suffix in ((0.5, "a"), (0.95, "b")):
                 at = begun + (ended - begun) * share
                 if suffix == "b":
+                    if i - 1 in show_from:
+                        at = min(at, show_from[i - 1] - 0.15)
                     if i - 1 in focus_out:
                         at = min(at, focus_out[i - 1] - 0.15)
                     if i == len(marks):
@@ -399,4 +475,8 @@ def assemble(story, beats, saved, work, out):
             "seconds": round(total, 2), "cursor": landed, "zooms": zooms, "chips": len(planned),
             "cuts": [{"waited": round(w, 2), "removed": round(b - a, 2)} for a, b, w, _ in cuts],
             "listens": listens, "warnings": warnings,
+            "shows": [{"beat": show["beat"]["name"], "file": show["path"].name,
+                       "kind": show["kind"], "size": show["size"],
+                       "from": round(show["from"], 3), "to": round(show["to"], 3)}
+                      for show in shows],
             "stills": sorted(str(p) for p in stills.glob("*.png"))}

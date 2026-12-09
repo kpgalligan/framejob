@@ -33,6 +33,9 @@ whole `expect`).
 - The story's `about` holds the title, the description and the tags (`<slug>.meta.json`).
 - The house voice is ElevenLabs' Matilda; `"voice": "say"` (or `--voice say`) uses macOS `say`,
   free, for a draft or a prototype.
+- No "/" in a line: the voice reads it aloud (0.64 s on the slash of "In/out"). Say "the range
+  you marked", "and" or "or" instead. Every mode of `build.py` prints `warning: <where>: the voice
+  reads "/" aloud: <line>` for each line that has one (FV-38).
 
 ## Timing
 
@@ -90,6 +93,31 @@ or a sheet's button; `--check` does not resolve it).
   change its text or place. A bare key (space, J, K, L) has no keycap, so give its step a `chip`
   naming the key and what it did. A save answered ahead shows nothing on screen: chip the click
   that writes it. A beat's `"chip": (label, text)` stays up through the beat.
+- Any other step's chip lands at that step (FV-38): at its own press, else where its last move
+  came to rest (a `move` step's chip appears as its glide stops), else when it began. Every chip
+  ends 0.15 s before the next chip, and before the next show.
+
+## Showing a file the take wrote
+
+A beat can show a file its take saved, framed as the result over the cut (FV-37):
+`"show": {"file": "$EXPORTS/<name>", "seconds": 3.0, "label": "SAVED", "text": "<name>"}`, only
+`file` required. The file must be saved by a `panel {answer: "save", file}` step in that beat or
+an earlier one; a still (`.png`, `.jpg`, `.jpeg`, `.heic`), a `.gif` or a movie (`.mp4`, `.mov`,
+at least `seconds` long, muted). `seconds` is at least 2.
+
+- The show is the beat's last `seconds`, ending 0.2 s before the beat does: the take holds the
+  beat that long after its last step ends (`--plan` counts it), so the last step's result stays
+  on screen under the show's scrim. Put the step that writes the file early enough in the beat
+  for the narration to say what the show then shows.
+- The take copies its Exports folder to `out/<slug>/work/exports/`; a take recorded before the
+  show existed kept none, so a story that adds a show takes a new take, not `--reuse`.
+- In the cut the canvas dims, a plate with the label over the text appears, and the file sits in
+  its window, at most 1224 × 688 and twice its size, centred above the caption bar; a GIF plays
+  as it loops. Both fade over 0.3 s.
+- **A show beat sets no `caption`.** The caption bar is in front of the shown file, and the show
+  clears only the default bar (one line at y 906–994): a bar lifted to `"y": 310` spans 806–894,
+  over a 1920 × 1080 file's window, whose foot is at 860.
+- Drop a chip that only named the file the show now shows.
 
 ## Listen beats
 
@@ -177,9 +205,12 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
   `voice`, `music`, `music_volume`, `chip_at`.
 - Explainer beat: `name`, `say`, `overlays` (`[{name, props, at, duration, mark_words}]`: an
   `fj-card` or `fj-timeline` lights each row or clip as the narration reaches its words), `tail`
-  (0.8 s past the line), `min`.
-- App beat: `name`, `say`, `steps`, `tail` (0.7 s), `min`, `zoom`, `focus`, `chip`, `caption`;
-  or `listen: True` with `min` and an optional `tone`, and no `say`.
+  (0.8 s past the line), `min`. An `fj-card`'s detail column starts 300 units in, or past its
+  widest label when that is wider, and its footer draws every space it is given: write a
+  footer's spaces as you want them seen (FV-38).
+- App beat: `name`, `say`, `steps`, `tail` (0.7 s), `min`, `zoom`, `focus`, `chip`, `caption`,
+  `show` (a file the take wrote; then no `caption`); or `listen: True` with `min` and an optional
+  `tone`, and no `say`.
 - Refused by name (Doctored's, not taken here): `photo`, `document`, `make_document`, `open`,
   `files`, `view`, `models`, `working_limit_gib`, `alerts`, `relaunch`, `unsaved_session`,
   `terminal`, `app_folder`, `youtube`.
@@ -212,15 +243,15 @@ rule).
    input, then the assembly); `--reuse` re-assembles the last take when every beat's length
    still fits.
 2. Look at every still in `out/<slug>/stills/` (title, explain*, beat*a/b at the middle and end
-   of each beat, the end taken before a focus zooms out and before the outro card), or one
-   contact sheet of them:
+   of each beat, the end taken before a focus zooms out, before a show begins and before the
+   outro card; show*.png at the middle of each show), or one contact sheet of them:
    `montage -font /System/Library/Fonts/Supplemental/Arial.ttf out/<slug>/stills/*.png -tile 6x
    -geometry 480x270+4+4 out/<slug>/stills/contact.png` (without `-font` it fails here with
    "unable to read font").
    A video passes when its stills are clean: the result each line names is on screen, nothing is
    cut off, no chip covers what matters.
-3. report.json: `take.history` holds the edits the story made, `take.owner_prefs_changed` is
-   empty, `export.loudness` is −14 LUFS, each listen tone passes, `spend.dollars` is what you
+3. report.json: `take.history` holds the edits the story made, `shows` lists each show's file,
+   kind, size and span, `take.owner_prefs_changed` is empty, `export.loudness` is −14 LUFS, each listen tone passes, `spend.dollars` is what you
    expected, and `findings` is read row by row.
 4. `python3 tools/demo-video/catalog.py` adds it to `~/devel/framejob-videos/catalog.json` and
    `CATALOG.md`.

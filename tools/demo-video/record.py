@@ -249,7 +249,7 @@ def record_once(story, beats, work, folder, exe, recorder, takes, secrets, spend
                         break
                 if failure:
                     break
-                rest = start + beat["_floor"] - host_now()
+                rest = cues.beat_end(start, beat["_floor"], host_now(), beat) - host_now()
                 if rest > 0:
                     time.sleep(rest)
                 ended = host_now()
@@ -350,6 +350,7 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
         middle = (first["start"] + first["end"]) / 2 - geometry["anchor_host_us"] / 1e6
         picture = take.flat_picture(recording["path"], (shown["left"], shown["top"],
                                                         shown["width"], shown["height"]), middle)
+        keep_exports(attempt_folder / "Exports", work)
     finally:
         def stop_subject():
             if live["subject"] is not None:
@@ -403,6 +404,19 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
     with open(work / "take.json", "w") as f:
         json.dump(saved, f, indent=1)
     return saved
+
+
+def keep_exports(exports, work):
+    """The attempt's Exports folder copied to `work/exports`, replacing an older one, so a beat's
+    `show` can place a file the take wrote (spec §11 FV-37): the take's own folder is removed
+    when the take ends. Answers the copy."""
+    kept = Path(work) / "exports"
+    shutil.rmtree(kept, ignore_errors=True)
+    if Path(exports).is_dir():
+        shutil.copytree(exports, kept)
+    else:
+        kept.mkdir(parents=True)
+    return kept
 
 
 def flat(picture):

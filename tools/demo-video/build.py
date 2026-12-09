@@ -152,6 +152,14 @@ def findings(report, saved, work):
     return out
 
 
+def print_shows(beats):
+    """One line per beat's show (FV-38): what it holds and for how long."""
+    for beat in beats:
+        if beat.get("show"):
+            print(f"show: beat {beat['name']!r} holds {cues.show_name(beat['show'])} for "
+                  f"{beat['show'].get('seconds', cues.SHOW_SECONDS):g} s", flush=True)
+
+
 def main():
     take.on_signals()
     parser = argparse.ArgumentParser(description=__doc__,
@@ -177,11 +185,14 @@ def main():
 
     story, beats = load_story(options.story)
     cues.validate(story, beats)
+    for where, line in cues.slash_lines(story, beats):
+        print(f"warning: {where}: the voice reads \"/\" aloud: {line}", flush=True)
     out = VIDEOS / "out" / story["slug"]
     work = out / "work"
     (work / "takes").mkdir(parents=True, exist_ok=True)
 
     if options.check:  # before `plan`: voices nothing, reads no voice key, needs no timing
+        print_shows(beats)
         with take.take_lock():
             return record.check(story, beats, work)
 
@@ -222,7 +233,11 @@ def main():
             print(f"  {beat['name']}: voice {beat['_vo']:.1f} s, at least {beat['_floor']:.1f} s, "
                   f"about {beat['_cut_estimate']:.1f} s"
                   + (f" ({cut:.1f} s of waits cut)" if cut > 0.05 else "")
-                  + (" (listen)" if beat.get("listen") else ""))
+                  + (" (listen)" if beat.get("listen") else "")
+                  + (f" (shows {cues.show_name(beat['show'])} "
+                     f"{beat['show'].get('seconds', cues.SHOW_SECONDS):g} s)"
+                     if beat.get("show") else ""))
+        print_shows(beats)
         return 0
     if options.reuse:
         with open(work / "take.json") as f:

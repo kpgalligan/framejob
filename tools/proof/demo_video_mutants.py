@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""The feature-video pipeline's mutants (road map "feature-videos" FV3a, spec §11 FV-37, FV-38):
+each breaks one decision of FV3a in a mirror of the tree, and `tools/demo-video/selftest.py` run
+there must fail exactly that mutant's rows.
+
+    python3 tools/proof/demo_video_mutants.py --mutant NAME   # one mutant
+    python3 tools/proof/demo_video_mutants.py --all           # all nine
+
+A mirror is `tools/proof/work/demo-video-mutants/<name>/`, made fresh for each mutant: a copy of
+`tools/demo-video` (no `__pycache__`) at `tools/demo-video`, and `tools/proof`, `app` and
+`designs` linked to the tree's (the selftest reads `CloudEstimate.swift`, the wordmark JSON and
+imports `tools/proof`'s modules). The anchor must occur exactly once in the mirror's file. The
+failed rows are read from the selftest's last line (`FAILED [...]`). No app, no ffmpeg, no
+network; the tree is never edited. Exit 0 only when every mutant run fails exactly its rows.
+"""
+
+import argparse
+import ast
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WORK = ROOT / "tools" / "proof" / "work" / "demo-video-mutants"
+LINKED = ("tools/proof", "app", "designs")
+
+# name: (file, anchor, replacement, [the selftest rows it must fail]); files repo-relative.
+MUTANTS = {
+    # FV-38 (a): a step's chip searched past its own step's window.
+    "chip-next-press": (
+        "tools/demo-video/cues.py",
+        'inside = [e for e in run_log if entry["t"] <= e["t"] < end]',
+        'inside = [e for e in run_log if entry["t"] <= e["t"]]',
+        ["S14"]),
+    # FV-37: a show's stray key taken.
+    "show-outside": (
+        "tools/demo-video/cues.py",
+        "stray = sorted(set(show) - SHOW_KEYS)",
+        "stray = []",
+        ["S15 keys"]),
+    # FV-37: a show of a file no panel saved by then taken.
+    "show-unsaved": (
+        "tools/demo-video/cues.py",
+        "    if file not in saved:\n",
+        "    if False:\n",
+        ["S15 unsaved"]),
+    # FV-37: a listed file the kept folder lacks answered anyway.
+    "show-missing": (
+        "tools/demo-video/cues.py",
+        "    if not path.is_file():\n",
+        "    if False:\n",
+        ["S16 absent"]),
+    # FV-37: a show over a beat's last step answered anyway.
+    "show-no-room": (
+        "tools/demo-video/cues.py",
+        "    if steps and steps[-1] > start:\n",
+        "    if False:\n",
+        ["S16 no-room"]),
+    # FV-37: `--plan` and the recorded length without the show's hold.
+    "show-untimed": (
+        "tools/demo-video/cues.py",
+        "    return now + show_hold(beat)\n",
+        "    return now\n",
+        ["S17 seconds"]),
+    # FV-37: the take not holding a beat for its show.
+    "show-unheld": (
+        "tools/demo-video/cues.py",
+        "return max(start + floor, done + show_hold(beat))",
+        "return max(start + floor, done)",
+        ["S17 end"]),
+    # FV-38 (c): an app beat's line never warned of.
+    "slash-unwarned": (
+        "tools/demo-video/cues.py",
+        """lines += [(f"beat {b.get('name')!r}", b.get("say")) for b in beats]""",
+        "lines += []",
+        ["S18"]),
+    # FV-38 (b): the card's detail column back at a fixed 300.
+    "card-column-fixed": (
+        "tools/demo-video/graphics/fj-card.js",
+        "x: x0 + pad + column,",
+        "x: x0 + pad + 300 * u,",
+        ["S19"]),
+}
+
+
+def mirror(name):
+    """A fresh mirror for `name`: tools/demo-video copied, the rest linked."""
+    folder = WORK / name
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / "tools").mkdir(parents=True)
+    shutil.copytree(ROOT / "tools" / "demo-video", folder / "tools" / "demo-video",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for linked in LINKED:
+        (folder / linked).symlink_to(ROOT / linked)
+    return folder
+
+
+def run(name):
+    """One mutant: answers (exactly its rows, what to print)."""
+    path, anchor, replacement, rows = MUTANTS[name]
+    folder = mirror(name)
+    target = folder / path
+    text = target.read_text()
+    count = text.count(anchor)
+    if count != 1:
+        return False, f"{name}: the anchor occurs {count} times in {path}"
+    target.write_text(text.replace(anchor, replacement))
+    done = subprocess.run([sys.executable, str(folder / "tools" / "demo-video" / "selftest.py")],
+                          capture_output=True, text=True, timeout=300)
+    lines = done.stdout.strip().splitlines()
+    last = lines[-1] if lines else ""
+    found = re.search(r"FAILED (\[.*\])\s*$", last)
+    failed = sorted(ast.literal_eval(found.group(1))) if found else []
+    if failed == sorted(rows) and done.returncode == 1:
+        return True, f"{name}: CAUGHT at {failed}"
+    if not failed:
+        return False, f"{name}: SURVIVED (exit {done.returncode}: {last or done.stderr[-300:]})"
+    return False, f"{name}: failed {failed}, not exactly {sorted(rows)}"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--mutant", choices=sorted(MUTANTS))
+    which.add_argument("--all", action="store_true")
+    options = parser.parse_args()
+    names = sorted(MUTANTS) if options.all else [options.mutant]
+    results = []
+    for name in names:
+        ok, line = run(name)
+        results.append(ok)
+        print(f"  {'ok  ' if ok else 'FAIL'} {line}", flush=True)
+    print(f"{sum(results)}/{len(results)} mutants caught at exactly their rows")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

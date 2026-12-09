@@ -34212,3 +34212,33 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.p
 
 The last five rows are the recorded runs, on the final instrument with the window on an unshaded
 screen.
+
+## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; nine mutants; spec §11 FV-37, FV-38)
+
+The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19 (in
+`make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
+`tools/proof/work/demo-video-mutants/<name>/`, fresh per mutant: a copy of `tools/demo-video`
+(no `__pycache__`) and links to the tree's `tools/proof`, `app` and `designs`. The table is
+`MUTANTS = {name: (file, anchor, replacement, [rows])}`; the anchor must occur once in the
+mirror's file, and the run passes only when the selftest fails exactly the mutant's rows, read
+from its last line (`FAILED [...]`). No app, no ffmpeg, no network; not in `make test` or the gate.
+
+| Mutant | Breaks | Rows |
+|---|---|---|
+| `chip-next-press` | a step's chip searched past its own window (`cues.chip_time`) | S14 |
+| `show-outside` | a show's stray key taken | S15 keys |
+| `show-unsaved` | a show of a file no panel saved by then taken | S15 unsaved |
+| `show-missing` | a listed file the kept Exports folder lacks answered (`cues.shown_file`) | S16 absent |
+| `show-no-room` | a show over the beat's last step answered (`cues.show_span`) | S16 no-room |
+| `show-untimed` | `cues.beat_seconds` without the show's hold | S17 seconds |
+| `show-unheld` | `cues.beat_end` without it | S17 end |
+| `slash-unwarned` | an app beat's "/" line not warned of (`cues.slash_lines`) | S18 |
+| `card-column-fixed` | `fj-card`'s detail column back at a fixed 300 | S19 |
+
+```sh
+python3 tools/demo-video/selftest.py
+python3 tools/proof/demo_video_mutants.py --mutant NAME
+python3 tools/proof/demo_video_mutants.py --all
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV3a record.

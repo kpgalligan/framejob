@@ -35,8 +35,24 @@ STORY_KEYS = {"slug", "format", "pages", "media", "make", "setup", "launch", "co
               "intro", "explain", "beats", "outro", "about", "captions", "cloud", "assistant",
               "assistant_budget", "cloud_seconds", "voice", "music", "music_volume", "chip_at"}
 APP_BEAT_KEYS = {"name", "say", "steps", "tail", "min", "zoom", "focus", "chip", "caption",
-                 "listen", "tone"}
+                 "listen", "tone", "show"}
 EXPLAIN_KEYS = {"name", "say", "overlays", "tail", "min"}
+# A beat's `show` (spec §11 FV-37): a file the take wrote, shown over the beat's last `seconds`,
+# ending SHOW_TAIL before the beat does, faded in and out over SHOW_FADE. The file's window fits
+# SHOW_BOX (canvas pixels) at most SHOW_MAX_SCALE, under a SHOW_HEADER of label and text with
+# SHOW_PAD at its sides and foot, the plate centred in SHOW_BAND (y from, to).
+SHOW_SECONDS = 3.0
+SHOW_MIN = 2.0
+SHOW_TAIL = 0.2
+SHOW_FADE = 0.3
+SHOW_BOX = (1224, 688)
+SHOW_BAND = (60, 880)
+SHOW_HEADER = 112
+SHOW_PAD = 20
+SHOW_MAX_SCALE = 2.0
+SHOW_KEYS = {"file", "seconds", "label", "text"}
+SHOW_KINDS = {".png": "still", ".jpg": "still", ".jpeg": "still", ".heic": "still", ".gif": "gif",
+              ".mp4": "movie", ".mov": "movie"}
 
 
 # ---------------------------------------------------------------- steps
@@ -80,7 +96,8 @@ def beat_seconds(beat, cut=False):
     """A beat's length as the take schedules it (spec §11 FV-36): its steps in order from 0, a
     cue moving the clock on to when the narration reaches its words (`VOICE_LEAD` plus the
     words' time, less the cue's lead, 0.15 s by default), never back, its word found after the
-    last cue's as `record.record` finds it."""
+    last cue's as `record.record` finds it. A beat with a `show` is held its `show_hold` past its
+    last step (FV-37)."""
     now, cursor = 0.0, 0
     for step in beat["steps"]:
         if "cue" in step:
@@ -89,7 +106,96 @@ def beat_seconds(beat, cut=False):
             now = max(now, VOICE_LEAD + at - step.get("lead", 0.15))
         else:
             now += step_seconds(step, cut)
-    return now
+    return now + show_hold(beat)
+
+
+# ---------------------------------------------------------------- shows (FV-37)
+
+def show_name(show):
+    """The `<name>` of a show's `"$EXPORTS/<name>"`."""
+    return show["file"][len(EXPORTS) + 1:]
+
+
+def show_hold(beat):
+    """How long the take holds a beat past its last step for its show: the show's seconds and
+    SHOW_TAIL, 0.0 with no show."""
+    show = beat.get("show")
+    return show.get("seconds", SHOW_SECONDS) + SHOW_TAIL if show else 0.0
+
+
+def beat_end(start, floor, done, beat):
+    """When the take ends a beat (host seconds): its least length from its start, or its show's
+    hold after its last step ended at `done`, whichever is later."""
+    return max(start + floor, done + show_hold(beat))
+
+
+def show_span(beat, mark, run_log):
+    """A show's (from, to) in host seconds: the beat's last `seconds`, ending SHOW_TAIL before it
+    does. A beat whose last step began after `from` was not held for its show: refused."""
+    seconds = beat["show"].get("seconds", SHOW_SECONDS)
+    to = mark["end"] - SHOW_TAIL
+    start = to - seconds
+    steps = [e["t"] for e in run_log if e["kind"] == "step"
+             and mark["start"] <= e["t"] <= mark["end"]]
+    if steps and steps[-1] > start:
+        raise SystemExit(f"beat {beat['name']!r}: no room for its {seconds:g} s show of "
+                         f"{show_name(beat['show'])}: its last step began {steps[-1] - start:.2f} s "
+                         "after the show would; record a new take")
+    return start, to
+
+
+def shown_file(beat, exports, folder):
+    """The file a beat shows, in the take's kept Exports folder (`folder`, work/exports):
+    refused by name when `exports` (take.json's rows) does not list it or the folder lacks it."""
+    name = show_name(beat["show"])
+    listed = [row["name"] for row in exports or []]
+    if name not in listed:
+        raise SystemExit(f"beat {beat['name']!r}: its show's file {name} is not among the take's "
+                         f"exports {listed}")
+    path = Path(folder) / name
+    if not path.is_file():
+        raise SystemExit(f"beat {beat['name']!r}: the take wrote {name}, but {folder} does not "
+                         "hold it (a take before FV-37 kept no Exports folder); record a new take")
+    return path
+
+
+def show_layout(size, canvas=CANVAS):
+    """A shown file of `size` (pixels) on the canvas: {"scale", "x", "y" (set_video's offset from
+    the canvas's centre, y down), "window": [x, y, w, h] (canvas pixels)}. The window fits
+    SHOW_BOX at most SHOW_MAX_SCALE; the plate (header, window, pad) is centred in SHOW_BAND and
+    on the canvas's width."""
+    w, h = size
+    scale = min(SHOW_BOX[0] / w, SHOW_BOX[1] / h, SHOW_MAX_SCALE)
+    width, height = w * scale, h * scale
+    middle = (SHOW_BAND[0] + SHOW_BAND[1]) / 2 + (SHOW_HEADER - SHOW_PAD) / 2
+    return {"scale": scale, "x": 0.0, "y": middle - canvas[1] / 2,
+            "window": [canvas[0] / 2 - width / 2, middle - height / 2, width, height]}
+
+
+# ---------------------------------------------------------------- chips and lines
+
+def chip_time(run_log, entry, beat_end):
+    """Where a step's chip goes (FV-38): its first `down` row inside its own window, from its
+    `step` row `entry` to the next `step` row (else `beat_end`); with none, its last `move`
+    row there (where its glide came to rest); else its begin."""
+    later = [e["t"] for e in run_log if e["kind"] == "step" and e["t"] > entry["t"]]
+    end = min(later) if later else beat_end
+    inside = [e for e in run_log if entry["t"] <= e["t"] < end]
+    press = next((e["t"] for e in inside if e["kind"] == "down"), None)
+    if press is not None:
+        return press
+    moves = [e["t"] for e in inside if e["kind"] == "move"]
+    return moves[-1] if moves else entry["t"]
+
+
+def slash_lines(story, beats):
+    """Every narration line holding "/", which the voice reads aloud (FV-38): [(where, line)],
+    `where` "intro", "explainer beat 'n'", "beat 'n'" or "outro"."""
+    lines = [("intro", story.get("intro"))]
+    lines += [(f"explainer beat {b.get('name')!r}", b.get("say")) for b in story.get("explain", [])]
+    lines += [(f"beat {b.get('name')!r}", b.get("say")) for b in beats]
+    lines.append(("outro", (story.get("outro") or {}).get("say")))
+    return [(where, text) for where, text in lines if isinstance(text, str) and "/" in text]
 
 
 def sent_step(step, exports=None):
@@ -320,6 +426,32 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _validate_show(slug, name, show, saved):
+    """A beat's `show` (FV-37), each refusal naming its file."""
+    if not isinstance(show, dict):
+        _refuse(slug, f"beat {name!r}: show is {{\"file\": \"{EXPORTS}/<name>\", \"seconds\", "
+                      "\"label\", \"text\"}")
+    file = show.get("file")
+    stray = sorted(set(show) - SHOW_KEYS)
+    if stray:
+        _refuse(slug, f"beat {name!r}: show {file} takes no {stray}")
+    if not (isinstance(file, str) and file.startswith(EXPORTS + "/")
+            and "/" not in file[len(EXPORTS) + 1:] and file[len(EXPORTS) + 1:]):
+        _refuse(slug, f"beat {name!r}: show's file {file!r} is \"{EXPORTS}/<name>\", a file the "
+                      "take saved into its own Exports folder")
+    if Path(file).suffix.lower() not in SHOW_KINDS:
+        _refuse(slug, f"beat {name!r}: show {file}: not one of {sorted(SHOW_KINDS)}")
+    if file not in saved:
+        _refuse(slug, f"beat {name!r}: show {file}: no panel step with answer \"save\" saves it "
+                      "in this beat or an earlier one")
+    if "seconds" in show and (not _number(show["seconds"]) or show["seconds"] < SHOW_MIN):
+        _refuse(slug, f"beat {name!r}: show {file}: seconds is a number of at least "
+                      f"{SHOW_MIN:g} s")
+    for key in ("label", "text"):
+        if key in show and not isinstance(show[key], str):
+            _refuse(slug, f"beat {name!r}: show {file}: {key} is a string")
+
+
 def validate(story, beats):
     """Refuses, by name, a story or beat the pipeline cannot build (SystemExit). Reads nothing
     from disk: whether a media file exists is the builder's to check."""
@@ -350,6 +482,7 @@ def validate(story, beats):
     if tall and content_w * 9 > content_h * 16:
         _refuse(slug, f"content {content_w} x {content_h}: wider than 16:9")
     has_cut = False
+    saved = set()  # every "$EXPORTS/<name>" a panel saves, in this beat or an earlier one
     for beat in story.get("explain", []):
         stray = sorted(set(beat) - EXPLAIN_KEYS)
         if stray:
@@ -379,6 +512,10 @@ def validate(story, beats):
                     and step["file"][len(EXPORTS) + 1:]):
                 _refuse(slug, f"beat {name!r}: a panel's file is \"{EXPORTS}/<name>\", written "
                               "into the take's own Exports folder")
+            if step.get("action") == "panel" and step.get("answer") == "save":
+                saved.add(step.get("file"))
+        if "show" in beat:
+            _validate_show(slug, name, beat["show"], saved)
         if beat.get("listen"):
             if "say" in beat:
                 _refuse(slug, f"beat {name!r}: a listen beat has no say (its sound is the take's)")

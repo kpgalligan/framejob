@@ -35,8 +35,23 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
 - S13: `cues.beat_seconds` over a beat with cues (spec §11 FV-36): a cue moves the clock on to
   its words' time on the narration, a passed cue leaves it, and with `cut` a cut wait counts its
   keep.
+- S14: `cues.chip_time` (spec §11 FV-38): a move then a later click puts the move's chip at its
+  rest and the click's at its own press; a move with no `move` rows at its begin.
+- S15: `cues.validate`'s show refusals, one row each (a stray key, a file not
+  `$EXPORTS/<name>`, a kind outside `SHOW_KINDS`, a file no panel saved in this beat or an
+  earlier one, `seconds` under 2, `label` and `text` not strings), and one accepted (FV-37).
+- S16: `cues.show_span` (the span; a beat whose last step began inside it refused),
+  `cues.shown_file` (kept; not listed; listed and absent) and `record.keep_exports` replacing
+  an older folder, on scratch.
+- S17: `cues.beat_seconds` and `cues.beat_end` with a show, and `cues.show_layout` for a
+  1920 x 1080 file and a 480 x 270 one.
+- S18: `cues.slash_lines`: one row per place (intro, explainer beat, beat, outro), none for a
+  listen beat or a clean story.
+- S19: `graphics/fj-card.js`'s text pins: the footer's `xml:space="preserve"`, no fixed
+  `x0 + pad + 300 * u` column, `measureText(` on the label.
 
-Exit 1 on any failed row.
+Exit 1 on any failed row. The last line names the failed rows (`FAILED [...]`), which
+`tools/proof/demo_video_mutants.py` reads.
 """
 
 import json
@@ -418,11 +433,140 @@ def s13():
     check("S13", ok, f"beat {whole:.4f} s, cut {cut:.4f} s")
 
 
+def s14():
+    log = [{"kind": "step", "action": "move", "t": 10.0},
+           {"kind": "move", "t": 10.2, "x": 1, "y": 1},
+           {"kind": "move", "t": 10.5, "x": 2, "y": 2},
+           {"kind": "step", "action": "click", "t": 11.0},
+           {"kind": "move", "t": 11.3, "x": 3, "y": 3},
+           {"kind": "down", "t": 11.6, "x": 3, "y": 3},
+           {"kind": "up", "t": 11.7, "x": 3, "y": 3},
+           {"kind": "step", "action": "move", "t": 12.0}]
+    times = [cues.chip_time(log, log[i], 13.0) for i in (0, 3, 7)]
+    check("S14", times == [10.5, 11.6, 12.0], f"move {times[0]}, click {times[1]}, bare move "
+                                              f"{times[2]}")
+
+
+def show_story(show, first=None):
+    """A story whose first beat saves a.png and whose second shows `show`; `first` replaces the
+    first beat's show."""
+    save = {"action": "panel", "answer": "save", "file": "$EXPORTS/a.png", "ahead": True}
+    beats = [{"name": "Save", "say": "Saved.", "steps": [save, {"action": "click", "target": {}}]},
+             {"name": "Show", "say": "There.", "steps": [{"action": "wait", "seconds": 1}],
+              "show": show}]
+    if first is not None:
+        beats[0]["show"] = first
+        del beats[1]["show"]
+    return {"slug": "t", "title": {}, "intro": "x", "outro": {"say": "y"}, "about": {},
+            "beats": [], "media": []}, beats
+
+
+def s15():
+    cases = [
+        ("S15 keys", {"file": "$EXPORTS/a.png", "at": 1}, None, "takes no ['at']"),
+        ("S15 file", {"file": "/tmp/a.png"}, None, 'is "$EXPORTS/<name>"'),
+        ("S15 kind", {"file": "$EXPORTS/a.webm"}, None, "not one of"),
+        ("S15 unsaved", None, {"file": "$EXPORTS/b.png"}, "no panel step"),
+        ("S15 seconds", {"file": "$EXPORTS/a.png", "seconds": 1.5}, None,
+         "seconds is a number of at least 2 s"),
+        ("S15 label", {"file": "$EXPORTS/a.png", "label": 3}, None, "label is a string"),
+        ("S15 text", {"file": "$EXPORTS/a.png", "text": None}, None, "text is a string"),
+    ]
+    for name, show, first, words in cases:
+        story, beats = show_story(show, first)
+        if first is not None:  # saved only by a LATER beat
+            beats[1]["steps"].append({"action": "panel", "answer": "save",
+                                      "file": "$EXPORTS/b.png", "ahead": True})
+        why = refused(lambda: cues.validate(story, beats), words)
+        check(name, why is None, why or words)
+    story, beats = show_story({"file": "$EXPORTS/a.png", "seconds": 2.5, "label": "SAVED",
+                               "text": "a.png"})
+    why = refused(lambda: cues.validate(story, beats), "")
+    check("S15 accepted", why == "not refused", why)
+
+
+def s16():
+    beat = {"name": "Show", "show": {"file": "$EXPORTS/a.png", "seconds": 2.0}}
+    mark = {"start": 100.0, "end": 110.0}
+    log = [{"kind": "step", "t": 101.0}, {"kind": "step", "t": 105.0},
+           {"kind": "step", "t": 111.0}]
+    span = cues.show_span(beat, mark, log)
+    check("S16 span", abs(span[0] - 107.8) < 1e-9 and abs(span[1] - 109.8) < 1e-9, f"{span}")
+    late = log + [{"kind": "step", "t": 108.5}]
+    why = refused(lambda: cues.show_span(beat, mark, late), "no room for its 2 s show of a.png")
+    check("S16 no-room", why is None, why or "refused")
+    folder = SCRATCH / "kept-exports"
+    folder.mkdir()
+    (folder / "a.png").write_bytes(b"png")
+    rows = [{"name": "a.png", "bytes": 3}]
+    kept = cues.shown_file(beat, rows, folder)
+    check("S16 kept", kept == folder / "a.png", f"{kept}")
+    why = refused(lambda: cues.shown_file(beat, [{"name": "b.png", "bytes": 3}], folder),
+                  "a.png is not among the take's exports ['b.png']")
+    check("S16 unlisted", why is None, why or "refused")
+    why = refused(lambda: cues.shown_file(beat, rows, SCRATCH / "no-exports"),
+                  "does not hold it")
+    check("S16 absent", why is None, why or "refused")
+    work, exports = SCRATCH / "keep-work", SCRATCH / "keep-take" / "Exports"
+    (work / "exports").mkdir(parents=True)
+    (work / "exports" / "old.png").write_text("old")
+    exports.mkdir(parents=True)
+    (exports / "a.png").write_text("new")
+    copy = record.keep_exports(exports, work)
+    ok = (copy == work / "exports" and sorted(p.name for p in copy.iterdir()) == ["a.png"]
+          and (copy / "a.png").read_text() == "new" and (exports / "a.png").exists())
+    check("S16 keep_exports", ok, f"{sorted(p.name for p in copy.iterdir())}")
+
+
+def s17():
+    steps = [{"action": "wait", "seconds": 1, "settle": 0}]
+    shown = {"steps": steps, "show": {"file": "$EXPORTS/a.png", "seconds": 2.5}}
+    plain = {"steps": steps, "show": {"file": "$EXPORTS/a.png"}}
+    seconds = (cues.beat_seconds(shown), cues.beat_seconds(plain), cues.beat_seconds({"steps": steps}))
+    check("S17 seconds", all(abs(a - b) < 1e-9 for a, b in zip(seconds, (3.7, 4.2, 1.0))),
+          f"{seconds}")
+    ends = (cues.beat_end(10.0, 5.0, 13.0, shown), cues.beat_end(10.0, 5.0, 11.0, shown),
+            cues.beat_end(10.0, 5.0, 13.0, {"steps": steps}))
+    check("S17 end", all(abs(a - b) < 1e-9 for a, b in zip(ends, (15.7, 15.0, 15.0))), f"{ends}")
+    full, small = cues.show_layout((1920, 1080)), cues.show_layout((480, 270))
+    want = ((688 / 1080, [348.44, 172, 1223.11, 688]), (2.0, [480, 246, 960, 540]))
+    ok = all(abs(got["scale"] - scale) < 1e-9 and got["x"] == 0 and abs(got["y"] + 24) < 1e-9
+             and all(abs(a - b) < 0.01 for a, b in zip(got["window"], window))
+             for got, (scale, window) in zip((full, small), want))
+    check("S17 layout", ok, f"{[round(v, 2) for v in full['window']]}, "
+                            f"{[round(v, 2) for v in small['window']]}")
+
+
+def s18():
+    story = {"intro": "Mark an In/out range.", "outro": {"say": "Cut and/or trim."},
+             "explain": [{"name": "Why", "say": "A still / a loop."}]}
+    beats = [{"name": "Range", "say": "Press I/O."}, {"name": "Hear", "listen": True, "min": 3}]
+    lines = cues.slash_lines(story, beats)
+    clean = cues.slash_lines({"intro": "Hi.", "outro": {"say": "Bye."},
+                              "explain": [{"name": "Why", "say": "A still."}]},
+                             [{"name": "Range", "say": "Press I."}])
+    want = [("intro", "Mark an In/out range."), ("explainer beat 'Why'", "A still / a loop."),
+            ("beat 'Range'", "Press I/O."), ("outro", "Cut and/or trim.")]
+    check("S18", lines == want and clean == [], f"{[w for w, _ in lines]}, clean {clean}")
+
+
+def s19():
+    text = (HERE / "graphics" / "fj-card.js").read_text()
+    footer = re.search(r'<text[^>]*xml:space="preserve"[^>]*>\$\{escapeXml\(props\.footer\)\}',
+                       text)
+    wrong = [w for w, bad in (("footer without xml:space", not footer),
+                              ("x0 + pad + 300 * u", "x0 + pad + 300 * u" in text),
+                              ("no measureText(label", "measureText(label, labelFont)" not in text))
+             if bad]
+    check("S19", not wrong, f"WRONG {wrong}" if wrong else "footer preserved, column measured")
+
+
 def main():
     print("feature-video pipeline selftest (no app, no ffmpeg)")
     for name, body in (("S1", s1), ("S2", s2), ("S3", s3), ("S4", s4), ("S5", s5), ("S6", s6),
                        ("S7", s7), ("S8", s8), ("S9", s9), ("S10", s10), ("S11", s11),
-                       ("S12", s12), ("S13", s13)):
+                       ("S12", s12), ("S13", s13), ("S14", s14), ("S15", s15), ("S16", s16),
+                       ("S17", s17), ("S18", s18), ("S19", s19)):
         row(name, body)
     import shutil
     shutil.rmtree(SCRATCH, ignore_errors=True)
