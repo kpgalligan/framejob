@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M9C7A2K4TT6QE6XX4VZH0SJG",
+  "strategy": "manual-commit",
+  "branch": "feature-videos",
+  "checkpoints_count": 58,
+  "files_touched": [
+    "designs/feature-videos.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 2,
+    "cache_creation_tokens": 3828,
+    "cache_read_tokens": 491303,
+    "output_tokens": 3408,
+    "api_call_count": 1
+  },
+  "redaction": {
+    "replacements": 637,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 637,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
