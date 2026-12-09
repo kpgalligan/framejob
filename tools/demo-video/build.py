@@ -97,9 +97,8 @@ def plan(story, beats, spec):
             beat["_wav"], beat["_vo"] = voice.speak(beat["say"], voices, spec)
             beat["_floor"] = max(cues.VOICE_LEAD + beat["_vo"] + beat.get("tail", 0.7),
                                  beat.get("min", 0))
-        beat["_estimate"] = max(beat["_floor"], sum(cues.step_seconds(s) for s in beat["steps"]))
-        beat["_cut_estimate"] = max(beat["_floor"],
-                                    sum(cues.step_seconds(s, cut=True) for s in beat["steps"]))
+        beat["_estimate"] = max(beat["_floor"], cues.beat_seconds(beat))
+        beat["_cut_estimate"] = max(beat["_floor"], cues.beat_seconds(beat, cut=True))
     story["_outro_wav"], spoken = voice.speak(story["outro"]["say"], voices, spec)
     story["_outro_len"] = max(4.0, spoken + cues.VOICE_LEAD + 1.4)
 

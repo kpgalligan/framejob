@@ -158,6 +158,38 @@ struct DemoRunPlan {
         }))
     }
 
+    /// A click on a house color swatch drawn but not posted, then the color set through the
+    /// swatch's own press and the shared color panel's action as a run-loop block in one undo
+    /// group, the Colors panel never shown (spec §11 FV-35, FV-5). The `pick` row is recorded
+    /// from the pick's answer once the group has closed; a pick that throws records none and
+    /// fails the run.
+    mutating func pick(_ color: NSColor, hex: String, in swatch: OptionSwatchControl,
+                       at hit: DemoDriverTargets.Hit, window: NSWindow) {
+        drawnClick()
+        time += 0.15
+        let step = self.step
+        atoms.append((time, { [weak run, weak window] in
+            DemoRun.later {
+                var answer: (shown: Bool, wasOpen: Bool)?
+                var failure: Error?
+                let body = {
+                    do { answer = try DemoDriverControls.pick(color, on: swatch, at: hit) } catch {
+                        failure = error
+                    }
+                }
+                DemoRun.grouped(window, body)
+                if let answer {
+                    run?.record(["kind": "pick", "color": hex, "shown": answer.shown,
+                                 "was_open": answer.wasOpen])
+                    return
+                }
+                let why = (failure as? DemoDriverError)?.message
+                    ?? failure?.localizedDescription ?? "the pick did not run."
+                run?.finish("Step \(step) (pick): \(why)")
+            }
+        }))
+    }
+
     /// A drag an AppKit dragging session would run (spec §11 FV-17): its press, moves and
     /// release drawn (`drawn_only`), nothing posted; `press` runs at the drawn press, and `land`
     /// as a run-loop block in one undo group at the drawn release, the step failing when it

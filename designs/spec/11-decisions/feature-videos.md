@@ -125,6 +125,9 @@ which it carries over and what Frame Job's own shape changes. The road map is
   swatch cannot be set from outside its own file; set the color over MCP before the run." It comes
   back when a video needs it. An `OptionSwatchControl` is still a view a target can name (`move`,
   `wait {until}`); nothing of it is read.
+  **Amended at FV2a (FV-35):** the refusal is lifted: `pick` sets a house swatch through the
+  swatch's own press and the shared color panel's action, nothing of the swatch read, its click
+  drawn and the Colors panel never shown in a take.
   (d) A name that is gone is never "no such control" and never a step that worked: a `Mirror`
   reader that finds no child of that name and type throws "<Class> has no <property> the demo
   driver can read.", and `responds(to:)` false throws "OptionPopupControl has no itemPicked: the
@@ -176,6 +179,9 @@ which it carries over and what Frame Job's own shape changes. The road map is
   since FV1a's stop, `pick` and `state` on a house checkbox (FV-6: no closure can be called
   through `Mirror` and `OptionControls.swift` is not edited; each waits for a video that needs
   it).
+  **Amended at FV2a (FV-35):** `pick` is no longer left out: it calls no closure, setting a
+  swatch through its own press and the color panel's action; `state` on a house checkbox still
+  is.
   FV1b adds the editor's own targets through `DemoDriverExtensions` (`targetKinds`, `conditions`,
   `panels`) and nowhere else in the core.
   **Amended at FV1b (FV-13):** the seam gained a fourth table, `states`, the protocol's
@@ -207,6 +213,15 @@ which it carries over and what Frame Job's own shape changes. The road map is
   here; B2 refuses a plain `save` and `choose` by FV-19's sentences, parses a `save` ahead, and
   refuses a malformed `start` with no "Step 0"; F8's row keys add a `move`'s `drawn_only` and the
   save-ahead `panel` row.
+  **Amended at FV2a (FV-35):** B1 parses `pick` (a `{label}` and an `{id, in}` target); B2 drops
+  the `pick` refusal and refuses a `pick` with no `color`, with a color lacking `#`, on a `{tab}`
+  and with an unread `seconds`; F9 (run before F7, the graphic's Properties pinned open by
+  `PICK_PINS` on the `on` launch only) picks a graphic's color property, reads it back, takes
+  back the second of two picks with one ⌘Z, walks `redo` and `undo` over "Graphic Tint", and
+  fails a `pick` on a slider at once; F8's `pick` row keys are `color`, `shown` and `was_open`.
+  Six more mutants, fifteen in all: `pick-color-unchecked` (B2), `pick-any-view` (F9 (c)),
+  `pick-ungrouped` (F9 (b), an expected survivor, FV-35), `pick-panel-left` and
+  `pick-panel-opaque` (F9 (a)), and `pick-unsent` (F9 (a), an expected survivor, FV-35).
 
 FV-13…FV-21 were recorded at FV1b, before its code: the editor's own targets, the save answer
 ahead, and the proof that holds them (`tools/proof/demo_targets_proof.py`).

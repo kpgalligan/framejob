@@ -8,7 +8,9 @@ import AppKit
 /// handler, by selector. A name that is gone, or holds another type, is never "no such control"
 /// and never a step that worked: every reader throws naming the class and the property, and
 /// `DemoDriverTargets` verifies a house control wherever it visits one, so the step fails at
-/// once with that sentence.
+/// once with that sentence. A house color swatch is set through its own press and the shared
+/// color panel's action (FV-35): the panel's target read by key-value coding, its action by
+/// selector, nothing of the swatch read.
 enum DemoDriverControls {
     /// The property and selector names, one a line.
     private enum Name {
@@ -16,6 +18,8 @@ enum DemoDriverControls {
         static let checkboxLabel = "label"
         static let popupItems = "items"
         static let popupPick = "itemPicked:"
+        static let panelTarget = "target"
+        static let panelAction = "colorChanged:"
     }
 
     /// The stored property `name` of `object`, as a `T`; throws when there is none of that type.
@@ -75,6 +79,60 @@ enum DemoDriverControls {
         item.tag = index
         _ = popup.perform(selector, with: item)
         popup.needsDisplay = true
+    }
+
+    /// `color` set on a house swatch as a pick in the Colors panel sets it (spec §11 FV-35),
+    /// called on main inside one undo group: the panel unbound, hidden and made transparent
+    /// first, so the swatch's own `panel.color = read()` reaches no earlier swatch and no frame
+    /// of the panel shows; the swatch's own press at `hit`, which binds the panel to its relay;
+    /// the panel's color set and its action sent to its target (the relay's write guards an
+    /// unchanged color, so a second write is nothing). The panel is put away, its transparency
+    /// restored and the hit's window made key again on every path out, before the answer:
+    /// whether the panel showed (its `alphaValue` above 0 when the press returned, or still
+    /// visible after it was put away) and whether it was open when the pick reached it.
+    static func pick(_ color: NSColor, on swatch: OptionSwatchControl,
+                     at hit: DemoDriverTargets.Hit) throws -> (shown: Bool, wasOpen: Bool) {
+        let panel = NSColorPanel.shared
+        let alpha = panel.alphaValue
+        let wasOpen = panel.isVisible
+        panel.setTarget(nil)
+        panel.setAction(nil)
+        panel.orderOut(nil)
+        panel.alphaValue = 0
+        var pressAlpha: CGFloat = 0
+        let outcome = Result<Void, Error> {
+            guard let press = NSEvent.mouseEvent(
+                with: .leftMouseDown, location: hit.point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: hit.window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: 1, pressure: 1)
+            else {
+                throw DemoDriverError(message: "The demo driver could not make a press on the "
+                    + "swatch.")
+            }
+            swatch.mouseDown(with: press)
+            pressAlpha = panel.alphaValue
+            guard panel.isVisible else {
+                throw DemoDriverError(
+                    message: "The swatch is disabled: its press did not open the color panel.")
+            }
+            let found = ObjCException.catching { panel.value(forKey: Name.panelTarget) }
+            guard let target = (try? found.get()) as? NSObject else {
+                throw DemoDriverError(message: "NSColorPanel has no target the demo driver can read.")
+            }
+            let selector = NSSelectorFromString(Name.panelAction)
+            guard target.responds(to: selector) else {
+                throw DemoDriverError(message: "The color panel's target has no "
+                    + "\(Name.panelAction) the demo driver can call.")
+            }
+            panel.color = color
+            _ = target.perform(selector, with: panel)
+        }
+        panel.orderOut(nil)
+        panel.alphaValue = alpha
+        if !hit.window.isKeyWindow { hit.window.makeKey() }
+        try outcome.get()
+        return (pressAlpha > 0 || panel.isVisible, wasOpen)
     }
 }
 #endif

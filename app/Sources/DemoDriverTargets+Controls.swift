@@ -163,6 +163,27 @@ extension DemoDriverTargets {
         return found.map { (hit: $0.0, popUp: $0.1) }
     }
 
+    /// The house color swatch a `pick` target names (spec §11 FV-35): in the first window of the
+    /// search order where the target names a view, the first `OptionSwatchControl` in it that
+    /// shows, and the point a click on it aims at. A view that holds no swatch throws, so the
+    /// step fails at once; nil while the target is not on screen.
+    static func swatch(_ target: DemoTarget, in window: NSWindow) throws
+        -> (hit: Hit, swatch: OptionSwatchControl)? {
+        for candidate in searchOrder(window) {
+            guard let views = try visibleViews(candidate),
+                  let root = try named(target, among: views, window: candidate)
+            else { continue }
+            for case let swatch as OptionSwatchControl in descendants(root) {
+                guard var hit = center(swatch, candidate) else { continue }
+                hit.detail += " in \(candidate === window ? "the window" : candidate.title)"
+                return (hit, swatch)
+            }
+            throw DemoDriverError(
+                message: "\(target.label) is \(type(of: root)), not a color swatch.")
+        }
+        return nil
+    }
+
     private static func control<T>(_ target: DemoTarget, in window: NSWindow,
                                    _ found: (NSView) -> T?) throws -> (Hit, T)? {
         for candidate in searchOrder(window) {

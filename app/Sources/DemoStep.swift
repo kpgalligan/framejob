@@ -78,6 +78,11 @@ struct DemoStep {
         /// The pointer glides to a pop-up and its click is drawn, not posted, and the item with
         /// this title is chosen as the pop-up's menu chooses it (DV-13, DV-19).
         case choose(DemoTarget, item: String)
+        /// The pointer glides to a house color swatch and its click is drawn, not posted; the
+        /// color is set through the swatch's own press and the shared color panel's action, in
+        /// one undo group, and the Colors panel is never shown (spec §11 FV-35). `hex` is the
+        /// color as `#rrggbb`, lowercased, for the log.
+        case pick(DemoTarget, color: NSColor, hex: String)
         /// The pointer glides over the scroll view holding the target, and the view scrolls
         /// over `seconds` until the target's top sits just inside its top edge (DV-18).
         case scroll(DemoTarget, seconds: Double)
@@ -140,6 +145,7 @@ struct DemoStep {
         case .slide: return "slide"
         case .drag: return "drag"
         case .choose: return "choose"
+        case .pick: return "pick"
         case .scroll: return "scroll"
         case .key: return "key"
         case .type: return "type"

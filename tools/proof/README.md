@@ -34036,11 +34036,11 @@ python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
 
 The recorded runs are in `archive/stage-3d.md`'s ST8 record.
 
-## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; nine mutants; spec §11 FV-1…FV-12, §7.9m)
+## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; fifteen mutants; spec §11 FV-1…FV-12, FV-35, §7.9m)
 
 Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
 built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
-is a second saved project, closed. No media file is needed. Every build and every run goes
+is a second saved project, closed; F9 adds a graphic written over MCP. No media file is needed. Every build and every run goes
 through the screen lock (`python3 ~/.claude/litecode/framejob/fv-screen-lock.py <command>`):
 the foreground tier takes the front, and Doctored's video pipeline may be recording on the Mac.
 
@@ -34048,8 +34048,8 @@ the foreground tier takes the front, and Doctored's video pipeline may be record
 |---|---|
 | R1–R3 | Launched without `-RCDevDemoDriver YES`, `demo_prepare`, `demo_run` and `demo_status` each refuse with the switch's sentence |
 | Z2 | The three names close `dev_tools.DEV_TOOLS`' run, which ends immediately before `import_media`, and the log's dev-tool marker counts `len(DEV_TOOLS)` |
-| B1 | One step list per action, together covering every action but `pick` and every target kind, each with a bogus last step, is refused naming that last step |
-| B2 | An unread key, Return in `type`, `count: 4`, the panel answers `choose` and a plain `save` (FV-19's sentences), and a well-formed `pick` are each refused by name; a `save` ahead parses; a malformed `start` is refused naming no step |
+| B1 | One step list per action, together covering every action (`pick` on a `{label}` and an `{id, in}`) and every target kind, each with a bogus last step, is refused naming that last step |
+| B2 | An unread key, Return in `type`, `count: 4`, the panel answers `choose` and a plain `save` (FV-19's sentences), and `pick` with no `color`, with `"FA8C32"`, on a `{tab}` and with an unread `seconds` (FV-35's sentences) are each refused by name; a `save` ahead parses; a malformed `start` is refused naming no step |
 | B3 | Never prepared, the app inactive: `wait {until}` over `{button}`, `{slider}`, `{label}`, `{tab}` and `{id}` ends `done`, each step with `hit` and `waited`, no `down` row, `dispatch.tagged` 0 |
 | B4 | `wait {until: "idle"}` ends `done` |
 | B5 | A missing button fails at its 1 s timeout |
@@ -34062,6 +34062,7 @@ the foreground tier takes the front, and Doctored's video pipeline may be record
 | F5 | File ▸ Export… logs a `dialog` row with `past`; Cancel closes the sheet |
 | F6 | File ▸ Save As… then `panel {answer: cancel}` leaves no sheet |
 | F7 | `panel {answer: open, ahead}` then File ▸ Open… opens B with no `dialog` row |
+| F9 | Run before F7. A graphic with a `color` property Tint and a `number` Size, inserted and selected, its Properties section pinned open (`PICK_PINS`): (a) `pick {label: "Tint", in: "graphic.properties"}` "#2a9d8f" ends `done` with `tint` "#2a9d8f", one `pick` row with `shown` and `was_open` false after a drawn `down` and `up`, a hit on an `OptionSwatchControl` and no `dialog` row; (b) a second pick "#e76f51" then `key cmd+z` leaves `tint` "#2a9d8f" with no `activate` or `dialog` row, and `redo`, `undo`, `undo` answer "Graphic Tint" with "#e76f51", "#2a9d8f" and no `tint`, the clip kept; (c) `pick` on Size fails in under 1 s with "not a color swatch", no `step`, `pick` or `down` row, `tint` unchanged |
 | F8 | Every foreground log: each row's keys its kind's (§7.9m, a drawn `move`'s `drawn_only` and the save-ahead `panel` row among them), `t` never falls, each `down` followed by its `up`, some row re-timed at dispatch, every point on the screen |
 | Z1 | No `Frame Job: ` line in either instance's log |
 
@@ -34069,7 +34070,11 @@ The foreground rows run together under 45 s. The mutants: `switch-ignored` → R
 `unread-key-kept` → B2, `activate-unprepared` → B6, `reader-renamed` (`popupItems` read as
 `itemTitles`) → B7, `selector-renamed` (`itemPicked:` as `itemChosen:`) → B7, `post-times` →
 F8, `menu-ungrouped` → F2, `state-always-posted` → F4 (d) and `house-state-read` (the house
-`state` refusal answering "no checkbox") → F4 (c). `status-on-main` moved to
+`state` refusal answering "no checkbox") → F4 (c); and FV2a's: `pick-color-unchecked` (the
+`#rrggbb` check dropped) → B2, `pick-any-view` (a view with no swatch answered "not on screen")
+→ F9 (c), `pick-ungrouped` (the pick outside its undo group) → F9 (b) (an expected survivor), `pick-panel-left` (the
+closing `orderOut` removed) → F9 (a), `pick-panel-opaque` (the panel left opaque) → F9 (a) and
+`pick-unsent` (the panel's action never sent) → F9 (a) (an expected survivor). `status-on-main` moved to
 `demo_targets_proof.py`'s TF2 at FV1b (spec §11 FV-21).
 
 ```sh
@@ -34079,7 +34084,9 @@ RC_PROOF_APP=release python3 ~/.claude/litecode/framejob/fv-screen-lock.py pytho
 python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/feature-videos.md`'s FV1a record.
+The recorded runs are in `designs/feature-videos.md`'s FV1a record, and F9's and the six `pick-…`
+mutants' in its FV2a record (Release 21/21; `pick-unsent` an expected survivor; `pick-ungrouped`
+an expected survivor (no ⌘Z row can tell it apart; the pick stays grouped per FV-5)).
 
 ## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; twelve mutants; spec §11 FV-13…FV-21, FV-33, §7.9m)
 

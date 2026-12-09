@@ -20,6 +20,7 @@ extension DemoStep {
         "move": ["target"], "click": ["target", "count", "state", "modifiers"],
         "slide": ["target", "value", "seconds"],
         "drag": ["from", "to", "by", "seconds", "modifiers"], "choose": ["target", "item"],
+        "pick": ["target", "color"],
         "scroll": ["target", "seconds"], "key": ["keys"],
         "type": ["text", "rate"], "menu": ["path", "state"],
         "wait": ["seconds", "until", "timeout"], "place": ["window", "at"],
@@ -47,13 +48,6 @@ extension DemoStep {
     private static func parse(_ value: Any, step: Int) throws -> DemoStep {
         guard let object = value as? [String: Any], let kind = object["action"] as? String else {
             throw DemoDriverError(message: "Step \(step): each step has an action.")
-        }
-        // Refused whatever its keys: a house swatch's color cannot be set from outside its own
-        // file (spec §11 FV-6 (c)).
-        if kind == "pick" {
-            throw DemoDriverError(message: "Step \(step): pick is not taken yet: a house color "
-                + "swatch cannot be set from outside its own file; set the color over MCP before "
-                + "the run.")
         }
         if let allowed = keys[kind],
            let extra = object.keys.sorted().first(where: {
@@ -143,6 +137,19 @@ extension DemoStep {
                 return false
             }
             action = .choose(popUp, item: item)
+        case "pick":
+            guard let hex = object["color"] as? String, let color = Self.color(hex) else {
+                throw DemoDriverError(message: "Step \(step): pick needs color, \"#rrggbb\": six "
+                    + "hex digits of an sRGB color.")
+            }
+            let swatch = try target()
+            try refuseTarget(swatch, step: step, action: "pick",
+                             kinds: "{\"id\": …} or {\"label\": …} of a color swatch") {
+                if case .identifier = $0 { return true }
+                if case .label = $0 { return true }
+                return false
+            }
+            action = .pick(swatch, color: color, hex: hex.lowercased())
         case "scroll":
             let inside = try target()
             try refuseTarget(inside, step: step, action: "scroll",
@@ -211,11 +218,21 @@ extension DemoStep {
             action = try panel(object, step: step, seconds: try seconds("seconds", 0, most: 10))
         default:
             throw DemoDriverError(message: "Step \(step): \(kind) is not an action (move, click, "
-                + "slide, drag, choose, scroll, key, type, menu, wait, place, panel).")
+                + "slide, drag, choose, pick, scroll, key, type, menu, wait, place, panel).")
         }
         let glide = try number("glide").map { _ in try seconds("glide", 0) }
         return DemoStep(action: action, glide: glide, settle: try seconds("settle", 0.3),
                         modifiers: modifiers)
+    }
+
+    /// `#rrggbb`, six hex digits, as an opaque sRGB color (spec §11 FV-35); nil otherwise.
+    private static func color(_ hex: String) -> NSColor? {
+        let digits = hex.dropFirst()
+        let hexDigits = digits.allSatisfy { $0.isASCII && $0.isHexDigit }
+        guard hex.hasPrefix("#"), digits.count == 6, hexDigits,
+              let value = UInt32(digits, radix: 16) else { return nil }
+        func channel(_ shift: UInt32) -> CGFloat { CGFloat((value >> shift) & 0xFF) / 255 }
+        return NSColor(srgbRed: channel(16), green: channel(8), blue: channel(0), alpha: 1)
     }
 
     /// `panel {answer: cancel, seconds}`, `panel {answer: open, file, ahead: true, seconds}` or

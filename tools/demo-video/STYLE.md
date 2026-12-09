@@ -18,8 +18,11 @@ the video belongs on).
   fine), 2–4 app beats, outro. Its title card may be 3 s instead of 4.5.
 
 `python3 tools/demo-video/build.py <story> --plan` voices every line and prints each beat's least
-length; check the total against the format before recording. A wait with `cut` counts as the
-seconds it keeps, as the video will (the recording still counts its whole `expect`).
+length; check the total against the format before recording. A beat is estimated as the take
+schedules it (FV-36): its steps in order, each cue moving the clock on to when the narration
+reaches its words (never back), so a beat's steps that fit inside its narration add nothing. A
+wait with `cut` counts as the seconds it keeps, as the video will (the recording still counts its
+whole `expect`).
 
 ## Narration
 
@@ -45,9 +48,15 @@ seconds it keeps, as the video will (the recording still counts its whole `expec
 ## Steps and targets
 
 Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` (`from`, `to` or
-`by`, `seconds`, `modifiers`), `slide`, `choose`, `scroll`, `key`, `type`, `menu` (`path`,
-`state`), `wait` (`seconds`, or `until` and `timeout`), `place` and `panel`. Each takes `glide` and
-`settle`; any other key is refused by name.
+`by`, `seconds`, `modifiers`), `slide`, `choose`, `pick` (`target`, `color: "#rrggbb"`), `scroll`,
+`key`, `type`, `menu` (`path`, `state`), `wait` (`seconds`, or `until` and `timeout`), `place` and
+`panel`. Each takes `glide` and `settle`; any other key is refused by name.
+
+- `pick {"target": {"label": "Tint", "in": "graphic.properties"}, "color": "#2a9d8f"}` sets an
+  inspector color swatch (a graphic's color property, a text or shape color, a gradient stop):
+  the pointer glides to the swatch, the click is drawn, and the color lands as one undo step
+  through the swatch's own press and the color panel's action. The Colors panel is never shown
+  in a take (FV-35): narrate the new color, not the panel.
 
 - Generic targets: `{"id"}` (an accessibility identifier, with `at` fractions and `in`),
   `{"button"}`, `{"slider"}`, `{"label"}`, `{"row"}`, `{"tab"}`; `"in": "<section>"` narrows one to
@@ -146,7 +155,8 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
 ## Pitfalls
 
 - An inspector checkbox (`OptionCheckboxControl`) takes no `state`: click it without, and set its
-  starting value over MCP in `setup` (FV-6). `pick` is refused: set a color over MCP.
+  starting value over MCP in `setup` (FV-6). `pick` sets a swatch with the Colors panel never
+  shown; a `click` on a swatch opens the panel as a person's does, so a take never clicks one.
 - A move on the canvas inside a clip's action is held: put a handle drag before the action
   starts, as `demo_targets_proof.py` TF7 does.
 - An inspector section must be open and on screen for `in`: open it with a `click {section,

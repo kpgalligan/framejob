@@ -142,9 +142,11 @@ extension AgentServer {
             + "an absolute path, ahead: true: the next File > Open… opens that file and shows "
             + "no panel} or panel {answer: save, file: an absolute path, ahead: true: the next "
             + "export or Save Frame writes that file and shows no panel}; a plain save answer "
-            + "and a choose answer are refused, and so is the action pick (set a color over MCP "
-            + "before the run). Each also takes glide (seconds of pointer travel) and settle "
-            + "(seconds after, 0.3 by default); any other key is refused."
+            + "and a choose answer are refused; pick {target: {id} or {label} of a color "
+            + "swatch, color: \"#rrggbb\": the click is drawn, not posted, the swatch's own "
+            + "press and the color panel's action set the color as one undo step, and the "
+            + "Colors panel is never shown}. Each also takes glide (seconds of pointer travel) "
+            + "and settle (seconds after, 0.3 by default); any other key is refused."
         return tool(
             "demo_run",
             Self.demoGate + "Starts a scripted run over the project's window and answers its id "

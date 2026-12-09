@@ -569,3 +569,54 @@ after an insert, [#656](https://github.com/kpgalligan/framejob/issues/656) every
 property labels. Owed before a retake with a colour beat: `pick` on a house swatch (FV-6 (c)'s
 refusal lifted now that a video needs it) and the #654 fix; `--plan`'s overestimate (114 s planned
 for a 101 s cut) with them.
+
+## FV2a — `pick` and the plan's estimate (2026-12-08)
+
+The Motion graphics video's colour beat needs the driver to set a house colour swatch, and both
+pilots' `--plan` ran 13–18 % over their cuts. Recorded in spec §11 FV-35 and FV-36, written after
+the code so FV-35 could carry step 7's measurement (FV-6 (c), FV-11, FV-12 and FV-34 amended). Uncommitted in the feature worktree.
+
+**What landed:** `pick {target, color: "#rrggbb"}` (`DemoStep`, `DemoStep+Parse`,
+`DemoDriverTargets.swatch`, `DemoDriverControls.pick`, `DemoRunPlan.pick`, the schedule's arm and
+`demo_run`'s description): the click drawn, the colour set through the `OptionSwatchControl`'s own
+press and `NSColorPanel`'s action in one undo group, the panel unbound, ordered out and transparent
+first and put away after, key handed back; the `pick` row with `shown` and `was_open` read from the
+panel. `OptionControls.swift` is untouched. `cues.step_seconds` reworked and `cues.beat_seconds`
+added (a cue places the clock on the narration, a pointer step's glide 0.55 s and its press, `type`
+with no glide); `build.plan` estimates each beat with it. The selftest's S2 takes the new seconds
+and S13 is new. `demo_driver_proof.py`: B1 and B2's `pick` rows, F9, `PICK_PINS`, six mutants.
+§7.9m, §7.4's driver row, `STYLE.md` and `tools/proof/README.md` follow.
+
+**What each run printed:**
+- `selftest.py`: 19/19 ok (S13 "beat 23.1500 s, cut 14.6500 s"; S10 "9 modules"). S10 first
+  failed on the two pilots' explainer modules, `graphics/fj-graphic.js` and `fj-stage.js` ("Frame
+  Job 3D stage"); it now holds every module in `graphics/` to `fj-*.js` with no fixed list, and
+  `meta.name` to `Frame Job [A-Za-z0-9][A-Za-z0-9 ]*`.
+- `--plan`: Film in 3D "about 106 s" (4.6 + 25.8 + 71.0 + 5.3 − 0.5 = 106.2 s) for the 105.57 s
+  cut; Motion graphics "about 100 s" (100.4 s) for the 100.98 s cut. Neither outside 90–110 s.
+- `demo_driver_proof.py --only B1,B2,B7,F9` on Debug: 5/5; F9 (a) `tint` "#2a9d8f", one `pick`
+  row `shown` false, `was_open` false; (b) one ⌘Z took back the second pick alone, `redo`/`undo`/
+  `undo` "Graphic Tint"; (c) "is InspectorSliderControl, not a color swatch." in 0.01 s.
+- Mutants (each a tree copy's Debug app): `pick-color-unchecked` CAUGHT (B2: "FA8C32" started a
+  run), `pick-any-view` CAUGHT (F9 (c): "a color swatch is not on screen" after 3.02 s),
+  `pick-panel-left` CAUGHT (F9 (a): `shown` true and a `dialog` row), `pick-panel-opaque` CAUGHT
+  (F9 (a): `shown` true). `pick-unsent` SURVIVED (F9 passed whole): AppKit sends a continuous
+  colour panel's action when its colour is set, so the relay writes from `panel.color =` alone;
+  recorded in FV-35 and the table's row made an expected survivor. `pick-ungrouped` SURVIVED
+  F9 (b) as specified, and again with (b) tried as two picks in one run with nothing posted
+  between them (two steps, one ⌘Z took back one): an ungrouped pick in a run-loop block is
+  already its own undo step. It is an expected survivor (no ⌘Z row can tell it apart; the pick
+  stays grouped per FV-5), and the review's fix pass ran it as one: "SURVIVED, as expected".
+  The same pass made `color` refuse a non-ASCII hex digit (`isASCII && isHexDigit`, then
+  `UInt32(_:radix:)` with no fallback to black) and re-anchored `pick-color-unchecked`, CAUGHT
+  again (B2: "FA8C32" started a run).
+- `make gate`: PASS in 713 s (names 2 s, typecheck 12 s with 0 errors and the 4 baseline
+  warnings, fmt and lint skipped as unchanged, test 293 s, app 404 s). The first gate had failed
+  at `test` on S10 alone.
+- `RC_PROOF_APP=release demo_driver_proof.py`: 21/21, the foreground tier 25.1 s of 45; F9 (a)
+  `shown` and `was_open` false, (b) "Graphic Tint" through `redo` and two `undo`s, (c) 0.01 s;
+  Z1 nothing in either log.
+
+**Owed:** the finding in FV-35 (a click on a second swatch writes its colour into the first) for
+the batch's filer; the Motion graphics colour beat and its retake; the CLAUDE.md lines in the
+impl notes.

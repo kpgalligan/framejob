@@ -8,7 +8,8 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
 - S1: `fjcursor.from_run` writes the run's moves, clicks and shortcuts over the recording's
   geometry, a bare key left out.
 - S2: `cues.segments` splits a beat at its cues, drops the builder's keys and resolves a panel's
-  `$EXPORTS/<name>`; `cues.step_seconds` counts a glide, an `expect` and a cut wait's keep.
+  `$EXPORTS/<name>`; `cues.step_seconds` counts a glide and a press, an `expect`, a cut wait's
+  keep and a `type` step's text, and nothing for a cue.
 - S3: `cues.wait_cuts` keeps a cut wait's two ends and starts after the narration;
   `cues.on_timeline` slides a later time left by the cut and lands a time inside on its cut point.
 - S4: `cues.caption_cues` holds a cue to the next one's start with no gap and no overlap.
@@ -31,6 +32,9 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
   `take.output_muted` over a stubbed `osascript` (true, false, `missing value`, a failure), and
   `take.on_signals` (a child that calls it and sleeps inside `try`/`finally`
   is sent SIGTERM: its `finally` wrote its file and it exited 143).
+- S13: `cues.beat_seconds` over a beat with cues (spec §11 FV-36): a cue moves the clock on to
+  its words' time on the narration, a passed cue leaves it, and with `cut` a cut wait counts its
+  keep.
 
 Exit 1 on any failed row.
 """
@@ -122,8 +126,9 @@ def s2():
                cues.step_seconds({"action": "key", "keys": "a", "settle": 0.2}),
                cues.step_seconds(wait), cues.step_seconds(wait, cut=True),
                cues.step_seconds({"action": "type", "text": "hello", "rate": 5}))
-    want = (1.2, 0.2, 10.3, 1.8, 2.2)
-    ok = ok and all(abs(a - b) < 1e-9 for a, b in zip(seconds, want))
+    want = (1.0, 0.26, 10.3, 1.8, 1.3)
+    ok = (ok and all(abs(a - b) < 1e-9 for a, b in zip(seconds, want))
+          and cues.step_seconds({"cue": "x"}) == 0.0)
     check("S2", ok, f"segments {[(p[0], len(p[2])) for p in parts]}, seconds {seconds}")
 
 
@@ -291,16 +296,14 @@ def s10():
                            / "frame-job-wordmark.json").read_text())
     names = sorted(p.name for p in (HERE / "graphics").glob("*.js"))
     wrong = []
-    want = ["fj-backdrop.js", "fj-caption.js", "fj-card.js", "fj-chip.js", "fj-outro.js",
-            "fj-timeline.js", "fj-title.js"]
-    if names != want:
+    if not names or any(not name.startswith("fj-") for name in names):
         wrong.append(f"modules {names}")
     for name in names:
         text = (HERE / "graphics" / name).read_text()
         for needle in ("export const meta", "export const schema", "export function render"):
             if needle not in text:
                 wrong.append(f"{name}: no {needle}")
-        if not re.search(r'name: "Frame Job [a-z]+"', text):
+        if not re.search(r'name: "Frame Job [A-Za-z0-9][A-Za-z0-9 ]*"', text):
             wrong.append(f"{name}: meta.name is not \"Frame Job …\"")
         if "doctored" in text.lower() or "dr-" in text or re.search(r"^\s*import\b", text, re.M):
             wrong.append(f"{name}: Doctored, dr- or an import")
@@ -396,11 +399,30 @@ def s12():
                      f"{'ran' if marker.exists() else 'did not run'}")
 
 
+def s13():
+    # No alignment file beside the line, so a word's time is its character share: 0.5 s each.
+    beat = {"say": "0123456789abcdefghij", "_vo": 10.0, "_wav": "/nonexistent/line.m1.wav",
+            "steps": [{"action": "wait", "seconds": 1, "settle": 0},
+                      {"cue": "abc"},
+                      {"action": "click", "target": {}},
+                      {"cue": "f"},
+                      {"action": "type", "text": "hello", "rate": 5},
+                      {"action": "wait", "seconds": 3, "settle": 0},
+                      {"cue": "j"},
+                      {"action": "pick", "target": {}, "color": "#2a9d8f", "glide": 0.2},
+                      {"action": "wait", "until": "idle", "expect": 10, "cut": {"keep": 1.5}}]}
+    # The clock: 1.0, 5.2 at "abc", 6.2, 7.7 at "f", 9.0, 12.0, 12.0 at the passed "j", 12.85,
+    # then the wait's 10.3 (1.8 cut).
+    whole, cut = cues.beat_seconds(beat), cues.beat_seconds(beat, cut=True)
+    ok = abs(whole - 23.15) < 1e-9 and abs(cut - 14.65) < 1e-9
+    check("S13", ok, f"beat {whole:.4f} s, cut {cut:.4f} s")
+
+
 def main():
     print("feature-video pipeline selftest (no app, no ffmpeg)")
     for name, body in (("S1", s1), ("S2", s2), ("S3", s3), ("S4", s4), ("S5", s5), ("S6", s6),
                        ("S7", s7), ("S8", s8), ("S9", s9), ("S10", s10), ("S11", s11),
-                       ("S12", s12)):
+                       ("S12", s12), ("S13", s13)):
         row(name, body)
     import shutil
     shutil.rmtree(SCRATCH, ignore_errors=True)

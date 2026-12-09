@@ -170,3 +170,79 @@ the storyboard guide is `tools/demo-video/STYLE.md`.
   `wait {until, timeout: 1}`; it voices nothing and reads no key. The acceptance is the prototype
   (`stories/prototype.py`, on generated media, voiced with `say`), built once end to end: a take,
   the assembly, `--reuse`, the stills looked at, and report.json read.
+  **Amended at FV2a (FV-36):** the selftest gains S13 (`cues.beat_seconds` over a beat with
+  cues: a cue moving the clock on to its words, a passed cue leaving it, a cut wait's keep), and
+  S2's step seconds are FV-36's.
+
+FV-35 and FV-36 were recorded at FV2a, before its code: `pick` on a house color swatch, which
+the Motion graphics video's color beat needs (FV-6 (c)'s refusal lifted, as it said it would be
+when a video needed it), and `--plan`'s estimate, which ran 13–18 % over both pilots' cuts.
+
+- **FV-35 — `pick` sets a house color swatch through its own press and the color panel's
+  action; the Colors panel is never shown in a take (amends FV-6 (c), FV-11, FV-12).**
+  `pick {target, color: "#rrggbb"}` is taken: `target` is `{"id"}` or `{"label"}` (each with
+  `in`) naming an `OptionSwatchControl` or a view holding one, `color` six hex digits of an
+  opaque sRGB color, kept lowercased for the log. The click is drawn (`drawn_only`), never
+  posted, and the Colors panel is never shown: AppKit puts it at its own remembered place,
+  across or outside the recorded content; no posted event can choose an exact color in it; and
+  `choose` and the save panel already draw rather than show. `OptionControls.swift` stays
+  untouched and no closure is read through `Mirror` (FV-6). The route, as
+  `tools/proof/cursor_layer_probe.swift` sets a ripple color, run as a run-loop block in one undo
+  group (FV-5), all inside `DemoDriverControls.pick`: (a) `NSColorPanel.shared`'s `alphaValue`
+  and whether it is visible remembered, its target and action set to nil, the panel ordered out
+  and made transparent (`alphaValue = 0`), so the swatch's own `panel.color = read()` reaches no
+  earlier swatch and no frame of the panel shows; (b) the swatch's own `mouseDown(with:)` with a
+  `leftMouseDown` made at the hit (the swatch binds the panel to its file-private relay and
+  orders it front), the panel's `alphaValue` read straight after; (c) the panel not visible is
+  "The swatch is disabled: its press did not open the color panel."; (d) the panel's `target`
+  read by key-value coding inside `ObjCException.catching` (a raise or nil is "NSColorPanel has
+  no target the demo driver can read."), and `responds(to: colorChanged:)` false is "The color
+  panel's target has no colorChanged: the demo driver can call."; (e) the panel's color set; (f)
+  `colorChanged:` sent to that target with the panel, always (the writers' `changedRGBA` guard,
+  `InspectorRows.swift`, makes a second write of the same color nothing); (g) on every path out,
+  a throw included, the panel ordered out, its `alphaValue` restored and the hit's window made
+  key again when it is not; (h) the answer: `shown`, the `alphaValue` above 0 after the press or
+  the panel still visible after (g), and `was_open`. Each failure inside the pick is
+  "Step N (pick): <why>" and ends the run. `DemoDriverTargets.swatch` finds the swatch: in the
+  first window of the search order where the target names a view, the first
+  `OptionSwatchControl` among its descendants that shows; a view with none throws when the step
+  begins, at once and with no row logged, "<target> is <Class>, not a color swatch."; no view
+  anywhere is nil (the 3 s retry). At parse: "Step N: pick needs color, "#rrggbb": six hex digits
+  of an sRGB color." and "Step N: pick's target is {"id": …} or {"label": …} of a color
+  swatch."; an unread key is the usual "pick takes no <key> (…)". The log row is
+  `{kind: pick, color, shown, was_open}`, recorded from the pick's answer once its group has
+  closed, after the step's drawn `down` and `up`; a pick that throws records none. A posted
+  `click` on a swatch is unchanged and opens the Colors panel as a person's does; only `pick`
+  hides it. **Measured at FV2a** (`demo_driver_proof.py` F9 on Debug and Release, macOS 26):
+  `shown` and `was_open` false on the unedited tree; one pick is one undo step "Graphic Tint";
+  and the mutant `pick-unsent`, which drops (f), SURVIVED: the panel is continuous, so AppKit
+  sends its action when its color is set and the relay writes from (e) alone. (f) is kept, as a
+  no-op behind the guard, for a panel that does not send on a set; `pick-unsent` is an expected
+  survivor. The same send is a finding for the batch's filer, not fixed here (FV-6: the file is
+  not edited): `OptionSwatchControl.mouseDown` sets the panel's color before it rebinds the
+  relay, so a person's click on a second swatch while the panel is bound to a first writes the
+  second's color into the first. The mutant `pick-ungrouped` (the pick outside
+  `DemoRun.grouped`) also SURVIVED F9 (b), and again when (b) was tried as two picks in one run
+  with nothing posted between them: an ungrouped pick in a run-loop block already lands as its
+  own undo step (AppKit closes the manager's automatic group at the end of the pass), so no
+  one-⌘Z row tells the two apart. `pick-ungrouped` is an expected survivor (no ⌘Z row can tell
+  it apart; the pick stays grouped per FV-5).
+
+- **FV-36 — `--plan` estimates a beat as the take schedules it.** Both pilots' `--plan` ran over
+  their cuts: 125.3 s for Film in 3D's 105.57 s and 114.0 s for Motion graphics' 100.98 s
+  (13–18 %). `cues.step_seconds` counted each cue step as 1.0 s and `build.plan` summed a beat's
+  steps end to end, though a cue adds no time (it only holds its segment until the narration
+  reaches its words); `type` was given a 0.9 s glide it does not make; and a pointer step's
+  0.9 s allowance is 0.69 s measured over 15 clicks. The rule: a cue step is 0 s; any other step
+  is its `seconds` (else the driver's 0.8 s default for `slide`, `drag` and `scroll`, else 1 s for
+  a `wait` with neither `seconds` nor `until`), plus `expect` (with `cut`, at most its `keep`),
+  plus a `type` step's characters at `max(1 / rate, 0.06)` s each, plus `settle` (0.3), plus for
+  a pointer step (`move`, `click`, `slide`, `drag`, `choose`, `scroll`, `pick`) its `glide` else
+  `GLIDE` 0.55 s (the middle of the driver's 0.25…0.8 s), plus its press (`PRESS`: 0.15 s a
+  click, slide or drag, 0.35 s a drawn `choose` or `pick`, 0.06 s a key). `cues.beat_seconds`
+  walks a beat's steps from 0, a cue moving the clock to `max(now, VOICE_LEAD + its words' time
+  − lead)` with the word cursor carried from cue to cue as `record.record` carries it; `plan`
+  takes `max(_floor, beat_seconds(beat))` and the same with `cut`. Computed from the two takes'
+  `take.json`, `run-log.json` and cached voice lines, the rule gives 106.2 s and 100.5 s (+0.6 %,
+  −0.5 %). `record.recorded_seconds` and `worst_case` still read `_estimate`; `_floor`,
+  `CARD_OVERLAP` and the total's formula are unchanged.

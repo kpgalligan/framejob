@@ -41,19 +41,55 @@ EXPLAIN_KEYS = {"name", "say", "overlays", "tail", "min"}
 
 # ---------------------------------------------------------------- steps
 
+GLIDE = 0.55  # the middle of the driver's 0.25…0.8 s glide (DemoRunPlan.glide)
+POINTER = ("move", "click", "slide", "drag", "choose", "scroll", "pick")  # steps that glide
+# A step's own press, as the driver plans it: a click's, a drawn click's and a key's.
+PRESS = {"click": 0.15, "slide": 0.15, "drag": 0.15, "choose": 0.35, "pick": 0.35, "key": 0.06}
+DRIVER_SECONDS = {"slide": 0.8, "drag": 0.8, "scroll": 0.8}  # the driver's defaults
+
+
 def step_seconds(step, cut=False):
-    """A generous guess at a step's length: its own seconds, its settle and a glide. A wait for
-    work the take cannot time says how long it expects to wait (`expect`), so the recording is
-    long enough; a `type` step adds its text at its rate. With `cut`, a wait that carries `cut`
-    counts only the seconds it keeps (`wait_cuts`), as the video will."""
+    """A step's length as the driver plans it (spec §11 FV-36): its own seconds (the driver's
+    default for a slide, a drag or a scroll, 1 s for a bare wait), its settle, a pointer step's
+    glide and press, and a `type` step's text at its rate. A wait for work the take cannot time
+    says how long it expects to wait (`expect`), so the recording is long enough. With `cut`, a
+    wait that carries `cut` counts only the seconds it keeps (`wait_cuts`), as the video will. A
+    cue step takes no time of its own (`beat_seconds` places it on the narration)."""
     if "cue" in step:
-        return 1.0
-    extra = 0.0 if step["action"] in ("wait", "key", "menu", "panel") else 0.9
-    typing = len(step.get("text", "")) / step.get("rate", 10) if step["action"] == "type" else 0
+        return 0.0
+    action = step["action"]
+    if "seconds" in step:
+        seconds = step["seconds"]
+    elif action in DRIVER_SECONDS:
+        seconds = DRIVER_SECONDS[action]
+    elif action == "wait" and "until" not in step:
+        seconds = 1.0
+    else:
+        seconds = 0
     expect = step.get("expect", 0)
     if cut and "cut" in step:
         expect = min(expect, step["cut"].get("keep", 1.5))
-    return step.get("seconds", 0) + expect + typing + step.get("settle", 0.3) + extra
+    typing = (len(step.get("text", "")) * max(1 / step.get("rate", 10), 0.06)
+              if action == "type" else 0)
+    glide = step.get("glide", GLIDE) if action in POINTER else 0
+    return (seconds + expect + typing + step.get("settle", 0.3) + glide
+            + PRESS.get(action, 0))
+
+
+def beat_seconds(beat, cut=False):
+    """A beat's length as the take schedules it (spec §11 FV-36): its steps in order from 0, a
+    cue moving the clock on to when the narration reaches its words (`VOICE_LEAD` plus the
+    words' time, less the cue's lead, 0.15 s by default), never back, its word found after the
+    last cue's as `record.record` finds it."""
+    now, cursor = 0.0, 0
+    for step in beat["steps"]:
+        if "cue" in step:
+            at, cursor = voice.word_time(beat["_wav"], beat["say"], beat["_vo"], step["cue"],
+                                         cursor)
+            now = max(now, VOICE_LEAD + at - step.get("lead", 0.15))
+        else:
+            now += step_seconds(step, cut)
+    return now
 
 
 def sent_step(step, exports=None):

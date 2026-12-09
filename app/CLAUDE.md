@@ -4973,12 +4973,15 @@ free.
   `DemoRunBoard.swift` the lock-guarded board `demo_status` reads off main;
   `DemoDispatchClock.swift` dispatch re-timing and hover delivery;
   `DemoStep.swift` / `DemoStep+Parse.swift` the step vocabulary and its
-  parse (an unread key is refused; `pick`, `panel` save and choose are
-  refused, FV-11); `DemoTarget.swift` the target kinds; `DemoKey.swift`
+  parse (an unread key is refused; a plain `panel` save and `choose` are
+  refused, FV-9, FV-19, while a save answered ahead is taken; `pick` sets a
+  house swatch, the Colors panel never shown, FV-35); `DemoTarget.swift` the target kinds; `DemoKey.swift`
   key codes; `DemoDriverTargets.swift` / `+Controls.swift` the search
   (sheets, panels, then the window) and control geometry;
   `DemoDriverControls.swift` the house controls, read only through three
-  string properties by `Mirror` and the pop-up's own `itemPicked:` (FV-6:
+  string properties by `Mirror` and the pop-up's own `itemPicked:`, and a
+  house swatch set through its own press and `NSColorPanel`'s `target` (by
+  KVC) and `colorChanged:` (by selector) (FV-6:
   a closure read through `Mirror` is garbage on Swift 6.3.3, so no closure
   is read; `OptionControls.swift` is untouched); `DemoDriverExtensions.swift`
   the four tables (target kinds with the sibling keys each reads,

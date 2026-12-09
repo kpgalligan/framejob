@@ -73,6 +73,12 @@ extension DemoRun {
             else { return nil }
             plan.glide(to: hit, seconds: step.glide)
             plan.choose(item, index: index, in: popUp, window: window)
+        case .pick(let target, let color, let hex):
+            guard let (hit, swatch) = try DemoDriverTargets.swatch(target, in: window) else {
+                return nil
+            }
+            plan.glide(to: hit, seconds: step.glide)
+            plan.pick(color, hex: hex, in: swatch, at: hit, window: window)
         case .scroll(let target, let seconds):
             guard let scroll = try DemoDriverTargets.scroll(to: target, in: window) else {
                 return nil
@@ -165,6 +171,7 @@ extension DemoRun {
             return target.label
         case .scroll(let target, _): return "\(target.label) in a scroll view"
         case .choose(let target, let item): return "\(target.label) with an item \(item)"
+        case .pick(let target, _, _): return "\(target.label), a color swatch"
         case .menu(let path, _): return "an enabled menu item " + path.joined(separator: " > ")
         case .waitUntil(let condition, _): return condition.label
         case .place(let title, _): return "a visible window titled \(title) (not a sheet)"

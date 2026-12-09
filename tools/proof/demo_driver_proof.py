@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The demo driver's core (road map "feature-videos" FV1a, spec §11 FV-1…FV-12, §7.9m).
+"""The demo driver's core (road map "feature-videos" FV1a and FV2a, spec §11 FV-1…FV-12, FV-35,
+§7.9m).
 
     python3 tools/proof/demo_driver_proof.py [--only B3,F2] [--mutant NAME] [--app PATH]
 
@@ -8,7 +9,8 @@ Every Frame Job build and foreground run goes through the screen lock
 takes the front and Doctored's pipeline may be recording on this Mac.
 
 Two launches of the app under test, each on a scratch home; the second pins the inspector
-shown and its Transform section open in the argument domain (`PINS`). The fixture is built over MCP
+shown and its Transform section open in the argument domain (`PINS`), and the graphic's
+Properties section open (`PICK_PINS`, F9). The fixture is built over MCP
 from a text clip: project A holds one 4 s text clip on its first track and a marker at 3 s;
 project B is a second saved project, closed.
 
@@ -18,13 +20,14 @@ the last three of `dev_tools.DEV_TOOLS`' run, which ends immediately before `imp
 and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 
 **Background** (`-RCDevDemoDriver YES`, never prepared, the app inactive):
-- B1: one step list per action, together covering every action but `pick` and every target
-  kind, each with a bogus last step, is refused naming that last step (every step before it
-  parsed).
+- B1: one step list per action, together covering every action and every target kind (a
+  `pick` on a `{label}` and on an `{id, in}`), each with a bogus last step, is refused naming
+  that last step (every step before it parsed).
 - B2: an unread key, Return in `type`, `count: 4`, the panel answers `choose` and a plain
-  `save` (FV-19's sentences), and a well-formed `pick` ("pick is not taken") are each refused by
-  name; a `save` answered ahead parses (refused only at a bogus step after it); and a malformed
-  `start` is refused in the argument's own sentence, naming no step.
+  `save` (FV-19's sentences), and four `pick` refusals (no `color`, a color with no `#`, a
+  `{tab}` target, an unread `seconds`; FV-35's sentences) are each refused by name; a `save`
+  answered ahead parses (refused only at a bogus step after it); and a malformed `start` is
+  refused in the argument's own sentence, naming no step.
 - B3: on the Clip tab's Picture sub-tab with the text clip selected, a run of `wait {until}`
   over `{button: "Fit to Canvas"}`, `{slider: "Opacity"}`, `{label: "Scale"}`,
   `{tab: "Document"}` and `{id: "toolbar.tips"}` ends `done`, each step row with `hit` and
@@ -65,6 +68,17 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 - F6: File ▸ Save As…, then `panel {answer: cancel}`: no sheet is left.
 - F7: `panel {answer: open, file: B, ahead: true}`, then File ▸ Open…: B opens, and the run
   logs no `dialog` row.
+- F9 (run before F7, which leaves project B in front): a graphic written with a `color`
+  property Tint and a `number` Size, inserted and selected, on the Clip tab's Graphic sub-tab:
+  (a) `pick {label: "Tint", in: "graphic.properties"}` "#2a9d8f" ends `done`, the clip's
+  `graphic.props.tint` reads "#2a9d8f", and the log holds one `pick` row (`shown` and
+  `was_open` false) after a `drawn_only` `down` and `up`, a step `hit` on an
+  `OptionSwatchControl`, and no `dialog` row; (b) a second pick "#e76f51" then `key cmd+z` ends
+  `done` with one `pick` row, no `activate` or `dialog` row, and `tint` back at "#2a9d8f" (one
+  ⌘Z takes back one pick); `redo`, `undo` and a second `undo` answer "Graphic Tint" with
+  "#e76f51", "#2a9d8f" and no `tint`, the clip still there; (c) `pick` on Size ends `failed`
+  with "not a color swatch" in under 1 s, with no `step`, `pick` or `down` row and `tint`
+  unchanged.
 - F8: over every foreground run's log: each row's keys are its kind's (§7.9m: a drawn drag's
   `move` may carry `drawn_only`, and a save-ahead `panel` row its `file` and `directory`), `t` never
   falls, each `down` is followed by an `up` of the same `drawn_only`, at least one row was
@@ -74,11 +88,18 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`),
 builds that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row
-fails, SURVIVED (exit 1) otherwise. Nine: `switch-ignored` (R1–R3), `unread-key-kept` (B2),
+fails, SURVIVED (exit 1) otherwise. Fifteen: `switch-ignored` (R1–R3), `unread-key-kept` (B2),
 `activate-unprepared` (B6), `reader-renamed` (B7: the pop-up's `items` read as a name no
 control has), `selector-renamed` (B7: the pop-up's selector a name it does not answer to),
 `post-times` (F8), `menu-ungrouped` (F2), `state-always-posted` (F4 (d)), `house-state-read`
-(F4 (c): a house checkbox's `state` waited for as "not on screen"). `status-on-main` moved to
+(F4 (c): a house checkbox's `state` waited for as "not on screen"), and FV2a's six:
+`pick-color-unchecked` (B2: the `#rrggbb` check dropped), `pick-any-view` (F9 (c): a view with
+no swatch waited for as "not on screen"), `pick-ungrouped` (F9 (b): the pick outside its undo
+group; an expected survivor, since an ungrouped edit in a run-loop block already lands as its
+own undo step, FV-35), `pick-panel-left` (F9 (a): the closing `orderOut` removed),
+`pick-panel-opaque` (F9 (a): the panel not made transparent) and
+`pick-unsent` (F9 (a): the panel's action never sent; an expected survivor, since AppKit sends
+a continuous panel's action when its color is set, FV-35). `status-on-main` moved to
 `demo_targets_proof.py` (FV1b, spec §11 FV-21), whose TF2 asks `demo_status` while the lane
 holds main.
 
@@ -115,12 +136,15 @@ SWITCH = ["-RCDevDemoDriver", "YES"]
 # shown, writing nothing (as `docs_bugs_c4_proof.py`'s PINS).
 PINS = ["-FrameJobInspectorCollapsed", "NO",
         "-FrameJobInspectorSection.video.transform", "<false/>"]
+# The `on` launch only: the graphic's Properties section open (F9). `PINS` is imported by
+# `demo_targets_proof.py` and stays as it is.
+PICK_PINS = ["-FrameJobInspectorSection.graphic.properties", "<false/>"]
 DISABLED = "The demo driver is off for this launch. Launch with -RCDevDemoDriver YES"
 NAMES = ["demo_prepare", "demo_run", "demo_status"]
 
 OFF_ROWS = ["R1", "R2", "R3", "Z2"]
 BACK_ROWS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"]
-FORE_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"]
+FORE_ROWS = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]
 ROWS = OFF_ROWS + BACK_ROWS + FORE_ROWS + ["Z1"]
 
 # The keys each log row's kind may carry, besides `kind` and `t` (spec §7.9m).
@@ -132,7 +156,7 @@ ROW_KEYS = {
     "type": {"text"},
     "menu": {"path", "drawn_only", "already"},
     "choose": {"item"},
-    "pick": {"color"},
+    "pick": {"color", "shown", "was_open"},
     "scroll": {"x", "y", "dy"},
     "place": {"window", "frame", "content", "modal", "from"},
     "panel": {"answer", "keys", "drawn_only", "directory", "name", "class", "ahead", "file"},
@@ -186,6 +210,31 @@ MUTANTS = {
          '                    + "click it without state, and set its starting value over MCP '
          'before the run.")\n',
          "                return nil\n")], "(c) FAIL", False),
+    "pick-color-unchecked": (["B2"], [
+        (PARSE, '        guard hex.hasPrefix("#"), digits.count == 6, hexDigits,\n',
+         "        guard !hex.isEmpty || hexDigits,\n")], "started run", False),
+    "pick-any-view": (["F9"], [
+        (TARGET_CONTROLS,
+         "            throw DemoDriverError(\n"
+         '                message: "\\(target.label) is \\(type(of: root)), not a color '
+         'swatch.")\n',
+         "            return nil\n")], "(c) FAIL", False),
+    # An expected survivor (FV-35, measured twice at FV2a): on this macOS an ungrouped edit made
+    # in a run-loop block already lands as its own undo step, so no ⌘Z row tells it from a
+    # grouped one; the pick stays grouped (FV-5) as a defence.
+    "pick-ungrouped": (["F9"], [
+        (PLAN, "                DemoRun.grouped(window, body)\n", "                body()\n")],
+        None, True),
+    "pick-panel-left": (["F9"], [
+        (CONTROLS, "        panel.orderOut(nil)\n        panel.alphaValue = alpha\n",
+         "        panel.alphaValue = alpha\n")], "(a) FAIL", False),
+    "pick-panel-opaque": (["F9"], [
+        (CONTROLS, "        panel.alphaValue = 0\n", "")], "(a) FAIL", False),
+    # An expected survivor (FV-35, measured at FV2a): the panel is continuous, so AppKit sends
+    # its action when its color is set, and the relay writes from that send alone.
+    "pick-unsent": (["F9"], [
+        (CONTROLS, "            _ = target.perform(selector, with: panel)\n", "")],
+        None, True),
 }
 
 results = {}
@@ -324,6 +373,9 @@ B1_LISTS = {
     "wait": [{"action": "wait", "seconds": 0.1}, {"action": "wait", "until": "idle"},
              {"action": "wait", "until": {"tab": "Clip"}, "timeout": 5}],
     "place": [{"action": "place", "window": "Export Queue", "at": [0.1, 0.2]}],
+    "pick": [{"action": "pick", "target": {"label": "Background"}, "color": "#FA8C32"},
+             {"action": "pick", "target": {"id": "a.swatch", "in": "doc.appearance"},
+              "color": "#2a9d8f", "glide": 0.4, "settle": 1}],
     "panel": [{"action": "panel", "answer": "cancel", "seconds": 0.5},
               {"action": "panel", "answer": "open", "file": "/tmp/x.framejob", "ahead": True}],
 }
@@ -335,9 +387,25 @@ B2_REFUSALS = [
      "panel's answer choose is not taken: Frame Job has no folder chooser"),
     ({"action": "panel", "answer": "save", "file": "/tmp/x.png"},
      "a save answer is given ahead (file, ahead: true)"),
-    ({"action": "pick", "target": {"label": "Background"}, "color": "#FA8C32"},
-     "pick is not taken"),
+    ({"action": "pick", "target": {"label": "Background"}},
+     'pick needs color, "#rrggbb": six hex digits of an sRGB color.'),
+    ({"action": "pick", "target": {"label": "Background"}, "color": "FA8C32"},
+     'pick needs color, "#rrggbb": six hex digits of an sRGB color.'),
+    ({"action": "pick", "target": {"tab": "Document"}, "color": "#FA8C32"},
+     'pick\'s target is {"id": …} or {"label": …} of a color swatch.'),
+    ({"action": "pick", "target": {"label": "Background"}, "color": "#FA8C32", "seconds": 1},
+     "pick takes no seconds (it reads color, target, glide, settle)."),
 ]
+# F9's graphic: a colour property (the swatch a pick sets) and a number (a slider, no swatch).
+GRAPHIC = """export const schema = {
+  tint: { type: "color", default: "#336699", label: "Tint" },
+  size: { type: "number", default: 40, min: 10, max: 100, label: "Size" },
+};
+export function render(frame, props, ctx) {
+  return svg(ctx, `<rect width="${props.size}" height="${props.size}" fill="${props.tint}"/>`);
+}
+"""
+TINT = {"label": "Tint", "in": "graphic.properties"}
 B3_TARGETS = [{"button": "Fit to Canvas"}, {"slider": "Opacity"}, {"label": "Scale"},
               {"tab": "Document"}, {"id": "toolbar.tips"}]
 B7_TARGETS = [({"label": "Timecode"}, "OptionPopupControl"),
@@ -637,6 +705,81 @@ def foreground_rows(doc):
     if wanted("F6", "F8"):
         attempt(f6, "F6")
 
+    def f9():
+        parts = []
+
+        def part(name, ok, detail):
+            parts.append((ok, f"({name}) {'ok' if ok else 'FAIL'} {detail}"))
+
+        doc.call("write_graphic", name="swatch", source=GRAPHIC)
+        client.call_with("insert_graphic", {**doc.a, "name": "swatch", "from": "project"})
+        clip = next(c["id"] for c in doc.clips() if c.get("graphic"))
+        doc.call("set_selection", clips=[clip])
+        doc.call("select_inspector_tab", tab="clip", sub_tab="graphic",
+                 section="graphic.properties")
+
+        def graphic():
+            return next((c for c in doc.clips() if c["id"] == clip), None)
+
+        def tint():
+            found = graphic()
+            return ((found or {}).get("graphic") or {}).get("props", {}).get("tint")
+
+        def pick(color):
+            return {"action": "pick", "target": dict(TINT), "color": color, "settle": 1}
+
+        first = kept(doc.run([pick("#2a9d8f")]))
+        picks = kinds(first, "pick")
+        steps = kinds(first, "step")
+        drawn = [(row["kind"], bool(row.get("drawn_only"))) for row in first.get("log", [])
+                 if row.get("kind") in ("down", "up")]
+        row = picks[0] if picks else {}
+        part("a", first["state"] == "done" and tint() == "#2a9d8f" and len(picks) == 1
+             and row.get("color") == "#2a9d8f" and row.get("shown") is False
+             and row.get("was_open") is False and drawn == [("down", True), ("up", True)]
+             and steps and steps[0].get("hit", "").startswith("OptionSwatchControl")
+             and not kinds(first, "dialog"),
+             f"{summary(first)}; tint {tint()}; pick rows {picks}; presses {drawn}; hit "
+             f"{(steps or [{}])[0].get('hit', '').split(' at ')[0]}; "
+             f"{len(kinds(first, 'dialog'))} dialog rows")
+
+        second = kept(doc.run([pick("#e76f51"), {"action": "key", "keys": "cmd+z"}]))
+        picks = kinds(second, "pick")
+        after = tint()
+        redone = doc.call("redo")
+        on_redo = tint()
+        undone = doc.call("undo")
+        on_undo = tint()
+        undone_again = doc.call("undo")
+        on_undo_again = tint()
+        part("b", second["state"] == "done" and len(picks) == 1
+             and picks[0].get("shown") is False and not kinds(second, "activate")
+             and not kinds(second, "dialog") and after == "#2a9d8f"
+             and redone.get("redone") == "Graphic Tint" and on_redo == "#e76f51"
+             and undone.get("undone") == "Graphic Tint" and on_undo == "#2a9d8f"
+             and undone_again.get("undone") == "Graphic Tint" and on_undo_again is None
+             and graphic() is not None,
+             f"{summary(second)}; {len(picks)} pick rows; tint {after} after the second pick "
+             f"and one ⌘Z; redo {redone.get('redone')!r} {on_redo}, undo "
+             f"{undone.get('undone')!r} {on_undo}, undo {undone_again.get('undone')!r} "
+             f"{on_undo_again}; the clip {'kept' if graphic() else 'GONE'}")
+
+        before = tint()
+        third = kept(doc.run([{"action": "pick", "target": {"label": "Size",
+                                                            "in": "graphic.properties"},
+                               "color": "#264653"}]))
+        took = third.get("ended", 0) - third.get("started", 0)
+        part("c", third["state"] == "failed"
+             and "not a color swatch" in third.get("failure", "") and took < 1
+             and not kinds(third, "step") and not kinds(third, "pick")
+             and not kinds(third, "down") and tint() == before,
+             f"{summary(third)} in {took:.2f} s; {len(kinds(third, 'step'))} step, "
+             f"{len(kinds(third, 'pick'))} pick, {len(kinds(third, 'down'))} down rows; tint "
+             f"{tint()}")
+        check("F9", all(ok for ok, _ in parts), "; ".join(detail for _, detail in parts))
+    if wanted("F9", "F8"):
+        attempt(f9, "F9")
+
     def f7():
         status = kept(doc.run([
             {"action": "panel", "answer": "open", "file": state["b"], "ahead": True},
@@ -718,7 +861,8 @@ def parity(log, tag):
 
 
 def app_rows(binary):
-    plans = [("off", [], set(OFF_ROWS)), ("on", SWITCH + PINS, set(BACK_ROWS + FORE_ROWS))]
+    plans = [("off", [], set(OFF_ROWS)),
+             ("on", SWITCH + PINS + PICK_PINS, set(BACK_ROWS + FORE_ROWS))]
     for tag, arguments, rows in plans:
         if not selected & rows:
             continue
