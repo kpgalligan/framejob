@@ -813,3 +813,87 @@ beat's next press") and its retake, with the next video batch: its kept take's f
 take's temporary folder, which `record()` removes, so only a new take has them. A re-assembly of
 Save a frame or the prototype now draws its card's footer with the doubled spaces it was written
 with. The commit.
+
+## FV3b — the driver names the action lane and picks from a button's menu (2026-12-09)
+
+Items 1 and 2 of FV3 batch 1's "Not filed" list, and FV3a's review's three pipeline nits,
+recorded in spec §11 FV-39…FV-42 before the code (FV-5, FV-6 (a), FV-11, FV-20, FV-34, FV-37 and
+FV-38 amended). Uncommitted in the feature worktree.
+
+**The spike** (a toy AppKit app outside the tree, under the screen lock, three runs): a button
+whose action pops a four-item `NSMenu` with `popUp(positioning: nil, at:in:)`, a click and keys
+posted with `NSApp.postEvent` from a 120 Hz common-modes timer. Q1a yes (the begin notification
+with the menu, 1–4 ms after the pop); Q1b yes for a posted Return (0.34 s; the pop returned 2–4
+ms later) and for `cancelTracking()` (0.24 s; 0.1 ms); Q2 yes (each row a 93 × 24 pt rect on
+screen); Q3 yes (17 of 18 keys moved the highlight one row; the first ↓ of the first run was
+lost), and Return ran the highlighted item. So neither `note` nor `ended`, and
+`showAddShapeMenu` untouched. Two more variants after the proof's first runs: with an
+`NSTextField` being edited, four bare ↓ left no row highlighted, and the same keys carrying their
+characters (U+F701, U+F700; or `NSEvent.keyEvent` with them) moved it row by row.
+
+**What landed:**
+- `ActionLaneView`: seven accessibility identifiers (FV-39), the only change outside the dev
+  tools: `actionlane.zoomtoregion`, `.zoomback`, `.addaction` from the button specs,
+  `actionlane.start`, `.length`, `.curve`, `.remove` on the detail row. Never spoken or shown.
+- `choose` on a button that opens a menu (FV-40): `DemoDriverExtensions.menuButtons`
+  (`timelinebar.addshape`), `DemoDriverTargets.menuButton`, the `choose` arm asking it first,
+  `DemoRunPlan.menuChoose` (a posted click), `DemoDriverMenus.swift` (the tracking observers,
+  `open`, `rows`, `rect`, and `DemoMenuPick`, a stage a tick through `DemoRun.again`),
+  `press(…, logged:)` and `drawPress`; the `choose` row's `rect` and `keys`; the refusal and the
+  tool's description name the button. The keys carry their characters and a failed pick ends its
+  run only once its menu has closed (both measured, FV-40).
+- The pipeline (FV-42): `cues.chip_time` held inside the beat, `assemble.playable` under
+  `PLAYABLE_BOUND` (60 s) plus the movie's length, `record.keep_exports` copied beside and
+  swapped in; selftest `S14 beat-end`, `S16 keep-failed`, `S20 bound`, `S20 expired` (43 rows);
+  `demo_video_mutants.py` twelve mutants.
+- `tools/proof/demo_lane_proof.py` (FV-41) and its six mutants; `demo_driver_proof.py`'s
+  `choose` row keys; §7.9m, §7.4, `STYLE.md`, `docs/developing.md`, `tools/proof/README.md`.
+
+**What each run printed:**
+- `make typecheck`: 0 errors, the 4 baseline warnings. `selftest.py`: 43/43.
+- `demo_video_mutants.py --all`: 12/12 caught at exactly their rows (`chip-next-press` S14 and
+  S14 beat-end, `chip-past-beat` S14 beat-end, `keep-exports-in-place` S16 keep-failed,
+  `playable-unbounded` S20 bound, FV3a's eight as before). Its first `--all` caught 11: S16
+  keep-failed read a folder the mutant had removed and raised, failing `S16` whole; the row now
+  reads a missing folder as a failure of its own.
+- `demo_lane_proof.py` on Release: 8/8, the foreground tier 18.6 s (bound 60 s). LF4: `rect`
+  [647, 773, 93, 24] for a button at [647, 673, 28, 24], 4 keys, the rows in order, the clip an
+  arrow, gone after ⌘Z; LF5 (b) failed in 0.009 s. On Debug while iterating: LF4 failed after LF2
+  (the highlight did not reach Arrow: bare key codes with the length field being edited), fixed
+  by the characters; LF5 (a)'s next run once picked from the Hexagon run's closing menu and added
+  no clip, fixed by ending a failed run after the close; and LF1 once failed its band click (the
+  action not selected, 10 rows) in the first run after `demo_prepare` and passed in the seven
+  whole runs and two LF1 runs since.
+- The six Swift mutants, each a tree copy's Debug app: 6/6 CAUGHT (`lane-curve-unnamed` LF1
+  "id actionlane.curve with an item In Out is not on screen"; `menu-any-button` LF5 (b), Split
+  clicked and "opened no menu"; `menu-item-first` LF5 (a), Rectangle added; `menu-keys-logged`
+  LF4, 4 key rows; `menu-one-key` LF4, the highlight; `menu-pointer-undrawn` LF4, no drawn move).
+  `lane-curve-unnamed`'s first run was not caught for its reason: the row pressed ⌘Z after a
+  failed choose and undid the fixture's action; the proof now presses ⌘Z (and LF2's undos) only
+  after a run that made its edit, and the rerun caught it.
+- `demo_driver_proof.py` on Release: 21/21 (F4's pop-up `choose` unchanged, F8 every row's
+  shape). `demo_targets_proof.py` on Release: 17/17, the foreground tier 43.4 s.
+- `make gate` (under the screen lock): PASS in 580 s (names 2 s, typecheck 9 s, test 317 s, app
+  251 s; fmt and lint skipped as unchanged), then again after this record.
+
+**The review's pass** (one should-fix, three nits, all fixed): LF4 refuses `type` rows as well as
+`key` rows, and `menu-keys-logged` now only logs the keys (`typed: true, logged: true`), CAUGHT
+at LF4 as "0 key rows, 4 type rows" with the arrow clip landed; `DemoRunPlan.glideSeconds` is
+the one default glide length, used by the plan and the pick; `assemble.playable` passes
+`timeout=bound` (the `playable-unbounded` anchor with it, still caught at S20 bound);
+`menuButton` answers nil for a disabled button, so the step waits as for a disabled pop-up.
+Then: typecheck at its 4 warnings, selftest 43/43, `demo_video_mutants.py --all` 12/12,
+`demo_lane_proof.py` 8/8 on Debug and on Release (foreground 18.8 s), `demo_driver_proof.py`
+21/21 and `demo_targets_proof.py` 17/17 on Release, `make gate` PASS in 514 s. Not explained:
+posted clicks that did nothing on this host in this pass, unrelated to the fixes. LF4 once
+"opened no menu within 3 s" on Release, and on Debug `--only LF4,LF5` failed LF5 twice ("opened
+no menu"; "the highlight did not reach Rectangle"). TF6's Clip tab click once left the Document
+tab on Release. Each passed when run again. After a take's leftover instance from batch 1 was stopped, 1 of 3
+back-to-back Release lane runs still lost one click (LF3's Add Action; LF5 then raised). Filed as #683.
+
+**Owed:** the stories, with the next video batch: Text and shapes' ↓ ×4 and Return beat becomes
+`choose {"id": "timelinebar.addshape"}` Arrow, and Animate with actions gets its curve beat back
+(`choose {"id": "actionlane.curve"}`) and loses its stale comment (line 34); both retaken.
+`OptionFieldControl`'s quick-value menu and right-click context menus stay untaken (FV-40).
+`app/CLAUDE.md`'s map gains `DemoDriverMenus.swift`, the fifth table and the lane's seven
+identifiers (an agent edits no CLAUDE.md). The commit.

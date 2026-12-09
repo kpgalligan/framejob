@@ -76,9 +76,18 @@ extension DemoRun {
          (.control, "ctrl")].filter { flags.contains($0.0) }.map { $0.1 }
     }
 
+    /// A press or release drawn at `point` and not posted: a `down` or `up` row (`drawn_only`)
+    /// for the cursor file (a menu pick's click on its item, FV-40).
+    func drawPress(_ down: Bool, at point: CGPoint) {
+        record(["kind": down ? "down" : "up", "x": Double(point.x), "y": Double(point.y),
+                "button": 0, "count": 1, "drawn_only": true])
+    }
+
     /// A key press or release; the press is logged as `key` (its spelling and code) or, typed,
-    /// as `type` (its text), which the cursor file leaves out (DV-4, DV-16).
-    func press(_ key: DemoKey, down: Bool, typed: Bool) {
+    /// as `type` (its text), which the cursor file leaves out (DV-4, DV-16). An unlogged one
+    /// (`logged` false) is a menu pick's own arrow or Return, which a hand's pointer stands for
+    /// in the take (FV-40).
+    func press(_ key: DemoKey, down: Bool, typed: Bool, logged: Bool = true) {
         guard let source = CGEventSource(stateID: .privateState),
               let cg = CGEvent(keyboardEventSource: source, virtualKey: key.code, keyDown: down)
         else { return }
@@ -88,7 +97,7 @@ extension DemoRun {
             cg.keyboardSetUnicodeString(stringLength: text.count, unicodeString: text)
         }
         guard let event = NSEvent(cgEvent: cg) else { return }
-        if down {
+        if down && logged {
             record(typed ? ["kind": "type", "text": key.spelled]
                 : ["kind": "key", "keys": key.spelled, "code": Int(key.code)])
         }

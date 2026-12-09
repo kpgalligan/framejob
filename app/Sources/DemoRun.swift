@@ -88,6 +88,7 @@ final class DemoRun {
     private func publish() { DemoRunBoard.shared.publish(id, status) }
 
     private func begin() {
+        DemoDriverMenus.watch()
         record(["kind": "move", "x": Double(pointer.x), "y": Double(pointer.y)])
         clock.onDispatch = { [weak self] index, time in self?.dispatched(index, at: time) }
         clock.start()
@@ -200,6 +201,12 @@ final class DemoRun {
             key = candidate.sheetParent
         }
         return false
+    }
+
+    /// `perform` queued first, one tick on: a step that waits on the app (a menu pick, FV-40)
+    /// runs a stage a tick and queues its next, holding the run's next step until it ends.
+    func again(_ perform: @escaping () -> Void) {
+        pending.insert((DemoDriver.hostNow() + 1.0 / 120, perform), at: 0)
     }
 
     @discardableResult

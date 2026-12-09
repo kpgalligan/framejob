@@ -63,6 +63,10 @@ enum DemoDriverExtensions {
         { candidate, _ in candidate.windowController is SettingsWindowController },
     ]
 
+    /// The identifiers of the buttons whose click pops a menu: a `choose` on one picks from that
+    /// menu, and on any other plain button fails at once (spec §11 FV-40).
+    static let menuButtons: Set<String> = ["timelinebar.addshape"]
+
     /// Whether the view a hit landed on is on, asked before the AppKit checkbox walk; nil when
     /// a row does not know the view (FV-13, FV-15).
     static let states: [(_ view: NSView) -> Bool?] = [

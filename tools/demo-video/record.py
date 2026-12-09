@@ -406,16 +406,26 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
     return saved
 
 
-def keep_exports(exports, work):
+def keep_exports(exports, work, copy=shutil.copytree):
     """The attempt's Exports folder copied to `work/exports`, replacing an older one, so a beat's
     `show` can place a file the take wrote (spec §11 FV-37): the take's own folder is removed
-    when the take ends. Answers the copy."""
+    when the take ends. The copy is made beside it, in `work/exports.new` (a leftover one
+    removed first), and swapped in only once whole; a failed copy removes `exports.new`, leaves
+    `work/exports` as it was and raises, so `take.json` never names files that are gone
+    (FV-42). Answers the copy."""
     kept = Path(work) / "exports"
+    fresh = Path(work) / "exports.new"
+    shutil.rmtree(fresh, ignore_errors=True)
+    try:
+        if Path(exports).is_dir():
+            copy(exports, fresh)
+        else:
+            fresh.mkdir(parents=True)
+    except BaseException:
+        shutil.rmtree(fresh, ignore_errors=True)
+        raise
     shutil.rmtree(kept, ignore_errors=True)
-    if Path(exports).is_dir():
-        shutil.copytree(exports, kept)
-    else:
-        kept.mkdir(parents=True)
+    fresh.rename(kept)
     return kept
 
 

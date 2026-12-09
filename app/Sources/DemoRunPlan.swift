@@ -29,9 +29,15 @@ struct DemoRunPlan {
         let target = hit.global
         let distance = hypot(target.x - pointer.x, target.y - pointer.y)
         guard distance >= 0.5 else { return }
-        let duration = seconds ?? (0.25 + min(Double(distance) / 1800, 0.55))
+        let duration = seconds ?? Self.glideSeconds(distance)
         move(to: [pointer, target], window: hit.window, seconds: duration, eased: true,
              type: .mouseMoved)
+    }
+
+    /// A glide's default length: the farther, the longer, within 0.25…0.8 s (the step's own
+    /// glide and a menu pick's drawn one).
+    static func glideSeconds(_ distance: CGFloat) -> Double {
+        0.25 + min(Double(distance) / 1800, 0.55)
     }
 
     mutating func drag(through points: [CGPoint], window: NSWindow, seconds: Double, eased: Bool) {
@@ -155,6 +161,20 @@ struct DemoRunPlan {
                 let why = (failure as? DemoDriverError)?.message ?? failure.localizedDescription
                 run?.finish("Step \(step) (choose): \(why)")
             }
+        }))
+    }
+
+    /// A click on a button that pops a menu, posted with a click's own delays, so the menu opens
+    /// on screen and the item's edit lands in the app's own event (FV-40); then a
+    /// `DemoMenuPick`, which runs a stage a tick until the menu has closed and the settle passed.
+    mutating func menuChoose(_ item: String, target: String, settle: Double, in window: NSWindow) {
+        mouse(.leftMouseDown, window, after: 0.06, count: 1)
+        mouse(.leftMouseUp, window, after: 0.07, count: 1)
+        let step = self.step
+        atoms.append((time, { [weak run] in
+            guard let run else { return }
+            DemoMenuPick(run: run, item: item, target: target, step: step, settle: settle)
+                .advance()
         }))
     }
 
@@ -309,7 +329,7 @@ struct DemoRunPlan {
         time = start + seconds
     }
 
-    private static func ease(_ t: Double) -> Double {
+    static func ease(_ t: Double) -> Double {
         t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     }
 

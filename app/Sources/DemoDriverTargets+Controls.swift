@@ -163,6 +163,31 @@ extension DemoDriverTargets {
         return found.map { (hit: $0.0, popUp: $0.1) }
     }
 
+    /// The button a `choose` target names when that button pops a menu (spec §11 FV-40): in the
+    /// first window of the search order where the target names a view, that view when it is an
+    /// `NSButton` and not a pop-up, and the point a click on it aims at. A plain button whose
+    /// identifier is not in `DemoDriverExtensions.menuButtons` throws, so the step fails at once
+    /// with nothing posted; nil while the button is disabled (the step waits, as for a disabled
+    /// pop-up) and for any other view, which the pop-up path then takes.
+    static func menuButton(_ target: DemoTarget, in window: NSWindow) throws
+        -> (hit: Hit, button: NSButton)? {
+        for candidate in searchOrder(window) {
+            guard let views = try visibleViews(candidate),
+                  let view = try named(target, among: views, window: candidate)
+            else { continue }
+            guard let button = view as? NSButton, !(button is NSPopUpButton) else { return nil }
+            guard DemoDriverExtensions.menuButtons.contains(where: { matches(button, $0) }) else {
+                let known = DemoDriverExtensions.menuButtons.sorted().joined(separator: ", ")
+                throw DemoDriverError(message: "\(target.label) is \(type(of: button)), not a "
+                    + "pop-up or a button that opens a menu (the demo driver knows \(known)).")
+            }
+            guard button.isEnabled, var hit = center(button, candidate) else { return nil }
+            hit.detail += " in \(candidate === window ? "the window" : candidate.title)"
+            return (hit, button)
+        }
+        return nil
+    }
+
     /// The house color swatch a `pick` target names (spec §11 FV-35): in the first window of the
     /// search order where the target names a view, the first `OptionSwatchControl` in it that
     /// shows, and the point a click on it aims at. A view that holds no swatch throws, so the

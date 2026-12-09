@@ -332,3 +332,102 @@ FV3 batch 1 listed and did not file (`designs/feature-videos.md`, "Not filed", i
   `tools/proof`, `app` and `designs` linked) by the mirror's own selftest, and exits 0 only when
   each fails exactly its rows; it is not in `make test` or the gate (`mutant_anchors.py` counts
   its anchors there).
+
+FV-39…FV-42 were recorded at FV3b, before its code: the two driver gaps FV3 batch 1 listed and
+did not file (`designs/feature-videos.md`, "Not filed", items 1 and 2) and the three nits FV3a's
+review left in the pipeline.
+
+- **FV-39 — The action lane's seven identifiers (amends FV-20).** `ActionLaneView` sets
+  `actionlane.zoomtoregion`, `actionlane.zoomback` and `actionlane.addaction` on its three header
+  buttons (`buildButtons`, from the spec row each button is built from) and `actionlane.start`
+  (the `InspectorTimecodeField`), `actionlane.length` (the `OptionFieldControl`),
+  `actionlane.curve` (the `OptionPopupControl`) and `actionlane.remove` (the trash `GhostButton`)
+  on the detail row (`buildDetailControls`, so a row rebuilt when the curve list changes carries
+  them again). They are set unconditionally, as FV-20's are: accessibility, never spoken or
+  shown, and the only change outside the dev tools. No new target kind: a story selects the
+  action (`click {"action": {clip, number}}`), then `choose {"target": {"id":
+  "actionlane.curve"}, "item": "In Out"}` through the house pop-up's path (FV-6 (a)), the titles
+  `Curve.laneName`; start and length are a person's edit, `click {"id": …}`, `key cmd+a`,
+  `type`, `key return`. The lane's own bands, its Clip chip and accessibility labels on its
+  controls are left out.
+
+- **FV-40 — `choose` on a button that opens a menu (amends FV-5, FV-6 (a), FV-11).** When the view
+  a `choose` target names (through `named`, over the search order) is an `NSButton` that is not
+  an `NSPopUpButton`, the step picks from the menu the button pops: it is a menu button only when
+  its accessibility identifier or its `identifier` is in `DemoDriverExtensions.menuButtons`
+  (`["timelinebar.addshape"]`), else the step fails at once with nothing posted: "<target> is
+  <Class>, not a pop-up or a button that opens a menu (the demo driver knows
+  timelinebar.addshape)." The click on the button is POSTED (a `down` and an `up`, the click's own
+  delays), so the menu opens on screen as a person sees it and the edit lands in the app's own
+  event, one undo step with no `DemoRun.grouped`. `DemoDriverMenus` (all of it dev code) watches
+  `NSMenu.didBeginTrackingNotification` and `didEndTrackingNotification` and holds the root menu
+  tracking now (`open`); the menu is read through public AppKit only (`items`, `title`,
+  `isEnabled`, `isHidden`, `isSeparatorItem`, `highlightedItem`, `accessibilityFrame()`,
+  `cancelTracking()`), nothing through `Mirror`. A `DemoMenuPick`, re-queued one tick (1/120 s)
+  at a time by `DemoRun.again`, waits up to 3 s for the menu and its item's rect, finds the item
+  by exact title among the rows (no hidden item, no separator), glides the pointer to the rect's
+  centre as drawn moves (`drawn_only`: posted mouse events inside a tracking menu are left out)
+  while one unlogged arrow key goes out every 0.08 s, chosen from the highlighted row against the
+  item's (none or above it: ↓; below it: ↑), at most twice the rows; once the glide has ended and
+  the item is highlighted (0.5 s more at most) it draws a `down` and an `up` there, logs `choose
+  {item, rect, keys}` and posts an unlogged Return, then waits up to 3 s for the menu to close and
+  holds the step's settle. Each key is posted as a typed one carrying its character (U+F701 ↓,
+  U+F700 ↑, "\r" Return), as AppKit's own key events do: measured during FV3b's proof, a bare key
+  code did not move a popped menu's highlight while a text field in the key window was being
+  edited (the toy app: four ↓ left no row highlighted with an `NSTextField` editing, and moved it
+  row by row with the character set, and so did `NSEvent.keyEvent` with it). Each failure after
+  the click cancels tracking first, and the run ends with the step's sentence once the menu has
+  closed (3 s at most), so the next run's click never meets a menu still closing (measured: a run
+  ended at the cancel let the next run's `choose` pick from the closing menu, and its click never
+  reached the button):
+  "<target> opened no menu within 3 s.", "<target>'s menu has no item <item> (it has <titles>).",
+  "<item> is disabled in <target>'s menu.", "the menu's highlight did not reach <item>.",
+  "<target>'s menu did not close within 3 s of choosing <item>." A pop-up's `choose` is unchanged.
+  Measured at FV3b on a toy AppKit app (a button whose action pops a four-item `NSMenu` with
+  `popUp(positioning: nil, at:in:)`, a click and keys posted with `NSApp.postEvent` from a 120 Hz
+  common-modes timer, three runs): Q1a yes, `didBeginTrackingNotification` came with that menu
+  as its object 1–4 ms after the pop began; Q1b yes for both endings, `didEndTrackingNotification`
+  with it 0.34 s after a posted Return and 0.24 s after `cancelTracking()`, `popUp` returning
+  2–4 ms and 0.1 ms after the notification; Q2 yes, each row's `accessibilityFrame()` a non-empty
+  93 × 24 pt rect on screen, one per row, read 0.4 s into tracking; Q3 yes, after each posted
+  ↓ `highlightedItem` was the next row and after ↑ the one before (17 of 18 keys; in the first
+  run the first ↓ was lost and the rest followed one row behind), and a posted Return ran the
+  highlighted item's action and ended tracking. So the tree has neither `note` nor `ended`, and
+  `showAddShapeMenu` is untouched: the observers set and clear `open` in every outcome. The lost
+  key is why the keys are chosen from the highlight each time, not counted. `OptionFieldControl`'s
+  quick-value chevron menu (not a button; its zone and list are private to `OptionControls.swift`,
+  and typing sets every value) and right-click context menus (`menu(for:)`) are left out, and so
+  is the house pop-up showing its real menu in a take.
+
+- **FV-41 — The proof of the lane and the menu button.** `tools/proof/demo_lane_proof.py`, on
+  `demo_targets_proof.py`'s frame: a shape clip Box (5–9 s) with one action, the Clip tab shown,
+  `demo_driver_proof.PINS` and the Clip tab's sections pinned in the argument domain. Background:
+  LB1 the new step lists parse (a bogus last step named); LB2 with Box selected and no action
+  selected, `wait {until: {"id": "actionlane.addaction"}}` holds and `{"id": "actionlane.curve"}`
+  fails naming it. Foreground, after `demo_prepare`, under 60 s: LF1 the band clicked and the curve
+  chosen (`get_project`'s curve changed, the `choose` row holding `item` alone, one ⌘Z restoring
+  it); LF2 start and length typed through their identifiers, each read back to the frame and each
+  one undo step; LF3 `actionlane.addaction` then `actionlane.remove`, the action count up one and
+  down one; LF4 `choose` Arrow on `timelinebar.addshape`: one new arrow shape clip, the rows in
+  FV-40's order, the last drawn `move` and the drawn `down` and `up` inside `rect`, `rect`
+  non-empty and clear of the button, no `key`, `type` or `dialog` row, one ⌘Z removing the clip; LF5
+  (a) Hexagon refused naming the four titles, no clip added, the next run `done`; (b) `choose` on
+  `timelinebar.split` failed in under 1 s by FV-40's sentence, no `down` row, the project
+  unchanged; (c) `actionlane.curve` with Bounce failed as "with an item Bounce is not on screen",
+  the curve unchanged. Z1. Six mutants, each a tree copy's Debug app: `lane-curve-unnamed` (LF1),
+  `menu-any-button` (LF5 b), `menu-item-first` (LF5 a), `menu-keys-logged`, `menu-one-key` and
+  `menu-pointer-undrawn` (LF4). Not in `make test` or the gate; `demo_driver_proof.py`'s
+  `ROW_KEYS["choose"]` gains `rect` and `keys`.
+
+- **FV-42 — Three of the pipeline's nits (amends FV-34, FV-37, FV-38).** (a) `cues.chip_time`'s
+  window for a beat's last step ends at the beat's end, not at the next beat's first `step` row:
+  `end = min(min(later), beat_end) if later else beat_end`. (b) `assemble.playable` runs ffmpeg
+  under a timeout of `PLAYABLE_BOUND` (60 s) plus the movie's length, and refuses by name when it
+  expires: "<name>: ffmpeg did not make it playable within <N> s" (the assembly copy is up under
+  the screen lock while it runs). (c) `record.keep_exports` copies into `work/exports.new` (a
+  leftover one removed first), then removes `work/exports` and renames the copy into place; a
+  failed copy removes `exports.new`, leaves `work/exports` as it was and raises, so `take.json`
+  never names files that are gone. Selftest rows `S14 beat-end`, `S16 keep-failed`, `S20 bound`
+  and `S20 expired`; `demo_video_mutants.py` gains `chip-past-beat`, `keep-exports-in-place` and
+  `playable-unbounded` (twelve), and `chip-next-press`, which drops the window's bound
+  altogether, now fails `S14` and `S14 beat-end`.

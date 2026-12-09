@@ -52,20 +52,30 @@ def tone_measure(movie, span, seconds):
     return {"hz": hz, "inside_db": inside, "outside_db": max(outside) if outside else None}
 
 
-def playable(path, seconds, folder):
+PLAYABLE_BOUND = 60  # seconds ffmpeg may take over a GIF, besides the movie's own length
+
+
+def playable(path, seconds, folder, run=subprocess.run):
     """A GIF as a ProRes `.mov` in `folder` (spec §11 FV-37): Frame Job imports a GIF as a still.
     25 fps at an even size, looping as the GIF loops and held on its last frame when it does
-    not, `seconds + 0.5` long."""
+    not, `seconds + 0.5` long. ffmpeg runs under a timeout of `PLAYABLE_BOUND` plus that length,
+    refused by name when it expires: the assembly copy is up under the screen lock (FV-42)."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     movie = folder / (Path(path).stem + ".mov")
     length = seconds + 0.5
-    made = subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-ignore_loop", "0", "-i", str(path),
-         "-vf", f"fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2,"
-                f"tpad=stop_mode=clone:stop_duration={length:.3f}",
-         "-t", f"{length:.3f}", "-an", "-c:v", "prores_ks", "-profile:v", "3",
-         "-pix_fmt", "yuv422p10le", str(movie)], capture_output=True, text=True)
+    bound = PLAYABLE_BOUND + length
+    try:
+        made = run(
+            ["ffmpeg", "-y", "-v", "error", "-ignore_loop", "0", "-i", str(path),
+             "-vf", f"fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2,"
+                    f"tpad=stop_mode=clone:stop_duration={length:.3f}",
+             "-t", f"{length:.3f}", "-an", "-c:v", "prores_ks", "-profile:v", "3",
+             "-pix_fmt", "yuv422p10le", str(movie)], capture_output=True, text=True,
+            timeout=bound)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{Path(path).name}: ffmpeg did not make it playable within "
+                           f"{bound:g} s") from None
     if made.returncode != 0:
         raise RuntimeError(f"{Path(path).name}: ffmpeg could not make it playable: "
                            f"{made.stderr.strip()[-400:]}")

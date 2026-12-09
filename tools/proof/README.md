@@ -34213,9 +34213,10 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.p
 The last five rows are the recorded runs, on the final instrument with the window on an unshaded
 screen.
 
-## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; nine mutants; spec §11 FV-37, FV-38)
+## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; twelve mutants; spec §11 FV-37, FV-38, FV-42)
 
-The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19 (in
+The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19, and
+FV3b's three (FV-42) by `S14 beat-end`, `S16 keep-failed`, `S20 bound` and `S20 expired` (in
 `make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
 `tools/proof/work/demo-video-mutants/<name>/`, fresh per mutant: a copy of `tools/demo-video`
 (no `__pycache__`) and links to the tree's `tools/proof`, `app` and `designs`. The table is
@@ -34225,7 +34226,7 @@ from its last line (`FAILED [...]`). No app, no ffmpeg, no network; not in `make
 
 | Mutant | Breaks | Rows |
 |---|---|---|
-| `chip-next-press` | a step's chip searched past its own window (`cues.chip_time`) | S14 |
+| `chip-next-press` | a step's chip searched past its own window (`cues.chip_time`) | S14, S14 beat-end |
 | `show-outside` | a show's stray key taken | S15 keys |
 | `show-unsaved` | a show of a file no panel saved by then taken | S15 unsaved |
 | `show-missing` | a listed file the kept Exports folder lacks answered (`cues.shown_file`) | S16 absent |
@@ -34234,6 +34235,9 @@ from its last line (`FAILED [...]`). No app, no ffmpeg, no network; not in `make
 | `show-unheld` | `cues.beat_end` without it | S17 end |
 | `slash-unwarned` | an app beat's "/" line not warned of (`cues.slash_lines`) | S18 |
 | `card-column-fixed` | `fj-card`'s detail column back at a fixed 300 | S19 |
+| `chip-past-beat` | a beat's last step's chip searched on to the next beat's first step (FV3b) | S14 beat-end |
+| `keep-exports-in-place` | `record.keep_exports` removing the older copy before the new one is whole (FV3b) | S16 keep-failed |
+| `playable-unbounded` | `assemble.playable`'s ffmpeg with no timeout (FV3b) | S20 bound |
 
 ```sh
 python3 tools/demo-video/selftest.py
@@ -34242,3 +34246,36 @@ python3 tools/proof/demo_video_mutants.py --all
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV3a record.
+
+## Road map "feature-videos" FV3b — the action lane's identifiers and `choose` on a menu button (`demo_lane_proof.py`; six mutants; spec §11 FV-39…FV-41, §7.9m)
+
+One launch of the app under test on a scratch home, with `demo_targets_proof.LAUNCH` (the
+driver's switch, `demo_driver_proof.PINS`, the Clip tab's sections pinned, snapping off, all in
+the argument domain). It imports `demo_driver_proof`'s `Doc`, `check` and `launch`. The fixture
+is built over MCP: the shape Box (5–9 s, track 0) with one action (1–3 s of clip time), selected,
+the Clip tab shown. Every build and every run goes through the screen lock.
+
+| Row | Claim |
+|---|---|
+| LB1 | The new step lists (a click on a lane identifier, `choose` on `actionlane.curve`, `choose` on `timelinebar.addshape`), each with a bogus last step, are refused naming that last step |
+| LB2 | Never prepared, Box selected and no action selected: `wait {until: {"id": "actionlane.addaction"}}` holds; `{"id": "actionlane.curve"}` fails naming it |
+| LF1 | The action's band clicked, `choose {"id": "actionlane.curve"}` In Out: the curve `ease_in_out`, the `choose` row `item` alone; one ⌘Z restores it |
+| LF2 | Start and length typed through `actionlane.start` and `actionlane.length` (click, ⌘A, `type`, Return): each to the frame, each one undo step |
+| LF3 | `actionlane.addaction` at the playhead, then `actionlane.remove`: the action count up one, then down one |
+| LF4 | `choose {"id": "timelinebar.addshape"}` Arrow: one new arrow shape clip; posted moves, `down`, `up`, then drawn moves, `down`, `up`, then `choose {item, rect, keys}`; the last drawn move and the drawn press and release inside `rect`, `rect` non-empty and clear of the button, no `key`, `type` or `dialog` row; one ⌘Z removes it |
+| LF5 | (a) Hexagon fails naming the four titles, no clip added, and the next run's `choose` of Rectangle ends `done`; (b) `timelinebar.split` fails in under 1 s by FV-40's sentence, no `down` row, the project unchanged; (c) `actionlane.curve` with Bounce fails as "with an item Bounce is not on screen", the curve unchanged |
+| Z1 | No `Frame Job: ` line in the instance's log |
+
+The foreground rows run together under 60 s. The mutants, each a tree copy's Debug app:
+`lane-curve-unnamed` → LF1, `menu-any-button` → LF5, `menu-item-first` → LF5,
+`menu-keys-logged` → LF4, `menu-one-key` → LF4, `menu-pointer-undrawn` → LF4. No export is
+committed and no persisting menu item is performed.
+
+```sh
+python3 tools/demo-video/screen_lock.py make app-debug
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py [--only LF4]
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_lane_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV3b record.

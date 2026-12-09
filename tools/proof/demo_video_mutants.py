@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The feature-video pipeline's mutants (road map "feature-videos" FV3a, spec §11 FV-37, FV-38):
-each breaks one decision of FV3a in a mirror of the tree, and `tools/demo-video/selftest.py` run
-there must fail exactly that mutant's rows.
+"""The feature-video pipeline's mutants (road map "feature-videos" FV3a and FV3b, spec §11 FV-37,
+FV-38, FV-42): each breaks one decision of FV3a or FV3b in a mirror of the tree, and
+`tools/demo-video/selftest.py` run there must fail exactly that mutant's rows.
 
     python3 tools/proof/demo_video_mutants.py --mutant NAME   # one mutant
-    python3 tools/proof/demo_video_mutants.py --all           # all nine
+    python3 tools/proof/demo_video_mutants.py --all           # all twelve
 
 A mirror is `tools/proof/work/demo-video-mutants/<name>/`, made fresh for each mutant: a copy of
 `tools/demo-video` (no `__pycache__`) at `tools/demo-video`, and `tools/proof`, `app` and
@@ -33,7 +33,25 @@ MUTANTS = {
         "tools/demo-video/cues.py",
         'inside = [e for e in run_log if entry["t"] <= e["t"] < end]',
         'inside = [e for e in run_log if entry["t"] <= e["t"]]',
-        ["S14"]),
+        ["S14", "S14 beat-end"]),
+    # FV-42 (a): a beat's last step's chip searched on to the next beat's first step.
+    "chip-past-beat": (
+        "tools/demo-video/cues.py",
+        "end = min(min(later), beat_end) if later else beat_end",
+        "end = min(later) if later else beat_end",
+        ["S14 beat-end"]),
+    # FV-42 (c): the older Exports copy removed before the new one is whole.
+    "keep-exports-in-place": (
+        "tools/demo-video/record.py",
+        "    shutil.rmtree(fresh, ignore_errors=True)\n    try:\n",
+        "    shutil.rmtree(kept, ignore_errors=True)\n    try:\n",
+        ["S16 keep-failed"]),
+    # FV-42 (b): ffmpeg over a GIF with no timeout.
+    "playable-unbounded": (
+        "tools/demo-video/assemble.py",
+        "timeout=bound)",
+        "timeout=None)",
+        ["S20 bound"]),
     # FV-37: a show's stray key taken.
     "show-outside": (
         "tools/demo-video/cues.py",

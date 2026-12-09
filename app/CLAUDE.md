@@ -2117,7 +2117,8 @@ the key map behind it.
   ids it shows captured, and the stored `drag` / `pressed` / `hover` its
   forwarding mouse overrides feed; `curveChoices`, the Curve popup's list from
   `Curve.laneCases`, its detail row rebuilt by `refresh()` when the action's ends
-  ask for another list, ST-9 as amended at ST7) · `ActionLaneView+Drag.swift` (the band
+  ask for another list, ST-9 as amended at ST7; the seven `actionlane.*` accessibility
+  identifiers the demo driver names, set unconditionally, FV-39) · `ActionLaneView+Drag.swift` (the band
   drag in the lane, CI-11: a press records the band and starts a session
   only for a positive length, and the RELEASE selects — a click and a drop
   alike — so the pane never rebuilds under the pointer; the last band
@@ -4999,9 +5000,13 @@ free.
   KVC) and `colorChanged:` (by selector) (FV-6:
   a closure read through `Mirror` is garbage on Swift 6.3.3, so no closure
   is read; `OptionControls.swift` is untouched); `DemoDriverExtensions.swift`
-  the four tables (target kinds with the sibling keys each reads,
-  conditions, panels, states) the editor targets extend, and nowhere else in
-  the core. The editor's targets (FV1b, spec §11 FV-13..FV-21), each
+  the five tables (target kinds with the sibling keys each reads,
+  conditions, panels, states, and `menuButtons`, the buttons whose menu
+  `choose` picks from) the editor targets extend, and nowhere else in
+  the core; `DemoDriverMenus.swift` the menu such a button pops
+  (`DemoMenuPick`: the posted click, the menu tracked by `NSMenu`'s begin and
+  end notifications, the drawn glide to the item, and arrow keys and Return
+  posted unlogged and steered from the highlight, FV-40). The editor's targets (FV1b, spec §11 FV-13..FV-21), each
   confirmed by its view's own hit test: `DemoTargets+Timeline.swift` (clip,
   edge, timeline, ruler, playhead, action), `DemoTargets+Inspector.swift`
   (inspector tab and sub-tab, section, `in` scoping),

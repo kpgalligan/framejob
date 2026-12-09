@@ -122,12 +122,12 @@ final class ActionLaneView: NSView, OptionControl {
     // MARK: Building
 
     private func buildButtons() {
-        let specs: [(String, String, String, Selector)] = [
-            ("plus.magnifyingglass", "+", "Zoom to Region (Z)",
+        let specs: [(String, String, String, String, Selector)] = [
+            ("plus.magnifyingglass", "+", "Zoom to Region (Z)", "actionlane.zoomtoregion",
              #selector(EditorViewController.zoomToRegion(_:))),
-            ("minus.magnifyingglass", "−", "Zoom Back",
+            ("minus.magnifyingglass", "−", "Zoom Back", "actionlane.zoomback",
              #selector(EditorViewController.zoomBack(_:))),
-            ("plus", "+", "Add Action (⌥⌘K)",
+            ("plus", "+", "Add Action (⌥⌘K)", "actionlane.addaction",
              #selector(EditorViewController.addActionAtPlayhead(_:))),
         ]
         var trailing = trailingAnchor
@@ -139,6 +139,7 @@ final class ActionLaneView: NSView, OptionControl {
                 pointSize: 13)
             button.target = self
             button.tag = index
+            button.setAccessibilityIdentifier(spec.3)
             button.translatesAutoresizingMaskIntoConstraints = false
             addSubview(button)
             NSLayoutConstraint.activate([
@@ -148,7 +149,7 @@ final class ActionLaneView: NSView, OptionControl {
             trailing = button.leadingAnchor
             constant = -2
         }
-        commands = specs.map { $0.3 }
+        commands = specs.map { $0.4 }
     }
 
     private var commands: [Selector] = []
@@ -223,7 +224,9 @@ final class ActionLaneView: NSView, OptionControl {
             pointSize: 13)
         remove.target = self
         let views: [NSView] = [start, duration, glyph, curve, remove]
-        for view in views {
+        let ids = ["actionlane.start", "actionlane.length", nil, "actionlane.curve", "actionlane.remove"]
+        for (view, id) in zip(views, ids) {
+            view.setAccessibilityIdentifier(id)
             view.translatesAutoresizingMaskIntoConstraints = false
             detail.addSubview(view)
             view.centerYAnchor.constraint(equalTo: detail.centerYAnchor).isActive = true

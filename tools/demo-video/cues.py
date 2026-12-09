@@ -176,10 +176,11 @@ def show_layout(size, canvas=CANVAS):
 
 def chip_time(run_log, entry, beat_end):
     """Where a step's chip goes (FV-38): its first `down` row inside its own window, from its
-    `step` row `entry` to the next `step` row (else `beat_end`); with none, its last `move`
-    row there (where its glide came to rest); else its begin."""
+    `step` row `entry` to the next `step` row, never past `beat_end` (a beat's last step ends
+    with its beat, not at the next beat's first step, FV-42); with none, its last `move` row
+    there (where its glide came to rest); else its begin."""
     later = [e["t"] for e in run_log if e["kind"] == "step" and e["t"] > entry["t"]]
-    end = min(later) if later else beat_end
+    end = min(min(later), beat_end) if later else beat_end
     inside = [e for e in run_log if entry["t"] <= e["t"] < end]
     press = next((e["t"] for e in inside if e["kind"] == "down"), None)
     if press is not None:

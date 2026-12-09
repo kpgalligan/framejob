@@ -360,8 +360,8 @@ control by identifier, title or label (optionally `in` one inspector section),
 a clip, its edge or an action band on the timeline, a time on a track or the
 ruler, the playhead, an inspector tab or section, a point or handle on the
 canvas in canvas pixels, a media row, a transcript word, a color wheel, its
-strip or a curve point — and a save is answered ahead for an export or Save
-Frame; each refuses unless the launch passed `-RCDevDemoDriver YES`; spec
+strip or a curve point, or an item of a button's menu — and a save is answered
+ahead for an export or Save Frame; each refuses unless the launch passed `-RCDevDemoDriver YES`; spec
 §7.9m)
 and `assistant_send` / `assistant_answer` (an assistant turn against a
 stand-in server). To look at the chrome without a

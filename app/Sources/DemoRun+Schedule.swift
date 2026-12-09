@@ -68,6 +68,13 @@ extension DemoRun {
             plan.mouse(.leftMouseUp, start.window, after: 0.05, count: 1)
             plan.release(start.window)
         case .choose(let target, let item):
+            // A button that pops a menu (FV-40): the click posted and the item picked by the
+            // pointer as the menu tracks; the pick holds the step's settle itself.
+            if let (hit, _) = try DemoDriverTargets.menuButton(target, in: window) {
+                plan.glide(to: hit, seconds: step.glide)
+                plan.menuChoose(item, target: target.label, settle: step.settle, in: hit.window)
+                return (plan.atoms, plan.detail)
+            }
             guard let (hit, popUp) = try DemoDriverTargets.popUp(target, in: window),
                   let index = try popUp.index(of: item)
             else { return nil }

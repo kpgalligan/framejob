@@ -76,7 +76,9 @@ struct DemoStep {
         /// and out, and releases.
         case drag(DemoTarget, to: DemoDragEnd, seconds: Double)
         /// The pointer glides to a pop-up and its click is drawn, not posted, and the item with
-        /// this title is chosen as the pop-up's menu chooses it (DV-13, DV-19).
+        /// this title is chosen as the pop-up's menu chooses it (DV-13, DV-19). On a button that
+        /// opens a menu (`DemoDriverExtensions.menuButtons`) the click is posted, the menu opens
+        /// on screen, and the pointer is drawn to the item and clicks it (FV-40).
         case choose(DemoTarget, item: String)
         /// The pointer glides to a house color swatch and its click is drawn, not posted; the
         /// color is set through the swatch's own press and the shared color panel's action, in

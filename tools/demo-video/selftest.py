@@ -36,19 +36,25 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
   its words' time on the narration, a passed cue leaves it, and with `cut` a cut wait counts its
   keep.
 - S14: `cues.chip_time` (spec §11 FV-38): a move then a later click puts the move's chip at its
-  rest and the click's at its own press; a move with no `move` rows at its begin.
+  rest and the click's at its own press; a move with no `move` rows at its begin. `S14
+  beat-end` (FV-42): a beat's last step with a `down` logged after the beat's end and before
+  the next beat's first step keeps its chip inside the beat.
 - S15: `cues.validate`'s show refusals, one row each (a stray key, a file not
   `$EXPORTS/<name>`, a kind outside `SHOW_KINDS`, a file no panel saved in this beat or an
   earlier one, `seconds` under 2, `label` and `text` not strings), and one accepted (FV-37).
 - S16: `cues.show_span` (the span; a beat whose last step began inside it refused),
   `cues.shown_file` (kept; not listed; listed and absent) and `record.keep_exports` replacing
-  an older folder, on scratch.
+  an older folder, on scratch. `S16 keep-failed` (FV-42): a copy that writes one file and
+  raises leaves the older folder whole and no `exports.new`, and the call raises.
 - S17: `cues.beat_seconds` and `cues.beat_end` with a show, and `cues.show_layout` for a
   1920 x 1080 file and a 480 x 270 one.
 - S18: `cues.slash_lines`: one row per place (intro, explainer beat, beat, outro), none for a
   listen beat or a clean story.
 - S19: `graphics/fj-card.js`'s text pins: the footer's `xml:space="preserve"`, no fixed
   `x0 + pad + 300 * u` column, `measureText(` on the label.
+- S20: `assemble.playable` (spec §11 FV-42) over a stubbed `run`: `S20 bound` the ffmpeg call
+  carries a timeout of at least 60 s, `S20 expired` a `TimeoutExpired` is refused in a sentence
+  naming the file.
 
 Exit 1 on any failed row. The last line names the failed rows (`FAILED [...]`), which
 `tools/proof/demo_video_mutants.py` reads.
@@ -69,6 +75,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "stories"))
 
+import assemble  # noqa: E402
 import cues  # noqa: E402
 import fjcursor  # noqa: E402
 import record  # noqa: E402
@@ -445,6 +452,15 @@ def s14():
     times = [cues.chip_time(log, log[i], 13.0) for i in (0, 3, 7)]
     check("S14", times == [10.5, 11.6, 12.0], f"move {times[0]}, click {times[1]}, bare move "
                                               f"{times[2]}")
+    # A beat's last step (20 s, the beat ending at 21 s), a press logged at 21.5 s, past the
+    # beat's end and before the next beat's first step at 22 s: the chip stays at its rest.
+    last = [{"kind": "step", "action": "move", "t": 20.0},
+            {"kind": "move", "t": 20.4, "x": 1, "y": 1},
+            {"kind": "down", "t": 21.5, "x": 1, "y": 1},
+            {"kind": "up", "t": 21.6, "x": 1, "y": 1},
+            {"kind": "step", "action": "click", "t": 22.0}]
+    at = cues.chip_time(last, last[0], 21.0)
+    check("S14 beat-end", at == 20.4, f"the beat's last step's chip at {at} (want 20.4)")
 
 
 def show_story(show, first=None):
@@ -516,6 +532,26 @@ def s16():
     ok = (copy == work / "exports" and sorted(p.name for p in copy.iterdir()) == ["a.png"]
           and (copy / "a.png").read_text() == "new" and (exports / "a.png").exists())
     check("S16 keep_exports", ok, f"{sorted(p.name for p in copy.iterdir())}")
+    failed = SCRATCH / "keep-failed"
+    (failed / "exports").mkdir(parents=True)
+    (failed / "exports" / "old.png").write_text("old")
+
+    def broken(src, dst):
+        Path(dst).mkdir(parents=True)
+        (Path(dst) / "a.png").write_text("half")
+        raise OSError("the disk filled")
+
+    try:
+        record.keep_exports(exports, failed, copy=broken)
+        raised = False
+    except OSError:
+        raised = True
+    older = failed / "exports"
+    left = sorted(p.name for p in older.iterdir()) if older.is_dir() else None
+    ok = (raised and left == ["old.png"] and (older / "old.png").read_text() == "old"
+          and not (failed / "exports.new").exists())
+    check("S16 keep-failed", ok, f"raised {raised}, exports {left}, exports.new "
+                                 f"{'left' if (failed / 'exports.new').exists() else 'gone'}")
 
 
 def s17():
@@ -561,12 +597,37 @@ def s19():
     check("S19", not wrong, f"WRONG {wrong}" if wrong else "footer preserved, column measured")
 
 
+def s20():
+    seen = {}
+
+    def ffmpeg(argv, **kwargs):
+        seen.update(kwargs)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    folder = SCRATCH / "shown"
+    movie = assemble.playable(SCRATCH / "a.gif", 3.0, folder, run=ffmpeg)
+    timeout = seen.get("timeout")
+    check("S20 bound", timeout is not None and timeout >= 60 and movie == folder / "a.mov",
+          f"timeout {timeout}")
+
+    def slow(argv, **kwargs):
+        raise subprocess.TimeoutExpired(argv, kwargs.get("timeout"))
+
+    try:
+        assemble.playable(SCRATCH / "b.gif", 3.0, folder, run=slow)
+        why = "not refused"
+    except RuntimeError as error:
+        why = str(error)
+    words = "b.gif: ffmpeg did not make it playable within"
+    check("S20 expired", why.startswith(words), why)
+
+
 def main():
     print("feature-video pipeline selftest (no app, no ffmpeg)")
     for name, body in (("S1", s1), ("S2", s2), ("S3", s3), ("S4", s4), ("S5", s5), ("S6", s6),
                        ("S7", s7), ("S8", s8), ("S9", s9), ("S10", s10), ("S11", s11),
                        ("S12", s12), ("S13", s13), ("S14", s14), ("S15", s15), ("S16", s16),
-                       ("S17", s17), ("S18", s18), ("S19", s19)):
+                       ("S17", s17), ("S18", s18), ("S19", s19), ("S20", s20)):
         row(name, body)
     import shutil
     shutil.rmtree(SCRATCH, ignore_errors=True)

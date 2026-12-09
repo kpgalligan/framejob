@@ -76,6 +76,17 @@ Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` 
   `{"word": text}`, `{"wheel"}`, `{"strip"}`, `{"curve"}`.
 - The toolbar and timeline bar have identifiers: `toolbar.play`, `timelinebar.split`, and the
   rest in FV-20.
+- `choose {"target": {"id": "timelinebar.addshape"}, "item": "Arrow"}` picks from Add Shape's
+  menu (FV-40): the click is posted, so the menu opens on screen, the pointer is drawn to Arrow
+  and clicks it, and the shape lands as one undo step. No ↓ and Return steps; the keys the pick
+  posts are its own and never logged. Add Shape is the one button that pops a menu the driver
+  knows; `choose` on any other plain button fails at once.
+- The Clip tab's action lane (FV-39): select the action first with `click {"action": {"clip":
+  "Box", "number": 1}}`. Then `choose {"target": {"id": "actionlane.curve"}, "item": "In Out"}`
+  sets its curve (Linear, In, Out, In Out, Smooth); its start and length are typed as a person
+  does: `click {"id": "actionlane.start"}` (or `actionlane.length`), `key cmd+a`, `type` the
+  seconds, `key return`. `actionlane.addaction`, `actionlane.zoomtoregion`,
+  `actionlane.zoomback` and `actionlane.remove` are clicked.
 
 Step keys the builder reads and the driver never sees: `{"cue", "lead"}`, `chip`, a wait's `cut`
 and `expect`, and `late` (the step's target appears only mid-take, such as a split's second piece

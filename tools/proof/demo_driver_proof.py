@@ -155,7 +155,7 @@ ROW_KEYS = {
     "key": {"keys", "code"},
     "type": {"text"},
     "menu": {"path", "drawn_only", "already"},
-    "choose": {"item"},
+    "choose": {"item", "rect", "keys"},
     "pick": {"color", "shown", "was_open"},
     "scroll": {"x", "y", "dy"},
     "place": {"window", "frame", "content", "modal", "from"},

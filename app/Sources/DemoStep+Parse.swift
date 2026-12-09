@@ -131,7 +131,8 @@ extension DemoStep {
             }
             let popUp = try target()
             try refuseTarget(popUp, step: step, action: "choose",
-                             kinds: "{\"id\": …} or {\"label\": …} of a pop-up") {
+                             kinds: "{\"id\": …} or {\"label\": …} of a pop-up, or of a "
+                                 + "button that opens a menu") {
                 if case .identifier = $0 { return true }
                 if case .label = $0 { return true }
                 return false
