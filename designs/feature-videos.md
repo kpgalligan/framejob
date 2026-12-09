@@ -170,6 +170,7 @@ Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips abov
 | `j-and-l-cuts` | J and L cuts on linked sound. | F1, S1 |
 | `freeze-and-reverse` | A freeze frame and a reversed clip. | F10 |
 | `nests` | Nesting clips, editing inside, nest copies. | S1 |
+| `transitions` | Adding a transition, its style and length: a cross dissolve, a zoom, a push. | S1 |
 | `picture-in-picture` | Move, scale, crop and corner radius: the presenter over B-roll. | F1, S1 |
 | `backgrounds` | A blurred background behind a vertical clip in a landscape project. | F5 |
 | `blend-modes` | Blend modes and a light leak. | S1 |
@@ -184,6 +185,9 @@ Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips abov
 | `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 |
 | `save-frame-and-gif` | Saving a frame, exporting a GIF. | S1 |
 | `graphic-modules` | Editing a graphic's module in the Graphic tab, and that a custom one is best written by an AI agent, over MCP or with the Assistant (owner, 2026-12-08). | S1 |
+| `data-graphics` | The Data & Time templates: a Counter, a Gauge and a Countdown, their properties typed. | S1 |
+| `social-graphics` | The Social & YouTube templates: a Subscribe button, a Handle tag and an End screen. | S1 |
+| `screencast-graphics` | The Screencast templates over a screen recording: a Step badge, Keyboard keys and an Arrow highlight. | S3 |
 
 ## FV1a — the demo driver's core (2026-12-07)
 
@@ -680,3 +684,75 @@ review's three small nits (holds the Preview window leaves behind, a landed hold
 flash. Filed from it: [#659](https://github.com/kpgalligan/framejob/issues/659) HLG not held,
 [#660](https://github.com/kpgalligan/framejob/issues/660) `invalidate()`/`recompose()` (unmeasured),
 [#661](https://github.com/kpgalligan/framejob/issues/661) rapid `setPlayhead` starving the new item.
+
+## FV3 batch 1 (2026-12-08/09)
+
+Ten videos that need none of the owner's footage, made overnight as one Workflow, one agent per
+video, each take under the one screen lock. Uncommitted in the feature worktree: ten storyboards
+in `tools/demo-video/stories/` and two new explainer and custom graphics, `graphics/fj-actions.js`
+and `graphics/fj-forecast.js` (`selftest.py` 19/19 with them). No Swift, core, graphic or pipeline
+Python changed. Each photo is an Unsplash photo from Doctored's folder, its row in
+`footage/CREDITS.md`; Screencast graphics' `footage/fj-screen.mp4` is three pieces of the Film in
+3D take's raw recording, Frame Job's own window only. Another session was building on the host
+the whole night (1-minute load up to about 700); each take started at a 1-minute load of 24 or
+less.
+
+Every cut: HEVC Main 10 1920 × 1080, −14.0 LUFS, $0 (ElevenLabs narration only, Matilda), no
+input, owner prefs unchanged, no `Frame Job: ` line, every still looked at full size, contact
+sheet in `out/<slug>/stills/contact.png`, only the cut's raw recording kept. Status: all ten
+**clean**.
+
+| Video | Format | Cut | Takes | Shows | Filed from it |
+|---|---|---|---|---|---|
+| `animate-with-actions` | long | 107.79 s, −1.9 dBTP | 2 | Add Action, the end set on the canvas (scale, move, rotate), Motion presets, Zoom to Region, Motion Blur; three `fj-actions` explainers | #664 |
+| `text-and-shapes` | short | 58.08 s, −1.9 dBTP | 2 | T, text on the canvas, Font, Outline and Backdrop, an arrow, a Typewriter reveal | #665, #666, #667, #662 |
+| `blend-modes` | short | 41.89 s, −1.8 dBTP | 2 | a radial gradient light leak, Blend Screen and Overlay, Opacity 60 % | #677, #662 |
+| `nests` | short | 49.23 s, −2.1 dBTP | 2 | Clip ▸ Nest, the nest scaled and moved, a copy, editing inside, Close Nest | #678, #679, #680, #662 |
+| `transitions` | short | 40.41 s, −2.0 dBTP | 2 | Cross Dissolve from the menu, Kind Zoom and Duration 2 s, Push Left | #672, #674, #675, #676 |
+| `save-frame-and-gif` | short | 55.53 s, −2.0 dBTP | 3 | Save Frame…, Loop over an in and out range, Animated GIF export | #681, #682 |
+| `data-graphics` | short | 55.22 s, −1.8 dBTP | 1 | Counter, Gauge and Countdown, their properties typed | #662, #663, #668 |
+| `social-graphics` | short | 54.48 s, −1.8 dBTP | 2 | the four Social & YouTube templates; Subscribe button, Handle tag, End screen | #671 |
+| `screencast-graphics` | short | 58.29 s, −2.1 dBTP | 3 | Step badge, Keyboard keys, Arrow highlight over a screen recording, played | #669, #670, #671 |
+| `graphic-modules` | short | 56.54 s, −2.0 dBTP | 2 | a custom graphic's Source and Properties, Restore Graphic Version… twice, played | #673 |
+
+`findings` was empty in every report but Save a frame's: the export sheet, 480 × 807 pt in
+1600 × 900 (#649). Seen again, not refiled: #655 (Data, Social and Screencast graphics), #656
+(Social and Screencast graphics), #657 (Social graphics' Subscribe button and End screen).
+
+**Lessons.** A background render trial over MCP, under the lock, chose each video's values before
+any take. One-line caption sentences: four retakes split a sentence that had wrapped onto a sheet or
+the timeline. A cue schedule from `cues.beat_seconds` against Matilda's timings kept each step
+inside its words; at her pace a first draft ran 64 s, so a short story is voiced before it is
+polished. A story that cannot show a step honestly leaves it out (the curve beat, the saved
+files).
+
+**Filed** (`ai-drafted`, `low-priority`, `feature-video`; #676 also `unverified`, read in the code):
+#662 narrow number fields cut a unit or digit (four videos' reports merged), #663 `snapshot_ui`
+misses a cut-off editable field, #664 a cropped clip's corner scale jumps, #665 a new arrow clipped
+by its box, #666 Font ▸ Style reads Regular for Source Sans 3 Bold, #667 comments name a Clip ▸ Add
+Text item, #668 the Gauge's needle over its label, #669 the Arrow highlight's label meets its box,
+#670 its x slider past the title-safe clamp, #671 the Insert Graphic sheet reopens on its first
+category (two videos' reports merged), #672 the action lane's hatch over its placeholder, #673 the
+action lane's playhead during playback, #674 "Crossfade Sha…", #675 Crossfade Audio for clips with
+no sound, #676 the four wipes split, #677 Transform's summary hides blend and opacity, #678 typing
+over canvas text, #679 Close Nest's stale selection box, #680 the nest's truncated Blend note,
+#681 Save Frame silent on success, #682 "Project rate" for a GIF.
+
+**Not filed.** Settings opens on its MCP pane, whose helper path names the person's home folder
+in any capture: deliberate (spec §11 MC-7), a note for videos and help pages. The pipeline's own
+problems, owed to the pipeline:
+1. The action lane's Start, Length and Curve controls have no label or identifier, so `choose`
+   cannot name them; Animate with actions dropped its curve beat.
+2. `choose` cannot pick an item of a button's pop-up menu (Add Shape); the take picks Arrow with
+   ↓ ×4 and Return, which a toy app showed drives the menu.
+3. No story key places a file the take wrote (a saved still, a GIF) in the cut.
+4. `assemble.py` places a chip on a `move` step at the beat's next mouse-down, not at the move.
+5. `fj-card`'s fixed 300 px label column lets a long label ("Animated GIF") run into its detail,
+   and SVG collapses a footer's repeated spaces.
+6. `STYLE.md` could warn that the house voice reads "/" aloud (0.64 s on the slash of "In/out").
+7. The batch's agents share one scratch folder, and two chose the same subfolder, so one take log
+   holds both builds' lines; a brief should name a scratch folder per slug.
+
+`catalog.py`: 13 videos, no page missing.
+
+**Owed:** the owner's review of the ten cuts; the seven pipeline items above; the commit.
