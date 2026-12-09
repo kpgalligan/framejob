@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01WZj8hAz4GQgdkGUVawC9zX",
+  "agent_id": "ab4df9b1a547b8137",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage: driver lane and menus",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 42643,
+    "cache_read_tokens": 78037,
+    "output_tokens": 840,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-09T09:09:45.962619-05:00",
+  "completed_at": "2026-12-09T09:09:53.103611-05:00"
+}
