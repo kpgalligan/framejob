@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01SMXQ3NYN4Rh7vvDXCVyGMq",
+  "agent_id": "a6c4ca595934d273b",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary: lost clicks",
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 151243,
+    "cache_read_tokens": 629610,
+    "output_tokens": 42784,
+    "api_call_count": 8
+  },
+  "started_at": "2026-12-09T11:03:03.511288-05:00",
+  "completed_at": "2026-12-09T11:10:44.030546-05:00"
+}

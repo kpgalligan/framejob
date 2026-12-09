@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Evy6vzWWJhGmEiRUgFcQsH",
+  "agent_id": "a232bdb11ed26ef26",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review: lost clicks",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 104662,
+    "cache_read_tokens": 1102817,
+    "output_tokens": 13776,
+    "api_call_count": 16
+  },
+  "started_at": "2026-12-09T12:31:35.809795-05:00",
+  "completed_at": "2026-12-09T12:33:46.412467-05:00"
+}

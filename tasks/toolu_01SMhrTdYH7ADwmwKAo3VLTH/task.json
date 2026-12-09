@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01SMhrTdYH7ADwmwKAo3VLTH",
+  "agent_id": "a4b495b1189a3592d",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage: lost clicks",
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 41885,
+    "cache_read_tokens": 36255,
+    "output_tokens": 757,
+    "api_call_count": 2
+  },
+  "started_at": "2026-12-09T10:49:21.243208-05:00",
+  "completed_at": "2026-12-09T10:49:31.521465-05:00"
+}
