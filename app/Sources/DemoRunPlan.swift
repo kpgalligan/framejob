@@ -12,11 +12,14 @@ struct DemoRunPlan {
     /// The step's modifiers, carried on its presses, drags and releases (not its glide).
     var flags: NSEvent.ModifierFlags = []
     weak var run: DemoRun?
+    /// The step's index, for a failure an atom finds after the step has begun.
+    let step: Int
 
     init(start: Double, pointer: CGPoint, run: DemoRun) {
         self.time = start
         self.pointer = pointer
         self.run = run
+        self.step = run.stepIndex
     }
 
     /// The pointer travels to `hit` with an ease in and out; by default the farther, the
@@ -35,9 +38,10 @@ struct DemoRunPlan {
         move(to: points, window: window, seconds: seconds, eased: eased, type: .leftMouseDragged)
     }
 
-    /// Samples the polyline at 60 Hz by arc length, so a movement keeps an even speed.
+    /// Samples the polyline at 60 Hz by arc length, so a movement keeps an even speed. A
+    /// `drawn` movement posts nothing: each sample is a `move` row (`DemoRun.drawPointer`).
     private mutating func move(to points: [CGPoint], window: NSWindow, seconds: Double,
-                               eased: Bool, type: NSEvent.EventType) {
+                               eased: Bool, type: NSEvent.EventType, drawn: Bool = false) {
         var lengths: [CGFloat] = [0]
         for (a, b) in zip(points, points.dropFirst()) {
             lengths.append((lengths.last ?? 0) + hypot(b.x - a.x, b.y - a.y))
@@ -53,6 +57,7 @@ struct DemoRunPlan {
             let final = i == samples
             atoms.append((start + seconds * linear, { [weak run, weak window] in
                 guard let run, let window else { return }
+                if drawn { return run.drawPointer(to: point) }
                 run.movePointer(to: point, window: window, type: type, flags: flags, final: final)
             }))
         }
@@ -138,10 +143,45 @@ struct DemoRunPlan {
                          window: NSWindow) {
         drawnClick()
         time += 0.15
+        let step = self.step
         atoms.append((time, { [weak run, weak window] in
             run?.record(["kind": "choose", "item": item])
             DemoRun.later {
-                DemoRun.grouped(window) { _ = try? popUp.choose(index) }
+                var failure: Error?
+                DemoRun.grouped(window) {
+                    do { try popUp.choose(index) } catch { failure = error }
+                }
+                guard let failure else { return }
+                let why = (failure as? DemoDriverError)?.message ?? failure.localizedDescription
+                run?.finish("Step \(step) (choose): \(why)")
+            }
+        }))
+    }
+
+    /// A drag an AppKit dragging session would run (spec §11 FV-17): its press, moves and
+    /// release drawn (`drawn_only`), nothing posted; `press` runs at the drawn press, and `land`
+    /// as a run-loop block in one undo group at the drawn release, the step failing when it
+    /// answers false.
+    mutating func drawnDrag(through points: [CGPoint], seconds: Double, window: NSWindow,
+                            press: @escaping () -> Void, land: @escaping () -> Bool) {
+        time += 0.08
+        let down = pointer
+        atoms.append((time, { [weak run] in
+            run?.record(["kind": "down", "x": Double(down.x), "y": Double(down.y), "button": 0,
+                         "count": 1, "drawn_only": true])
+            press()
+        }))
+        move(to: points, window: window, seconds: seconds, eased: true, type: .leftMouseDragged,
+             drawn: true)
+        time += 0.05
+        let up = pointer, step = self.step
+        atoms.append((time, { [weak run, weak window] in
+            run?.record(["kind": "up", "x": Double(up.x), "y": Double(up.y), "button": 0,
+                         "count": 1, "drawn_only": true])
+            DemoRun.later {
+                var landed = false
+                DemoRun.grouped(window) { landed = land() }
+                if !landed { run?.finish("Step \(step) (drag): the drop was refused where it landed.") }
             }
         }))
     }
@@ -153,6 +193,18 @@ struct DemoRunPlan {
             DemoDriver.noteOpenAhead(file)
             run?.record(["kind": "panel", "answer": DemoPanelAnswer.open.rawValue,
                          "ahead": true, "drawn_only": true, "file": file.lastPathComponent])
+        }))
+        time += seconds
+    }
+
+    /// A file noted as the next adopted save panel's answer, held `seconds` (FV-19). Logged as
+    /// `kind: panel` with `ahead`, the file's name and its folder.
+    mutating func saveAhead(_ file: URL, seconds: Double) {
+        atoms.append((time, { [weak run] in
+            DemoDriver.noteSaveAhead(file)
+            run?.record(["kind": "panel", "answer": DemoPanelAnswer.save.rawValue,
+                         "ahead": true, "drawn_only": true, "file": file.lastPathComponent,
+                         "directory": file.deletingLastPathComponent().path])
         }))
         time += seconds
     }

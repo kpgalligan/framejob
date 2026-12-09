@@ -34036,7 +34036,7 @@ python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
 
 The recorded runs are in `archive/stage-3d.md`'s ST8 record.
 
-## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; ten mutants; spec §11 FV-1…FV-12, §7.9m)
+## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; nine mutants; spec §11 FV-1…FV-12, §7.9m)
 
 Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
 built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
@@ -34049,7 +34049,7 @@ the foreground tier takes the front, and Doctored's video pipeline may be record
 | R1–R3 | Launched without `-RCDevDemoDriver YES`, `demo_prepare`, `demo_run` and `demo_status` each refuse with the switch's sentence |
 | Z2 | The three names close `dev_tools.DEV_TOOLS`' run, which ends immediately before `import_media`, and the log's dev-tool marker counts `len(DEV_TOOLS)` |
 | B1 | One step list per action, together covering every action but `pick` and every target kind, each with a bogus last step, is refused naming that last step |
-| B2 | An unread key, Return in `type`, `count: 4`, the panel answers `choose`, `save` and `save` ahead, and a well-formed `pick` are each refused by name |
+| B2 | An unread key, Return in `type`, `count: 4`, the panel answers `choose` and a plain `save` (FV-19's sentences), and a well-formed `pick` are each refused by name; a `save` ahead parses; a malformed `start` is refused naming no step |
 | B3 | Never prepared, the app inactive: `wait {until}` over `{button}`, `{slider}`, `{label}`, `{tab}` and `{id}` ends `done`, each step with `hit` and `waited`, no `down` row, `dispatch.tagged` 0 |
 | B4 | `wait {until: "idle"}` ends `done` |
 | B5 | A missing button fails at its 1 s timeout |
@@ -34062,14 +34062,15 @@ the foreground tier takes the front, and Doctored's video pipeline may be record
 | F5 | File ▸ Export… logs a `dialog` row with `past`; Cancel closes the sheet |
 | F6 | File ▸ Save As… then `panel {answer: cancel}` leaves no sheet |
 | F7 | `panel {answer: open, ahead}` then File ▸ Open… opens B with no `dialog` row |
-| F8 | Every foreground log: each row's keys its kind's (§7.9m), `t` never falls, each `down` followed by its `up`, some row re-timed at dispatch, every point on the screen |
+| F8 | Every foreground log: each row's keys its kind's (§7.9m, a drawn `move`'s `drawn_only` and the save-ahead `panel` row among them), `t` never falls, each `down` followed by its `up`, some row re-timed at dispatch, every point on the screen |
 | Z1 | No `Frame Job: ` line in either instance's log |
 
 The foreground rows run together under 45 s. The mutants: `switch-ignored` → R1–R3,
 `unread-key-kept` → B2, `activate-unprepared` → B6, `reader-renamed` (`popupItems` read as
-`itemTitles`) → B7, `selector-renamed` (`itemPicked:` as `itemChosen:`) → B7, `status-on-main`
-→ F3, `post-times` → F8, `menu-ungrouped` → F2, `state-always-posted` → F4 (d) and
-`house-state-read` (the house `state` refusal answering "no checkbox") → F4 (c).
+`itemTitles`) → B7, `selector-renamed` (`itemPicked:` as `itemChosen:`) → B7, `post-times` →
+F8, `menu-ungrouped` → F2, `state-always-posted` → F4 (d) and `house-state-read` (the house
+`state` refusal answering "no checkbox") → F4 (c). `status-on-main` moved to
+`demo_targets_proof.py`'s TF2 at FV1b (spec §11 FV-21).
 
 ```sh
 python3 ~/.claude/litecode/framejob/fv-screen-lock.py make app-debug
@@ -34079,3 +34080,49 @@ python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_d
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV1a record.
+
+## Road map "feature-videos" FV1b — the demo driver's editor targets (`demo_targets_proof.py`; ten mutants; spec §11 FV-13…FV-21, §7.9m)
+
+One launch of the app under test on a scratch home, with `-RCDevDemoDriver YES`,
+`demo_driver_proof.PINS`, the Reflection, Wheels and Curves sections pinned open, the Picture and
+Color sub-tabs' other sections pinned closed (`CLOSED`) and `-FrameJobSnappingEnabled NO`, all in the argument domain. It imports `demo_driver_proof`'s
+`Doc`, `check`, `launch` and `PINS`, `timeline_transcript_proof.say` and
+`docs_bugs_b5_proof.cube`. The fixture is built over MCP: two tracks; text clips Alpha and Beta
+abutting on track 0, a second Alpha and the 0.2 s Tiny on track 1; the shape Box with one action;
+an adjustment clip; a spoken WAV on track 0, read on the Mac by the Transcript tab; a 2³ `.cube`;
+a marker at 9.5 s; Alpha's reflection on. Every build and every run goes through the screen lock.
+
+| Row | Claim |
+|---|---|
+| TB1 | One step list per new kind (and `in`, `no-sheet`, a save ahead, a drag from a media row), each with a bogus last step, is refused naming that last step |
+| TB2 | Refused by name: an unread sibling, two kind keys, `at` out of range, a bad `side`, `which`, wheel name and curve arity, a plain `save`, `choose` |
+| TB3 | Never prepared: `wait {until}` over every kind and `in`, in runs between MCP set-ups, ends `done` with a hit per step, no `down` row and `dispatch.tagged` 0 |
+| TB4 | Failed at once, by name, under 1 s: the bare `{"clip": "Alpha"}`, an `edge` of Tiny, a `ruler` time on the marker |
+| TF1 | Drag `clip` Beta to a `timeline` point on track 1: on track 1 at 6 s, to the frame; ⌘Z |
+| TF2 | Drag Alpha's end `edge` over 3 s to 1.5 s: its end to the frame; `demo_status` asked through the drag answers `running` in under 0.5 s with `host_now` between the `down` and the `up` (the lane holds main-thread tools for the live trim); ⌘Z |
+| TF3 | The same edge with `["opt", "shift"]` to 2.5 s rolls: Alpha's end and Beta's start both there; ⌘Z |
+| TF4 | `click {"ruler": 2}`: the playhead at 2 s; drag `{"playhead": true}` to `{"ruler": 5}`: at 5 s |
+| TF5 | Drag the action's end edge to 8.5 s: its duration grew by the pointer's travel at the hit's zoom, to a frame; ⌘Z |
+| TF6 | `click {"inspector": …}` to Document, Clip and Clip/Picture (`select_inspector_tab`'s answer each time); `click {section: "Transform", state: true}` drawn, "already on"; a `scroll` to and `slide` of `{slider: "Opacity", in: "Reflection"}` to 60 moves the reflection's opacity and not Transform's |
+| TF7 | Box at 5.5 s: drag its `handle` center to a `viewer` point: its center there within 1 px; drag `bottom-right` by [60, 40]: its box grew |
+| TF8 | Drag the WAV's `media` row to a `timeline` point: one new clip of it on that track at that time, every move between the press and the release drawn; ⌘Z removes it; the LUT row fails at once by FV-17's sentence, no `down` row, the project unchanged |
+| TF9 | `click {"word": …}` then a ⇧-click on a later word: `transcript_view`'s selection is that range |
+| TF10 | Drag `wheel` gain to `at: [0.3, −0.2]`: `wheels.gain` within one point's worth; a `scroll` to the Curves header, then drag `{"curve": [0.75]}` to `[0.75, 0.9]`: a master point there within one point's worth |
+| TF11 | `panel` save ahead with a `.png` path, then File ▸ Save Frame… and `wait {until: "no-sheet", timeout: 3}`: `done` with no `dialog` row; the file ends with `IEND` within 30 s |
+| TF12 | A run that only notes a save ahead; then Save Frame, `panel {answer: cancel}` and `wait {until: "no-sheet"}` ends `done` with the wait's row after the panel's and no file at the noted path; `wait {until: "no-sheet", timeout: 1}` while a Save Frame panel is up fails |
+| Z1 | No `Frame Job: ` line in the instance's log |
+
+The foreground rows run together under 60 s. The mutants: `status-on-main` → TF2,
+`sibling-kept` → TB2, `clip-first-match` → TB4, `hit-unchecked` → TB4, `row-unreflected` → TF1,
+`viewer-view-points` → TF7, `scope-unnarrowed` → TF6, `section-state-unread` → TF6,
+`save-ahead-untaken` → TF11 and `ahead-kept` → TF12. The export sheet's commit is never pressed
+here (it writes `FrameJobExportChoice` and counts toward the contribution reminder).
+
+```sh
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py make app-debug
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py [--only TB3,TF2]
+RC_PROOF_APP=release python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_targets_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV1b record.

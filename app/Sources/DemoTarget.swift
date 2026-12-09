@@ -30,48 +30,75 @@ enum DemoTarget {
     /// A kind of `DemoDriverExtensions.targetKinds` (FV1b's).
     case custom(any DemoTargetKind)
 
-    /// The kinds this core parses itself.
+    /// The kinds this core parses itself, and the sibling keys each reads beside it (FV-13).
+    static let siblings: [String: Set<String>] = [
+        "id": ["at", "in"], "button": ["in"], "slider": ["in"], "label": ["in"], "row": [],
+        "tab": [],
+    ]
+
     static let kinds = ["id", "button", "slider", "label", "row", "tab"]
 
-    /// Exactly one key: `{"id": …}` (with `"at": [x, y]` beside it for a point inside the
-    /// view), `{"button": …}`, `{"slider": …}`, `{"label": …}`, `{"row": name | index}`,
-    /// `{"tab": …}`, or a key of `DemoDriverExtensions.targetKinds`.
+    /// Exactly one kind key, and beside it only the keys that kind reads: `{"id": …}` (with
+    /// `"at": [x, y]` beside it for a point inside the view), `{"button": …}`,
+    /// `{"slider": …}`, `{"label": …}` (each with `"in": section` beside it to look inside one
+    /// inspector section, FV-15), `{"row": name | index}`, `{"tab": …}`, or a key of
+    /// `DemoDriverExtensions.targetKinds` with its siblings.
     static func parse(_ value: Any?, step: Int) throws -> DemoTarget {
         let custom = DemoDriverExtensions.targetKinds.keys.sorted()
         let usage = DemoDriverError(message: "Step \(step): target is one of "
             + (kinds + custom).map { "{\"\($0)\": …}" }.joined(separator: ", ")
-            + ", with \"at\": [x, y] beside an id for a point inside it.")
-        guard var object = value as? [String: Any] else { throw usage }
-        var at: CGPoint?
-        if object.count == 2, let raw = object.removeValue(forKey: "at") {
-            let fraction = try point(raw, step: step, name: "at")
-            let takesAt = object.keys.first.map {
-                $0 == "id" || DemoDriverExtensions.targetKinds[$0]?.takesAt == true
-            } ?? false
-            guard takesAt, (0...1).contains(fraction.x), (0...1).contains(fraction.y) else {
-                throw DemoDriverError(message: "Step \(step): at is [x, y], each a fraction 0…1 "
-                    + "of an {\"id\": …} target's bounds from its top left.")
-            }
-            at = fraction
+            + ", with at and in beside an id and in beside a button, slider or label.")
+        guard let object = value as? [String: Any] else { throw usage }
+        let named = object.keys.filter {
+            siblings[$0] != nil || DemoDriverExtensions.targetKinds[$0] != nil
+        }.sorted()
+        if named.count > 1 {
+            throw DemoDriverError(message: "Step \(step): a target holds one kind key; this one "
+                + "holds \(named.joined(separator: " and ")).")
         }
-        guard object.count == 1, let (key, raw) = object.first else { throw usage }
+        guard let key = named.first, let raw = object[key] else { throw usage }
+        let reads = siblings[key] ?? DemoDriverExtensions.targetKinds[key]?.siblings ?? []
+        if let extra = object.keys.sorted().first(where: { $0 != key && !reads.contains($0) }) {
+            throw DemoDriverError(message: "Step \(step): target \(key) takes no \(extra) (it reads "
+                + (reads.isEmpty ? "no other key" : reads.sorted().joined(separator: ", ")) + ").")
+        }
+        var rest = object
+        rest.removeValue(forKey: key)
         if let kind = DemoDriverExtensions.targetKinds[key] {
-            return .custom(try kind.parse(raw, at, step))
+            return .custom(try kind.parse(raw, rest, step))
         }
+        var section: String?
+        if let scope = rest["in"] {
+            guard let title = scope as? String, !title.isEmpty else {
+                throw DemoDriverError(message: "Step \(step): in is an inspector section's title "
+                    + "or id.")
+            }
+            section = title
+        }
+        let target = try core(key, raw, at: rest["at"], step: step)
+        return section.map { .custom(DemoSectionScope(inner: target, section: $0)) } ?? target
+    }
+
+    /// One of the core's own kinds, its siblings already checked.
+    private static func core(_ key: String, _ raw: Any, at: Any?, step: Int) throws -> DemoTarget {
         if key == "row", let number = raw as? NSNumber, !(raw is String) {
             guard let index = Int(exactly: number.doubleValue) else {
                 throw DemoDriverError(message: "Step \(step): row is a name or a whole index.")
             }
             return .rowAt(index)
         }
-        guard kinds.contains(key) else {
-            throw DemoDriverError(message: "Step \(step): \(key) is not a target kind.")
-        }
         guard let text = raw as? String, !text.isEmpty else {
             throw DemoDriverError(message: "Step \(step): target \(key) is a non-empty string.")
         }
         switch key {
-        case "id": return at.map { .within(text, at: $0) } ?? .identifier(text)
+        case "id":
+            guard let at else { return .identifier(text) }
+            let fraction = try point(at, step: step, name: "at")
+            guard (0...1).contains(fraction.x), (0...1).contains(fraction.y) else {
+                throw DemoDriverError(message: "Step \(step): at is [x, y], each a fraction 0…1 "
+                    + "of an {\"id\": …} target's bounds from its top left.")
+            }
+            return .within(text, at: fraction)
         case "button": return .button(text)
         case "slider": return .slider(text)
         case "label": return .label(text)

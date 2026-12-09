@@ -17,11 +17,12 @@ enum DemoDragEnd {
     case offset(CGVector)
 }
 
-/// How a `panel` step answers (spec §11 FV-9): the open or save panel in front gets its own
-/// Cancel, or File ▸ Open…'s next choice is a file noted ahead. A save and a choose are refused
-/// at parse until FV1b adopts their call sites.
+/// How a `panel` step answers (spec §11 FV-9, FV-19): the open or save panel in front gets its
+/// own Cancel, File ▸ Open…'s next choice is a file noted ahead, or the next adopted save panel's
+/// answer is a file noted ahead (the export sheet's commit and Save Frame). A plain save and a
+/// choose are refused at parse.
 enum DemoPanelAnswer: String {
-    case cancel, open
+    case cancel, open, save
 
     /// The key a hand would press for it, for the log and a chip.
     var keys: String { self == .cancel ? "esc" : "return" }
@@ -96,7 +97,8 @@ struct DemoStep {
         /// so its top-left corner sits at `at`, fractions of the run's window's content (DV-20).
         case place(String, at: CGPoint)
         /// The open or save panel in front gets its own Cancel after `seconds`, or `file` is
-        /// noted as File ▸ Open…'s next answer (spec §11 FV-9).
+        /// noted as File ▸ Open…'s or the next adopted save panel's answer (spec §11 FV-9,
+        /// FV-19).
         case panel(DemoPanelAnswer, file: URL?, seconds: Double)
     }
 

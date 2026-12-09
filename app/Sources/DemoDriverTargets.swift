@@ -106,7 +106,8 @@ enum DemoDriverTargets {
         return views
     }
 
-    private static func resolve(_ target: DemoTarget, views: [NSView], window: NSWindow) throws
+    /// `target` among one window's visible views (a `DemoSectionScope` hands it a section's).
+    static func resolve(_ target: DemoTarget, views: [NSView], window: NSWindow) throws
         -> Hit? {
         switch target {
         case .identifier, .button, .label:
@@ -129,7 +130,7 @@ enum DemoDriverTargets {
         case .rowAt(let index):
             return row(at: index, among: views, window: window)
         case .custom(let kind):
-            return kind.resolve(among: views, in: window)
+            return try kind.resolve(among: views, in: window)
         }
     }
 

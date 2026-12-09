@@ -78,6 +78,12 @@ extension EditorViewController {
             enabled: { true },
             onEdit: { [weak self] in self?.refreshToolbarControls() })
 
+        // Stable names for scripted takes (spec §11 FV-20); the transport's are set where its
+        // buttons are made.
+        timecodeField.setAccessibilityIdentifier("toolbar.timecode")
+        zoomPopup?.setAccessibilityIdentifier("toolbar.canvaszoom")
+        safeToggle?.setAccessibilityIdentifier("toolbar.safeareas")
+
         let row = NSStackView(views: [
             transportCluster(),
             DividerView(length: Self.toolbarDividerLength),
@@ -111,20 +117,23 @@ extension EditorViewController {
     /// (`playbackRateChanged`) — so the cluster is always six wide and the
     /// timecode beside it never shifts when playback starts.
     private func transportCluster() -> NSStackView {
+        playButton.setAccessibilityIdentifier("toolbar.play")
+        pauseButton.setAccessibilityIdentifier("toolbar.pause")
+        loopButton.setAccessibilityIdentifier("toolbar.loop")
         let cluster = NSStackView(views: [
             transportButton(
                 symbol: "backward.end", fallback: "⏮", tooltip: "Go to Start (Home)",
-                action: #selector(goToStart(_:))),
+                action: #selector(goToStart(_:)), id: "toolbar.gotostart"),
             transportButton(
                 symbol: "backward", fallback: "◀◀", tooltip: "Previous Edit Point (↑)",
-                action: #selector(previousEditPoint(_:))),
+                action: #selector(previousEditPoint(_:)), id: "toolbar.previous"),
             playButton, pauseButton,
             transportButton(
                 symbol: "forward", fallback: "▶▶", tooltip: "Next Edit Point (↓)",
-                action: #selector(nextEditPoint(_:))),
+                action: #selector(nextEditPoint(_:)), id: "toolbar.next"),
             transportButton(
                 symbol: "forward.end", fallback: "⏭", tooltip: "Go to End (End)",
-                action: #selector(goToEnd(_:))),
+                action: #selector(goToEnd(_:)), id: "toolbar.gotoend"),
             loopButton,
         ])
         cluster.orientation = .horizontal
@@ -133,12 +142,14 @@ extension EditorViewController {
     }
 
     private func transportButton(
-        symbol: String, fallback: String, tooltip: String, action: Selector
+        symbol: String, fallback: String, tooltip: String, action: Selector, id: String
     ) -> GhostButton {
-        GhostButton(
+        let button = GhostButton(
             symbol: symbol, fallback: fallback, caption: nil, tooltip: tooltip, action: action,
             size: Self.transportButtonSize, pointSize: Self.transportSymbolPointSize,
             cornerRadius: DS.buttonRadius)
+        button.setAccessibilityIdentifier(id)
+        return button
     }
 
     /// The position field and the document's duration after it. One cluster,

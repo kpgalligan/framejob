@@ -157,5 +157,27 @@ enum DemoDriver {
         defer { openAhead = nil }
         return openAhead
     }
+
+    // MARK: - A save panel answered ahead (FV-19)
+
+    /// The file a run's `panel {answer: save, file, ahead: true}` noted as the next adopted save
+    /// panel's answer: the export sheet's commit or Save Frame takes it once and shows no system
+    /// save panel.
+    private static var saveAhead: URL?
+
+    static func noteSaveAhead(_ file: URL) { saveAhead = file }
+
+    /// The file noted ahead, removed as it is read; nil when none is, or the driver is off.
+    static func takeSaveAhead() -> URL? {
+        guard isEnabled else { return nil }
+        defer { saveAhead = nil }
+        return saveAhead
+    }
+
+    /// Both notes cleared: a run that ends never leaves an answer for a panel it did not reach.
+    static func clearAhead() {
+        openAhead = nil
+        saveAhead = nil
+    }
 }
 #endif

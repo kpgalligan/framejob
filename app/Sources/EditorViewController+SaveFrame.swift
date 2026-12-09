@@ -131,14 +131,25 @@ extension EditorViewController {
         panel.message = "Write the frame at the playhead as a still image."
         let options = SaveFrameOptions(panel: panel, stem: stem)
         panel.accessoryView = options.view
+        let land: (URL, FrameWriter.Format) -> Void = { [weak self] url, format in
+            self?.renderAndWriteFrame(
+                from: document, at: time, format: format, to: url, in: window)
+        }
+        #if FRAMEJOB_DEV_TOOLS
+        // A demo run's save answered ahead (spec §11 FV-19): no system panel, and the
+        // format the file's extension names.
+        if let url = DemoDriver.takeSaveAhead() {
+            DemoRun.later { land(url, FrameWriter.format(for: url)) }
+            return
+        }
+        #endif
         // The completion is what keeps `options` alive: the panel retains the
         // accessory VIEW, not the object whose action the format popup calls,
         // and a deallocated target would leave a live popup that changes
         // nothing (`CaptionExportOptions`' note, and the same hazard).
-        panel.beginSheetModal(for: window) { [weak self] response in
+        panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
-            self?.renderAndWriteFrame(
-                from: document, at: time, format: options.format, to: url, in: window)
+            land(url, options.format)
         }
     }
 

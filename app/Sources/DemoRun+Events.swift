@@ -21,6 +21,13 @@ extension DemoRun {
              entry: index)
     }
 
+    /// The pointer drawn at `point`: a `move` row (`drawn_only`) and nothing posted, a drawn
+    /// drag's movement (spec §11 FV-17).
+    func drawPointer(to point: CGPoint) {
+        pointer = point
+        record(["kind": "move", "x": Double(point.x), "y": Double(point.y), "drawn_only": true])
+    }
+
     func click(_ type: NSEvent.EventType, at point: CGPoint, window: NSWindow, count: Int,
                flags: NSEvent.ModifierFlags) {
         var entry: [String: Any] = ["kind": type == .leftMouseDown ? "down" : "up",

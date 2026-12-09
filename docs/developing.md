@@ -347,8 +347,14 @@ click does and answers how it ended, in place of the alert; launch with
 `demo_prepare`, `demo_run` and `demo_status` (the demo driver for feature
 videos: size and front a project's window, run a script of steps that posts
 the events a person's hands would to Frame Job's own UI, and read the run's
-pointer and key log; each refuses unless the launch passed
-`-RCDevDemoDriver YES`; spec §7.9m)
+pointer and key log; a step names its target as the editor lays it out — a
+control by identifier, title or label (optionally `in` one inspector section),
+a clip, its edge or an action band on the timeline, a time on a track or the
+ruler, the playhead, an inspector tab or section, a point or handle on the
+canvas in canvas pixels, a media row, a transcript word, a color wheel, its
+strip or a curve point — and a save is answered ahead for an export or Save
+Frame; each refuses unless the launch passed `-RCDevDemoDriver YES`; spec
+§7.9m)
 and `assistant_send` / `assistant_answer` (an assistant turn against a
 stand-in server). To look at the chrome without a
 running app or a Screen Recording grant, use the offscreen harness in

@@ -156,6 +156,9 @@ which it carries over and what Frame Job's own shape changes. The road map is
   `panel.url` (`ExportSheetCommit.swift`, `EditorViewController+SaveFrame.swift`), so a forced
   OK would log a URL nothing uses. Each needs its panel's call site (14 `beginSheetModal` sites),
   which FV1b adopts. `DemoPanelAnswer` has two cases, `cancel` and `open`.
+  **Amended at FV1b (FV-19):** `DemoPanelAnswer` has a third case, `save`, answered ahead only
+  and taken by the export sheet's commit and Save Frame; a plain `save` and a `choose` are
+  refused at parse in FV-19's sentences.
 
 - **FV-10 — The dialog log, and a modal kept over the content.** Every sheet, modal window or
   accepted panel in front of the run's window is logged once its frame has held still for 0.2 s
@@ -175,6 +178,10 @@ which it carries over and what Frame Job's own shape changes. The road map is
   it).
   FV1b adds the editor's own targets through `DemoDriverExtensions` (`targetKinds`, `conditions`,
   `panels`) and nowhere else in the core.
+  **Amended at FV1b (FV-13):** the seam gained a fourth table, `states`, the protocol's
+  `resolve` throws, and the core's parse, lookup and `isOn` read the tables (sibling keys, one
+  `named` lookup, `states` first); the save folder stays out, since a save is answered ahead
+  with an absolute path (FV-19).
 
 - **FV-12 — The proof.** `tools/proof/demo_driver_proof.py`, three tiers on a fixture built over
   MCP from text clips: off (no switch: R1–R3 each tool refuses with the switch's sentence; Z2 the
@@ -195,3 +202,141 @@ which it carries over and what Frame Job's own shape changes. The road map is
   `popupPick`), `status-on-main` (F3), `post-times` (F8), `menu-ungrouped` (F2),
   `state-always-posted` (F4 (d)) and `house-state-read` (F4 (c)). The proof drives the app and is
   not in `make test` or the gate.
+  **Amended at FV1b (FV-21):** `status-on-main` moved to `demo_targets_proof.py`'s TF2, where
+  `demo_status` is asked while the lane holds main for a live trim, so nine mutants are left
+  here; B2 refuses a plain `save` and `choose` by FV-19's sentences, parses a `save` ahead, and
+  refuses a malformed `start` with no "Step 0"; F8's row keys add a `move`'s `drawn_only` and the
+  save-ahead `panel` row.
+
+FV-13…FV-21 were recorded at FV1b, before its code: the editor's own targets, the save answer
+ahead, and the proof that holds them (`tools/proof/demo_targets_proof.py`).
+
+- **FV-13 — The seam FV1b extends.** A target object holds exactly one kind key; every other key
+  must be a sibling that kind reads (`DemoDriverExtensions.targetKinds`' `siblings`, and the
+  core's own: `at` and `in` beside `id`, `in` beside `button`, `slider` and `label`), else
+  "Step N: target <kind> takes no <key> (it reads …)." `DemoTargetKind.resolve` throws: nil is
+  "not on screen" and retried for 3 s, a throw (a failed check, an ambiguity) fails the step at
+  once by its own sentence. A custom kind's `Hit.view` is what `slide`, `scroll` and `choose`
+  act on, through one lookup (`DemoDriverTargets.named`), so a kind that names a control serves
+  all three. `DemoDriverExtensions.states` answers whether the view a hit landed on is on, asked
+  before the AppKit checkbox walk, so `click {state}` reads a view that is no checkbox (a section
+  header). `DemoDrawnDrag` is a kind whose drag is an AppKit dragging session (FV-17): `landing`
+  answers the press and the landing, or nil when the end is nowhere it lands, and throws a drag
+  no hand can make. A clip is named by `DemoClipRef`: `clip` (its shown name,
+  `ProjectSnapshot.name(of:)`, or its whole id as a number), `track` (a track's name or its index
+  in `get_project`'s `tracks`, 0 the back-most) and `nth` (0-based among the matches in start
+  order); two matches with no `nth` throw "2 clips are named Alpha; add track or nth.", none is
+  not on screen.
+
+- **FV-14 — The timeline's targets: `TimelineLayout` for every point, `TimelineContentView.hit(at:)`
+  for every check.** Points are in the content view's space and converted to the window.
+  `{"clip", "at": 0…1}` (0.5 by default) is `at` along `TimelineLayout.clipRect` at the middle of
+  the name strip (`rect.minY` to `TimelineContentView.contentRect(rect).minY`), checked
+  `.clip(id)`; `{"edge": {clip, "side"}}` is 3 pt inside that end, checked `.clipEdge(id, side)`,
+  and a bar too narrow for grabs throws naming what the timeline answers and the clip's width;
+  `{"timeline": {"time", "track"}}` is `x(for: ticks(fromSeconds:))` at the middle of the
+  track's `rowRect(row(forTrackIndex:))`, unchecked, its detail naming what `hit(at:)` answers;
+  `{"ruler": s}` is that x at `pinnedY + rulerHeight / 2`, checked `.ruler`, and a marker there
+  throws "A marker sits on the ruler at 3 s."; `{"playhead": true}` is the ruler point at the
+  view's playhead; `{"action": {clip, "number", "edge"?}}` is the band
+  (`TimelineContentView.bandRect` of `ActionBands.ordered(clip)[number − 1]` in `actionLane`), its
+  middle or 2 pt inside that end, checked `.action` or `.actionEdge`. A point outside the content
+  view's `visibleRect`, left of `pinnedX + headerWidth` or, for a lane point, above
+  `pinnedY + rulerHeight` is not on screen. The ruler and the header column answer `hitTest` nil,
+  so the content view takes their clicks. A `drag` from an `edge` trims; with
+  `modifiers: ["opt", "shift"]` it rolls, and from a `clip` it slips, because `beginGesture` reads
+  the press's flags.
+
+- **FV-15 — The inspector's targets.** `{"inspector": title}` is an `InspectorTab` title at
+  FV-6's `{"tab"}` point, else a `ClipSubTab` title at the middle of `ClipSubTabsView.cellRect`;
+  `"Clip"` is the main tab and `"Clip/<title>"` always names a sub-tab; a title not in the strip
+  shown is not on screen. `{"section": title | id}` is the `InspectorSection`'s header, 24 pt in
+  from its left at mid height, its `Hit.view` the `InspectorSectionHeader`, and
+  `click {state}` reads the header's `isExpanded` through `DemoDriverExtensions.states`.
+  `"in": section` beside `id`, `button`, `slider` or `label` (`DemoSectionScope`) narrows the
+  generic lookup to that expanded section's descendants; a collapsed section is not on screen. A
+  header click writes `FrameJobInspectorSection.<id>`, so a take makes it with `state` and a
+  proof never posts one.
+
+- **FV-16 — The viewer's targets.** `{"viewer": [x, y]}` is a point in canvas pixels (y down)
+  through `PreviewCanvasView.canvasToView`, on screen inside the canvas overlay's `visibleRect`;
+  its `Hit.view` is the `CanvasOverlayView`. `{"handle": {clip, "which"}}` is one of the eight
+  scale handles (`box(for:)`'s `handlePoint`), the rotation grip
+  (`rotationHandlePoint(offset: canvasDistance(rotationOffset))`) or the box's center, through
+  `canvasToView`, only on the primary selected box that `takesHandles` (else not on screen),
+  checked by `PreviewCanvasView.hit(at:)` answering `.handle` (`.cropHandle` in crop mode),
+  `.rotation` or `.body` of that clip.
+
+- **FV-17 — Media rows and transcript words.** `{"media": name, "nth"?}` is the center of the
+  visible `MediaRowView` whose media's name it is. A row's drag is an AppKit dragging session,
+  which follows the real pointer and would drop wherever that is, so a run never posts it: the
+  moves are drawn (`move` rows `drawn_only`), the press is the row's own selection
+  (`demoSelect()`), and the landing is the pane's own `drop(_:on:target:)` at
+  `TimelineView.mediaDropTarget(atWindowPoint:flags:)` (the arithmetic `performDragOperation`
+  uses, moved into that function) or `.canvas` on the viewer, as a run-loop block in one undo
+  group. An offset end (`by`) throws, and so does a LUT row, which `mouseDragged` starts no drag
+  for and `MediaPane.drop` does not check: "<name> is a LUT: it is not dragged, it is applied to a
+  clip as a look." `landing` is asked before anything is planned, so a throw draws nothing. No
+  drag image shows in a take (owed). `{"word": text, "nth"?}` is the middle of
+  `TranscriptView.rects(forToken:)`'s first rect for the token whose text equals `text` ignoring
+  case and outer punctuation, checked `tokenIndex(at:) == index`.
+
+- **FV-18 — The graders' controls.** `{"wheel": "lift" | "gamma" | "gain", "at"?: [x, y]}` is
+  `ColorWheelControl.demoPuck(at:)`: the puck now, or where the push (x, y), inside the unit
+  disc, is drawn; `{"strip": name, "at"?: −1…1}` is `WheelStripControl.demoKnob(at:)`. A drag
+  from the one to the other lands the push or the value because both gestures move by the
+  pointer's delta from the press. `{"curve": [input] | [input, output]}` is
+  `CurveEditorView.screen(_:)`, the output with one number the curve's own there
+  (`CurveTable.value`, or `domain.neutral ?? input` on an identity channel, as `press` computes
+  it), refused outside the domain; a press on the line adds a point there that the drag carries
+  (DV-13). The scopes take no input and are named by `{"id"}` (FV-20).
+
+- **FV-19 — Panels: a save answered ahead, at two call sites; no choose.** `panel {answer: save,
+  file: "/absolute/path", ahead: true}` notes the file (`DemoDriver.noteSaveAhead`), and the next
+  adopted site takes it once (`takeSaveAhead`) and shows no panel. The adopted sites are the
+  export sheet's commit (`ExportSheetCommit.swift`) and Save Frame
+  (`EditorViewController+SaveFrame.swift`), which writes in `FrameWriter.format(for:)` of the
+  file, the panel's default for an extension it does not know. At each site the completion body
+  is a closure constant `land` (never a nested `func`, so `inventory.py` still names the site's
+  enclosing function), and the take sits directly above `beginSheetModal` in a
+  `#if FRAMEJOB_DEV_TOOLS` block, landing through `DemoRun.later`. A plain `save` is refused at
+  parse: "Step N: a save answer is given ahead (file, ahead: true), before the step that opens
+  the save panel; the system save panel shows the person's own folders and is never answered."
+  `choose` is refused: "Step N: panel's answer choose is not taken: Frame Job has no folder
+  chooser." Both notes ahead (open and save) are cleared when a run ends. `panels` accepts a
+  window whose controller is `ExportQueueWindowController` or `SettingsWindowController`.
+  `wait {until: "no-sheet"}` holds when the run's window has no attached sheet and
+  `NSApp.modalWindow` is nil. The other two save panels (`CaptionExporter.swift`,
+  `GraphicBrowserSheetController.swift`) and the open panels take the same three lines when a
+  video needs them.
+
+- **FV-20 — Thirty accessibility identifiers.** `toolbar.gotostart`, `.previous`, `.play`,
+  `.pause`, `.next`, `.gotoend`, `.loop`, `.timecode`, `.canvaszoom`, `.safeareas`;
+  `timelinebar.split`, `.trimstart`, `.trimend`, `.rippledelete`, `.marker`, `.duplicate`,
+  `.addtext`, `.addshape`, `.trackheight`, `.zoomout`, `.zoom`, `.zoomin`, `.fit`;
+  `timeline.content`, `timeline.ruler`, `timeline.headers` (set in `TimelineBar.build`);
+  `viewer.canvas` (the `CanvasOverlayView`); the scopes' two slots and the transcript's text.
+  They are set unconditionally (Distribution carries them; they are accessibility, not dev
+  code). Measured at FV1b: the last three already had theirs, and keep them —
+  `scopes.top` and `scopes.bottom` (`ScopeSlotView`'s own, `scopes.<name>`) and
+  `transcript.view` (`TranscriptView`'s own), which a new `transcript.text` would have
+  overwritten — so twenty-seven are new.
+
+- **FV-21 — The proof of the editor targets.** `tools/proof/demo_targets_proof.py`, on a fixture
+  built over MCP (two tracks; text clips Alpha and Beta abutting on track 0, a second Alpha and a
+  0.2 s clip on track 1; a shape clip with one action; an adjustment clip; a spoken WAV, read on
+  the Mac; a 2³ `.cube`), launched with `demo_driver_proof.PINS`, each section it reads pinned
+  open and `-FrameJobSnappingEnabled NO` in the argument domain. Background: TB1 every new kind
+  parsed, TB2 the refusals by name, TB3 `wait {until}` over every kind and `in`, posting nothing,
+  TB4 the at-once failures (an ambiguous clip, an edge too narrow, a marker on the ruler).
+  Foreground, after `demo_prepare`, under 60 s: TF1 a clip moved to another track, TF2 a trim with
+  `demo_status` asked while the lane holds main for the live gesture, TF3 a roll, TF4 the ruler
+  and the playhead, TF5 an action's edge, TF6 the inspector tabs, a section's `state` and `in`,
+  TF7 a canvas handle, TF8 a media row dropped (and a LUT row refused), TF9 a word selection,
+  TF10 a wheel and a curve point, TF11 Save Frame answered ahead, TF12 a note cleared at a run's
+  end and `no-sheet`; Z1. Ten mutants: `status-on-main` (TF2, moved from FV-12), `sibling-kept`,
+  `clip-first-match`, `hit-unchecked`, `row-unreflected`, `viewer-view-points`,
+  `scope-unnarrowed`, `section-state-unread`, `save-ahead-untaken` and `ahead-kept`. The export
+  sheet's commit is never pressed by a proof on the tree's bundle (confirming it writes
+  `FrameJobExportChoice` and counts toward the contribution reminder); its landing is FV0's first
+  take's, on the renamed copy. The proof drives the app and is not in `make test` or the gate.

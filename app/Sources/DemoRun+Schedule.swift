@@ -45,6 +45,10 @@ extension DemoRun {
             plan.drag(through: path, window: hits.from.window, seconds: seconds, eased: true)
             plan.mouse(.leftMouseUp, hits.from.window, after: 0.05, count: 1)
         case .drag(let from, let to, let seconds):
+            if case .custom(let kind) = from, let drawn = kind as? DemoDrawnDrag {
+                return try drawnDrag(drawn, from: from, to: to, seconds: seconds, step: step,
+                                     plan: plan, in: window)
+            }
             guard let start = try DemoDriverTargets.resolve(from, in: window) else { return nil }
             let end: CGPoint
             switch to {
@@ -110,6 +114,9 @@ extension DemoRun {
             if answer == .open, let file {
                 plan.detail = "File > Open… opens \(file.lastPathComponent) next"
                 plan.openAhead(file, seconds: seconds)
+            } else if answer == .save, let file {
+                plan.detail = "the next save panel writes \(file.lastPathComponent) and shows none"
+                plan.saveAhead(file, seconds: seconds)
             } else {
                 guard let panel = DemoDriverTargets.filePanel(over: window) else { return nil }
                 plan.detail =
@@ -117,6 +124,30 @@ extension DemoRun {
                 plan.cancel(panel, seconds: seconds)
             }
         }
+        plan.time += step.settle
+        plan.atoms.append((plan.time, {}))
+        return (plan.atoms, plan.detail)
+    }
+
+    /// A drag from a `DemoDrawnDrag` kind (spec §11 FV-17): its landing is asked before anything
+    /// is planned, so a drag no hand can make throws and draws nothing; then the pointer glides
+    /// to the start and the drag is drawn, never posted.
+    private func drawnDrag(_ kind: DemoDrawnDrag, from: DemoTarget, to: DemoDragEnd,
+                           seconds: Double, step: DemoStep, plan: DemoRunPlan,
+                           in window: NSWindow) throws -> (atoms: [Atom], detail: String?)? {
+        guard case .target(let target) = to else {
+            throw DemoDriverError(message: "\(kind.label) is dragged to a target, never by an "
+                + "offset: its drop lands where that target is.")
+        }
+        guard let start = try DemoDriverTargets.resolve(from, in: window),
+              let end = try DemoDriverTargets.resolve(target, in: window),
+              end.window === start.window,
+              let landing = try kind.landing(from: start, at: end, flags: step.modifiers)
+        else { return nil }
+        var plan = plan
+        plan.glide(to: start, seconds: step.glide)
+        plan.drawnDrag(through: [start.global, end.global], seconds: seconds,
+                       window: start.window, press: landing.press, land: landing.land)
         plan.time += step.settle
         plan.atoms.append((plan.time, {}))
         return (plan.atoms, plan.detail)

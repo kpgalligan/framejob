@@ -158,3 +158,14 @@ final class WheelStripControl: NSView, OptionControl {
             keyedKnobInk: DS.action)
     }
 }
+
+#if FRAMEJOB_DEV_TOOLS
+/// The demo driver's reach into the strip (spec §11 FV-18): the knob's centre, in the strip's
+/// own coordinates, at `value` (the value now when nil); nil while the strip is inactive.
+extension WheelStripControl {
+    func demoKnob(at value: Double?) -> NSPoint? {
+        guard isActive else { return nil }
+        return NSPoint(x: knobX(of: value ?? dragged ?? read()), y: bounds.midY)
+    }
+}
+#endif

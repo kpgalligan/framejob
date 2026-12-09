@@ -21,8 +21,10 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 - B1: one step list per action, together covering every action but `pick` and every target
   kind, each with a bogus last step, is refused naming that last step (every step before it
   parsed).
-- B2: an unread key, Return in `type`, `count: 4`, the panel answers `choose`, `save` and
-  `save` ahead, and a well-formed `pick` ("pick is not taken") are each refused by name.
+- B2: an unread key, Return in `type`, `count: 4`, the panel answers `choose` and a plain
+  `save` (FV-19's sentences), and a well-formed `pick` ("pick is not taken") are each refused by
+  name; a `save` answered ahead parses (refused only at a bogus step after it); and a malformed
+  `start` is refused in the argument's own sentence, naming no step.
 - B3: on the Clip tab's Picture sub-tab with the text clip selected, a run of `wait {until}`
   over `{button: "Fit to Canvas"}`, `{slider: "Opacity"}`, `{label: "Scale"}`,
   `{tab: "Document"}` and `{id: "toolbar.tips"}` ends `done`, each step row with `hit` and
@@ -63,7 +65,8 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 - F6: File ▸ Save As…, then `panel {answer: cancel}`: no sheet is left.
 - F7: `panel {answer: open, file: B, ahead: true}`, then File ▸ Open…: B opens, and the run
   logs no `dialog` row.
-- F8: over every foreground run's log: each row's keys are its kind's (§7.9m), `t` never
+- F8: over every foreground run's log: each row's keys are its kind's (§7.9m: a drawn drag's
+  `move` may carry `drawn_only`, and a save-ahead `panel` row its `file` and `directory`), `t` never
   falls, each `down` is followed by an `up` of the same `drawn_only`, at least one row was
   re-timed at dispatch (`posted` ≤ `t`), and every point lies inside the screen.
 
@@ -71,11 +74,13 @@ and the log's dev-tool marker counts `len(DEV_TOOLS)`.
 
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`),
 builds that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row
-fails, SURVIVED (exit 1) otherwise. `switch-ignored` (R1–R3), `unread-key-kept` (B2),
+fails, SURVIVED (exit 1) otherwise. Nine: `switch-ignored` (R1–R3), `unread-key-kept` (B2),
 `activate-unprepared` (B6), `reader-renamed` (B7: the pop-up's `items` read as a name no
 control has), `selector-renamed` (B7: the pop-up's selector a name it does not answer to),
-`status-on-main` (F3), `post-times` (F8), `menu-ungrouped` (F2), `state-always-posted` (F4
-(d)), `house-state-read` (F4 (c): a house checkbox's `state` waited for as "not on screen").
+`post-times` (F8), `menu-ungrouped` (F2), `state-always-posted` (F4 (d)), `house-state-read`
+(F4 (c): a house checkbox's `state` waited for as "not on screen"). `status-on-main` moved to
+`demo_targets_proof.py` (FV1b, spec §11 FV-21), whose TF2 asks `demo_status` while the lane
+holds main.
 
 Debug by default (`RC_PROOF_APP=release` for the record). No media file is needed.
 """
@@ -120,7 +125,7 @@ ROWS = OFF_ROWS + BACK_ROWS + FORE_ROWS + ["Z1"]
 
 # The keys each log row's kind may carry, besides `kind` and `t` (spec §7.9m).
 ROW_KEYS = {
-    "move": {"x", "y", "posted"},
+    "move": {"x", "y", "posted", "drawn_only"},
     "down": {"x", "y", "button", "count", "modifiers", "drawn_only", "posted"},
     "up": {"x", "y", "button", "count", "modifiers", "drawn_only", "posted"},
     "key": {"keys", "code"},
@@ -142,7 +147,6 @@ DRIVER = "app/Sources/DemoDriver.swift"
 PARSE = "app/Sources/DemoStep+Parse.swift"
 RUN = "app/Sources/DemoRun.swift"
 CONTROLS = "app/Sources/DemoDriverControls.swift"
-DEV = "app/Sources/AgentServer+DevTools.swift"
 PLAN = "app/Sources/DemoRunPlan.swift"
 SCHEDULE = "app/Sources/DemoRun+Schedule.swift"
 TARGET_CONTROLS = "app/Sources/DemoDriverTargets+Controls.swift"
@@ -166,9 +170,6 @@ MUTANTS = {
         (CONTROLS, '        static let popupPick = "itemPicked:"\n',
          '        static let popupPick = "itemChosen:"\n')],
         "OptionPopupControl has no itemChosen:", False),
-    "status-on-main": (["F3"], [
-        (DEV, '        "open_link", "demo_status",\n', '        "open_link",\n')],
-        "demo_status", False),
     "post-times": (["F8"], [
         (RUN, '        log[index]["posted"] = log[index]["t"]\n', "")], " 0 re-timed", False),
     "menu-ungrouped": (["F2"], [
@@ -330,9 +331,10 @@ B2_REFUSALS = [
     ({"action": "move", "target": {"button": "Go"}, "count": 2}, "move takes no count"),
     ({"action": "type", "text": "one\ntwo"}, "no Return"),
     ({"action": "click", "target": {"button": "Go"}, "count": 4}, "count is 1, 2 or 3"),
-    ({"action": "panel", "answer": "choose"}, "panel's answer choose is not taken"),
-    ({"action": "panel", "answer": "save"}, "panel's answer save is not taken"),
-    ({"action": "panel", "answer": "save", "ahead": True}, "panel's answer save is not taken"),
+    ({"action": "panel", "answer": "choose"},
+     "panel's answer choose is not taken: Frame Job has no folder chooser"),
+    ({"action": "panel", "answer": "save", "file": "/tmp/x.png"},
+     "a save answer is given ahead (file, ahead: true)"),
     ({"action": "pick", "target": {"label": "Background"}, "color": "#FA8C32"},
      "pick is not taken"),
 ]
@@ -389,8 +391,22 @@ def background_rows(doc):
             except mcp.ToolError as error:
                 if text not in str(error) or "Step 0" not in str(error):
                     wrong.append(f"{step}: {error}")
-        check("B2", not wrong, f"{len(B2_REFUSALS)} refused by name" if not wrong
-              else f"WRONG {wrong}")
+        ahead = {"action": "panel", "answer": "save", "file": "/tmp/x.png", "ahead": True}
+        try:
+            answer = doc.call("demo_run", steps=[ahead, BOGUS])
+            wrong.append(f"a save ahead then bogus started run {answer.get('run')}")
+        except mcp.ToolError as error:
+            if "Step 1: bogus is not an action" not in str(error):
+                wrong.append(f"a save ahead did not parse: {error}")
+        try:
+            answer = doc.call("demo_run", steps=[{"action": "wait", "seconds": 0}],
+                              start="nowhere")
+            wrong.append(f"a bad start started run {answer.get('run')}")
+        except mcp.ToolError as error:
+            if "start is [x, y] in global points" not in str(error) or "Step" in str(error):
+                wrong.append(f"a bad start: {error}")
+        check("B2", not wrong, f"{len(B2_REFUSALS)} refused by name, a save ahead parsed and a "
+              "bad start refused naming no step" if not wrong else f"WRONG {wrong}")
     attempt(b2, "B2")
 
     def b3():

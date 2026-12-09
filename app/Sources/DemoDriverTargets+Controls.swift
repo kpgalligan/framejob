@@ -33,6 +33,17 @@ extension DemoDriverTargets {
         }
     }
 
+    /// The view a target names among one window's visible views: a custom kind's `Hit.view`
+    /// (a `DemoSectionScope`'s among its section), or the generic lookup's, so `slide`, `scroll`
+    /// and `choose` reach both through this one lookup (spec §11 FV-13).
+    static func named(_ target: DemoTarget, among views: [NSView], window: NSWindow) throws
+        -> NSView? {
+        if case .custom(let kind) = target {
+            return try kind.resolve(among: views, in: window)?.view
+        }
+        return try view(for: target, among: views)
+    }
+
     /// A control a `{"label"}` may name: an `NSControl` or a house control, but never a label,
     /// a tag or a note (a non-editable text field), never a read-only readout
     /// (`OptionDisplayControl`: the Document tab's summary reads "Background" too) and never
@@ -69,7 +80,8 @@ extension DemoDriverTargets {
 
     /// A `{"slider"}` or a slider's `{"id"}`: its knob now.
     static func knob(_ target: DemoTarget, among views: [NSView], window: NSWindow) throws -> Hit? {
-        guard let view = try view(for: target, among: views), !view.visibleRect.isEmpty
+        guard let view = try named(target, among: views, window: window),
+              !view.visibleRect.isEmpty
         else { return nil }
         if let slider = view as? InspectorSliderControl {
             guard let point = slider.demoKnob(at: nil) else { return nil }
@@ -155,14 +167,8 @@ extension DemoDriverTargets {
                                    _ found: (NSView) -> T?) throws -> (Hit, T)? {
         for candidate in searchOrder(window) {
             guard let views = try visibleViews(candidate) else { continue }
-            let named: NSView?
-            if case .custom(let kind) = target {
-                named = kind.resolve(among: views, in: candidate)?.view
-            } else {
-                named = try view(for: target, among: views)
-            }
-            guard let named else { continue }
-            for view in descendants(named) {
+            guard let root = try named(target, among: views, window: candidate) else { continue }
+            for view in descendants(root) {
                 if let value = found(view), var hit = center(view, candidate) {
                     hit.detail += " in \(candidate === window ? "the window" : candidate.title)"
                     return (hit, value)
@@ -180,7 +186,7 @@ extension DemoDriverTargets {
         -> (clip: NSClipView, from: NSPoint, to: NSPoint, over: Hit)? {
         for candidate in searchOrder(window) {
             guard let views = try visibleViews(candidate),
-                  let view = try view(for: target, among: views),
+                  let view = try named(target, among: views, window: candidate),
                   let scroll = view.enclosingScrollView, let document = scroll.documentView
             else { continue }
             let clip = scroll.contentView
@@ -202,11 +208,16 @@ extension DemoDriverTargets {
         return nil
     }
 
-    /// Whether the AppKit checkbox a hit landed on (an `NSButton` whose cell shows its state) is
-    /// checked now, or nil when it is no checkbox. An `OptionCheckboxControl`'s state cannot be
-    /// read (FV-6 (b)), so a `state` step on one fails at once.
+    /// Whether the view a hit landed on is on: a `DemoDriverExtensions.states` row's answer
+    /// first (a section header, FV-15), else whether the AppKit checkbox there (an `NSButton`
+    /// whose cell shows its state) is checked, or nil when it is neither. An
+    /// `OptionCheckboxControl`'s state cannot be read (FV-6 (b)), so a `state` step on one fails
+    /// at once.
     static func isOn(_ hit: Hit) throws -> Bool? {
         guard let named = hit.view else { return nil }
+        for state in DemoDriverExtensions.states {
+            if let on = state(named) { return on }
+        }
         for view in descendants(named) {
             if view is OptionCheckboxControl {
                 throw DemoDriverError(message: "state is not read on an OptionCheckboxControl: "

@@ -70,10 +70,8 @@ extension ExportSheetController {
         if let type = Exporter.contentType(for: settings) {
             panel.allowedContentTypes = [type]
         }
-        // AppKit queues this behind the sheet that is on its way out, so the
-        // panel appears once the settings card has finished leaving.
-        panel.beginSheetModal(for: window) { [weak editor] response in
-            guard response == .OK, let url = panel.url, let editor = editor else { return }
+        let land: (URL) -> Void = { [weak editor] url in
+            guard let editor else { return }
             // The handoff, and the only place the two buttons differ. The
             // project and its media are read on the far side of it, at the
             // moment the destination is known — which for a queued job is the
@@ -83,6 +81,16 @@ extension ExportSheetController {
             } else {
                 editor.beginExport(settings: settings, to: url, options: options)
             }
+        }
+        #if FRAMEJOB_DEV_TOOLS
+        // A demo run's save answered ahead (spec §11 FV-19): no system panel.
+        if let url = DemoDriver.takeSaveAhead() { DemoRun.later { land(url) }; return }
+        #endif
+        // AppKit queues this behind the sheet that is on its way out, so the
+        // panel appears once the settings card has finished leaving.
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { return }
+            land(url)
         }
     }
 

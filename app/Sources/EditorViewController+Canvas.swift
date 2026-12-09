@@ -55,6 +55,8 @@ extension EditorViewController {
         canvas.onSpaceTapped = { [weak self] in self?.playPause(nil) }
 
         canvas.snappingEnabled = snappingEnabled
+        // The view a press on the canvas lands on, named for scripted takes (spec §11 FV-20).
+        canvas.overlay.setAccessibilityIdentifier("viewer.canvas")
         refreshCanvas(isLive: false)
     }
 

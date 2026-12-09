@@ -2469,7 +2469,9 @@ the key map behind it.
   find band's search field only while it is on screen.
 - `MediaPane.swift` (with `pane(in:)` and `shownSearch`, Edit ▸ Find…'s
   Media arm, spec §11 TX-45) · `MediaRowView.swift` (a row and the drag it starts,
-  with `MediaDropMode` read from `NSEvent.modifierFlags` at the drop; an HDR
+  with `MediaDropMode` read from `NSEvent.modifierFlags` at the drop, and
+  `TimelineView.mediaDropTarget(atWindowPoint:flags:)`, the drop's arithmetic
+  that `performDragOperation` and the demo driver's drawn drag share; an HDR
   still's row shows nothing until its step-0 tile lands, HD-21) ·
   `MediaPaneCommands.swift` · `MediaListFilter.swift` (the find band as a
   VALUE; not persisted) · `MediaUsage.swift` (the ONE spelling of "is this
@@ -4979,10 +4981,27 @@ free.
   string properties by `Mirror` and the pop-up's own `itemPicked:` (FV-6:
   a closure read through `Mirror` is garbage on Swift 6.3.3, so no closure
   is read; `OptionControls.swift` is untouched); `DemoDriverExtensions.swift`
-  the three tables FV1b's editor targets extend, and nowhere else in the
-  core. Dev-only seams elsewhere: `InspectorSlider.swift`'s `demoKnob(at:)`
-  and `demoReading()`, `AnalysisLane.isIdle`, and
-  `ProjectDocumentController.beginOpenPanel`'s open-ahead override.
+  the four tables (target kinds with the sibling keys each reads,
+  conditions, panels, states) the editor targets extend, and nowhere else in
+  the core. The editor's targets (FV1b, spec §11 FV-13..FV-21), each
+  confirmed by its view's own hit test: `DemoTargets+Timeline.swift` (clip,
+  edge, timeline, ruler, playhead, action), `DemoTargets+Inspector.swift`
+  (inspector tab and sub-tab, section, `in` scoping),
+  `DemoTargets+Viewer.swift` (viewer in canvas coordinates, handle),
+  `DemoTargets+Content.swift` (media rows, dragged by drawn moves and landed
+  through the pane's own drop, a LUT row refused; transcript words) and
+  `DemoTargets+Grade.swift` (wheel, strip, curve). Dev-only seams
+  elsewhere: `InspectorSlider.swift`'s `demoKnob(at:)` and `demoReading()`,
+  `ColorWheelControl.demoPuck(at:)`, `WheelStripControl.demoKnob(at:)`,
+  `MediaRowView`'s `demoMedia`, `demoName`, `demoDrags`, `demoSelect()` and
+  `demoDrop(on:target:)`, `AnalysisLane.isIdle`,
+  `ProjectDocumentController.beginOpenPanel`'s open-ahead override, and the
+  save answered ahead at `ExportSheetCommit.swift`'s and
+  `EditorViewController+SaveFrame.swift`'s panels (each a `land` closure
+  constant, so `inventory.py`'s enclosing function stays the pinned one).
+  FV1b also gave 27 views accessibility identifiers (`toolbar.*`,
+  `timelinebar.*`, `timeline.content`, `timeline.ruler`, `timeline.headers`,
+  `viewer.canvas`).
 - `AgentServer+PlayPreview.swift` — `play_preview` (dev only, wholly under
   the flag; spec §11 G-36, §7.9c): plays a window's preview forward through
   the transport's own `setRate` and `seek(to:)` (an optional `seek_to` half

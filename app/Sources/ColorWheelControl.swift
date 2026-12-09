@@ -307,3 +307,16 @@ final class ColorWheelControl: NSView, OptionControl {
             provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }
+
+#if FRAMEJOB_DEV_TOOLS
+/// The demo driver's reach into the wheel (spec §11 FV-18): where the puck is drawn, in the
+/// wheel's own coordinates, for the push (x, y) clamped onto the rim (the push now when nil);
+/// nil while the wheel is inactive.
+extension ColorWheelControl {
+    func demoPuck(at push: (x: Double, y: Double)?) -> NSPoint? {
+        guard isActive else { return nil }
+        let value = push.map { Self.clamped($0.x, $0.y) } ?? dragged ?? read()
+        return screenPoint(value.x, value.y)
+    }
+}
+#endif

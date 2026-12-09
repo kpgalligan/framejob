@@ -30,11 +30,16 @@ extension DemoStep {
         "cmd": .command, "shift": .shift, "opt": .option, "ctrl": .control,
     ]
 
-    /// The target kinds an action that acts on a control takes.
+    /// The target kinds an action that acts on a control takes. A `DemoSectionScope` is read by
+    /// its inner target; another custom kind names its control through its `Hit.view` (FV-13).
     private static func refuseTarget(_ target: DemoTarget, step: Int, action: String,
                                      kinds: String, allowed: (DemoTarget) -> Bool) throws {
-        if case .custom = target { return }
-        guard allowed(target) else {
+        var inner = target
+        if case .custom(let kind) = target {
+            guard let scope = kind as? DemoSectionScope else { return }
+            inner = scope.inner
+        }
+        guard allowed(inner) else {
             throw DemoDriverError(message: "Step \(step): \(action)'s target is \(kinds).")
         }
     }
@@ -213,20 +218,20 @@ extension DemoStep {
                         modifiers: modifiers)
     }
 
-    /// `panel {answer: cancel, seconds}` or `panel {answer: open, file, ahead: true, seconds}`
-    /// (spec §11 FV-9). A save, plain or ahead, and a choose are refused by name: Frame Job's
-    /// save panels are read by their call sites' own `panel.url`, which FV1b adopts.
+    /// `panel {answer: cancel, seconds}`, `panel {answer: open, file, ahead: true, seconds}` or
+    /// `panel {answer: save, file, ahead: true, seconds}` (spec §11 FV-9, FV-19). A plain save
+    /// and a choose are refused by name.
     private static func panel(_ object: [String: Any], step: Int, seconds: Double) throws -> Action {
+        let answers = "Step \(step): panel's answer is cancel, open or save."
         guard let raw = object["answer"] as? String else {
-            throw DemoDriverError(message: "Step \(step): panel's answer is cancel or open.")
+            throw DemoDriverError(message: answers)
+        }
+        if raw == "choose" {
+            throw DemoDriverError(message: "Step \(step): panel's answer choose is not taken: "
+                + "Frame Job has no folder chooser.")
         }
         guard let answer = DemoPanelAnswer(rawValue: raw) else {
-            if raw == "save" || raw == "choose" {
-                throw DemoDriverError(message: "Step \(step): panel's answer \(raw) is not taken "
-                    + "yet: Frame Job's \(raw == "save" ? "save" : "folder") panels are read by "
-                    + "their own call sites, which FV1b adopts. Answer cancel, or open ahead.")
-            }
-            throw DemoDriverError(message: "Step \(step): panel's answer is cancel or open.")
+            throw DemoDriverError(message: answers)
         }
         let ahead = object["ahead"]
         switch answer {
@@ -247,6 +252,18 @@ extension DemoStep {
                     + "is never shown.")
             }
             return .panel(.open, file: URL(fileURLWithPath: text, isDirectory: false),
+                          seconds: seconds)
+        case .save:
+            guard ahead as? Bool == true else {
+                throw DemoDriverError(message: "Step \(step): a save answer is given ahead (file, "
+                    + "ahead: true), before the step that opens the save panel; the system save "
+                    + "panel shows the person's own folders and is never answered.")
+            }
+            guard let text = object["file"] as? String, text.hasPrefix("/") else {
+                throw DemoDriverError(message: "Step \(step): save needs file, the absolute path "
+                    + "the next save panel writes.")
+            }
+            return .panel(.save, file: URL(fileURLWithPath: text, isDirectory: false),
                           seconds: seconds)
         }
     }

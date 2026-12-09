@@ -105,6 +105,7 @@ final class DemoRun {
         timer?.invalidate()
         timer = nil
         clock.stop()
+        DemoDriver.clearAhead()
         // Dispatch re-timed entries can land after a later step's marker; the cursor file
         // needs its rows in time order.
         func time(_ entry: [String: Any]) -> Double { entry["t"] as? Double ?? 0 }

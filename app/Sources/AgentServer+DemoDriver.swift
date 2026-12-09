@@ -49,7 +49,13 @@ extension AgentServer {
         let window = try demoWindow(a)
         do {
             let steps = try DemoStep.parse(a["steps"])
-            let start = try a["start"].map { try DemoTarget.point($0, step: 0, name: "start") }
+            // The argument's own sentence, never a step's: `start` is no step.
+            let start = try a["start"].map { raw -> CGPoint in
+                guard let point = try? DemoTarget.point(raw, step: 0, name: "start") else {
+                    throw ToolError(message: "start is [x, y] in global points.")
+                }
+                return point
+            }
             let run = try DemoRun.start(steps: steps, window: window, start: start)
             return try jsonResult(["ok": true, "run": run.id, "steps": steps.count,
                                    "started": run.startedAt])
@@ -92,35 +98,53 @@ extension AgentServer {
     }
 
     func demoRunTool() -> [String: Any] {
-        let target = "A target is exactly one key: id (an accessibility or interface "
+        let target = "A target holds exactly one kind key: id (an accessibility or interface "
             + "identifier; with at: [x, y] beside it, fractions 0…1 of that view's bounds from "
             + "its top left), button (an enabled button's title, an inspector button's title or "
             + "an inspector checkbox's label), slider (the label on a slider's row), label (the "
             + "first control right of that label on its row, or the inspector checkbox it "
             + "labels), row (a visible table row's first label, or a whole index, negative "
-            + "from the end) or tab (an inspector tab's title). Looked up in the modal "
-            + "window's sheets, the project window's sheets, the visible floating panels and "
-            + "the window, in that order, when the step begins; a target not on screen within "
-            + "3 s fails the run."
+            + "from the end) or tab (an inspector tab's title); in: an inspector section's "
+            + "title or id beside id, button, slider or label looks only inside that open "
+            + "section. The editor's own: clip (a clip's shown name or whole id, with track: a "
+            + "track's name or index, 0 the back-most, nth: 0-based in start order, at: 0…1 "
+            + "along it); edge {clip, track, nth, side: start or end}; timeline {time: "
+            + "seconds, track}; ruler (seconds); playhead (true); action {clip, track, nth, "
+            + "number: 1…, edge: start or end}; inspector (a tab's or a Clip sub-tab's title, "
+            + "Clip/<title> a sub-tab); section (an inspector section's title or id: its "
+            + "header); viewer ([x, y] in canvas pixels); handle {clip, track, nth, which: "
+            + "top-left, top, top-right, right, bottom-right, bottom, bottom-left, left, "
+            + "rotation or center}; media (a media row's name, with nth); word (a transcript "
+            + "word, with nth); wheel (lift, gamma or gain, with at: [x, y], a push inside the "
+            + "unit disc); strip (lift, gamma or gain, with at: -1…1); curve ([input] or "
+            + "[input, output] on the curve being edited). Any other key beside a kind is "
+            + "refused. Looked up in the modal window's sheets, the project window's sheets, "
+            + "the visible floating panels, the Export Queue and Settings, and the window, in "
+            + "that order, when the step begins; a target not on screen within 3 s fails the "
+            + "run, and a failed check or an ambiguity fails it at once."
         let step = "action: move {target}; click {target, count 1…3, state: true or false "
-            + "makes a checkbox end so, drawing the click without posting it when it already "
-            + "is (read on a sheet's, Settings' or a panel's checkbox; a click with state on an "
-            + "inspector checkbox fails the run: click it without state and set its starting "
-            + "value over MCP first), modifiers}; slide {target: {slider} or a slider's {id}, value, seconds}; "
-            + "drag {from, to: a target or by: [dx, dy] points, seconds, modifiers}; choose "
-            + "{target: {id} or {label} of a pop-up, item: a row's title; the click is drawn, "
-            + "not posted}; scroll {target, seconds}; key {keys: "
-            + "e.g. cmd+z}; type {text: 1…200 printable characters, no Return; rate 1…40 a "
-            + "second}; menu {path: titles, e.g. [\"Clip\", \"Split\"]; state: a toggle's "
-            + "checkmark the step leaves}; wait {seconds} or wait {until: \"idle\" (no export "
-            + "or analysis running) or a target, timeout: seconds, 20 by default, at most "
-            + "300}; place {window: a window's title, at: [x, y] fractions of the project "
-            + "window's content}; panel {answer: cancel, seconds: the open or save panel in "
-            + "front gets its own Cancel} or panel {answer: open, file: an absolute path, "
-            + "ahead: true: the next File > Open… opens that file and shows no panel}; save and "
-            + "choose answers are refused, and so is the action pick (set a color over MCP "
-            + "before the run). Each also takes glide (seconds of pointer travel) "
-            + "and settle (seconds after, 0.3 by default); any other key is refused."
+            + "makes a checkbox or a section header end so, drawing the click without posting "
+            + "it when it already is (read on a sheet's, Settings' or a panel's checkbox and "
+            + "on a section's header; a click with state on an inspector checkbox fails the "
+            + "run: click it without state and set its starting value over MCP first), "
+            + "modifiers}; slide {target: {slider} or a slider's {id}, value, seconds}; drag "
+            + "{from, to: a target or by: [dx, dy] points, seconds, modifiers; from a media "
+            + "row the drag is drawn, not posted, and lands as its drop}; choose {target: {id} "
+            + "or {label} of a pop-up, item: a row's title; the click is drawn, not posted}; "
+            + "scroll {target, seconds}; key {keys: e.g. cmd+z}; type {text: 1…200 printable "
+            + "characters, no Return; rate 1…40 a second}; menu {path: titles, e.g. "
+            + "[\"Clip\", \"Split\"]; state: a toggle's checkmark the step leaves}; wait "
+            + "{seconds} or wait {until: \"idle\" (no export or analysis running), "
+            + "\"no-sheet\" (no sheet on the window and no modal window) or a target, timeout: "
+            + "seconds, 20 by default, at most 300}; place {window: a window's title, at: [x, "
+            + "y] fractions of the project window's content}; panel {answer: cancel, seconds: "
+            + "the open or save panel in front gets its own Cancel}, panel {answer: open, file: "
+            + "an absolute path, ahead: true: the next File > Open… opens that file and shows "
+            + "no panel} or panel {answer: save, file: an absolute path, ahead: true: the next "
+            + "export or Save Frame writes that file and shows no panel}; a plain save answer "
+            + "and a choose answer are refused, and so is the action pick (set a color over MCP "
+            + "before the run). Each also takes glide (seconds of pointer travel) and settle "
+            + "(seconds after, 0.3 by default); any other key is refused."
         return tool(
             "demo_run",
             Self.demoGate + "Starts a scripted run over the project's window and answers its id "

@@ -499,15 +499,25 @@ extension TimelineView {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         guard let session = MediaDragSession.current else { return false }
-        let point = content.convert(sender.draggingLocation, from: nil)
-        guard let row = layout.row(atY: point.y), let track = track(atRow: row)
-        else { return false }
         // `NSDraggingInfo` carries no modifiers, so the flags are read live —
         // which is right anyway: what matters is what is held at the DROP.
-        let mode = MediaDropMode.current(
-            NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask))
-        return session.drop(
-            self, .track(track.id, max(layout.time(atX: point.x), 0), mode))
+        guard let target = mediaDropTarget(
+            atWindowPoint: sender.draggingLocation,
+            flags: NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask))
+        else { return false }
+        return session.drop(self, target)
+    }
+
+    /// Where a media row dropped at `point` (window coordinates) lands: the
+    /// track under it at the time under it, in the mode `flags` describe; nil
+    /// off every track. The demo driver's drawn drop lands here too (spec §11
+    /// FV-17).
+    func mediaDropTarget(atWindowPoint point: NSPoint, flags: NSEvent.ModifierFlags)
+        -> MediaDropTarget?
+    {
+        let local = content.convert(point, from: nil)
+        guard let row = layout.row(atY: local.y), let track = track(atRow: row) else { return nil }
+        return .track(track.id, max(layout.time(atX: local.x), 0), MediaDropMode.current(flags))
     }
 }
 
@@ -527,3 +537,20 @@ extension PreviewCanvasView {
         return session.drop(self, .canvas)
     }
 }
+
+#if FRAMEJOB_DEV_TOOLS
+/// The demo driver's reach into a media row (spec §11 FV-17): its media and name, whether a drag
+/// starts from it (`mouseDragged`'s own gate: never from a LUT), its selection as a press makes
+/// it, and the pane's own drop as a drag's landing makes it.
+extension MediaRowView {
+    var demoMedia: UInt32 { media }
+    var demoName: String? { entry?.name }
+    var demoDrags: Bool { entry?.kind != .lut }
+
+    func demoSelect() { pane?.select(media) }
+
+    func demoDrop(on destination: NSView, target: MediaDropTarget) -> Bool {
+        pane?.drop(media, on: destination, target: target) ?? false
+    }
+}
+#endif

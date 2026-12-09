@@ -57,6 +57,11 @@ enum TimelineBar {
             write: { [weak owner] index in owner?.onTrackHeightChanged?(index) },
             segmentEnabled: nil, enabled: { true },
             onEdit: { [weak owner] in owner?.heightControl?.refresh() })
+        size.setAccessibilityIdentifier("timelinebar.trackheight")
+        // The timeline's three views, named for scripted takes (spec §11 FV-20).
+        owner.content.setAccessibilityIdentifier("timeline.content")
+        owner.ruler.setAccessibilityIdentifier("timeline.ruler")
+        owner.headers.setAccessibilityIdentifier("timeline.headers")
 
         let spacer = NSView()
         spacer.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
@@ -104,39 +109,48 @@ enum TimelineBar {
     /// the only way to reach the feature — dropping it with the rest of the
     /// window toolbar would have deleted a command, not moved one.
     private static func editActions() -> [NSView] {
-        let items: [(String, String, String, Selector)] = [
+        // The last of each row is the button's stable name for scripted takes (spec §11 FV-20).
+        let items: [(String, String, String, Selector, String)] = [
             (
                 "scissors", "✂", "Split (⌘T)",
-                #selector(EditorViewController.splitAtPlayhead(_:))
+                #selector(EditorViewController.splitAtPlayhead(_:)), "split"
             ),
             (
                 "arrow.right.to.line", "⇥", "Trim Start to Playhead (W)",
-                #selector(EditorViewController.trimStartToPlayhead(_:))
+                #selector(EditorViewController.trimStartToPlayhead(_:)), "trimstart"
             ),
             (
                 "arrow.left.to.line", "⇤", "Trim End to Playhead (E)",
-                #selector(EditorViewController.trimEndToPlayhead(_:))
+                #selector(EditorViewController.trimEndToPlayhead(_:)), "trimend"
             ),
             (
                 "delete.left", "⌫", "Ripple Delete (⌘⌫)",
-                #selector(EditorViewController.rippleDeleteClips(_:))
+                #selector(EditorViewController.rippleDeleteClips(_:)), "rippledelete"
             ),
-            ("bookmark", "◆", "Add Marker (M)", #selector(EditorViewController.addMarker(_:))),
+            (
+                "bookmark", "◆", "Add Marker (M)",
+                #selector(EditorViewController.addMarker(_:)), "marker"
+            ),
             (
                 "doc.on.doc", "⧉", "Duplicate (⌘D)",
-                #selector(EditorViewController.duplicateClips(_:))
+                #selector(EditorViewController.duplicateClips(_:)), "duplicate"
             ),
-            ("textformat", "Aa", "Add Text (T)", #selector(EditorViewController.addTextClip(_:))),
+            (
+                "textformat", "Aa", "Add Text (T)",
+                #selector(EditorViewController.addTextClip(_:)), "addtext"
+            ),
             (
                 "square.on.circle", "▭", "Add Shape",
-                #selector(EditorViewController.showAddShapeMenu(_:))
+                #selector(EditorViewController.showAddShapeMenu(_:)), "addshape"
             ),
         ]
-        return items.map { symbol, fallback, tooltip, action in
-            GhostButton(
+        return items.map { symbol, fallback, tooltip, action, name in
+            let button = GhostButton(
                 symbol: symbol, fallback: fallback, caption: nil, tooltip: tooltip,
                 action: action, size: actionSize, pointSize: actionPointSize,
                 cornerRadius: DS.buttonRadius)
+            button.setAccessibilityIdentifier("timelinebar." + name)
+            return button
         }
     }
 
@@ -158,6 +172,8 @@ enum TimelineBar {
             tooltip: "Zoom In", action: #selector(TimelineView.timelineZoomIn(_:)),
             size: actionSize, pointSize: 15, cornerRadius: DS.buttonRadius)
         into.target = owner
+        out.setAccessibilityIdentifier("timelinebar.zoomout")
+        into.setAccessibilityIdentifier("timelinebar.zoomin")
 
         // Spec §4.4's zoom SLIDER is the shared file's `BlockSlider`
         // (`Controls.swift`, Rasterize's, kept in sync): a 3 pt track and a
@@ -169,12 +185,14 @@ enum TimelineBar {
         slider.controlSize = .small
         slider.toolTip = "Timeline Zoom"
         slider.widthAnchor.constraint(equalToConstant: 110).isActive = true
+        slider.setAccessibilityIdentifier("timelinebar.zoom")
 
         let fit = GhostButton(
             symbol: "arrow.left.and.right", fallback: "⇔", caption: nil,
             tooltip: "Fit Timeline (⇧Z)",
             action: #selector(EditorViewController.fitTimeline(_:)),
             size: actionSize, pointSize: 15, cornerRadius: DS.buttonRadius)
+        fit.setAccessibilityIdentifier("timelinebar.fit")
 
         let cluster = NSStackView(views: [out, slider, into, fit])
         cluster.orientation = .horizontal

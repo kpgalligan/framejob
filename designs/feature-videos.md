@@ -250,3 +250,75 @@ playhead, viewer, media items, transcript words, action lane, inspector sections
 other windows as panels (Export Queue, Settings, Scopes, Preview), a "no sheet" condition, more
 job kinds in `idle`, and every `save` and `choose` panel answer at the 14 `beginSheetModal` call
 sites.
+
+## FV1b — the demo driver's editor targets (2026-12-07)
+
+**What landed** (uncommitted in the feature worktree): the decisions FV-13…FV-21, FV-9, FV-11
+and FV-12 amended (spec §11 `feature-videos.md`); the seam's four tables
+(`DemoDriverExtensions.swift`: fifteen target kinds with their sibling keys, `no-sheet`, the
+Export Queue and Settings as panels, a section header's state), a throwing
+`DemoTargetKind.resolve` and `DemoDrawnDrag`; the core's parse (one kind key and the siblings it
+reads, `in` beside `id`, `button`, `slider` and `label`), the one `named` lookup that serves
+`slide`, `scroll` and `choose`, and `isOn` asking `states` first; the editor's targets in five
+files (`DemoTargets+Timeline.swift`, `+Inspector`, `+Viewer`, `+Content`, `+Grade`); the drawn
+media drag; the save answered ahead, taken by the export sheet's commit and Save Frame (a closure
+`land` above `beginSheetModal`, the take in a `#if FRAMEJOB_DEV_TOOLS` block); the accessors
+`ColorWheelControl.demoPuck(at:)`, `WheelStripControl.demoKnob(at:)` and `MediaRowView`'s
+`demoMedia`, `demoName`, `demoDrags`, `demoSelect()`, `demoDrop(on:target:)`; the product's
+`TimelineView.mediaDropTarget(atWindowPoint:flags:)`, which `performDragOperation` now calls;
+twenty-seven accessibility identifiers (FV-20; the scopes' slots and the transcript's text
+already had theirs); FV1a's nits 1, 3 and 4 (`choose` fails its step on a throw, both notes
+ahead cleared when a run ends, a bad `start` refused in its own sentence); §7.9m, §7.4,
+`docs/developing.md`; and `tools/proof/demo_targets_proof.py` with its README section, and
+`demo_driver_proof.py`'s B2, row keys and nine mutants.
+
+**Measured.**
+- `make gate` passed (620 s: names, typecheck, test 346 s, app 256 s; fmt and lint skipped as
+  unchanged). `make typecheck` printed exactly its four baseline warnings. After a late proof
+  fix (TF11's closing `no-sheet` wait) a second `make gate` passed (246 s, re-running names and
+  test), and TF11 and the `save-ahead-untaken` mutant were re-run on the Release app and passed.
+- `demo_targets_proof.py` whole on the Release app: 17 of 17 rows passed, no `DEFAULTS MOVED`.
+  The foreground tier took 43.3 s (bound 60 s). TB4's three at-once failures ended in 0.010–0.011
+  s. TF2's trim landed Alpha's end at 1.5000 s, and 29 of 38 `demo_status` answers came back
+  `running` between the drag's `down` and `up`, the slowest in 0.013 s. TF5's action grew
+  2.0000 → 2.5333 s against 2.5476 s by the pointer's travel at 42 pt a second (inside a frame).
+  TF6 landed the reflection's opacity at 60.000 (a point 0.735) and left Transform's at 1. TF7
+  put Box's center at (768.00, 486.00) for [768, 486]. TF8 drew 48 moves between the press and
+  the release and landed one clip on track 1 at 15.0 s. TF10 landed the gain push at (0.3000,
+  −0.2000) (a point 0.0216) and a master point at [0.75, 0.9000] (a point 0.0034). TF11's PNG
+  was complete at the first poll.
+- `demo_driver_proof.py` whole on the Release app: 20 of 20 rows passed, no `DEFAULTS MOVED`;
+  F1 0.10 s, F8 12 logs, 426 rows, 366 re-timed at dispatch.
+- Found on the way, and fixed in the instrument: a JSON 0 or 1 bridges to Swift's `Bool`, so
+  `nth` and the number readers test `CFBoolean` instead of `is Bool`; a move on the canvas
+  inside a clip's action is held (`refusesHeld`), so TF7 sits at 5.5 s, before Box's action; a
+  shape's handles resize its box, not its scale, so TF7 reads the shape's width and height; on
+  the Release app (the owner's domain) the inspector's scroll view at 1280 × 720 is 206 pt tall
+  against a 292 pt curve plot, and the Reflection section sits below it, so the proof pins the
+  Picture and Color sub-tabs' other sections closed in the argument domain, scrolls a section
+  into view first (`select_inspector_tab {section}`, a `scroll` to its header), and drags the
+  curve's upper half ([0.75] to [0.75, 0.9]).
+- Mutants, each against a Debug app built from a mutated tree copy: all ten CAUGHT —
+  `status-on-main` (TF2: 10 `demo_status` answers, none `running` between the `down` and the
+  `up`, the slowest 3.053 s, so the lane did hold main for the live trim and FV1a's survivor is
+  closed), `sibling-kept` (TB2: the run started), `clip-first-match` and `hit-unchecked` (TB4:
+  each ran `done` in 0.017–0.018 s), `row-unreflected` (TF1: "Beta is not grabbable there: the
+  timeline answers clip 6."), `viewer-view-points` (TF7: the viewer point off screen),
+  `scope-unnarrowed` (TF6: the reflection's opacity stayed 35), `section-state-unread` (TF6: the
+  header's state step failed as not on screen, nothing posted), `save-ahead-untaken` (TF11) and
+  `ahead-kept` (TF12: the cancel found no panel, and `never.png` was written). The first
+  `save-ahead-untaken` run scored CAUGHT only by waiting out the file's 30 s bound: the panel's
+  `dialog` row had not been logged inside the run's 1 s settle. TF11's run now ends with
+  `wait {until: "no-sheet", timeout: 3}`, which holds at once with no panel; the re-run caught it
+  in that wait with a `dialog` row naming `NSSavePanel`, and TF11 re-ran on the Release app and
+  passed. FV1a's nine mutants' anchor lines were not touched here, so they were not re-run.
+
+**Owed:** the export sheet's save-ahead landing, proved by FV0's first take on the renamed copy
+(no proof row presses Export… on the tree's bundle: it writes `FrameJobExportChoice` and counts
+toward the contribution reminder); a drag image for the drawn media drag (none shows in a take);
+a save ahead at the other two save panels (`CaptionExporter.swift`,
+`GraphicBrowserSheetController.swift`) and an open ahead at the open panels (Add Media…, a LUT,
+Relink…), each three lines when a video needs it; `pick` on a house swatch and `state` on a house
+checkbox (FV-6); the Clip tab's own action lane, a track header and its switches, markers, fade
+handles, the volume line, the Preview window as a panel, timeline scroll and zoom steps, a word or
+row scrolled out of view, more job kinds in `idle`.

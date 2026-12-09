@@ -72,12 +72,12 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.9j-agent-analysis-tools.md`](07.9j-agent-analysis-tools.md) | 117 | The media analysis tools, §7.9e's until #448: `get_media_analysis` (every kind: shots, masks, faces, sound_events, subjects, and its refusals), Split at Shot Changes (`split_at_shots`) and `analyze_cutout`. |
 | [`07.9k-agent-dev-tools-continued.md`](07.9k-agent-dev-tools-continued.md) | 138 | The dev tools continued, §7.9c's until #548: `land_recording`, `cache_ledger`, `analysis_job` and the analysis launch defaults, and `transcript_view`. |
 | [`07.9l-agent-render-audio-export.md`](07.9l-agent-render-audio-export.md) | 283 | The app-state tools continued, §7.9e's until #585: `render_frame`, Normalize (`normalize_clip`), Enhance (`enhance_voice`), Match (`match_audio`), Synchronize (`sync_audio`), and `export`, `export_status` and `cancel_export`. |
-| [`07.9m-agent-demo-driver.md`](07.9m-agent-demo-driver.md) | 107 | The demo driver's dev tools (road map "feature-videos" FV1a): `demo_prepare`, `demo_run` and `demo_status` behind `-RCDevDemoDriver YES`, the steps and the keys each reads, the targets, the refusals (`pick`, `state` on an inspector checkbox, the `save` and `choose` panel answers) and the log rows (§11 FV-1…FV-12). |
+| [`07.9m-agent-demo-driver.md`](07.9m-agent-demo-driver.md) | 137 | The demo driver's dev tools (road map "feature-videos" FV1a and FV1b): `demo_prepare`, `demo_run` and `demo_status` behind `-RCDevDemoDriver YES`, the steps and the keys each reads, the targets (the generic ones, `in`, and the editor's: clips, edges, tracks, the ruler and playhead, action bands, inspector tabs and sections, canvas points and handles, media rows, transcript words, wheels, strips and curve points), the save answered ahead, `no-sheet`, the refusals (`pick`, `state` on an inspector checkbox, a plain `save`, `choose`) and the log rows (§11 FV-1…FV-21). |
 | [`07.10-rust-module-map.md`](07.10-rust-module-map.md) | 167 | The spec's Rust module map (core/CLAUDE.md is the live one). |
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 344 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 29180 in 85 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 29334 in 85 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

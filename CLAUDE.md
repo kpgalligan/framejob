@@ -391,8 +391,12 @@ listener can serve the fetch (spec §11 G-49 (l)); and
 `demo_prepare`, `demo_run` and `demo_status`, the demo driver, which in an
 instance launched with `-RCDevDemoDriver YES` sizes and fronts an editor
 window and drives its UI from a script with posted events, logging the
-pointer for a cursor file (road map "feature-videos" FV1a, spec §7.9m, §11
-FV-1..FV-12); and
+pointer for a cursor file; its steps name the editor's own targets (clip,
+edge, timeline, ruler, playhead, action, inspector, section and `in`,
+viewer, handle, media, word, wheel, strip, curve), a save is answered ahead
+for an export or Save Frame, and `wait {until: "no-sheet"}` waits out a
+sheet (road map "feature-videos" FV1a and FV1b, spec §7.9m, §11
+FV-1..FV-21); and
 `assistant_send` / `assistant_answer`, which
 drive a window's assistant turn against a stand-in server, with the dev-only
 launch default `-RCDevAssistantSend <text> -RCDevAssistantReport <path>` for
