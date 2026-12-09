@@ -52,7 +52,7 @@ the storyboard guide is `tools/demo-video/STYLE.md`.
   build runs beside either. A build holds it for the take and again for the assembly (its
   export takes every core), not across the gap. `tools/demo-video/screen_lock.py <command…>`
   holds it around any command and sets `FJ_SCREEN_LOCK_HELD` for its child, in which
-  `take.take_lock` is a no-op; `fv-screen-lock.py` takes the same file but sets nothing, so a
+  `take.take_lock` is a no-op; anything else that locks the same file sets nothing, so a
   `build.py` run under it would wait for itself forever and never is.
 
 - **FV-25 — Idle, input, attempts and stopping, as DV-5 and DV-21, bounded.** Before each

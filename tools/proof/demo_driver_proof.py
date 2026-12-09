@@ -5,7 +5,7 @@
     python3 tools/proof/demo_driver_proof.py [--only B3,F2] [--mutant NAME] [--app PATH]
 
 Every Frame Job build and foreground run goes through the screen lock
-(`python3 ~/.claude/litecode/framejob/fv-screen-lock.py <this command>`): a foreground run
+(`python3 tools/demo-video/screen_lock.py <this command>`): a foreground run
 takes the front and Doctored's pipeline may be recording on this Mac.
 
 Two launches of the app under test, each on a scratch home; the second pins the inspector

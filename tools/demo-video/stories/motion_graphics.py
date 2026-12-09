@@ -1,13 +1,25 @@
 """Motion graphics (road map "feature-videos" FV2, the second pilot): the Insert Graphic sheet
-and its looping preview, a Title card and a Lower third over a picture, their text changed in
-the Graphic sub-tab, a property animated by an action, and a Bar chart from Data & Time. A long
-video.
+and its looping preview, a Title card and a Lower third over a picture, their text and the card's
+colours changed in the Graphic sub-tab, a property animated by an action, a Bar chart from Data &
+Time, and a custom graphic, with who should write one. A long video.
 
 The media is `lookout-wall.jpg` (Joshua Earle on Unsplash, from Doctored's photos folder; its
 row is in footage/CREDITS.md): a man on a stone wall above a hazy valley, 2592 x 1459, so it
 fills the 16:9 canvas at scale 0.7407 and the lower third sits over the dark wall. `setup`
-places it on the first track at 0, trims it to 16 s, scales it to fill and names it "Lookout".
-No graphic is in the project when the take starts, so the sheet opens on Data & Time.
+places it on the first track at 0, trims it to 21 s, scales it to fill and names it "Lookout".
+
+The closing beat is the owner's (2026-12-08): custom graphics are best written by AI agents, over
+MCP or with the Assistant in the app. Its graphic is `fj-trail.js`, a hike's elevation profile no
+template draws. An AI agent wrote it, and `setup` puts it in the project over MCP as that route
+does (`write_graphic` as `trail-map`, titled "Trail map", then `add_graphic_clip` at 15.5 s on a
+new front track), so the chip "Written by an AI agent" says what happened. It is in the project
+from the start, so the sheet opens on This Project. "Best" is advice: the beat opens Source, whose
+Open in Editor is the way to write one by hand (site: `graphics/agents-and-graphics`,
+`graphics/write-a-module`). The Assistant needs the person's own Anthropic key
+(`assistant/set-up`): the line says so, and the take's copy has none, so the tab itself reads "Add
+your Anthropic API key in Settings to use the assistant." No turn is sent and nothing is spent. An
+agent of the person's own connects with Settings ▸ MCP ▸ Copy MCP Command
+(`mcp/connect-a-client`).
 
 The beats follow the editor's own paths:
 - Insert ▸ Graphic… is `EditorViewController.showGraphicBrowser` (`AppDelegate+GraphicMenu`),
@@ -31,11 +43,15 @@ The beats follow the editor's own paths:
 - Space plays and stops (`handleEditorCharacter`).
 
 A clip of a graphic reads "Graphic" on the timeline until it is named, so the action's band is
-named by `nth`: the Title card is the first, the Lower third the second.
+named by `nth`: the Title card is the first, the Lower third the second. `setup` names the custom
+one "Trail map".
 
-Not here: changing a colour. Every bundled template's colour is an `OptionSwatchControl`, which
-opens the shared color panel, and the demo driver refuses `pick` (spec §11 FV-6 (c)), so no step
-can set one; that beat waits for the driver (reported to the orchestrator, 2026-12-08).
+The Title card's `from` and `to` are its gradient's top-left and bottom-right colours, each an
+`OptionSwatchControl`. A person's click opens the macOS Colors panel; the driver's `pick` sets the
+colour through the swatch's own press and the panel's action with the panel never shown (spec §11
+FV-35), one undo step each ("Graphic from", "Graphic to"), so the line names the colours, not the
+panel. The gradient was chosen over the Lower third's accent because it changes the whole frame;
+the accent is a bar 12 px wide.
 
 The layout is the Film in 3D pilot's, 1600 x 900 pt recorded and the timeline asked for 200 pt,
 with the small track height (`-FrameJobTimelineTrackHeight 0`, the person's own layout): at the
@@ -53,6 +69,7 @@ from pathlib import Path
 PHOTO = "lookout-wall.jpg"
 TICKS = 600000
 FILL = 1920 / 2592  # the photo's width onto the canvas's; its height then covers 1080
+TEAL, ORANGE = "#0b5563", "#e07a2f"  # the title card's new gradient, chosen on render_frame trials
 CAPTION = {"x": -184, "y": 310, "width": 1300}  # over the canvas's foot, clear of the ruler
 # In a sheet beat, over the sheet's empty lists and under its preview's description, so the
 # sheet's button row (Export…, From File…, Cancel, Insert) stays clear (take 1 covered it).
@@ -73,16 +90,29 @@ def make_photo(path):
 
 
 def setup(client, take):
-    """The photo on the first track at 0 for 16 s, filling the canvas, named Lookout."""
+    """The photo on the first track at 0 for 21 s, filling the canvas, named Lookout; the custom
+    graphic written into the project and placed at 15.5 s for 5 s on a new front track."""
     project = take["project"]
     track = client.call_with("get_project", {"project": project})["project"]["tracks"][0]["id"]
     clip = client.call_with("add_clip", {"project": project, "track": track,
                                          "media": take["media"][PHOTO], "at": 0})["new_clips"][0]
-    client.call_with("trim_end", {"project": project, "clip": clip, "to": 16 * TICKS})
+    client.call_with("trim_end", {"project": project, "clip": clip, "to": 21 * TICKS})
     client.call_with("set_video", {"project": project, "clips": [clip],
                                    "patch": {"scale": round(FILL, 4)}})
     client.call_with("set_clip", {"project": project, "clips": [clip],
                                   "patch": {"name": "Lookout"}})
+    source = (Path(__file__).resolve().parent.parent / "graphics" / "fj-trail.js").read_text()
+    written = client.call_with("write_graphic", {
+        "project": project, "name": "trail-map",
+        "source": source.replace('name: "Frame Job trail map"', 'name: "Trail map"')})
+    if not written.get("ok") or written.get("diagnostics"):
+        raise RuntimeError(f"trail-map: {written.get('diagnostics')}")
+    front = client.call_with("add_track", {"project": project, "name": "Track 2"})["new_tracks"][0]
+    trail = client.call_with("add_graphic_clip", {
+        "project": project, "track": front, "name": "trail-map", "at": int(15.5 * TICKS),
+        "duration": 5 * TICKS})["new_clips"][0]
+    client.call_with("set_clip", {"project": project, "clips": [trail],
+                                  "patch": {"name": "Trail map"}})
 
 
 # The sheet's rows and buttons and the inspector's rows exist only once the sheet is up or the
@@ -108,6 +138,12 @@ def retype(label, text, settle=0.8):
     ]
 
 
+def pick(label, color, settle=0.8):
+    """A property's swatch set to a colour (FV-35: the click is drawn, no Colors panel shows)."""
+    return {"action": "pick", "target": {"label": label, "in": "Properties"}, "color": color,
+            "settle": settle, "late": True}
+
+
 def play(seconds, settle=1.0, at=None):
     """Space, a wait while it plays, Space again; each key chipped (a bare key has no keycap),
     the chips at `at` (x, y) when given."""
@@ -127,25 +163,22 @@ def beats():
             "name": "The Insert Graphic sheet",
             "zoom": False,  # a sheet: auto zoom chases its controls and loses the preview
             "caption": SHEET_CAPTION,
-            "say": "Choose Insert, Graphic. Pick a category on the left. The preview plays the "
-                   "chosen graphic on a loop.",
+            "say": "Choose Insert, Graphic. The preview plays each graphic on a loop.",
             "steps": [
                 {"action": "click", "target": {"id": "timelinebar.fit"}, "settle": 0.3},
                 {"cue": "Choose Insert", "lead": 0.3},
-                {"action": "menu", "path": ["Insert", "Graphic…"], "settle": 1.4},
-                {"cue": "Pick a category", "lead": 0.2},
-                row("Screencast", settle=1.3),
-                row("Social & YouTube", settle=1.3),
+                {"action": "menu", "path": ["Insert", "Graphic…"], "settle": 0.8},
                 {"cue": "The preview plays", "lead": 0.2},
-                row("Titles & Text", settle=0.8),
-                row("Title card", settle=2.0),
+                row("Data & Time", settle=1.5),
+                row("Titles & Text", settle=0.4),
+                row("Title card", settle=1.4),
             ],
         },
         {
             "name": "A title card",
             "zoom": False,
             "caption": CAPTION,
-            "say": "Click Insert. The title card lands at the playhead, above the picture.",
+            "say": "Click Insert. It lands at the playhead, above the picture.",
             "steps": [
                 {"cue": "Click Insert", "lead": 0.2},
                 insert(settle=0.6),
@@ -157,11 +190,22 @@ def beats():
             "name": "Its title",
             "zoom": False,
             "caption": CAPTION,
-            "say": "In the Graphic tab, click the title field and type your own. Press Return, and "
-                   "the card draws it.",
+            "say": "In the Graphic tab, type your own title. Press Return, and the card draws it.",
             "steps": [
-                {"cue": "click the title", "lead": 0.2},
+                {"cue": "type your own", "lead": 0.6},
                 *retype("title", "Above the Valley", settle=1.6),
+            ],
+        },
+        {
+            "name": "Its colours",
+            "zoom": False,
+            "caption": CAPTION,
+            "say": "Its swatches set the gradient: from teal, to orange.",
+            "steps": [
+                {"cue": "from teal", "lead": 0.5},
+                pick("from", TEAL, settle=0.6),
+                {"cue": "to orange", "lead": 0.3},
+                pick("to", ORANGE, settle=1.6),
             ],
         },
         {
@@ -175,7 +219,7 @@ def beats():
                 {"cue": "insert a Lower third", "lead": 0.3},
                 {"action": "menu", "path": ["Insert", "Graphic…"], "settle": 0.6},
                 row("Titles & Text", settle=0.4),
-                row("Lower third", settle=1.0),
+                row("Lower third", settle=0.7),
                 insert(settle=0.4),
                 {"action": "click", "target": {"ruler": 6.2}, "settle": 1.4},
             ],
@@ -223,18 +267,38 @@ def beats():
                 {"cue": "From Data and Time", "lead": 0.2},
                 {"action": "menu", "path": ["Insert", "Graphic…"], "settle": 0.5},
                 row("Data & Time", settle=0.4),
-                row("Bar chart", settle=0.8),
-                insert(settle=1.2),  # the sheet fades and the chart lands before the beat ends
+                row("Bar chart", settle=0.6),
+                insert(settle=0.5),
+                *play(2.3, settle=0.8, at=CHIP_RIGHT),  # the default top left covers its title
             ],
         },
         {
-            "name": "Its bars",
+            "name": "Your own graphics",
             "zoom": False,
             "caption": CAPTION,
-            "say": "Its bars grow one after another.",
+            "say": "A custom graphic is a small program too. It's best to have an AI agent write "
+                   "it. Ask the Assistant in the app, with your Anthropic key. Or connect your own "
+                   "agent over MCP.",
             "steps": [
-                {"cue": "Its bars grow", "lead": 0.1},
-                *play(3.2, settle=1.2, at=CHIP_RIGHT),  # the default top left covers its title
+                {"action": "click", "target": {"ruler": 16.2}, "settle": 0.1},
+                {"action": "click", "target": {"clip": "Trail map", "at": 0.5}, "settle": 0.1},
+                {"cue": "a small program", "lead": 0.4},
+                {"action": "click", "target": {"section": "Source"}, "state": True, "settle": 0.5,
+                 "late": True, "chip": {"label": "SOURCE", "text": "trail-map.js"}},
+                {"cue": "best to have", "lead": 0.3},
+                {"action": "key", "keys": "space", "settle": 0,
+                 "chip": {"label": "CUSTOM GRAPHIC", "text": "Written by an AI agent"}},
+                {"action": "wait", "seconds": 2.6},
+                {"action": "key", "keys": "space", "settle": 0.2},
+                {"cue": "Ask the Assistant", "lead": 0.3},
+                {"action": "click", "target": {"tab": "Assistant"}, "settle": 0.5,
+                 "chip": {"label": "IN THE APP", "text": "Assistant  ·  your Anthropic key"}},
+                {"cue": "Or connect", "lead": 0.2},
+                # The pointer rests on Open Settings…, where the MCP section is too.
+                {"action": "move", "target": {"button": "Open Settings…"}, "settle": 2.0,
+                 "late": True,
+                 "chip": {"label": "YOUR OWN AGENT",
+                          "text": "Settings ▸ MCP ▸ Copy MCP Command"}},
             ],
         },
     ]
@@ -244,7 +308,7 @@ STORY = {
     "slug": "motion-graphics",
     "format": "long",
     "pages": ["graphics/insert-a-graphic", "graphics/templates", "graphics/properties",
-              "graphics/animate-properties"],
+              "graphics/animate-properties", "graphics/agents-and-graphics"],
     "media": [PHOTO],
     "make": {PHOTO: make_photo},
     "setup": setup,
@@ -260,21 +324,20 @@ STORY = {
     "explain": [
         {
             "name": "A small program",
-            "say": "A graphic is a small program kept in your project. It draws each frame "
-                   "fresh, and it's clear wherever it draws nothing.",
+            "say": "A graphic is a small program in your project. It draws each frame fresh.",
             "tail": 1.2,
             "overlays": [{
                 "name": "fj-graphic",
                 "props": {"scene": "module", "title": "A GRAPHIC",
                           "footer": "CLIP  ▸  GRAPHIC"},
-                "mark_words": ["small program", "each frame", "clear wherever"],
+                "mark_words": ["small program", "It draws", "each frame"],
             }],
         },
         {
             "name": "Properties",
             "say": "It names what you can change: text, colours and numbers. The inspector turns "
                    "each one into a control.",
-            "tail": 1.2,
+            "tail": 0.9,
             "overlays": [{
                 "name": "fj-graphic",
                 "props": {"scene": "props", "title": "PROPERTIES",
@@ -284,14 +347,14 @@ STORY = {
         },
         {
             "name": "Templates",
-            "say": "Frame Job comes with 23 templates in four categories. Inserting one copies it "
-                   "into your project, yours to change.",
-            "tail": 1.2,
+            "say": "Frame Job comes with 23 templates. Inserting one copies it into your project, "
+                   "yours to change.",
+            "tail": 0.9,
             "overlays": [{
                 "name": "fj-graphic",
                 "props": {"scene": "templates", "title": "23 TEMPLATES",
                           "footer": "INSERT  ▸  GRAPHIC…"},
-                "mark_words": ["23 templates", "four categories", "copies it"],
+                "mark_words": ["Frame Job comes", "23 templates", "copies it"],
             }],
         },
     ],
@@ -300,9 +363,11 @@ STORY = {
     "about": {
         "title": "Motion graphics in Frame Job",
         "description": "Motion graphics in Frame Job: Insert ▸ Graphic… and its looping preview, "
-                       "a Title card and a Lower third over a photo, their text changed in the "
-                       "Graphic sub-tab, a property animated with an action, and a Bar chart "
-                       "from Data & Time. Photo: Joshua Earle on Unsplash.",
+                       "a Title card and a Lower third over a photo, their text and the card's "
+                       "colours changed in the Graphic sub-tab, a property animated with an "
+                       "action, a Bar chart from Data & Time, and a custom graphic written by an "
+                       "AI agent: the Assistant in the app, with your own Anthropic key, or your "
+                       "own agent over MCP. Photo: Joshua Earle on Unsplash.",
         "tags": ["Frame Job", "video editing", "motion graphics", "titles", "lower third",
                  "templates", "macOS"],
     },

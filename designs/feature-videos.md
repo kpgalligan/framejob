@@ -151,7 +151,7 @@ Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips abov
 | `hdr` | An iPhone HDR clip: how it is read, the HDR scopes, Show SDR Version, exporting HLG or HDR10 with an SDR version. | F7 |
 | `speed-ramps` | Changing speed, a speed ramp on the action lane, keeping pitch, Retime Range. | F10 |
 | `animate-with-actions` | The action lane: adding an action, moving, scaling and rotating on the canvas, presets, entrances and exits, zoom to a region, motion blur. | S1 |
-| `motion-graphics` | The graphic browser and templates: a lower third and a title, editing their properties, animating one. | F1 |
+| `motion-graphics` | The graphic browser and templates: a lower third and a title, editing their properties, animating one; custom graphics are best written by AI agents, over MCP or with the Assistant in the app (owner, 2026-12-08). | F1 |
 | `vertical-version` | Make Vertical Version, Follow Subject, reframing a clip, safe areas. | F1, F5 |
 | `text-behind-subject` | Text behind the subject, removing a background, a matte track. | F6 |
 | `film-in-3d` | Film in 3D: the card, aiming the camera on the canvas, depth of field, the light and bloom. | S3, S1 |
@@ -183,7 +183,7 @@ Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips abov
 | `adjustment-clips` | Grading many clips at once with an adjustment clip. | S1 |
 | `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 |
 | `save-frame-and-gif` | Saving a frame, exporting a GIF. | S1 |
-| `graphic-modules` | Editing a graphic's module in the Graphic tab. | S1 |
+| `graphic-modules` | Editing a graphic's module in the Graphic tab, and that a custom one is best written by an AI agent, over MCP or with the Assistant (owner, 2026-12-08). | S1 |
 
 ## FV1a — the demo driver's core (2026-12-07)
 
@@ -485,7 +485,9 @@ overestimates (about 125 s planned for a 105.6 s cut).
 ## FV2 — Motion graphics (2026-12-08)
 
 The owner asked for it after the Film in 3D pilot ("Continue with motion graphics", 2026-12-08); a
-second pilot for review before the batch. Uncommitted in the feature worktree.
+second pilot for review before the batch. Uncommitted in the feature worktree. The cut is take 6, of
+the second round below (the colour beat, the owner's line about AI agents, and the #654 check); the
+first round's text describes the story as it was then.
 
 **What landed:** `tools/demo-video/stories/motion_graphics.py` (long; the title, three explainer
 beats, eight app beats, the outro) and `tools/demo-video/graphics/fj-graphic.js`, the explainer, in
@@ -529,7 +531,7 @@ can set one (a STOP item for the orchestrator: the driver's `pick` on a house sw
 - Take 2 (attempt 1): the sheet beats' captions moved over the sheet's empty lists (y +130), the
   chart beat split in two with its Space chips at the canvas's top right; 100.02 s, clean but for
   the chart beat's end still, taken while the sheet was still fading.
-- **Take 3, the cut** (attempt 3): the chart's Insert held 1.2 s. `out/motion-graphics/
+- Take 3, the first round's cut (attempt 3): the chart's Insert held 1.2 s. `out/motion-graphics/
   motion-graphics.mp4`, 100.98 s, HEVC Main 10 1920 × 1080, 20.6 MB, −14.0 LUFS integrated,
   −1.9 dBTP; beats 10.6, 6.6, 7.5, 8.5, 7.6, 11.2, 5.9 and 5.2 s; `take.history` the eight edits
   (Insert Graphic, Graphic title, Insert Graphic, Graphic Title, Graphic subtitle, Add Action,
@@ -544,8 +546,9 @@ can set one (a STOP item for the orchestrator: the driver's `pick` on a house sw
 **Found** (for the batch's filer; none filed here; detail and stills in
 `out/motion-graphics/notes.md` and `out/motion-graphics/findings/`):
 - Every Insert from the Insert Graphic sheet draws the canvas well black for one or two frames
-  before the new picture (all three inserts in all three takes; about 17 ms in the raw recording).
-  A `set_graphic` edit never did.
+  before the new picture. Corrected in the second round, when all three raw recordings were read
+  frame by frame: 9 of 9 Inserts, 25–67 ms each (first written here as "about 17 ms", from two
+  Inserts of one recording). No flash was seen at a `set_graphic` edit.
 - After Insert the playhead sits on the clip's first frame, where most templates have not entered:
   the Title card shows its bare gradient and the Lower third nothing, so the person sees nothing of
   what they inserted until they move the playhead; the sheet's looping preview of the Lower third
@@ -557,9 +560,6 @@ can set one (a STOP item for the orchestrator: the driver's `pick` on a house sw
 - The driver cannot set a colour (`pick`, FV-6 (c)): the STOP item above.
 - `--plan`'s estimate ran about 13 % over the cut (114 s planned, 101.0 s cut), as the pilot found.
 
-**Owed:** the colour beat (the driver's `pick` first, then one more take); the owner's review of the
-cut.
-
 **Filed from the Motion graphics video (2026-12-08):**
 [#654](https://github.com/kpgalligan/framejob/issues/654) inserting a graphic flashes the canvas black
 for two frames (visible in the cut),
@@ -569,6 +569,53 @@ after an insert, [#656](https://github.com/kpgalligan/framejob/issues/656) every
 property labels. Owed before a retake with a colour beat: `pick` on a house swatch (FV-6 (c)'s
 refusal lifted now that a video needs it) and the #654 fix; `--plan`'s overestimate (114 s planned
 for a 101 s cut) with them.
+
+**Second round: the colour beat, the agent line and the #654 check (2026-12-08).** After FV2a and
+the #654 fix (both below), on the rebuilt Release app.
+- **"Its colours"**, after the title is typed: `pick` sets the Title card's `from` to `#0b5563` and
+  `to` to `#e07a2f` ("Its swatches set the gradient: from teal, to orange."). The gradient, not the
+  Lower third's accent, because it changes the whole frame. Two undo steps, "Graphic from" and
+  "Graphic to"; both `pick` rows `shown` false.
+- **"Your own graphics"**, the closing beat, from the owner's note that custom graphics are best
+  made by AI agents, "over MCP or using the Assistant in the app": "A custom graphic is a small
+  program too. It's best to have an AI agent write it. Ask the Assistant in the app, with your
+  Anthropic key. Or connect your own agent over MCP." It shows a custom graphic,
+  `tools/demo-video/graphics/fj-trail.js` (a hike's elevation profile, which no template draws). An
+  AI agent wrote it, and `setup` puts it in the project over MCP (`write_graphic` as `trail-map`,
+  `add_graphic_clip` at 15.5 s; the photo now runs 21 s), so the chip "Written by an AI agent" is
+  what happened. The beat opens Source (`trail-map.js`, with Open in Editor for writing one by
+  hand), plays the graphic and opens the Assistant tab, whose own text with no key is "Add your
+  Anthropic API key in Settings to use the assistant."; a last chip reads Settings ▸ MCP ▸ Copy MCP
+  Command. No turn is sent. It is an app beat and not a fourth explainer because explainer overlays
+  come only before the app beats, and the app would not have shown before about 43 s.
+- **Trimmed to stay under 110 s:** the template browsing (Screencast and Social & YouTube are no
+  longer clicked; Data & Time is, and the line is shorter), the Bar chart's two beats made one with
+  no line about its bars, explainer 1 (no longer says a graphic is clear where it draws nothing; its
+  picture still shows it), explainer 3 (no longer says "in four categories"), and the Title card's
+  insert and title lines.
+- `--check`: 9 targets, 19 late steps, 0 problems. `--plan`: 108 s. `selftest.py` 19/19.
+- Take 4 was stopped with SIGTERM between attempts, both spoiled by input, so the owner's line could
+  go in. Take 5 (attempt 1), 108.36 s: the Bar chart stayed on the canvas through the closing beat's
+  first sentence with a chip over its title, and the Assistant tab opened 2.3 s late.
+- **Take 6, the cut** (attempt 1, no input): `out/motion-graphics/motion-graphics.mp4`, 108.08 s,
+  23.0 MB, −14.0 LUFS integrated, −1.9 dBTP, $0; beats 8.1, 5.9, 6.3, 5.6, 8.3, 7.6, 11.3, 8.5 and
+  13.0 s; `take.history` ten edits (the first round's eight, and Graphic from and Graphic to);
+  `owner_prefs_changed` and `findings` empty; no dialog overflow; 15 chips, 0 zooms; assembly 91 s,
+  its export 42 s; no `Frame Job: ` line. Contact sheet re-made, `catalog.py` run.
+- **#654: no black frame is left.** The raw recording `Screen Recording 2026-12-08 at 20.01.23.mov`,
+  Insert released at 10.821, 33.407 and 59.403 s. Every decoded frame from 0.1 s before to 0.9 s
+  after each was read over the canvas (36, 37 and 51 frames: 10.750–11.500, 33.345–34.187 and
+  59.333–60.300 s): at most 0.2 % of the canvas is black in any, and the old picture stands until
+  the new one (the photo at 11.1833 and the card at 11.2000; the photo at 59.7667 and the chart at
+  59.7833; the Lower third's first frame is empty, so its swap shows no change). All 2,013 frames of
+  the recording, and takes 4's and 5's three recordings (2,015, 2,180 and 2,252 frames), hold none
+  either, read over a strip of the canvas's left side that the sheet never covers: 12 of 12
+  Inserts. The controls on the unfixed takes: the canvas reading is 100 % black for three frames at
+  13.717–13.758 s of take 3, and the strip reading finds all 9 of takes 1 to 3's Inserts. Frames:
+  `out/motion-graphics/findings/take6-inserts-raw.png`; the first round's cut, with the flashes, is
+  kept as `findings/first-round-cut.mp4`.
+
+**Owed:** the owner's review of the cut.
 
 ## FV2a — `pick` and the plan's estimate (2026-12-08)
 
@@ -620,3 +667,16 @@ and S13 is new. `demo_driver_proof.py`: B1 and B2's `pick` rows, F9, `PICK_PINS`
 **Owed:** the finding in FV-35 (a click on a second swatch writes its colour into the first) for
 the batch's filer; the Motion graphics colour beat and its retake; the CLAUDE.md lines in the
 impl notes.
+
+**#654, the insert flash (2026-12-08).** Fixed in the worktree through litecode (`fix-654-insert-flash`):
+a `PreviewHold` layer shows the outgoing compositor's last frame across a structural rebuild's item
+swap (spec §11 #654 in `deepening-6.md`, §7.6 rule 3, manual check PB-20). On the unfixed tree the
+player layer showed no frame for 13–40 ms after each swap; on the fixed tree, on a quiet host, every
+gap was covered. `make gate` passed. The recorded probe runs on the final instrument (after the owner
+lifted MonitorControl's window shade, under which the player layer redraws about once a second): the
+tree 18/18, the three timing mutants caught, the baseline 10/18 with every C row uncovered. Owed: the
+review's three small nits (holds the Preview window leaves behind, a landed hold kept by
+`begin(nil)`, the hold's frame on a relayout); #654 closes after the Motion graphics retake shows no
+flash. Filed from it: [#659](https://github.com/kpgalligan/framejob/issues/659) HLG not held,
+[#660](https://github.com/kpgalligan/framejob/issues/660) `invalidate()`/`recompose()` (unmeasured),
+[#661](https://github.com/kpgalligan/framejob/issues/661) rapid `setPlayhead` starving the new item.

@@ -239,8 +239,8 @@ and reads no key. A background run posts no event: clicks, menus and sheets need
 - Every build and every foreground run goes through `python3 tools/demo-video/screen_lock.py
   <command…>`: it holds the Mac's one screen lock (Doctored's file), because a build during a
   take drops frames from the recording. `build.py` takes the lock itself for the take and again
-  for the assembly; never run it under `fv-screen-lock.py`, which takes the same lock without
-  telling it and would wait forever.
+  for the assembly; never run it under anything else that locks the same file, or it waits for
+  itself forever.
 - A take prints `worst case N s` before it takes the lock. Run it in the background, wait for it
   once up to that bound, and stop it only with `kill -TERM <build.py's pid>`: its clean-up then
   stops both instances, withdraws lent keys, deletes the copies' domains and writes the spend
