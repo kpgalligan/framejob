@@ -388,6 +388,11 @@ browser's click does and answers how it ended in place of the alert, with the
 dev-only launch argument `-RCDevGraphicLinkLoopbackHTTP YES`, with which that
 link's `src` and a redirect may be `http://127.0.0.1` so a proof's local
 listener can serve the fetch (spec §11 G-49 (l)); and
+`demo_prepare`, `demo_run` and `demo_status`, the demo driver, which in an
+instance launched with `-RCDevDemoDriver YES` sizes and fronts an editor
+window and drives its UI from a script with posted events, logging the
+pointer for a cursor file (road map "feature-videos" FV1a, spec §7.9m, §11
+FV-1..FV-12); and
 `assistant_send` / `assistant_answer`, which
 drive a window's assistant turn against a stand-in server, with the dev-only
 launch default `-RCDevAssistantSend <text> -RCDevAssistantReport <path>` for

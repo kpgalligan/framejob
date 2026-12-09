@@ -163,4 +163,19 @@ class ProjectDocumentController: NSDocumentController {
             completionHandler(document, wasOpen, error)
         }
     }
+
+    #if FRAMEJOB_DEV_TOOLS
+    // MARK: - The demo driver's open ahead
+
+    /// A file a demo run noted ahead (`panel {answer: open, ahead: true}`, spec §11 FV-9)
+    /// answers File ▸ Open…'s panel once, with no system panel shown; `openDocument(_:)` then
+    /// opens it through the counted open above.
+    override func beginOpenPanel(completionHandler: @escaping ([URL]?) -> Void) {
+        if let ahead = DemoDriver.takeOpenAhead() {
+            completionHandler([ahead])
+            return
+        }
+        super.beginOpenPanel(completionHandler: completionHandler)
+    }
+    #endif
 }

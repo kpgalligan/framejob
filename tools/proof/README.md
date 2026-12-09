@@ -34035,3 +34035,47 @@ python3 tools/proof/stage3d_proof.py --mutant transition-curves-built-once
 ```
 
 The recorded runs are in `archive/stage-3d.md`'s ST8 record.
+
+## Road map "feature-videos" FV1a — the demo driver's core (`demo_driver_proof.py`; ten mutants; spec §11 FV-1…FV-12, §7.9m)
+
+Two launches of the app under test, each on a scratch home (`CFFIXED_USER_HOME`). The fixture is
+built over MCP from a text clip: project A holds one 4 s text clip and a marker at 3 s; project B
+is a second saved project, closed. No media file is needed. Every build and every run goes
+through the screen lock (`python3 ~/.claude/litecode/framejob/fv-screen-lock.py <command>`):
+the foreground tier takes the front, and Doctored's video pipeline may be recording on the Mac.
+
+| Row | Claim |
+|---|---|
+| R1–R3 | Launched without `-RCDevDemoDriver YES`, `demo_prepare`, `demo_run` and `demo_status` each refuse with the switch's sentence |
+| Z2 | The three names close `dev_tools.DEV_TOOLS`' run, which ends immediately before `import_media`, and the log's dev-tool marker counts `len(DEV_TOOLS)` |
+| B1 | One step list per action, together covering every action but `pick` and every target kind, each with a bogus last step, is refused naming that last step |
+| B2 | An unread key, Return in `type`, `count: 4`, the panel answers `choose`, `save` and `save` ahead, and a well-formed `pick` are each refused by name |
+| B3 | Never prepared, the app inactive: `wait {until}` over `{button}`, `{slider}`, `{label}`, `{tab}` and `{id}` ends `done`, each step with `hit` and `waited`, no `down` row, `dispatch.tagged` 0 |
+| B4 | `wait {until: "idle"}` ends `done` |
+| B5 | A missing button fails at its 1 s timeout |
+| B6 | A `click` fails naming `demo_prepare`, and the app is still inactive |
+| B7 | On the Document tab's Appearance rows, `wait {until}` over the Timecode pop-up, the Background swatch, the "Fit new clips to canvas" checkbox and the marker row's Go ends `done` with hits beginning `OptionPopupControl`, `OptionSwatchControl`, `OptionCheckboxControl` and `OptionButtonControl`: `verify` read a title, a label, the items and the `itemPicked:` selector on live controls, posting nothing |
+| F1 | After `demo_prepare` the content is 1280 × 720 and `active` and `key` turn true within 10 s, the seconds printed (FV-4's measurement) |
+| F2 | `menu` Clip ▸ Split twice with `set_playhead` between: 3 clips; `key cmd+z`: 2 |
+| F3 | `slide {slider: "Opacity"}` to 40 lands within one point's worth, `demo_status` asked mid-slide answers `running` in under 0.5 s, and ⌘Z restores it |
+| F4 | (a) a house checkbox clicked with no `state` and `choose` "Milliseconds" turn `fit_new_clips` and `timecode_frames` off, the click posted, one `choose` row; (b) the same with "Frames" turns both on again; (c) that click with `state` fails the run at once naming `OptionCheckboxControl`, with no `step` or `down` row; (d) the Export sheet's AppKit "Burn in timecode" with `state: true` twice and `false` twice: the second and fourth drawn ("already on", "already off"), the third posted, and Cancel leaves no sheet |
+| F5 | File ▸ Export… logs a `dialog` row with `past`; Cancel closes the sheet |
+| F6 | File ▸ Save As… then `panel {answer: cancel}` leaves no sheet |
+| F7 | `panel {answer: open, ahead}` then File ▸ Open… opens B with no `dialog` row |
+| F8 | Every foreground log: each row's keys its kind's (§7.9m), `t` never falls, each `down` followed by its `up`, some row re-timed at dispatch, every point on the screen |
+| Z1 | No `Frame Job: ` line in either instance's log |
+
+The foreground rows run together under 45 s. The mutants: `switch-ignored` → R1–R3,
+`unread-key-kept` → B2, `activate-unprepared` → B6, `reader-renamed` (`popupItems` read as
+`itemTitles`) → B7, `selector-renamed` (`itemPicked:` as `itemChosen:`) → B7, `status-on-main`
+→ F3, `post-times` → F8, `menu-ungrouped` → F2, `state-always-posted` → F4 (d) and
+`house-state-read` (the house `state` refusal answering "no checkbox") → F4 (c).
+
+```sh
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py make app-debug
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py [--only B7,F4]
+RC_PROOF_APP=release python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py
+python3 ~/.claude/litecode/framejob/fv-screen-lock.py python3 tools/proof/demo_driver_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV1a record.

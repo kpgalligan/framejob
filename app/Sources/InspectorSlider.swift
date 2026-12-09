@@ -106,3 +106,20 @@ final class InspectorSliderControl: NSView, OptionControl {
             keyedKnobInk: DS.textStrong.withAlphaComponent(1))
     }
 }
+
+#if FRAMEJOB_DEV_TOOLS
+/// The demo driver's reach into the slider (spec §11 FV-6): its knob, in its own coordinates,
+/// at `value` (its value now when nil), nil while it is disabled; and what it reads now and
+/// how much one point of travel is worth, for a `slide` step's log row.
+extension InspectorSliderControl {
+    func demoKnob(at value: Double?) -> NSPoint? {
+        guard isActive else { return nil }
+        return NSPoint(x: rail.knobX(of: value ?? read(), width: bounds.width), y: bounds.midY)
+    }
+
+    func demoReading() -> String {
+        let perPoint = (rail.upper - rail.lower) / Double(rail.span(width: bounds.width))
+        return "at \(read()), \(perPoint) per point"
+    }
+}
+#endif

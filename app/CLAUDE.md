@@ -4947,8 +4947,42 @@ free.
   `select_inspector_tab` (V3), `assistant_send` and `assistant_answer`
   (road map 12 A1), `play_preview` (#127, G-36), `graphic_memory` (G-37),
   `loudness_meter` (road map "audio" AP7, AU-77) and `open_link`
-  (`AgentServer+GraphicLink.swift`, G-49); a dev tool is counted
+  (`AgentServer+GraphicLink.swift`, G-49), and last `demo_prepare`,
+  `demo_run` and `demo_status` (`AgentServer+DemoDriver.swift`, road map
+  "feature-videos" FV1a; `demo_status` is off main); a dev tool is counted
   apart from the product tools (`tools/proof/dev_tools.py`).
+- `AgentServer+DemoDriver.swift` — (dev tools) the demo driver's three
+  handlers AND their catalog rows (spec §7.9m, §11 FV-1..FV-12); the rows
+  live here, not in an `AgentCatalog+…` file, because
+  `docs_site_proof.py` reads every `tool("…")` there as a product tool.
+  The tools refuse unless the launch's argument domain has
+  `-RCDevDemoDriver YES`.
+- The demo driver, `Demo*.swift` — (dev tools, each wholly under the flag;
+  ported from Doctored's, spec §7.9m, §11 FV-1..FV-12): a script drives the
+  editor's own UI with events posted by `NSApp.postEvent` and logs the
+  pointer, clicks, keys and menu choices in host time and global points
+  for a Frame Job cursor file. `DemoDriver.swift` the switch, clock,
+  `prepare`, `bringForward` (written once; FV-4's measured activation) and
+  the open-ahead note; `DemoRun.swift` the run, its 120 Hz timer in the
+  common modes, the front check and `later` (run-loop blocks inside
+  `inUndoGroupIfRegistered`); `DemoRun+Schedule.swift` one arm per action;
+  `DemoRun+Events.swift` posting, presses, `centreModal` and the dialog
+  log; `DemoRunPlan.swift` the planned movements and drawn clicks;
+  `DemoRunBoard.swift` the lock-guarded board `demo_status` reads off main;
+  `DemoDispatchClock.swift` dispatch re-timing and hover delivery;
+  `DemoStep.swift` / `DemoStep+Parse.swift` the step vocabulary and its
+  parse (an unread key is refused; `pick`, `panel` save and choose are
+  refused, FV-11); `DemoTarget.swift` the target kinds; `DemoKey.swift`
+  key codes; `DemoDriverTargets.swift` / `+Controls.swift` the search
+  (sheets, panels, then the window) and control geometry;
+  `DemoDriverControls.swift` the house controls, read only through three
+  string properties by `Mirror` and the pop-up's own `itemPicked:` (FV-6:
+  a closure read through `Mirror` is garbage on Swift 6.3.3, so no closure
+  is read; `OptionControls.swift` is untouched); `DemoDriverExtensions.swift`
+  the three tables FV1b's editor targets extend, and nowhere else in the
+  core. Dev-only seams elsewhere: `InspectorSlider.swift`'s `demoKnob(at:)`
+  and `demoReading()`, `AnalysisLane.isIdle`, and
+  `ProjectDocumentController.beginOpenPanel`'s open-ahead override.
 - `AgentServer+PlayPreview.swift` — `play_preview` (dev only, wholly under
   the flag; spec §11 G-36, §7.9c): plays a window's preview forward through
   the transport's own `setRate` and `seek(to:)` (an optional `seek_to` half

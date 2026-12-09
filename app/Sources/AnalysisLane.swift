@@ -396,6 +396,13 @@ final class AnalysisLane: @unchecked Sendable {
     func devSetProgress(_ fraction: Double, of request: AnalysisRequest) {
         setProgress(fraction, of: request)
     }
+
+    /// The demo driver's `idle` (spec §11 FV-8): nothing queued and nothing running. Any thread.
+    var isIdle: Bool {
+        condition.lock()
+        defer { condition.unlock() }
+        return queued.isEmpty && running.isEmpty
+    }
     #endif
 
     /// `-RCDevAnalysisHold <s>`: the job waits s seconds first, polling

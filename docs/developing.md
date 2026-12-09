@@ -343,7 +343,12 @@ landing; launch with `-RCDevRebuildHold <s>` to hold each rebuild's landing),
 `open_link` (hands the app a `framejob://graphic?src=…` link as a browser's
 click does and answers how it ended, in place of the alert; launch with
 `-RCDevGraphicLinkLoopbackHTTP YES` to let it fetch from a listener on
-`http://127.0.0.1`)
+`http://127.0.0.1`),
+`demo_prepare`, `demo_run` and `demo_status` (the demo driver for feature
+videos: size and front a project's window, run a script of steps that posts
+the events a person's hands would to Frame Job's own UI, and read the run's
+pointer and key log; each refuses unless the launch passed
+`-RCDevDemoDriver YES`; spec §7.9m)
 and `assistant_send` / `assistant_answer` (an assistant turn against a
 stand-in server). To look at the chrome without a
 running app or a Screen Recording grant, use the offscreen harness in
