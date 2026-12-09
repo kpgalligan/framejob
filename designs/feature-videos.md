@@ -118,6 +118,12 @@ plain wall works) and one outdoors (F5–F8).
 
 - **S1, B-roll:** 8–10 stock clips (city, nature, people, food) from Pexels, credited in
   `footage/CREDITS.md` as Doctored's photos are.
+  Since 2026-12-09 it also holds five clips cut from the owner's own iPhone footage
+  (`S1-leopard-rocks`, `S1-leopard-trees`, `S1-pigeon` in HLG portrait, `S1-bridge-a`,
+  `S1-bridge-b` in 4K SDR), under the owner's rules for footage with people in it: only
+  stretches where no face shows, of family or of strangers (a clip with no such stretch is left
+  out); the clip's own sound muted; its metadata removed. The same rules hold for any clip added
+  later.
 - **S2, a montage with hard cuts:** stock clips joined end to end, for Split at Shot Changes.
 - **S3, screen recordings:** Frame Job recording a scratch app driven by a script (typing,
   clicks, shortcuts), with its cursor file, for the cursor, auto zoom, Speed Up Typing and 3D
