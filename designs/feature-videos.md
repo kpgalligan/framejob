@@ -134,15 +134,15 @@ plain wall works) and one outdoors (F5–F8).
 
 ## The videos
 
-Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips above. "Status" (2026-12-09):
-"made" is cut and waiting for the owner's review; "batch 2" runs with the S1 stock clips in place of the
-footage named; "needs" names the owner's clips it waits for.
+Long videos run 90–110 s, short ones 30–60 s. "Footage" names the clips above. "Status" (2026-12-10):
+"made" is cut and waiting for the owner's review (batch 2's were made with the S1 stock clips in place of the
+footage named); "needs" names the owner's clips it waits for; any other text is what a video still owes.
 
 ### Long
 
 | Slug | What it shows | Footage | Status |
 |---|---|---|---|
-| `editor-tour` | The Welcome window, a new project, importing media, the Media tab, tracks, the viewer, the inspector's tabs, playing, the export sheet. | F1, S1 | batch 2, stock clips |
+| `editor-tour` | The Welcome window, a new project, importing media, the Media tab, tracks, the viewer, the inspector's tabs, playing, the export sheet. | F1, S1 | made |
 | `first-edit` | Cutting a talking head: adding clips, Clip ▸ Split, trimming edges, ripple delete, closing gaps, slip and roll, snapping, undo. | F1, S1 | needs F1 |
 | `record-screen` | The recorder panel: a display or a window, microphone and system audio, the camera beside the screen, pause and stop, the recording landing in the project with its cursor kept separate. | live, S3 | needs S3, a scripted screen recording, not made yet |
 | `cursor-and-zoom` | Polishing a screen recording: the cursor's size, smoothing and click ripples, Auto Zoom, a zoom placed by hand, shortcut overlays, Speed Up Typing. | S3 | needs S3, a scripted screen recording, not made yet |
@@ -153,17 +153,17 @@ footage named; "needs" names the owner's clips it waits for.
 | `music-and-voice` | Music under a voice: track volume and pan, ducking by speech, fades and crossfades, J and L cuts, exporting stems. | F1, S1, S4 | needs F1 |
 | `sync-and-multicam` | Synchronize Audio (the RØDE file to the cameras), a multicam set-up, switching angles while playing, copying pieces. | F1, F3 | needs F1, F3 |
 | `switch-by-speaker` | Switch by Speaker and camera layouts (only with F4). | F4 | needs F4 (optional; dropped without it) |
-| `grading-basics` | The Color tab: Light, the wheels, curves, the waveform and vectorscope, Show Ungraded, copying a grade to other clips. | S1, F11 | batch 2, stock clips |
+| `grading-basics` | The Color tab: Light, the wheels, curves, the waveform and vectorscope, Show Ungraded, copying a grade to other clips. | S1, F11 | made |
 | `log-and-luts` | Camera log found on import (Apple Log, V-Log L), the media's colour setting, looks and a `.cube` LUT. | F8, F3 | needs F3, F8 |
-| `secondary-grading` | One colour changed: an adjustment clip, a qualifier with Show Selection, Hue vs Hue and Hue vs Sat. | F11 | batch 2, stock clips |
-| `hdr` | An iPhone HDR clip: how it is read, the HDR scopes, Show SDR Version, exporting HLG or HDR10 with an SDR version. | F7 | batch 2, stock clips |
+| `secondary-grading` | One colour changed: an adjustment clip, a qualifier with Show Selection, Hue vs Hue and Hue vs Sat. | F11 | needs a retake with the hue curves once the Curves channel picker has a target (#687) |
+| `hdr` | An iPhone HDR clip: how it is read, the HDR scopes, Show SDR Version, exporting HLG or HDR10 with an SDR version. | F7 | made |
 | `speed-ramps` | Changing speed, a speed ramp on the action lane, keeping pitch, Retime Range. | F10 | needs F10 |
 | `animate-with-actions` | The action lane: adding an action, moving, scaling and rotating on the canvas, presets, entrances and exits, zoom to a region, motion blur. | S1 | made |
 | `motion-graphics` | The graphic browser and templates: a lower third and a title, editing their properties, animating one; custom graphics are best written by AI agents, over MCP or with the Assistant in the app (owner, 2026-12-08). | F1 | made |
 | `vertical-version` | Make Vertical Version, Follow Subject, reframing a clip, safe areas. | F1, F5 | needs F1, F5 |
 | `text-behind-subject` | Text behind the subject, removing a background, a matte track. | F6 | needs F6 |
 | `film-in-3d` | Film in 3D: the card, aiming the camera on the canvas, depth of field, the light and bloom. | S3, S1 | made |
-| `export` | The export sheet: presets, formats (H.264, HEVC, ProRes, AV1, VP9), the range, loudness, chapters, the Export Queue. | F1 | batch 2, stock clips |
+| `export` | The export sheet: presets, formats (H.264, HEVC, ProRes, AV1, VP9), the range, loudness, chapters, the Export Queue. | F1 | made |
 | `assistant` | The Assistant tab asked to tighten a talking head (remove the silences, add captions), its edits on the timeline, its cost line. | F2 (Anthropic) | needs F2 |
 | `agents-mcp` | Copy MCP Command, then Claude Code in a terminal editing the open project. | F1, S1 | needs F1 |
 
@@ -171,26 +171,26 @@ footage named; "needs" names the owner's clips it waits for.
 
 | Slug | What it shows | Footage | Status |
 |---|---|---|---|
-| `projects-and-media` | Canvas size and frame rate, importing (WebM too), relinking, consolidating, a new project from a range. | S1 | batch 2, stock clips |
-| `timeline-basics` | Tracks, track height, hiding and locking, zooming and scrolling, snapping. | S1 | batch 2, stock clips |
-| `markers-and-range` | Markers, the in and out range, looping. | F1 | batch 2, stock clips |
-| `split-at-shots` | Split at Shot Changes on a montage. | S2 | batch 2, stock clips |
+| `projects-and-media` | Canvas size and frame rate, importing (WebM too), relinking, consolidating, a new project from a range. | S1 | made |
+| `timeline-basics` | Tracks, track height, hiding and locking, zooming and scrolling, snapping. | S1 | made |
+| `markers-and-range` | Markers, the in and out range, looping. | F1 | made |
+| `split-at-shots` | Split at Shot Changes on a montage. | S2 | made |
 | `j-and-l-cuts` | J and L cuts on linked sound. | F1, S1 | needs F1 |
-| `freeze-and-reverse` | A freeze frame and a reversed clip. | F10 | batch 2, stock clips |
+| `freeze-and-reverse` | A freeze frame and a reversed clip. | F10 | made |
 | `nests` | Nesting clips, editing inside, nest copies. | S1 | made |
 | `transitions` | Adding a transition, its style and length: a cross dissolve, a zoom, a push. | S1 | made |
-| `picture-in-picture` | Move, scale, crop and corner radius: the presenter over B-roll. | F1, S1 | batch 2, stock clips |
-| `backgrounds` | A blurred background behind a vertical clip in a landscape project. | F5 | batch 2, stock clips |
+| `picture-in-picture` | Move, scale, crop and corner radius: the presenter over B-roll. | F1, S1 | made |
+| `backgrounds` | A blurred background behind a vertical clip in a landscape project. | F5 | made |
 | `blend-modes` | Blend modes and a light leak. | S1 | made |
 | `text-and-shapes` | A text clip, its style, outline and backdrop, shapes and arrows, a text reveal. | S1 | made |
 | `chroma-key` | Keying a green screen. | F12 or stock | needs a green-screen clip (F12 or stock) |
-| `effects` | Shadow, reflection, spotlight, obscuring a face or a plate. | S1 | batch 2, stock clips |
+| `effects` | Shadow, reflection, spotlight, obscuring a face or a plate. | S1 | made |
 | `hide-while-silent` | A camera bubble that hides while nobody speaks. | F1, S3 | needs F1 |
 | `voice-over` | Recording a voice-over onto the timeline. | F9 | needs F9 |
 | `match-audio` | Match Audio: the phone-microphone clip made to sound like the RØDE. | F9 | needs F9 |
 | `hum-and-noise` | Hum removal and noise reduction. | S5, F9 | needs F9 |
-| `adjustment-clips` | Grading many clips at once with an adjustment clip. | S1 | batch 2, stock clips |
-| `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 | batch 2, stock clips |
+| `adjustment-clips` | Grading many clips at once with an adjustment clip. | S1 | made |
+| `scopes` | The histogram, waveform, parade and vectorscope read on one shot. | S1 | made |
 | `save-frame-and-gif` | Saving a frame, exporting a GIF. | S1 | made |
 | `graphic-modules` | Editing a graphic's module in the Graphic tab, and that a custom one is best written by an AI agent, over MCP or with the Assistant (owner, 2026-12-08). | S1 | made |
 | `data-graphics` | The Data & Time templates: a Counter, a Gauge and a Countdown, their properties typed. | S1 | made |
@@ -1089,3 +1089,118 @@ which holds the title, but gives up width when the row is short).
 `catalog.py`: 13 videos.
 
 **Owed:** the owner's review of the three cuts; the two pipeline items above; the commit.
+
+## FV3f batch 2 (2026-12-10)
+
+Fifteen videos made overnight from 00:30 as one Workflow, one agent per video in three lanes, every
+take under the one screen lock and waiting for an idle Mac (`--idle-limit 2400`): 30 takes between
+00:42 and 02:57. The owner's S1 stock clips stand in for the footage the tables name, and each
+story shows only what they can show honestly. Uncommitted in the feature worktree: fifteen
+storyboards in `tools/demo-video/stories/` and two new explainer graphics, `graphics/fj-scopes.js`
+(a drawn shot beside its waveform or vectorscope; Grading basics) and `graphics/fj-hdr.js` (the
+Waveform's HDR scale in cd/m²; HDR), `selftest.py` 43/43 with them. No Swift, core, graphic or
+pipeline Python changed. New footage, each with its `footage/CREDITS.md` row: S2,
+`footage/S2-montage.mov`, five S1 shots joined with hard cuts by Split at shot changes'
+`make_montage` (the HLG clips converted to SDR by `avconvert` first; Frame Job's cut rule run over
+it in Python finds exactly its four cuts), and `blue-van.jpg` (Unsplash, from Doctored's folder) in
+place of F11. Every project is a new SDR one, so the HLG clips show converted to Rec. 709 and no
+line claims HDR brightness.
+
+Every cut: HEVC Main 10 1920 × 1080, −14.0 LUFS, $0 (ElevenLabs narration only, Matilda), owner
+prefs unchanged, every still looked at, contact sheet in `out/<slug>/stills/contact.png`, only the
+cut's raw recording kept. Status: fourteen **clean**; `secondary-grading` **needs work**: the
+brief's Hue vs Hue and Hue vs Sat beats were left out, because no driver target reaches the Curves
+channel picker (#687).
+
+| Video | Format | Cut | Takes | Shows | Filed from it |
+|---|---|---|---|---|---|
+| `editor-tour` | long | 104.12 s, −1.8 dBTP | 2 | the editor's parts, the Media tab, two clips dragged onto Track 1 and a third dropped on the preview (a new track in front), play, the Clip and Document tabs, Transcript and Assistant, the export sheet; the Welcome window told on an `fj-card` | #686 |
+| `secondary-grading` | long | 102.96 s, −2.1 dBTP | 2, re-assembled once | an adjustment clip, Hue −165° on everything, Qualifier ▸ Pick from Canvas on the van, Show Selection, Saturation widened and Blur 25 %, Invert, Show Ungraded; no hue curves | #687, #688, #662 |
+| `grading-basics` | long | 106.43 s, −2.0 dBTP | 2 | View ▸ Scopes, Exposure, Contrast, the Gain and Lift wheels, an S curve, Show Ungraded, Copy and Paste Attributes; `fj-scopes` explainers | #689, #662 |
+| `hdr` | long | 104.73 s, −1.9 dBTP | 3 | the HLG clip in the Media tab, Dynamic Range HDR (HLG), the HDR Waveform (a 2× focus), Show SDR Version, the export sheet's Dynamic Range choices, an HLG file and an SDR version queued; an `fj-hdr` explainer | #685, #690, #691, #692, #693, #694 |
+| `export` | long | 106.49 s, −1.8 dBTP | 2 | a chapter marker, a range, a saved preset, HEVC, ProRes, AV1 and VP9, AV1 at 720p and −14 LUFS queued, H.264 queued, both finished, the file shown with `show` | #692, #697, #698 |
+| `projects-and-media` | short | 47.37 s, −2.1 dBTP | 3 | Canvas ▸ Vertical, Frame Rate 24, Consolidate…, File ▸ New Project from Range… | #695, #696 |
+| `split-at-shots` | short | 52.63 s, −1.9 dBTP | 1 | S2 toured, Split at Shot Changes, the five pieces, one ripple-deleted | #699, #700 |
+| `markers-and-range` | short | 55.18 s, −2.1 dBTP | 2 | M and the bar's marker button, flags renamed on the ruler, the Markers list, Previous and Next Marker, a looped range | #701, #702, #696 |
+| `timeline-basics` | short | 47.78 s, −1.8 dBTP | 2 | track heights S and L, hide and lock, a snap and Snap off, the zoom slider, the view following play, Fit | #686, #703 |
+| `backgrounds` | short | 52.43 s, −1.5 dBTP | 2 | Add Blurred Background, its blur's Amount, undo, Add Background ▸ Solid Color recoloured | #704, #705, #706 |
+| `picture-in-picture` | short | 47.07 s, −2.2 dBTP | 2 | a corner-handle scale, a move, a crop, Corner Radius, a drop shadow, played | #707, #708 |
+| `freeze-and-reverse` | short | 49.58 s, −2.0 dBTP | 2 | Freeze Frame, the hold played, Reverse and its sheet, the reversed clip played | #709, #710, #711, #660 |
+| `effects` | short | 58.44 s, −1.6 dBTP | 1 | Spotlight typed onto the leopard, Obscure placed on a photo's sign, Reflection | #712, #713, #662 |
+| `scopes` | short | 56.62 s, −1.7 dBTP | 2 | the waveform's clip marks, the Histogram with Highlights, the Parade with Temperature, the Vectorscope with Saturation | — |
+| `adjustment-clips` | short | 57.83 s, −2.0 dBTP | 2 | Insert ▸ Adjustment Clip over three clips, Exposure, Look ▸ Black & White, its start trimmed | #662 |
+
+`findings` was empty in every report but three: the export sheet's height in 1600 × 900 (#649),
+807 pt (821 with the AV1 estimate line) in Editor tour and Exporting, 841 pt in HDR.
+
+**The people rule.** `S1-bridge-b.mov`'s CREDITS row says "no faces", but four agents found people
+in it: hands with phones from about 1.4 s, the back of a head at its bottom left about 1.6–2.3 s,
+an arm at its left about 2–3.6 s, a hand with a phone at its bottom right from about 4.4 s, the
+side of a head at its right edge from about 6.5 s, and glasses and part of a face there from about
+7–7.5 s to its end. Exporting's take 1 showed the face in its `show`; that cut was replaced, every
+copy of those frames deleted, and take 2 frames the bridge so the canvas ends at source x 3400.
+The other cuts keep clear of the face: Editor tour plays its first 0.5 s, Picture in picture
+0–1.3 s, Scopes places 4.0–6.0 s; Markers and range and S2 crop the edges away, and Adjustment clips pushes the right edge
+off the canvas. Grading basics places 4.0–8.0 s full frame but never plays it, and its thumbnails
+are about 10 px tall: no face reads in its cut. The orchestrator walked the four cuts that place the clip past 4 s (Adjustment clips, Grading basics, Markers and range, Exporting, and Exporting's written file) and S2's bridge shot frame by frame, and looked at the other ten contact sheets: no face in any. The clip's `footage/CREDITS.md` row now says where the people are and to use it only before 6.5 s or with its right edge off the canvas.
+
+**Lessons.** The iPhone HLG clips are open GOP: `render_frame` at a leading picture draws black in
+an SDR project and hangs in an HLG one (#685), so later rigs and set-up edits kept to other frames
+(Effects made every edit on a first frame), and stories kept clear of two files' filmstrip holes
+(#686). Render rigs over MCP, under the lock, again chose each grade's values before any take. A
+frame walk of the cut found what the stills missed (Freeze and reverse's two black flashes), so most
+agents scanned their cuts over the canvas as well as looking at the stills.
+
+**Filed** (`ai-drafted`, `feature-video`, and `low-priority` on all but #685, a hang; #687 also
+`unverified`, read in the code): #685 `render_frame` at an open-GOP file's leading pictures, black
+in an SDR project and the agent socket stuck in an HLG one; #686 two iPhone HLG files' filmstrips
+keep dark gaps (two videos' reports merged); #687 the Curves channel picker has no accessibility
+element or identifier; #688 the Qualifier's summary cut before its blur; #689 a new selection sends
+the inspector back to Picture; #690 Frame Job's screen recording clips an EDR preview to white;
+#691 the Media tab never names a file's colour; #692 the Export Queue's rows at the list's foot
+(two videos merged); #693 the footnote's "HEVC_10BIT"; #694 docs: an HLG clip's SDR version is
+brighter than in an SDR project; #695 "edited" twice in the title bar; #696 the In–Out range hard
+to see (two videos merged); #697 the Loudness field's hyphen; #698 the export sheet jumps for AV1
+and VP9; #699 a split piece's filmstrip shows the neighbouring shot; #700 the Analyzing sheet's
+sub-second flicker; #701 a marker's name nowhere on the timeline; #702 a flag over the ruler's
+label; #703 the zoom's anchor drifts while the project is narrower than the pane; #704 the 100 %
+blur's honeycomb; #705 the blurred copy's Filters out of reach; #706 docs: a Fill "row"; #707 black
+at the timeline's end after play; #708 Layout's summary on a clip with no layout; #709 black for
+about 108 ms on play after Freeze Frame; #710 a freeze frame named after its file; #711
+"AVFoundation" in the Reversing sheet; #712 Spotlight has no canvas placement; #713 docs: a
+reflection carries obscured regions. Comments: #660 (its path 1 measured, about 300 ms of black as
+a reversed copy lands, both takes) and #662 (Exposure's "EV", Spotlight's Center Y, a plate's Width
+and Height, and the Qualifier's 41 pt fields, four videos). Seen again, not refiled: #649.
+
+**Not filed** (the pipeline's, owed to it):
+1. A take cannot record the Welcome window or start a project from it: it opens its project before
+   `demo_prepare` and is cropped to that window (Editor tour told it on a card).
+2. `panel {answer: open, ahead: true}` serves only File ▸ Open…: Add Media…, Relink…, the Missing
+   media sheet's Locate… and Add Background ▸ Image… show the person's folders, so importing,
+   relinking and an image background were left out; the Missing media sheet also lists each file's
+   old path.
+3. No keycap is drawn for a shortcut key step, though `STYLE.md` implies only a bare key lacks one
+   (Change one colour chipped its ⌃⌘U presses).
+4. `voice.sentences` ends a sentence at "Rec." before a number, leaving "709." alone on a caption
+   (HDR's spoken lines avoid "Rec.").
+5. A timed `wait {seconds}` runs the frontmost check and re-activates the prepared window over a
+   document window the beat just opened; `wait {until}`, `place` and `panel` skip it (Projects and
+   media ends on `place`).
+6. A `show` of a movie exactly `seconds` long stops the assembly at `trim_end` ("made no change"):
+   a GIF is padded, a movie is not (Exporting shows 3.8 s of a 4 s file).
+7. Missing targets: a marker's flag (`{ruler}` and `{playhead}` refuse a point with a marker, so a
+   story aims at a computed fraction of `timeline.ruler`, and a miss types the name into the editor
+   as commands), the Document tab's marker name field, a track header's switches (clicked as
+   `timeline.headers` fractions, exact only while the rows overflow the pane), and a Look gallery
+   tile (an empty title and no identifier).
+8. `scroll` cannot bring an off-screen `{section}` into view, because the target must be on screen
+   to resolve, though `STYLE.md` says to scroll to a section first (three trials met it); and it
+   moves only vertically, so no hand scroll along the timeline.
+9. `STYLE.md` does not say `choose` works on a scope slot's popup through `scopes.<slot>`, and
+   `scopes.<slot>.trace` on a waveform or parade includes the 0/50/100 gutter, so an `at` fraction
+   is not of the plot.
+
+`catalog.py`: 28 videos, no page missing.
+
+**Owed:** the owner's review of the fourteen clean cuts; Change one colour's retake with a Hue vs
+Hue and a Hue vs Sat beat once #687 gives the picker a target; the nine pipeline items above.
