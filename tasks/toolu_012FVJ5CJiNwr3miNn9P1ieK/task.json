@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_012FVJ5CJiNwr3miNn9P1ieK",
+  "agent_id": "a74cb463e6e54b069",
+  "subagent_type": "lc-triage",
+  "task_description": "Triage pipeline items FV3f",
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 41750,
+    "cache_read_tokens": 36380,
+    "output_tokens": 633,
+    "api_call_count": 2
+  },
+  "started_at": "2026-12-11T00:04:49.699223-05:00",
+  "completed_at": "2026-12-11T00:04:55.21066-05:00"
+}

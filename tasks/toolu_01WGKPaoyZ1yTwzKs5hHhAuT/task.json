@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01WGKPaoyZ1yTwzKs5hHhAuT",
+  "agent_id": "a70964ac86c4dd04a",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "Final design pipeline items",
+  "token_usage": {
+    "input_tokens": 12,
+    "cache_creation_tokens": 67785,
+    "cache_read_tokens": 270779,
+    "output_tokens": 15860,
+    "api_call_count": 6
+  },
+  "started_at": "2026-12-11T00:26:21.252242-05:00",
+  "completed_at": "2026-12-11T00:28:49.869068-05:00"
+}
