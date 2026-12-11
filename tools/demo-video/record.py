@@ -8,7 +8,10 @@ with its project built over MCP and saved, closed and reopened so the undo stack
 (FV-26); the recorder is the assembly copy, recording the display with its system audio and a
 separate cursor (FV-23); `record_screen` runs on a daemon thread joined only when the beats ended
 without an exception, so a signal's clean-up never waits out the recording (stopping the
-recorder instance ends it, and that attempt's movie is abandoned).
+recorder instance ends it, and that attempt's movie is abandoned). What the subject is handed
+lives under the take's shown folder (`take.demo_folder()`, spec §11 FV-59) and the lent keys,
+the assembly copy and the recorder in a per-user temporary folder; `subject_paths` holds every
+path inside the first, and a take that showed a system file panel is refused.
 """
 
 import json
@@ -69,11 +72,11 @@ def wait_for_idle(seconds, limit, clock=None, now=time.monotonic, sleep=time.sle
 # ---------------------------------------------------------------- the project
 
 def make_media(story):
-    """Every media file the story names, in footage/: one that is missing is made by the
-    story's `make` entry, else the build stops naming it."""
+    """Every media file the story names (`media`, then `unimported`, FV-59), in footage/: one
+    that is missing is made by the story's `make` entry, else the build stops naming it."""
     FOOTAGE.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name in story.get("media", []):
+    for name in list(story.get("media", [])) + list(story.get("unimported", [])):
         path = FOOTAGE / name
         if not path.exists():
             maker = story.get("make", {}).get(name)
@@ -110,10 +113,22 @@ def launch_arguments(story, secrets, spend_folder):
              "-RCSpendFolder", str(spend_folder)] + list(story.get("launch", [])))
 
 
+def _clone(name, media):
+    """A footage file cloned (an APFS clone, else a copy) into `media`; answers the clone."""
+    clone = media / name
+    clone.unlink(missing_ok=True)
+    if subprocess.run(["cp", "-c", str(FOOTAGE / name), str(clone)],
+                      capture_output=True).returncode != 0:
+        shutil.copy2(FOOTAGE / name, clone)
+    return clone
+
+
 def build_project(client, story, folder, exports):
     """The story's project as FV-26 builds it: media cloned into the take's folder and imported
-    in order, the story's `setup`, then saved, closed and opened again, so the undo stack starts
-    empty. Answers the `take` the story's setup was handed."""
+    in order, the `unimported` files cloned beside them for an open answered ahead (FV-59), the
+    story's `setup`, then saved, closed and opened again, so the undo stack starts empty; the
+    reopened project is refused when it holds media outside `folder`. Answers the `take` the
+    story's setup was handed."""
     media = Path(folder) / "media"
     media.mkdir(parents=True, exist_ok=True)
     Path(exports).mkdir(parents=True, exist_ok=True)
@@ -122,21 +137,66 @@ def build_project(client, story, folder, exports):
     client.call_with("new_project", {"path": str(project)})
     ids = {}
     for name in story.get("media", []):
-        clone = media / name
-        clone.unlink(missing_ok=True)
-        if subprocess.run(["cp", "-c", str(FOOTAGE / name), str(clone)],
-                          capture_output=True).returncode != 0:
-            shutil.copy2(FOOTAGE / name, clone)
+        clone = _clone(name, media)
         ids[name] = client.call_with("import_media", {"project": str(project),
                                                       "path": str(clone)})["media"]
+    for name in story.get("unimported", []):
+        _clone(name, media)
     info = {"media": ids, "project": str(project), "exports": Path(exports),
-            "folder": Path(folder)}
+            "folder": Path(folder), "media_folder": media}
     if callable(story.get("setup")):
         story["setup"](client, info)
     client.call_with("save_project", {"project": str(project)})
     client.call_with("close_project", {"project": str(project)})
     client.call_with("open_project", {"path": str(project)})
+    state = client.call_with("get_project", {"project": str(project)})["project"]
+    outside = outside_media(state, folder)
+    if outside:
+        raise RuntimeError(f"the project holds media outside the take's folder: "
+                           f"{', '.join(outside)}")
     return info
+
+
+def outside_media(project, folder):
+    """Every `path` string anywhere under `project["media"]` (a media's, its original's, its
+    cursor file's) not inside `folder` (FV-59)."""
+    found = []
+
+    def walk(value):
+        if isinstance(value, list):
+            for item in value:
+                walk(item)
+        elif isinstance(value, dict):
+            for key, nested in value.items():
+                if key == "path" and isinstance(nested, str):
+                    try:
+                        take.shown(nested, folder)
+                    except ValueError:
+                        found.append(nested)
+                else:
+                    walk(nested)
+
+    walk(project.get("media", []))
+    return found
+
+
+def subject_paths(story, shown, exe, secrets, spend_folder, attempt_folder):
+    """Every path a take hands its subject (FV-59), each inside the take's `shown` folder
+    (`take.shown`, ValueError naming one that is not): the copy's bundle, the spend ledger's
+    folder, and the attempt's home, project, media and Exports; each story `launch` value
+    starting with "/" is checked too. The lent keys' folder must be outside it."""
+    keys, root = Path(secrets).resolve(), Path(shown).resolve()
+    if keys == root or root in keys.parents:
+        raise ValueError(f"the lent keys' folder is inside the shown folder: {secrets}")
+    attempt = Path(attempt_folder)
+    paths = {"bundle": Path(exe).parents[2], "spend": Path(spend_folder),
+             "home": attempt / "home", "project": attempt / f"{story['slug']}.framejob",
+             "media": attempt / "media", "exports": attempt / "Exports"}
+    answered = {key: take.shown(path, shown) for key, path in paths.items()}
+    for value in story.get("launch", []):
+        if isinstance(value, str) and value.startswith("/"):
+            take.shown(value, shown)
+    return answered
 
 
 def run_steps(client, project, steps, start=None, bound=300):
@@ -174,15 +234,17 @@ class _Recording:
             self.result = error
 
 
-def record_once(story, beats, work, folder, exe, recorder, takes, secrets, spend_folder, live,
-                idle, idle_limit):
+def record_once(story, beats, work, shown, folder, exe, recorder, takes, secrets, spend_folder,
+                live, idle, idle_limit):
     """One attempt (FV-26, FV-23): launches the subject, builds the project, waits for the idle
     Mac, prepares the window, records while each beat runs, and reads back the history and the
-    Exports folder. Answers the attempt, or raises. `live["subject"]` holds the subject while it
-    runs, so `record`'s clean-up stops it whatever happens here."""
-    exports = Path(folder) / "Exports"
-    home = Path(folder) / "home"
-    subject = take.Instance(exe, launch_arguments(story, secrets, spend_folder), home,
+    Exports folder. `shown` is the take's shown folder and `folder` the attempt's inside it;
+    every path the subject is handed comes from `subject_paths` (FV-59). Answers the attempt, or
+    raises. `live["subject"]` holds the subject while it runs, so `record`'s clean-up stops it
+    whatever happens here."""
+    paths = subject_paths(story, shown, exe, secrets, spend_folder, folder)
+    exports, home = paths["exports"], paths["home"]
+    subject = take.Instance(exe, launch_arguments(story, secrets, paths["spend"]), home,
                             work / "subject.log", timeout=300)
     live["subject"] = subject
     try:
@@ -229,7 +291,7 @@ def record_once(story, beats, work, folder, exe, recorder, takes, secrets, spend
             time.sleep(cues.WARMUP)
             for beat in beats:
                 start, cursor = None, 0
-                for cue, lead, steps in cues.segments(beat, exports):
+                for cue, lead, steps in cues.segments(beat, exports, info["media_folder"]):
                     if cue is not None:
                         at, cursor = voice.word_time(beat["_wav"], beat["say"], beat["_vo"], cue,
                                                      cursor)
@@ -290,9 +352,13 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
     names no `cloud_seconds`, and the ledger line prices it the same way."""
     for name in ("subject.log", "recorder.log", "run-log-failed.json"):
         (work / name).unlink(missing_ok=True)
+    # Two folders (FV-59): what the subject can show, under the one presentable root, and the
+    # private rest (the lent keys, the assembly copy, the recorder), per user and reaped by the
+    # system if a SIGKILL leaves it.
+    shown = take.demo_folder()
     folder = Path(tempfile.mkdtemp(prefix="fj-take-"))
     before = proof_defaults.snapshot(take.OWNER_DOMAIN)
-    secrets, spend_folder = folder / "secrets", folder / "spend"
+    secrets, spend_folder = folder / "secrets", shown / "spend"
     spend_folder.mkdir(mode=0o700)
     providers = list(story.get("cloud", [])) + (["anthropic"] if story.get("assistant") else [])
     live = {"subject": None}
@@ -300,7 +366,7 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
     made, history_of_resets = {"attempts": 0}, []
     spent = {}
     try:
-        subject_copy, subject_exe = take.demo_copy(folder / "subject", "subject")
+        subject_copy, subject_exe = take.demo_copy(shown / "subject", "subject")
         assembly_copy, assembly_exe = take.demo_copy(folder / "assembly", "assembly")
         take.lend_keys(secrets, providers)
         quiet = folder / "recorder"
@@ -315,9 +381,9 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
         recorder.client.call_with("new_project", {"path": str(takes)})
         for attempt in range(1, attempts + 1):
             made["attempts"] = attempt
-            attempt_folder = folder / f"attempt-{attempt}"
+            attempt_folder = shown / f"attempt-{attempt}"
             attempt_folder.mkdir()
-            result = record_once(story, beats, work, attempt_folder, subject_exe, recorder,
+            result = record_once(story, beats, work, shown, attempt_folder, subject_exe, recorder,
                                  takes, secrets, spend_folder, live, idle, idle_limit)
             result["attempt"] = attempt
             history_of_resets.append(result["resets"])
@@ -327,6 +393,11 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
                      "again")
         if result["resets"]:
             raise RuntimeError(f"every take had input during it; the last at {result['resets']} s")
+        panels = cues.system_panels(result["log"])
+        if panels:
+            with open(work / "run-log-failed.json", "w") as f:
+                json.dump(result["log"], f)
+            raise RuntimeError(system_panel_refusal(panels))
         if result["failure"]:
             with open(work / "run-log-failed.json", "w") as f:
                 json.dump(result["log"], f)
@@ -345,11 +416,12 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
         if result["marks"][-1]["end"] > ended:
             raise RuntimeError("the recording ended before the last beat; its length is guessed "
                                "from the steps (cues.step_seconds)")
-        shown = cues.crop(geometry, result["window"]["content"])
+        cropped = cues.crop(geometry, result["window"]["content"])
         first = result["marks"][0]
         middle = (first["start"] + first["end"]) / 2 - geometry["anchor_host_us"] / 1e6
-        picture = take.flat_picture(recording["path"], (shown["left"], shown["top"],
-                                                        shown["width"], shown["height"]), middle)
+        picture = take.flat_picture(recording["path"], (cropped["left"], cropped["top"],
+                                                        cropped["width"], cropped["height"]),
+                                    middle)
         keep_exports(attempt_folder / "Exports", work)
     finally:
         def stop_subject():
@@ -379,7 +451,10 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
                      f"${entry['anthropic']['dollars']:.2f})")
 
         def remove_folder():
-            shutil.rmtree(folder, ignore_errors=True)
+            try:
+                shutil.rmtree(folder, ignore_errors=True)
+            finally:
+                shutil.rmtree(shown, ignore_errors=True)
 
         for step in (stop_subject, withdraw, stop_recorder, forget_copies, ledger, remove_folder):
             try:
@@ -404,6 +479,14 @@ def record(story, beats, work, idle, idle_limit, attempts, media_seconds=0.0):
     with open(work / "take.json", "w") as f:
         json.dump(saved, f, indent=1)
     return saved
+
+
+def system_panel_refusal(panels):
+    """The sentence a take that showed a system file panel is refused in (FV-59), naming the
+    first."""
+    first = panels[0]
+    return (f"the take showed a system file panel ({first['controller']} {first['title']}): "
+            "answer it ahead with a panel step; nothing was assembled")
 
 
 def keep_exports(exports, work, copy=shutil.copytree):
@@ -457,7 +540,7 @@ def check(story, beats, work):
         info = build_project(instance.client, story, folder, exports)
         project = info["project"]
         for beat in beats:
-            steps = cues.driver_steps(beat, exports) + [{"action": "bogus"}]
+            steps = cues.driver_steps(beat, exports, info["media_folder"]) + [{"action": "bogus"}]
             wanted = f"Step {len(steps) - 1}: bogus is not an action"
             try:
                 answer = instance.client.call_with("demo_run", {"project": project,

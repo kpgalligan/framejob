@@ -186,6 +186,13 @@ extension MediaPane {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.message = "Choose the file for “\(entry.name)”."
+        #if FRAMEJOB_DEV_TOOLS
+        // A demo run's open answered ahead (spec §11 FV-58): no system panel.
+        if let url = DemoDriver.takeOpenAhead() {
+            DemoRun.later { binding.document?.relinkMedia([(media: media, url: url)]) }
+            return
+        }
+        #endif
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             binding.document?.relinkMedia([(media: media, url: url)])

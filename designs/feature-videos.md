@@ -1338,9 +1338,8 @@ under the inspector's fold is not a state the proof can pin without moving a def
 timeline's drawn marker flags and header switches have no accessibility element (their views are
 in the frozen `TimelineView.swift`): residue for an issue; the stories' retakes with the new
 targets (`secondary_grading.py`'s hue beats, `markers_and_range.py`, `timeline_basics.py`,
-`adjustment_clips.py`), owed to the next video batch; GRD-21, the owner's. The proof does not
-treat "another app has the front" as a host refusal the way the idle wait's sentence is, but since
-the narrowed needle a mutant run that meets it prints SURVIVED, never a false CAUGHT, so the
+`adjustment_clips.py`), owed to the next video batch; GRD-21, the owner's. Since FV3j the proof
+treats "another app has the front" as owed, never scored (a `--mutant` run exits 2), so the
 scoring run stays owed.
 
 **After the review** (pass on the third review; two fix passes, the needle and this record): the orchestrator applied the `app/CLAUDE.md` and root `CLAUDE.md` edits below, corrected §7.9m's header to FV-48…FV-51 (a nit), and filed the timeline residue as #717. The marker id's `UInt32(clamping:)` nit and the centre guard's missing row go to the FV3i run; `header-row-unreflected`'s scoring run waits for an idle, awake Mac with FV3g's S1.
@@ -1428,3 +1427,102 @@ Duration beat (its own steps, not `retype`): dropped when the typed value is sho
 otherwise.
 
 **Review** (FV3i phase 1): pass, three nits. The orchestrator corrected FV-52's wording to the code (a key outside `KEY_NAMES` is upper-cased when one character and capitalized when longer). Left: two lines in `STYLE.md` and `tools/proof/README.md` run past the usual width, and a key step with `"chip": None` or `{}` counts as authored, so its keycap chip is never thinned (no story does this).
+
+## FV3j — the pipeline's owed items, phase 2: the driver (2026-12-11)
+
+The owed items that need the driver: FV3f's "Not filed" items 2, 5 and 8, FV3e's (a) and FV3h's
+two owed checks, and the rule that keeps a machine path and a home folder off a take's screen.
+Recorded in spec §11 FV-58…FV-64 before the code.
+
+**What landed, per item.**
+- FV3f 2, open panels answered ahead (FV-58): the take of FV-19's three lines before
+  `beginSheetModal` at File ▸ Add Media… (`EditorViewController.addMediaFiles`, imports the file;
+  8 lines added to the frozen file with `applyStoredPanes`), a media row's Relink…
+  (`MediaPaneCommands.relink`), the Missing media sheet's Locate… (`RelinkSheetController.locate`)
+  and Clip ▸ Add Background ▸ Image… (`EditorViewController+AddClips.swift`); File ▸ Open… is
+  unchanged. The open's parse sentences and hit name "the next open panel". Relink… had no door a
+  run could reach, so `choose {media, item}` picks from a media row's own menu
+  (`MediaRowView.demoMenu()`, `DemoRowMenu`, a drawn secondary click with `button: 1`, FV-62).
+- The private-path rule (FV-59): what a take can show lives under `/Users/Shared/Frame Job Demo`
+  (`take.DEMO_ROOT`, `take.demo_folder()`: emptied, `0700`, refused as a symlink, another user's,
+  or under a home, the temporary folder or `/private`, `/var`, `/tmp`): the subject copy, the
+  spend ledger and each attempt's home, media, Exports and project, every one passed through
+  `record.subject_paths` and `take.shown`. The lent keys, the assembly copy and the recorder stay
+  in the per-user `mkdtemp` folder. `$MEDIA/<name>` and the story key `unimported`; a project
+  holding media outside the attempt refused (`record.outside_media`); a `dialog` row's
+  `file_panel` and `cues.system_panels` refuse a take that showed a system file panel, in
+  `record.record` and before `build.py` assembles. `record.make_media` also makes the
+  `unimported` files, and `validate`'s `make` check takes them.
+- FV3f 5, a timed wait (FV-60): `.wait` in `DemoStep.postsNothing`.
+- FV3f 8, `scroll` (FV-61): `DemoTargets+Scroll.swift` (`DemoScrollPlace`, `DemoScrollKind` and
+  the conformances), `scrollPlace` and `scroll(to:by:in:)` in `DemoDriverTargets+Controls.swift`,
+  `view(for:among:showing:)` and `section(_:among:showing:)`; `by` on the step; the log row's
+  `dx`; `cues.targets` leaves a scroll's target out. The action band's arithmetic moved to
+  `DemoTargets+Scroll.swift`, and the clip's x into `DemoClipTarget.x(along:)` in its own file
+  (`demo_targets_proof.py`'s `at-unclamped` anchor stays there); `DemoTargets+Timeline.swift` is
+  392 lines.
+- FV3e (a), the panes (FV-63): `EditorViewController.applyStoredPanes()` and `demo_prepare`'s
+  `panes`.
+- FV3h's two (FV-64): `DemoArgs.id`; NB2's two refusals, NF6 and NF7 with their mutants.
+
+**The runs.** `make typecheck`: 0 errors, the 4 baseline warnings. `selftest.py` 62/62 (S26
+media, S27 panels, S28 root, S29 shown, S29 layout, S30 targets new). `demo_video_mutants.py`:
+the seven new each CAUGHT at exactly its row (`media-any-name`, `cancel-in-story` [S26 media],
+`system-panels-unread` [S27 panels], `root-under-home` [S28 root], `media-outside-nested` [S29
+shown], `keys-under-shown` [S29 layout], `scroll-target-checked` [S30 targets]). All stories pass
+`cues.validate`. `mutant_anchors.py` PASS; `spec_index_proof.py` 1490/1490. `make gate` PASS
+(533 s; test 271 s, app 249 s) before the proof fixes below, and again at the end (`04-checks.txt`).
+- `demo_reach_proof.py`, Release: RB1, RB2, RF1–RF6, RF8, RF9, Z1 ok in one run (foreground 22.5
+  s): RF1 panes 245 / 320 at 1280 × 720 and 1600 × 900, the regions agreeing; RF4 one drawn
+  `down` with `button` 1 and a `choose` row; RF5 the sheet reading the chosen path and
+  "Change…"; RF8 `dx` 1446, the ruler 24 pt right of the header column, `by` −200; RF9 a
+  `file_panel` row (`NSSavePanel` "Save"). RF7 failed its first form ("label below"): see #720
+  below; with the fold read from the hit's frame in a 1280 × 480 window, RF7 ok on Release (the
+  label 376 pt under the scroll view's bottom, then 8 pt under its top after `dy` 556; Markers 8
+  pt under after `dy` 61).
+- Its mutants (Debug tree copies): CAUGHT `addmedia-panel-shown`, `background-panel-shown` (each
+  `(panel) FAIL file panels [('NSOpenPanel', 'Open')]`, once RF2–RF5 end with a 3 s timed wait:
+  the first runs ended before the out-of-process panel came up and SURVIVED on the media part
+  alone), `timed-wait-posts` (RB2 and RF6: one `activate` row), `panes-not-reapplied` (162 / 259
+  at 1280 × 720, 205 / 324 at 1600 × 900), `timeline-scroll-vertical`, `file-panel-unflagged`.
+  `section-onscreen-only` and `label-onscreen-only` SURVIVED (RF7 passed under both): expected
+  survivors, marked so in the table (#720). `relink-panel-shown` and `locate-panel-shown` met
+  "another app has the front" (the lock screen came up mid-run) and exited 2: owed.
+- `demo_names_proof.py`: Debug 8/8 foreground (NF1–NF7, Z1; NF6 16 pt of the 65 pt tile showing,
+  NF7 6 pt of the 22 pt field), NB1–NB4 ok; Release P1, P2, NB1–NB4, NF2–NF4, NF7 ok, NF1, NF5 and
+  NF6 failed before the fix below. Mutants CAUGHT: `clip-id-clamped`, `marker-id-clamped` (NB2:
+  "started run"), `look-centre-unchecked` (NF6), `field-centre-unchecked` (NF7).
+- `demo_driver_proof.py` 21/21, `demo_targets_proof.py` 17/17, `demo_lane_proof.py` 8/8, Release.
+
+**Found.** (1) FV-63 makes the proofs' pinned 300 pt timeline hold exactly at 1280 × 720, where
+`demo_prepare`'s rescale had left about 225 pt: the Color sub-tab's Curves and Look then sat
+below the inspector's fold, and NF1 and NF5 failed on Release. `demo_names_proof.py`'s foreground
+tier is now prepared at 1280 × 800 (NF6 at 720, NF7 at 560, each where its section scrolls past
+the strip); the driver, targets and lane proofs pass unchanged. (2) #720: an inspector control
+scrolled below the fold is answered on screen, because AppKit answers a non-empty `visibleRect`
+for it (`OptionPopupControl at 1066,-182` in a 480 pt window). On that Release run NF1's drag was
+posted at such a point and landed on the pane divider, and `mcp.py` printed `DEFAULTS MOVED in
+com.kgalligan.FrameJob: FrameJobTimelineHeight` (other Frame Job pids: none): the owner's own
+timeline height now reads 339. Its value before is not known (FV-47 recorded 161 on 2026-12-09);
+it is the owner's to set back. Nothing else was written to the owner's domain.
+
+**Filed:** #719 (`ai-drafted`, `low-priority`, `feature-video`), the open panels no take can
+answer ahead (Import Captions…, Import LUT…, a cursor file, a graphic's font and asset, a camera
+log LUT), which now refuse a take; #720 (the same labels), the on-screen rule of the generic
+inspector targets.
+
+**Owed** (the orchestrator's, with the owner, on an awake and unlocked Mac): the final whole
+Release run of `demo_reach_proof.py` (RF2–RF5 gained the 3 s wait after the Release run) and of
+`demo_names_proof.py` (at 1280 × 800); the mutants `relink-panel-shown` and `locate-panel-shown`;
+the first full take under `/Users/Shared/Frame Job Demo` (no check here records one); and the
+owner's `FrameJobTimelineHeight`.
+
+**Review** (pass on the second review; one fix pass: `demo_names_proof.py` now treats "another app has the front" as owed, a `--mutant` run exiting 2). The orchestrator applied the `CLAUDE.md` edits below and three doc nits (the names proof's README section and docstring, FV3h's front sentence). The owner's `FrameJobTimelineHeight` (339 after the Release run; 161 when FV-47 measured it) is the owner's to set; no foreground Release run until the owner is at the Mac (#720).
+
+**CLAUDE.md edits (applied by the orchestrator):** `app/CLAUDE.md`'s demo-driver entry: the new `DemoTargets+Scroll.swift`
+(`DemoScrollPlace`, `DemoScrollKind`, `DemoRowMenu`, the scroll conformances), the open answered
+ahead's five takers (`addMediaFiles`, `MediaPaneCommands.relink`, `RelinkSheetController.locate`,
+`addImageBackground(_:)`, File ▸ Open…), `EditorViewController.applyStoredPanes()` and
+`MediaRowView.demoMenu()`; the root `CLAUDE.md`'s driver paragraph: the open answered ahead
+(Add Media…, Relink…, Locate…, Add Background ▸ Image… beside File ▸ Open…) and `demo_prepare`'s
+`panes`.

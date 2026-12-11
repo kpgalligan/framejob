@@ -5043,12 +5043,21 @@ free.
   test, or with `field: "name"` the Document tab's name field; `header`, a
   track header's hide, mute, lock, solo or mix switch); spec §11
   FV-48..FV-51. The identifiers they read: `curves.channels`,
-  `curves.channel.<raw>`, `doc.marker.<id>.name`. Dev-only seams
+  `curves.channel.<raw>`, `doc.marker.<id>.name`. `DemoTargets+Scroll.swift`
+  (FV3j, spec §11 FV-58..FV-64): `DemoScrollPlace`, the `DemoScrollKind`
+  conformances that let `scroll` bring an off-screen section, label, slider,
+  `in`, look or marker name field into view and move the timeline along x,
+  and `DemoRowMenu`, `choose` on a media row's own context menu. Dev-only seams
   elsewhere: `InspectorSlider.swift`'s `demoKnob(at:)` and `demoReading()`,
   `ColorWheelControl.demoPuck(at:)`, `WheelStripControl.demoKnob(at:)`,
   `MediaRowView`'s `demoMedia`, `demoName`, `demoDrags`, `demoSelect()` and
   `demoDrop(on:target:)`, `AnalysisLane.isIdle`,
-  `ProjectDocumentController.beginOpenPanel`'s open-ahead override, and the
+  the open answered ahead at File ▸ Open… (`ProjectDocumentController.beginOpenPanel`)
+  and, since FV3j, at `addMediaFiles`, `MediaPaneCommands.relink`,
+  `RelinkSheetController.locate` and `addImageBackground(_:)`;
+  `EditorViewController.applyStoredPanes()` (cut out of `restorePanesIfNeeded`,
+  which `demo_prepare` calls after sizing the window, FV-63);
+  `MediaRowView.demoMenu()`; and the
   save answered ahead at `ExportSheetCommit.swift`'s and
   `EditorViewController+SaveFrame.swift`'s panels (each a `land` closure
   constant, so `inventory.py`'s enclosing function stays the pinned one).

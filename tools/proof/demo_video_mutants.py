@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""The feature-video pipeline's mutants (road map "feature-videos" FV3a, FV3b and FV3i, spec §11
-FV-37, FV-38, FV-42, FV-52…FV-57): each breaks one decision of FV3a, FV3b or FV3i in a mirror of
-the tree, and `tools/demo-video/selftest.py` run there must fail exactly that mutant's rows. FV3i's
-nine: a bare key's keycap, a crowded automatic keycap chip kept, `"chip": False` taken off a key
-step, "Rec. 709" split, a show's clip trimmed at its end, a movie given no slack, a caption checked
-in a zoomed beat, and at any time, and a scope plot's gutter forgotten.
+"""The feature-video pipeline's mutants (road map "feature-videos" FV3a, FV3b, FV3i and FV3j, spec
+§11 FV-37, FV-38, FV-42, FV-52…FV-57, FV-59, FV-61, FV-64): each breaks one decision of FV3a, FV3b,
+FV3i or FV3j in a mirror of the tree, and `tools/demo-video/selftest.py` run there must fail exactly
+that mutant's rows. FV3i's nine: a bare key's keycap, a crowded automatic keycap chip kept,
+`"chip": False` taken off a key step, "Rec. 709" split, a show's clip trimmed at its end, a movie
+given no slack, a caption checked in a zoomed beat, and at any time, and a scope plot's gutter
+forgotten. FV3j's seven: an open panel's `$MEDIA` name taken unlisted, a `cancel` taken in a story,
+the system panels never read, a root under the home taken, a nested media path not checked, the
+lent keys taken inside the shown folder, and a `scroll` step's target checked.
 
     python3 tools/proof/demo_video_mutants.py --mutant NAME   # one mutant
-    python3 tools/proof/demo_video_mutants.py --all           # all twenty-one
+    python3 tools/proof/demo_video_mutants.py --all           # all twenty-eight
 
 A mirror is `tools/proof/work/demo-video-mutants/<name>/`, made fresh for each mutant: a copy of
 `tools/demo-video` (no `__pycache__`) at `tools/demo-video`, and `tools/proof`, `app` and
@@ -157,6 +160,48 @@ MUTANTS = {
         "return [(SCOPE_GUTTER + x * plot) / body, y]",
         "return [x, y]",
         ["S25"]),
+    # FV-59 (c): an open panel's `$MEDIA/<name>` taken whatever the name.
+    "media-any-name": (
+        "tools/demo-video/cues.py",
+        ' or base not in footage:',
+        ":",
+        ["S26 media"]),
+    # FV-59 (c): a `cancel` answer taken in a story.
+    "cancel-in-story": (
+        "tools/demo-video/cues.py",
+        'if step.get("action") == "panel" and step.get("answer") == "cancel":',
+        "if False:",
+        ["S26 media"]),
+    # FV-59 (d): the run log's system file panels never read.
+    "system-panels-unread": (
+        "tools/demo-video/cues.py",
+        'and e.get("file_panel") is True]',
+        "and False]",
+        ["S27 panels"]),
+    # FV-59 (a): a root under the home folder taken.
+    "root-under-home": (
+        "tools/demo-video/take.py",
+        "    if _under(path, home):\n",
+        "    if False:\n",
+        ["S28 root"]),
+    # FV-59 (c): an original's or a cursor file's path not checked.
+    "media-outside-nested": (
+        "tools/demo-video/record.py",
+        "                    walk(nested)\n",
+        "                    pass\n",
+        ["S29 shown"]),
+    # FV-59 (b): the lent keys taken inside the shown folder.
+    "keys-under-shown": (
+        "tools/demo-video/record.py",
+        "    if keys == root or root in keys.parents:\n",
+        "    if False:\n",
+        ["S29 layout"]),
+    # FV-61: a `scroll` step's target resolved by `--check`, which an off-screen one fails.
+    "scroll-target-checked": (
+        "tools/demo-video/cues.py",
+        'if key == "target" and step.get("action") == "scroll":',
+        "if False:",
+        ["S30 targets"]),
 }
 
 

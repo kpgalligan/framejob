@@ -403,7 +403,9 @@ pointer for a cursor file; its steps name the editor's own targets (clip,
 edge, timeline, ruler, playhead, action, inspector, section and `in`,
 viewer, handle, media, word, wheel, strip, curve, channel, look, marker,
 header), a save is answered ahead
-for an export or Save Frame, and `wait {until: "no-sheet"}` waits out a
+for an export or Save Frame and an open at File ▸ Open…, Add Media…, Relink…,
+Locate… and Add Background ▸ Image…, `demo_prepare` answers the panes it
+re-applies, and `wait {until: "no-sheet"}` waits out a
 sheet (road map "feature-videos" FV1a and FV1b, spec §7.9m, §11
 FV-1..FV-21); and
 `assistant_send` / `assistant_answer`, which

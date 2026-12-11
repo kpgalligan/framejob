@@ -120,6 +120,13 @@ final class RelinkSheetController: NSViewController {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.message = "Choose the file for “\(entry.name)”."
+        #if FRAMEJOB_DEV_TOOLS
+        // A demo run's open answered ahead (spec §11 FV-58): no system panel.
+        if let url = DemoDriver.takeOpenAhead() {
+            DemoRun.later { [weak self] in self?.chose(url, for: media) }
+            return
+        }
+        #endif
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url, let self = self else { return }
             self.chose(url, for: media)

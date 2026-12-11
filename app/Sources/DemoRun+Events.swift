@@ -88,10 +88,11 @@ extension DemoRun {
     }
 
     /// A press or release drawn at `point` and not posted: a `down` or `up` row (`drawn_only`)
-    /// for the cursor file (a menu pick's click on its item, FV-40).
-    func drawPress(_ down: Bool, at point: CGPoint) {
+    /// for the cursor file (a menu pick's click on its item, FV-40; a row menu's secondary click,
+    /// `button` 1, FV-62).
+    func drawPress(_ down: Bool, at point: CGPoint, button: Int = 0) {
         record(["kind": down ? "down" : "up", "x": Double(point.x), "y": Double(point.y),
-                "button": 0, "count": 1, "drawn_only": true])
+                "button": button, "count": 1, "drawn_only": true])
     }
 
     /// A key press or release; the press is logged as `key` (its spelling and code) or, typed,
@@ -137,8 +138,9 @@ extension DemoRun {
 
     /// Every sheet, modal window or accepted panel in front of the run's window, once its frame
     /// has held still for 0.2 s (a sheet slides in): its title, controller, frame, the window's
-    /// content rect and how far it reaches past each content edge (positive: past it). A frame
-    /// that settles somewhere new is logged again (DV-19, FV-10).
+    /// content rect and how far it reaches past each content edge (positive: past it), and
+    /// whether it is a system open or save panel (`file_panel`, FV-59). A frame that settles
+    /// somewhere new is logged again (DV-19, FV-10).
     func noteDialogs(_ window: NSWindow, now: Double) {
         let content = window.contentRect(forFrameRect: window.frame)
         var seen: Set<Int> = []
@@ -161,6 +163,7 @@ extension DemoRun {
             record(["kind": "dialog", "title": dialog.title, "controller": controller,
                     "modal": dialog === NSApp.modalWindow,
                     "panel": dialog.sheetParent == nil && dialog !== NSApp.modalWindow,
+                    "file_panel": dialog is NSSavePanel,
                     "frame": DemoDriver.globalRect(frame),
                     "content": DemoDriver.globalRect(content), "past": past])
         }

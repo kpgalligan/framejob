@@ -21,6 +21,10 @@ DV-1…DV-25). What Frame Job's shape changes:
   nothing is written under the owner's folder.
 - **Stopped by a signal** (FV-25): `on_signals` turns the first SIGTERM or SIGHUP into a
   `SystemExit` in the main thread, so every `finally` runs; SIGKILL runs none of it.
+- **What a take can show** (FV-59): `demo_folder` empties `DEMO_ROOT`, the same path on every
+  Mac and naming no account, for the subject copy, the ledger and each attempt's home, media,
+  Exports and project; `shown` holds every path handed to the subject inside it, and
+  `private_reason` refuses a root under a home folder, the temporary folder or the system's.
 """
 
 import contextlib
@@ -34,6 +38,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -69,6 +74,10 @@ LSREGISTER = mcp.LSREGISTER
 SCRUBBED = ("RC_ASSEMBLYAI_KEY", "ANTHROPIC_API_KEY", "RC_ASSISTANT_BASE_URL")
 KEY_FILES = {"assemblyai": "assemblyai-key", "anthropic": "anthropic-key"}
 TAG = re.compile(r"[A-Za-z0-9-]{1,40}")
+# The one folder a take's subject is handed paths in (FV-59): what the take can show, the same
+# path on every Mac. The lent keys never go here.
+DEMO_ROOT = Path("/Users/Shared/Frame Job Demo")
+SYSTEM_PREFIXES = ("/private", "/var", "/tmp")
 
 
 def log(*parts):
@@ -287,6 +296,70 @@ def forget_demo_copy(bundle):
     if identifier and allowed_domain(identifier):
         clear_domain(identifier)
     subprocess.run([LSREGISTER, "-u", str(bundle)], capture_output=True)
+
+
+# ---------------------------------------------------------------- what a take can show
+
+def _under(path, folder):
+    """Whether `path` is `folder` or inside it, as written or once both are resolved."""
+    path, folder = Path(path), Path(folder)
+    if path == folder or folder in path.parents:
+        return True
+    resolved, root = path.resolve(), folder.resolve()
+    return resolved == root or root in resolved.parents
+
+
+def private_reason(path, home=REAL_HOME, temp=None, system=SYSTEM_PREFIXES):
+    """Why `path` could put a machine path or a home folder on a take's screen (FV-59), or None:
+    under the home folder, under the temporary folder (`tempfile.gettempdir()` when `temp` is
+    None), or under one of `system`, each as written or resolved."""
+    path = Path(path).absolute()
+    if _under(path, home):
+        return f"it is under the home folder {home}"
+    temp = Path(tempfile.gettempdir()) if temp is None else Path(temp)
+    if _under(path, temp):
+        return f"it is under the temporary folder {temp}"
+    for prefix in system:  # as written first, so /var/x names /var and not /private
+        if path == Path(prefix) or Path(prefix) in path.parents:
+            return f"it is under {prefix}"
+    for prefix in system:
+        if _under(path, prefix):
+            return f"it is under {prefix}"
+    return None
+
+
+def demo_folder(root=DEMO_ROOT, home=REAL_HOME, temp=None, system=SYSTEM_PREFIXES):
+    """The take's shown folder (FV-59): `root`, emptied and made 0700, after refusing, in order, a
+    symlink, a folder another user owns and a path `private_reason` names."""
+    root = Path(root)
+    why = None
+    if root.is_symlink():
+        why = "it is a symlink"
+    elif root.exists() and root.stat().st_uid != os.getuid():
+        why = "another user owns it"
+    else:
+        why = private_reason(root, home, temp, system)
+    if why:
+        raise SystemExit(f"{root} cannot hold a take: {why}")
+    if root.exists():
+        for child in root.iterdir():
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    else:
+        root.mkdir(parents=True)
+    os.chmod(root, 0o700)
+    return root
+
+
+def shown(path, folder):
+    """`path` resolved when it is inside `folder` (resolved; a sibling sharing its prefix is
+    not), else ValueError naming it (FV-59)."""
+    resolved, inside = Path(path).resolve(), Path(folder).resolve()
+    if resolved != inside and inside not in resolved.parents:
+        raise ValueError(f"{path} is outside the take's shown folder {folder}")
+    return resolved
 
 
 # ---------------------------------------------------------------- an instance

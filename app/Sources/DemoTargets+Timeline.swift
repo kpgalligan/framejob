@@ -23,8 +23,8 @@ struct DemoClipRef {
         let clip: Name
         switch object["clip"] {
         case let text as String where !text.isEmpty: clip = .text(text)
-        case let number as NSNumber where DemoArgs.whole(number) != nil:
-            clip = .id(UInt32(clamping: DemoArgs.whole(number) ?? 0))
+        case let number as NSNumber where DemoArgs.id(number) != nil:
+            clip = .id(DemoArgs.id(number) ?? 0)
         default:
             throw DemoDriverError(message: "Step \(step): \(kind) needs clip, a clip's shown name "
                 + "or its whole id.")
@@ -188,17 +188,22 @@ struct DemoClipTarget: DemoTargetKind {
 
     var label: String { "the clip \(ref.label)" }
 
-    func resolve(among views: [NSView], in window: NSWindow) throws -> DemoDriverTargets.Hit? {
-        guard let (content, owner) = DemoTimeline.content(views),
-              let clip = try ref.find(in: owner.snapshot),
-              let rect = DemoTimeline.rect(of: clip, owner)
-        else { return nil }
+    /// The x `resolve` aims at along the clip's bar, which a `scroll` aims at too (FV-61).
+    func x(along rect: CGRect) -> CGFloat {
         var x = rect.minX + CGFloat(at) * rect.width
         if rect.width > TimelineLayout.edgeGrab * 3 {  // clear of the trim zones (FV-33)
             let grab = TimelineLayout.edgeGrab + 1
             x = min(max(x, rect.minX + grab), rect.maxX - grab)
         }
-        let point = CGPoint(x: x, y: DemoTimeline.stripY(rect))
+        return x
+    }
+
+    func resolve(among views: [NSView], in window: NSWindow) throws -> DemoDriverTargets.Hit? {
+        guard let (content, owner) = DemoTimeline.content(views),
+              let clip = try ref.find(in: owner.snapshot),
+              let rect = DemoTimeline.rect(of: clip, owner)
+        else { return nil }
+        let point = CGPoint(x: x(along: rect), y: DemoTimeline.stripY(rect))
         guard let hit = DemoTimeline.hit(point, lane: true, content, owner, window: window,
                                          detail: "clip \(clip.id) at \(at)")
         else { return nil }
@@ -368,20 +373,8 @@ struct DemoActionTarget: DemoTargetKind {
               let clip = try ref.find(in: owner.snapshot),
               let rect = DemoTimeline.rect(of: clip, owner)
         else { return nil }
-        let ordered = ActionBands.ordered(clip)
-        guard ordered.indices.contains(number - 1) else { return nil }
-        let action = ordered[number - 1]
-        let lane = TimelineContentView.actionLane(
-            content: TimelineContentView.contentRect(rect), sizeIndex: owner.trackHeightIndex)
-        let band = TimelineContentView.bandRect(action, clip: clip, lane: lane,
-                                                layout: owner.layout)
-        let x: CGFloat
-        switch edge {
-        case .start?: x = band.minX + 2
-        case .end?: x = band.maxX - 2
-        case nil: x = band.midX
-        }
-        let point = CGPoint(x: x, y: band.midY)
+        guard let (action, band) = band(of: clip, in: rect, owner) else { return nil }
+        let point = CGPoint(x: x(in: band), y: band.midY)
         guard let hit = DemoTimeline.hit(point, lane: true, content, owner, window: window,
                                          detail: label)
         else { return nil }

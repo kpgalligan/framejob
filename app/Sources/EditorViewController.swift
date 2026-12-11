@@ -326,6 +326,11 @@ final class EditorViewController: NSViewController {
     private func restorePanesIfNeeded() {
         guard !didRestorePanes, view.bounds.width > 1, view.bounds.height > 1 else { return }
         didRestorePanes = true
+        applyStoredPanes()
+    }
+
+    /// The stored pane sizes, applied again by `demo_prepare` after it sizes the window (FV-63).
+    func applyStoredPanes() {
         isAdjustingPanes = true
         defer { isAdjustingPanes = false }
 
@@ -670,6 +675,9 @@ final class EditorViewController: NSViewController {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = ProjectDocument.readableTypes.compactMap(UTType.init) + [MediaImporter.lutType]
+        #if FRAMEJOB_DEV_TOOLS  // A demo run's open answered ahead (spec §11 FV-58): no panel.
+        if let url = DemoDriver.takeOpenAhead() { DemoRun.later { document.importMedia([url]) }; return }
+        #endif
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, !panel.urls.isEmpty else { return }
             document.importMedia(panel.urls)

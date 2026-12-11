@@ -21,7 +21,7 @@ extension DemoStep {
         "slide": ["target", "value", "seconds"],
         "drag": ["from", "to", "by", "seconds", "modifiers"], "choose": ["target", "item"],
         "pick": ["target", "color"],
-        "scroll": ["target", "seconds"], "key": ["keys"],
+        "scroll": ["target", "by", "seconds"], "key": ["keys"],
         "type": ["text", "rate"], "menu": ["path", "state"],
         "wait": ["seconds", "until", "timeout"], "place": ["window", "at"],
         "panel": ["answer", "file", "seconds", "ahead"],
@@ -161,7 +161,15 @@ extension DemoStep {
                 default: return false
                 }
             }
-            action = .scroll(inside, seconds: try seconds("seconds", 0.8))
+            var by: CGVector?
+            if let raw = object["by"] {
+                guard let offset = try? DemoTarget.point(raw, step: step, name: "by") else {
+                    throw DemoDriverError(message: "Step \(step): by is [dx, dy] in points: x to "
+                        + "the right, y down.")
+                }
+                by = CGVector(dx: offset.x, dy: offset.y)
+            }
+            action = .scroll(inside, by: by, seconds: try seconds("seconds", 0.8))
         case "key":
             guard let keys = object["keys"] as? String else {
                 throw DemoDriverError(message: "Step \(step): key needs keys, like cmd+z.")
@@ -237,8 +245,8 @@ extension DemoStep {
     }
 
     /// `panel {answer: cancel, seconds}`, `panel {answer: open, file, ahead: true, seconds}` or
-    /// `panel {answer: save, file, ahead: true, seconds}` (spec §11 FV-9, FV-19). A plain save
-    /// and a choose are refused by name.
+    /// `panel {answer: save, file, ahead: true, seconds}` (spec §11 FV-9, FV-19, FV-58). A plain
+    /// save and a choose are refused by name.
     private static func panel(_ object: [String: Any], step: Int, seconds: Double) throws -> Action {
         let answers = "Step \(step): panel's answer is cancel, open or save."
         guard let raw = object["answer"] as? String else {
@@ -262,12 +270,12 @@ extension DemoStep {
         case .open:
             guard let text = object["file"] as? String, text.hasPrefix("/") else {
                 throw DemoDriverError(message: "Step \(step): open needs file, the absolute path "
-                    + "File ▸ Open… opens next.")
+                    + "the next open panel opens.")
             }
             guard ahead as? Bool == true else {
                 throw DemoDriverError(message: "Step \(step): an open answer is given ahead "
-                    + "(ahead: true), before the File ▸ Open… menu step; the system open panel "
-                    + "is never shown.")
+                    + "(ahead: true), before the step that opens the open panel; the system open "
+                    + "panel is never shown.")
             }
             return .panel(.open, file: URL(fileURLWithPath: text, isDirectory: false),
                           seconds: seconds)

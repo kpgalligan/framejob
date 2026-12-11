@@ -57,10 +57,12 @@ struct DemoSectionTarget: DemoTargetKind {
         return DemoSectionTarget(name: name)
     }
 
-    /// The visible section with this id or title, the first in view order.
-    static func section(_ name: String, among views: [NSView]) -> InspectorSection? {
+    /// The visible section with this id or title, the first in view order; with `showing`
+    /// false, one whose header is scrolled out of view too (a `scroll` step's, FV-61).
+    static func section(_ name: String, among views: [NSView], showing: Bool = true)
+        -> InspectorSection? {
         views.lazy.compactMap { $0 as? InspectorSection }.first {
-            ($0.id == name || $0.title == name) && !$0.header.visibleRect.isEmpty
+            ($0.id == name || $0.title == name) && (!showing || !$0.header.visibleRect.isEmpty)
         }
     }
 
@@ -111,6 +113,12 @@ enum DemoArgs {
             return nil
         }
         return value
+    }
+
+    /// A clip's or a marker's id: a whole number 0…`UInt32.max`, never a JSON true or false
+    /// (spec §11 FV-64); a larger one is no id, never a clamped one.
+    static func id(_ number: NSNumber) -> UInt32? {
+        whole(number).flatMap { UInt32(exactly: $0) }
     }
 
     static func nth(_ raw: Any?, step: Int) throws -> Int? {

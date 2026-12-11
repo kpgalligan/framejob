@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The demo driver names the Curves channel picker, a marker's flag and name field, a track
 header's switches and a Look tile (road map "feature-videos" FV3h, #687, spec §11
-FV-48…FV-51, §7.9m).
+FV-48…FV-51, §7.9m), refuses an id above `UInt32.max` and clicks no tile or field whose centre
+is hidden (FV3j, FV-64).
 
     python3 tools/proof/demo_names_proof.py [--only NB4,NF2] [--mutant NAME] [--app PATH]
 
@@ -33,7 +34,8 @@ click on its header.
   refused naming that last step.
 - NB2: refused by name: `{"channel": "Luma"}`, `{"header": {"track": 0}}`, `{"header":
   {"track": 0, "switch": "eye"}}`, `{"marker": true}`, `{"marker": "Marker 1", "field":
-  "time"}`, `{"look": ""}`, `{"look": "Vivid", "at": [0, 0]}`.
+  "time"}`, `{"look": ""}`, `{"look": "Vivid", "at": [0, 0]}`, and (FV-64) `{"clip":
+  4294967296}` and `{"marker": 4294967296}`, one past `UInt32.max`, in their kinds' sentences.
 - NB3: `wait {until}` over each of the five (between MCP set-ups) ends `done`, a hit per step
   starting with the class of its view, no `down` row.
 - NB4: each a `wait {until}` failed at once, by name, in under 1 s, with no `down` row (the tier
@@ -46,9 +48,14 @@ click on its header.
 
 Before the foreground tier the proof waits for the Mac to be idle and unlocked
 (`demo_idle.gate`, spec §11 FV-46); a refusal fails every selected foreground row by name with
-its sentence, never a skip.
+its sentence, never a skip. A row that fails with "another app has the front" (the screen asleep
+or locked) met a host condition: it is printed OWED, never scored, and a plain run with only
+owed rows exits 2.
 
-**Foreground** (after `demo_prepare`; every run together under 60 s), each read through
+**Foreground** (after `demo_prepare` at 1280 × 800: since FV3j it applies the pinned 300 pt
+timeline again after sizing the window, where the rescale had left about 225 pt, and the Color
+sub-tab's Curves and Look need the taller window; every run together under 75 s), each read
+through
 `get_project`:
 - NF1: the adjustment clip selected, Curves shown: `click {"channel": "Hue"}`, drag
   `{"curve": [120]}` to `{"curve": [120, 60]}`: `hue_hue` holds a point there within one
@@ -64,6 +71,15 @@ its sentence, never a skip.
   not; one ⌘Z each restores it, pressed only after a run that made its edit.
 - NF5: Look shown: `click {"look": "Black & White"}`: the clip's `video.look.kind` is
   `black_white`; `click {"look": "None"}`: no look.
+- NF6 (FV-64; the window prepared again at 1280 × 720 first, so the inspector scrolls far
+  enough): `scroll` to the Look tile None and a 1 s `wait {until}` on it (its hit's frame and the
+  scroll view's), then `scroll … by` the gap plus three quarters of the tile's height, so its
+  centre is above the scroll view's top and a strip of it shows; the row first checks that strip
+  (the `scroll` row's `dy` is the offset asked, so the scroll was not clamped) and fails as its
+  instrument when it is not; then `wait {until: {"look": "None"}, timeout: 1}` fails "did not
+  appear".
+- NF7: the same for `{"marker": <Marker 1's id>, "field": "name"}` on the Document tab, at
+  1280 × 560.
 
 A failed row carries `demo_driver_proof.press_report` of each run since the last check (FV-45).
 
@@ -71,13 +87,16 @@ A failed row carries `demo_driver_proof.press_report` of each run since the last
 
 `--mutant NAME` breaks the named decision in a copy of the tree (`tree_copy.make_copy`), builds
 that copy's app and runs the mutant's rows against it: CAUGHT (exit 0) when a row fails for the
-mutant's reason, SURVIVED (exit 1) otherwise. Eight: `channel-cells-gone` (NF1: the picker's
+mutant's reason, SURVIVED (exit 1) otherwise. Twelve: `channel-cells-gone` (NF1: the picker's
 `accessibilityChildren()` answers none), `channel-any-cell` (NF1: the first cell taken whatever
 the name), `marker-hit-unchecked` (NB4: the flag's `.marker(id)` check gone, so the step posts
 at Near B's point), `marker-first-match` (NB4: the two-match refusal gone),
 `marker-field-unnamed` (NF3: the name field's identifier gone), `header-kind-gone` (NF4: the
 table row removed), `header-row-unreflected` (NF4: the track index taken as the display row),
-`look-kind-gone` (NF5: the table row removed). A `--mutant` run whose idle wait refused prints
+`look-kind-gone` (NF5: the table row removed); and FV3j's four: `clip-id-clamped` and
+`marker-id-clamped` (NB2: the id read through `UInt32(clamping:)` again), `look-centre-unchecked`
+(NF6) and `field-centre-unchecked` (NF7), each the centre guard removed. A `--mutant` run whose
+idle wait refused, or that met "another app has the front", prints
 "mutant NAME: the control could not be performed — <sentence>" and exits 2, before any verdict:
 it is re-run, never scored.
 
@@ -111,9 +130,10 @@ PROBE = HERE / "demo_names_probe.swift"
 SEC = 600_000
 BUILD_BOUND = 1500
 PROBE_BOUND = 120
-FOREGROUND_BOUND = 60
+FOREGROUND_BOUND = 75
 AT_ONCE = 1.0
 FRAME_LIMIT = 3.0
+FRONT = "another app has the front"
 
 OPEN = ["video.curves", "video.look", "doc.markers"]
 SHUT = ([s for s in CLOSED if s != "video.look"]
@@ -125,7 +145,7 @@ LAUNCH = (ddp.SWITCH + ddp.PINS + ddp.LAYOUT
 
 PROBE_ROWS = ["P1", "P2"]
 BACK_ROWS = ["NB1", "NB2", "NB3", "NB4"]
-FORE_ROWS = ["NF1", "NF2", "NF3", "NF4", "NF5"]
+FORE_ROWS = ["NF1", "NF2", "NF3", "NF4", "NF5", "NF6", "NF7"]
 ROWS = PROBE_ROWS + BACK_ROWS + FORE_ROWS + ["Z1"]
 
 CURVES = "app/Sources/VideoPane+Curves.swift"
@@ -133,6 +153,9 @@ GRADE = "app/Sources/DemoTargets+Grade.swift"
 BANDS = "app/Sources/DemoTargets+TimelineBands.swift"
 DOCUMENT = "app/Sources/DocumentPane.swift"
 EXTENSIONS = "app/Sources/DemoDriverExtensions.swift"
+TIMELINE = "app/Sources/DemoTargets+Timeline.swift"
+STRIP = 0.75  # the share of a tile's or field's height scrolled above the top (NF6, NF7)
+FORE_HEIGHT = 800  # the foreground tier's content height (NF1…NF5)
 
 # name: (rows, edits, the text a failing row must carry or None, expected to survive)
 MUTANTS = {
@@ -162,6 +185,28 @@ MUTANTS = {
     "look-kind-gone": (["NF5"], [
         (EXTENSIONS, '        "look": ([], DemoLookTarget.parse),\n', "")],
         "target is one of", False),
+    # FV-64: an id above UInt32.max clamped to one again.
+    "clip-id-clamped": (["NB2"], [
+        (TIMELINE, "        case let number as NSNumber where DemoArgs.id(number) != nil:\n"
+                   "            clip = .id(DemoArgs.id(number) ?? 0)\n",
+         "        case let number as NSNumber where DemoArgs.whole(number) != nil:\n"
+         "            clip = .id(UInt32(clamping: DemoArgs.whole(number) ?? 0))\n")],
+        '{"clip": 4294967296}', False),
+    "marker-id-clamped": (["NB2"], [
+        (BANDS, "        case let number as NSNumber where DemoArgs.id(number) != nil:\n"
+                "            marker = .id(DemoArgs.id(number) ?? 0)\n",
+         "        case let number as NSNumber where DemoArgs.whole(number) != nil:\n"
+         "            marker = .id(UInt32(clamping: DemoArgs.whole(number) ?? 0))\n")],
+        '{"marker": 4294967296}', False),
+    # FV-48's centre guards (FV-64): a tile or field showing only a strip answered anyway.
+    "look-centre-unchecked": (["NF6"], [
+        (GRADE, "        guard tile.visibleRect.contains(CGPoint(x: tile.bounds.midX, y: "
+                "tile.bounds.midY)) else {\n            return nil\n        }\n", "")],
+        "(hidden) FAIL", False),
+    "field-centre-unchecked": (["NF7"], [
+        (BANDS, "        guard view.visibleRect.contains(CGPoint(x: view.bounds.midX, y: "
+                "view.bounds.midY)) else {\n            return nil\n        }\n", "")],
+        "(hidden) FAIL", False),
 }
 
 state = {}
@@ -313,6 +358,8 @@ NB2_TARGETS = [
      "Step 0: field is name, the Document tab's name field for the marker."),
     ({"look": ""}, "Step 0: look is a look tile's name, as the gallery shows it."),
     ({"look": "Vivid", "at": [0, 0]}, "Step 0: target look takes no at"),
+    ({"clip": 4294967296}, "Step 0: clip needs clip, a clip's shown name or its whole id."),
+    ({"marker": 4294967296}, "Step 0: marker is a marker's name or its whole id."),
 ]
 
 
@@ -428,7 +475,10 @@ def foreground_rows(doc):
     ids = state["ids"]
     began = time.monotonic()
 
-    prepared = doc.call("demo_prepare")
+    # 800 pt tall (FV3j): `demo_prepare` now applies the pinned 300 pt timeline again after it
+    # sizes the window (FV-63), where the rescale had left about 225 pt, so the Color sub-tab's
+    # Curves and Look need the taller window to show as they did at FV3h.
+    prepared = doc.call("demo_prepare", width=1280, height=FORE_HEIGHT)
     deadline = time.monotonic() + ddp.ACTIVE_BOUND
     while time.monotonic() < deadline:
         shown = ddp.listing(client, doc.path)
@@ -558,6 +608,59 @@ def foreground_rows(doc):
     if wanted("NF5"):
         attempt(nf5, "NF5")
 
+    def strip_row(row, target, select):
+        """`scroll` to `target`, then by the gap plus `STRIP` of its height: a strip shows, its
+        centre above the top, and a 1 s wait on it must fail (FV-48's centre guard)."""
+        parts = []
+        select()
+        first = doc.run([{"action": "scroll", "target": target, "seconds": 0.3},
+                         {"action": "wait", "until": target, "timeout": 1, "settle": 0}])
+        found = hits(first) + ["", ""]
+        scroll = re.search(r"NSScrollView at (-?\d+),(-?\d+) (\d+)x(\d+)", found[0])
+        box = re.match(r"\w+ at (-?\d+),(-?\d+) (\d+)x(\d+)", found[1])
+        if first["state"] != "done" or not scroll or not box:
+            check(row, False, f"the instrument: the scroll to it {summary(first)}, hits "
+                              f"{[h[:80] for h in found[:2]]}")
+            return
+        sx, sy, sw, sh = (int(v) for v in scroll.groups())
+        bx, by, bw, bh = (int(v) for v in box.groups())
+        gap = sy + sh - (by + bh)
+        offset = gap + round(STRIP * bh)
+        second = doc.run([{"action": "scroll", "target": target, "by": [0, offset],
+                           "seconds": 0.3}])
+        rows = kinds(second, "scroll")
+        moved = rows[0].get("dy") if rows else None
+        if second["state"] != "done" or moved is None or abs(abs(moved) - offset) > 1:
+            check(row, False, f"the instrument: the strip was not made: asked {offset} pt "
+                              f"(gap {gap}, height {bh}), the scroll {summary(second)} moved "
+                              f"{moved}")
+            return
+        parts.append((True, f"(strip) ok {bh - round(STRIP * bh)} pt of {bh} show below the "
+                            f"top, the centre {round(STRIP * bh) - bh / 2:.0f} pt above it"))
+        waited = doc.run([{"action": "wait", "until": target, "timeout": 1, "settle": 0}])
+        hidden = (waited["state"] == "failed"
+                  and "did not appear" in waited.get("failure", ""))
+        parts.append((hidden, f"(hidden) {'ok' if hidden else 'FAIL'} a 1 s wait "
+                              f"{summary(waited)}"
+                              + ("" if hidden else f", hit {(hits(waited) or [''])[0][:80]!r}")))
+        check(row, all(ok for ok, _ in parts), "; ".join(d for _, d in parts))
+
+    def show_look():
+        doc.call("set_selection", clips=[state["adjust"]])
+        doc.call("select_inspector_tab", tab="clip", sub_tab="color", section="video.look")
+
+    # Each in a window short enough that its section scrolls past the strip: the Color sub-tab's
+    # pinned rows leave its scroll view 35 pt tall at 560, so NF6 takes 720.
+    if wanted("NF6"):
+        attempt(lambda: doc.call("demo_prepare", width=1280, height=720), "NF6")
+        attempt(lambda: strip_row("NF6", {"look": "None"}, show_look), "NF6")
+    if wanted("NF7"):
+        attempt(lambda: doc.call("demo_prepare", width=1280, height=560), "NF7")
+        attempt(lambda: strip_row(
+            "NF7", {"marker": ids["Marker 1"], "field": "name"},
+            lambda: doc.call("select_inspector_tab", tab="document", section="doc.markers")),
+            "NF7")
+
     spent = time.monotonic() - began
     print(f"  the foreground tier took {spent:.1f} s (bound {FOREGROUND_BOUND} s)", flush=True)
     if spent > FOREGROUND_BOUND:
@@ -647,9 +750,18 @@ def main():
         print(f"mutant {args.mutant}: the control could not be performed — {demo_idle.refused}")
         return 2
     results = ddp.results
-    failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
-    passed = [name for name in results if name not in failed]
-    print(f"\n{len(passed)}/{len(results)} rows passed" + (f"; failed {failed}" if failed else ""))
+    owed = sorted(name for name, runs in results.items()
+                  if any(not ok and FRONT in detail for ok, detail in runs))
+    for name in owed:
+        print(f"  OWED {name}: {FRONT} (a host condition, not a score)")
+    if args.mutant and owed:
+        print(f"mutant {args.mutant}: the control could not be performed — {FRONT} at {owed}")
+        return 2
+    failed = [name for name, runs in results.items()
+              if name not in owed and not all(ok for ok, _ in runs)]
+    passed = [name for name in results if name not in failed and name not in owed]
+    print(f"\n{len(passed)}/{len(results)} rows passed" + (f"; failed {failed}" if failed else "")
+          + (f"; owed {owed}" if owed else ""))
     if args.mutant:
         named, _, needle, survivor = MUTANTS[args.mutant]
         hit = [n for n in named if n in failed]
@@ -665,7 +777,7 @@ def main():
               f"{', '.join(sorted(named))} {why}"
               + (f" (wants {needle!r})" if needle and not caught else ""))
         return 0 if caught else 1
-    return 0 if not failed else 1
+    return 1 if failed else 2 if owed else 0
 
 
 if __name__ == "__main__":

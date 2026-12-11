@@ -89,7 +89,8 @@ the foreground tier's bound; the background rows never wait.
   with "not a color swatch" in under 1 s, with no `step`, `pick` or `down` row and `tint`
   unchanged.
 - F8: over every foreground run's log: each row's keys are its kind's (§7.9m: a drawn drag's
-  `move` may carry `drawn_only`, and a save-ahead `panel` row its `file` and `directory`), `t` never
+  `move` may carry `drawn_only`, a save-ahead `panel` row its `file` and `directory`, a `scroll`
+  row `dx` beside `dy` and a `dialog` row `file_panel`, spec §11 FV-59, FV-61), `t` never
   falls, each `down` is followed by an `up` of the same `drawn_only` in post-time order
   (`press_pairs`, FV-43), at least one row was re-timed at dispatch (`posted` ≤ `t`), every posted
   `down` carries `press` and at least one carries `dispatched`, and every point lies inside the
@@ -186,11 +187,12 @@ ROW_KEYS = {
     "menu": {"path", "drawn_only", "already"},
     "choose": {"item", "rect", "keys"},
     "pick": {"color", "shown", "was_open"},
-    "scroll": {"x", "y", "dy"},
+    "scroll": {"x", "y", "dx", "dy"},
     "place": {"window", "frame", "content", "modal", "from"},
     "panel": {"answer", "keys", "drawn_only", "directory", "name", "class", "ahead", "file"},
     "panel_forced": {"answer", "url", "visible"},
-    "dialog": {"title", "controller", "modal", "panel", "frame", "content", "past"},
+    "dialog": {"title", "controller", "modal", "panel", "file_panel", "frame", "content",
+               "past"},
     "step": {"index", "action", "hit", "waited"},
     "activate": {"index"},
 }

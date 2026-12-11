@@ -68,6 +68,23 @@ extension DemoRun {
             plan.mouse(.leftMouseUp, start.window, after: 0.05, count: 1)
             plan.release(start.window)
         case .choose(let target, let item):
+            // A media row's own menu (FV-62): built, never shown, and its item's action sent.
+            if case .custom(let kind) = target, let rows = kind as? DemoRowMenu {
+                guard let hit = try DemoDriverTargets.resolve(target, in: window),
+                      let menu = rows.menu(at: hit)
+                else { return nil }
+                let items = DemoDriverMenus.rows(of: menu)
+                guard let found = items.first(where: { $0.title == item }) else {
+                    throw DemoDriverError(message: "\(target.label)'s menu has no item \(item) "
+                        + "(it has \(items.map(\.title).joined(separator: ", "))).")
+                }
+                guard found.isEnabled else {
+                    throw DemoDriverError(message: "\(item) is disabled in \(target.label)'s menu.")
+                }
+                plan.glide(to: hit, seconds: step.glide)
+                plan.rowMenuChoose(found, title: item, window: hit.window)
+                break
+            }
             // A button that pops a menu (FV-40): the click posted and the item picked by the
             // pointer as the menu tracks; the pick holds the step's settle itself.
             if let (hit, _) = try DemoDriverTargets.menuButton(target, in: window) {
@@ -86,8 +103,8 @@ extension DemoRun {
             }
             plan.glide(to: hit, seconds: step.glide)
             plan.pick(color, hex: hex, in: swatch, at: hit, window: window)
-        case .scroll(let target, let seconds):
-            guard let scroll = try DemoDriverTargets.scroll(to: target, in: window) else {
+        case .scroll(let target, let by, let seconds):
+            guard let scroll = try DemoDriverTargets.scroll(to: target, by: by, in: window) else {
                 return nil
             }
             plan.glide(to: scroll.over, seconds: step.glide)
@@ -125,7 +142,7 @@ extension DemoRun {
             plan.place(moved, at: at, over: window)
         case .panel(let answer, let file, let seconds):
             if answer == .open, let file {
-                plan.detail = "File > Open… opens \(file.lastPathComponent) next"
+                plan.detail = "the next open panel opens \(file.lastPathComponent) and shows none"
                 plan.openAhead(file, seconds: seconds)
             } else if answer == .save, let file {
                 plan.detail = "the next save panel writes \(file.lastPathComponent) and shows none"
@@ -176,7 +193,7 @@ extension DemoRun {
         case .move(let target), .click(let target, _, nil), .slide(let target, _, _),
              .drag(let target, .offset, _):
             return target.label
-        case .scroll(let target, _): return "\(target.label) in a scroll view"
+        case .scroll(let target, _, _): return "\(target.label) in a scroll view"
         case .choose(let target, let item): return "\(target.label) with an item \(item)"
         case .pick(let target, _, _): return "\(target.label), a color swatch"
         case .menu(let path, _): return "an enabled menu item " + path.joined(separator: " > ")

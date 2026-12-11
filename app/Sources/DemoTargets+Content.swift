@@ -6,8 +6,9 @@ import AppKit
 
 /// `{"media": name, "nth"?}`: the center of the visible media row of that name. A drag from it
 /// is drawn, never posted: the press is the row's selection and the landing the pane's drop at
-/// the end's place, on a timeline track or the canvas.
-struct DemoMediaTarget: DemoDrawnDrag {
+/// the end's place, on a timeline track or the canvas. A `choose` on it picks from the row's own
+/// context menu, never shown (spec §11 FV-62).
+struct DemoMediaTarget: DemoDrawnDrag, DemoRowMenu {
     let name: String
     let nth: Int?
 
@@ -41,6 +42,10 @@ struct DemoMediaTarget: DemoDrawnDrag {
             hit.detail += ", media \(row.demoMedia)"
             return hit
         }
+    }
+
+    func menu(at hit: DemoDriverTargets.Hit) -> NSMenu? {
+        (hit.view as? MediaRowView)?.demoMenu()
     }
 
     func landing(from start: DemoDriverTargets.Hit, at end: DemoDriverTargets.Hit,

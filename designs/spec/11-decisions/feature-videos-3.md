@@ -1,4 +1,4 @@
-# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, FV3d, FV3h and FV3i, from 2026-12-09)
+# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, FV3d, FV3h, FV3i and FV3j, from 2026-12-09)
 
 Part of spec §11, *Decisions made — do not re-litigate*. The index of every decision is
 [`README.md`](README.md). Part 1 is [`feature-videos.md`](feature-videos.md) (FV-1…FV-21, the
@@ -17,6 +17,9 @@ Document-tab name field, a track header's switches and a Look tile).
 FV-52…FV-57 were recorded at FV3i, before its code: the pipeline's owed items that live in
 `tools/demo-video/`'s Python (FV3f's "Not filed" items 3, 4, 6 and 9, FV3e's item 2) and
 FV3g's missing `screens.py` row.
+FV-58…FV-64 were recorded at FV3j, before its code: the pipeline's owed items that need the
+driver (FV3f's "Not filed" items 2, 5 and 8, FV3e's (a), FV3h's two owed checks) and the rule that
+keeps a machine path and a home folder off a take's screen.
 The road map is `designs/feature-videos.md`; the tools are §7.9m.
 
 - **FV-43 — A posted press logs the app's state when it is posted and when it is dispatched;
@@ -316,3 +319,150 @@ The road map is `designs/feature-videos.md`; the tools are §7.9m.
   `show-no-slack` (S23 slack), `cover-zoomed-beat` (S24 zoomed), `cover-any-time` (S24 time) and
   `plot-no-gutter` (S25); twenty-one in its table, not in `make test` or the gate. `screens.py`'s
   `NOT_SHOWN` gains `RCDevDemoDriver` (`DemoDriver.swift`, FV-1), which no screen launches with.
+
+- **FV-58 — An open answered ahead has five takers.** `panel {answer: open, file, ahead: true}`
+  notes the file (`DemoDriver.noteOpenAhead`, unchanged), and the next of five sites to open an
+  open panel takes it once (`takeOpenAhead`, unchanged) and shows no system open panel, whose
+  sidebar shows the person's own folders: File ▸ Open… (`ProjectDocumentController.beginOpenPanel`,
+  FV-9, unchanged), File ▸ Add Media… (`EditorViewController.addMediaFiles`, which imports
+  `[url]`), the Media tab row's Relink… (`MediaPaneCommands.relink`), the Missing media sheet's
+  Locate… (`RelinkSheetController.locate`) and Add Background ▸ Image…
+  (`EditorViewController+AddClips.addImageBackground(_:)`); the last three call what their
+  `.OK` arm calls. At each new site the take is FV-19's three lines directly before
+  `beginSheetModal`, under `#if FRAMEJOB_DEV_TOOLS`: `if let url = DemoDriver.takeOpenAhead() {
+  DemoRun.later { <the site's completion with url> }; return }`, holding no `beginSheetModal`
+  or `runModal` and renaming no function (`inventory.py` finds sheet sites by token and
+  enclosing function), so Distribution is unchanged. No other open or save panel is adopted
+  (Import Captions…, Import LUT…, a cursor file, a graphic's font and asset, a camera log LUT:
+  an issue, and a take that shows one is refused, FV-59 (d)). `DemoRun.finish` still clears
+  both notes. The parse sentences: "Step N: open needs file, the absolute path the next open
+  panel opens." and "Step N: an open answer is given ahead (ahead: true), before the step that
+  opens the open panel; the system open panel is never shown."; the step's hit is "the next
+  open panel opens <name> and shows none". **Amends FV-9** (one taker) and FV-19's "the open
+  panels take the same three lines when a video needs them".
+
+- **FV-59 — No take shows a machine path or a home folder: what a take can show lives under one
+  presentable folder, and a take that showed a system file panel is refused.** (a) Two folders.
+  `take.DEMO_ROOT` is `/Users/Shared/Frame Job Demo`, the same path on every Mac, naming no
+  account; one take at a time holds it (the screen lock, FV-24), and `take.demo_folder()` empties
+  a leftover and makes it `0700` first, refusing, in order, a symlink, a folder another user
+  owns, and a path `take.private_reason` names: "<root> cannot hold a take: <reason>", the
+  reason one of under the home folder, under the temporary folder (`tempfile.gettempdir()`) and
+  under `/private`, `/var` or `/tmp` (`SYSTEM_PREFIXES`), each on resolved paths. Under it, only
+  what a take can show: `subject/` (Settings' MCP pane draws the helper's path inside the copy,
+  `MCPSettingsPane.helperLabel`), `spend` (the spend ledger's failure sentence names its path,
+  `AssistantSpend.swift`) and `attempt-N/` with `home`, `media`, `Exports` and the project. The
+  take's private folder stays `tempfile.mkdtemp(prefix="fj-take-")`, `0700`, per user and reaped
+  by the system: the lent keys (`secrets`), the assembly copy and the recorder's home, keys and
+  ledger (never recorded). No key is ever under `DEMO_ROOT`, so a take killed with SIGKILL
+  leaves there only a project, clones, a home, a ledger and a copy, which the next take empties,
+  and its key copies where the system reaps them; `--check`, `--reuse` and `--plan` never touch
+  `DEMO_ROOT`. (b) `record_once` takes the take's shown folder beside its attempt folder, and
+  every path it hands the subject comes from `record.subject_paths(story, shown, exe, secrets,
+  spend_folder, attempt_folder)`: the bundle (`Path(exe).parents[2]`), the ledger, the home,
+  the project, `media` and Exports, and each story `launch` value starting with "/", each passed
+  through `take.shown(path, shown)` (inside the folder on resolved paths, no sibling prefix, else
+  `ValueError` naming it); a `secrets` inside the shown folder is refused: "the lent keys'
+  folder is inside the shown folder: <secrets>". `-RCSecretFolder` names `secrets`, outside.
+  (c) A story's `unimported` lists footage names cloned beside `media`'s and not imported (an
+  open answered ahead imports them in the take); `build_project` answers `media_folder` in the
+  story's `take`, and after its reopen refuses the take when `record.outside_media(project,
+  folder)`, every `path` string anywhere under the project's `media`, holds one outside the
+  attempt's folder: "the project holds media outside the take's folder: <paths>". A panel's
+  `file` is `"$MEDIA/<name>"` on `open` (`<name>` in `media` or `unimported`; `cues.sent_step`
+  resolves it under the attempt's `media` folder) and `"$EXPORTS/<name>"` on `save`;
+  `unimported` shares no name with `media`; `answer: "cancel"` is refused in a story: "a take
+  never shows a system file panel". (d) The driver's `dialog` row gains `file_panel` (`dialog is
+  NSSavePanel`, an open panel included); `cues.system_panels(run_log)` answers `{title,
+  controller, t}` for each such row, and a take with any writes `run-log-failed.json` and is
+  refused before its failure check: "the take showed a system file panel (<controller>
+  <title>): answer it ahead with a panel step; nothing was assembled"; `build.py` refuses the
+  same from `work/run-log.json` before it assembles (a `--reuse`). (e) Not covered, by name: a
+  path the system makes (a temporary file in an error's text); text Frame Job draws without a
+  label; and the two paths the subject is handed and draws nowhere, the agent socket
+  (`RC_AGENT_SOCKET`, `mcp.launch`'s scratch socket under the temporary folder, which the app
+  only logs, `AgentServer+Socket.swift`) and `-RCSecretFolder` (no sentence in
+  `SecretStore.swift`, `AssistantConfiguration.swift` or `AssemblyAIConfiguration.swift`
+  carries it). The first full take under `DEMO_ROOT` is the owner's, with the orchestrator.
+
+- **FV-60 — A timed wait posts nothing.** `wait {seconds}` joins `DemoStep.postsNothing` beside
+  `wait {until}`, `place` and `panel`, so it needs no key window in an active app and never
+  re-activates the prepared window over a document window the beat just opened (FV3f's item 5).
+  A step after it that posts still checks the front.
+
+- **FV-61 — `scroll` reaches an off-screen target, along either axis, and by an offset.**
+  `DemoDriverTargets.scrollPlace(_:among:window:)` answers a `DemoScrollPlace` (`view`, inside
+  the scroll view that moves; `rect`, in `view`'s space; `x`, `y`, the axes that move; `lead`,
+  what the rect's left and top land past): a `DemoScrollKind`'s own place, else a generic kind's
+  view found with `showing: false` (`rect` its bounds, `y` only, `lead` (0, 8)), else FV-6's
+  lookup on screen (`named`). `showing: false` drops only the `visibleRect` guards (`labelled`'s
+  label, `DemoSectionTarget.section`'s header); a hidden view stays out because `visibleViews`
+  drops it, and every lookup with `showing: true` (the default: `resolve`, `named`, `popUp`,
+  `swatch`, `slide`, `DemoSectionScope.resolve`) is unchanged. The `DemoScrollKind`s
+  (`DemoTargets+Scroll.swift`): `section` (its header), `in` (the inner target among the
+  expanded section's descendants, the section found with `showing: false`), `marker` with
+  `field` and `look` (their view whether or not its centre shows), all `y` only with lead (0, 8);
+  and the timeline's `clip`, `edge`, `timeline`, `ruler`, `playhead`, `action`, `marker` and
+  `header`: `view` the `TimelineContentView`, `rect` a point in content space, its x the x that
+  kind's `resolve` aims at (`x` false for `header`) and its y the row's top (`y` false for
+  `ruler`, `playhead` and `marker`), lead (`TimelineLayout.headerWidth` + 24,
+  `TimelineLayout.rulerHeight` + 8), with no on-screen check and no hit test. With no `by`, each
+  moving axis's origin is `rect.min − lead`, clamped to the scroll view's range (a non-flipped
+  document keeps FV1a's y); `scroll {target, by: [dx, dy], seconds}` instead moves the origin by
+  the offset (x right, y down as a person sees it), clamped, the target only naming the scroll
+  view; a bad `by` is "Step N: by is [dx, dy] in points: x to the right, y down." The pointer
+  rests where FV1a put it. The clip view is moved as before, so `TimelineView.clipViewMoved`
+  re-pins the ruler and headers; the frozen `TimelineView.swift` is not edited (its `layout`,
+  `pinnedX`, `pinnedY` and the content's `enclosingScrollView` are read). The `scroll` log row
+  gains `dx`. `cues.targets` leaves a `scroll` step's `target` out (an off-screen target is the
+  point of the step). Out of scope: a table row with no view yet.
+
+- **FV-62 — `choose` on a media row picks from the row's own menu, never shown.** The Media
+  tab's Relink… has no other door, so `choose {target: {media: name}, item}` (a `DemoRowMenu`
+  kind: `DemoMediaTarget`) resolves the row, builds its menu through `MediaRowView.demoMenu()`
+  (its own `menu(for:)` over a synthetic `rightMouseDown`), finds the item by its exact title
+  among `DemoDriverMenus.rows(of:)`, glides to the row, draws a secondary click (`down` and `up`
+  with `button: 1`, `drawn_only`), logs `choose {item}` and sends the item's action to its
+  target as a run-loop block in one undo group (FV-5). The menu is never shown, as a pop-up's is
+  not (FV-6). A missing or disabled item fails the step at once with nothing drawn: "<label>'s
+  menu has no item <item> (it has <titles, comma-separated>)." and "<item> is disabled in
+  <label>'s menu." No other context menu and no posted secondary click are adopted.
+
+- **FV-63 — `demo_prepare` re-applies the stored pane sizes and answers them.** The first window's
+  split is laid out at the size `EditorWindowController` gave it, and `demo_prepare`'s
+  `setFrame` then rescaled it proportionally (FV3e's 206 and 237 pt for a stored 245). Now
+  `EditorViewController.applyStoredPanes()` (internal) is `restorePanesIfNeeded`'s body after
+  its guard and its `didRestorePanes = true` (wiring only in the frozen file), and
+  `DemoDriver.prepare`, after `setFrame`, lays out the content view, calls it on the window's
+  editor, and lays out again. The answer gains `panes: {timeline, inspector}` in points, read from
+  `timelineContainer` and `inspectorContainer` (0 while the inspector is hidden). It writes no
+  default (`isAdjustingPanes` holds `savePaneSize` off, and it saves only a divider a person
+  drags). A proof's pinned timeline (FV-47's 300 pt) now holds exactly where the rescale had
+  left about 225 pt at 1280 × 720, so `demo_names_proof.py`'s foreground tier is prepared at
+  1280 × 800 for the Color sub-tab's Curves and Look (measured at FV3j).
+
+- **FV-64 — An id above `UInt32.max` is no id, and the proofs.** **Amends FV-33 and FV-48:** a
+  clip's and a marker's whole id is read through `DemoArgs.id` (whole, 0…`UInt32.max`, never a
+  JSON flag), so `{"clip": 4294967296}` and `{"marker": 4294967296}` are refused in their own
+  sentences ("Step N: clip needs clip, a clip's shown name or its whole id.", "Step N: marker
+  is a marker's name or its whole id.") instead of naming the clamped id. The proofs:
+  `tools/proof/demo_reach_proof.py` (RB1, RB2 background; RF1–RF9 foreground after
+  `demo_idle.gate`; Z1; launch pins timeline 245, inspector 320; ten mutants
+  `addmedia-panel-shown`, `background-panel-shown`, `relink-panel-shown`,
+  `locate-panel-shown`, `timed-wait-posts`, `panes-not-reapplied`, `section-onscreen-only`,
+  `label-onscreen-only`, `timeline-scroll-vertical`, `file-panel-unflagged`);
+  `demo_names_proof.py` gains NB2's two id refusals, NF6 and NF7 (a Look tile and a marker name
+  field scrolled so a strip of each shows with its centre above the fold: not on screen), and
+  four mutants `clip-id-clamped`, `marker-id-clamped`, `look-centre-unchecked`,
+  `field-centre-unchecked`; `demo_driver_proof.py`'s log-key table gains `scroll`'s `dx` and
+  `dialog`'s `file_panel`; `selftest.py` gains `S26 media`, `S27 panels`, `S28 root`, `S29
+  shown`, `S29 layout` and `S30 targets` (in `make test`), and `demo_video_mutants.py` seven
+  mutants (`media-any-name`, `cancel-in-story`, `system-panels-unread`, `root-under-home`,
+  `media-outside-nested`, `keys-under-shown`, `scroll-target-checked`), twenty-eight in its
+  table. Twenty-one new mutants in all, past ten because the phase is six items, each one
+  item's one decision. None of the proofs is in `make test` or the gate but the selftest.
+  Measured at FV3j: `section-onscreen-only` and `label-onscreen-only` are expected survivors,
+  because AppKit answers a non-empty `visibleRect` for an inspector view its clip view has
+  scrolled out, so the guards they restore never bind; the same makes a generic inspector target
+  below the fold answer on screen (#720, not fixed here: it changes FV-6's rule), and RF7 reads
+  that label's fold from its hit's frame.

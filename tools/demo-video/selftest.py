@@ -73,6 +73,24 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
 - S25 (FV-56): `cues.plot_at` for a waveform and a parade's wells, and its four constants equal
   to `ScopesPanelView.width`, `ScopeSlotView.inset`, `WaveformTraceView.gutter` and
   `ParadeView.gap` read from app/Sources.
+- S26 media (spec §11 FV-59): `cues.segments` resolves a panel's `$MEDIA/<name>` under the media
+  folder; `cues.validate` refuses an open panel's file that is `$EXPORTS/<name>`, a `$MEDIA`
+  name neither `media` nor `unimported` lists, an `unimported` name `media` lists too and a
+  `cancel` answer, and takes an open of a `media` and of an `unimported` name with a save.
+- S27 panels (FV-59): `cues.system_panels` answers only the `dialog` rows whose `file_panel` is
+  true.
+- S28 root (FV-59): `take.private_reason` with its defaults refuses a path under the real home,
+  under the temporary folder and under `/private`, `/var` and `/tmp`, each in its own words, and
+  takes `DEMO_ROOT`, writing nothing; then, with a scratch `home` and `temp` and no system
+  prefixes, `take.demo_folder` empties a scratch root and makes it 0700, and refuses a root under
+  the home (naming it) and a symlinked root.
+- S29 shown (FV-59): `take.shown` refuses a `..` that leaves the folder and a sibling sharing its
+  prefix and takes a path inside; `record.outside_media` finds a media's, an original's and a
+  cursor file's path outside the folder and not one inside. `S29 layout`: `record.subject_paths`
+  over the take's layout answers its six paths inside the shown folder, and refuses the attempt
+  folder passed as the shown one (naming the bundle), a `launch` path outside and a `secrets`
+  inside the shown folder.
+- S30 targets (FV-61): `cues.targets` leaves a `scroll` step's target out and keeps a click's.
 
 Exit 1 on any failed row. The last line names the failed rows (`FAILED [...]`), which
 `tools/proof/demo_video_mutants.py` reads.
@@ -808,6 +826,136 @@ def s25():
           f"{got}, well 3 {bad_well}, Swift {swift}, cues {constants}")
 
 
+def media_story(steps, unimported=("b.png",), media=("a.png",)):
+    return ({"slug": "t", "title": {}, "intro": "x", "outro": {"say": "y"}, "about": {},
+             "beats": [], "media": list(media), "unimported": list(unimported)},
+            [{"name": "Go", "say": "Hi.", "steps": steps}])
+
+
+def s26():
+    beat = {"steps": [{"action": "panel", "answer": "open", "file": "$MEDIA/b.png", "ahead": True},
+                      {"action": "panel", "answer": "save", "file": "$EXPORTS/c.mp4",
+                       "ahead": True}]}
+    sent = cues.segments(beat, "/take/Exports", "/take/media")[0][2]
+    resolved = [s["file"] for s in sent] == ["/take/media/b.png", "/take/Exports/c.mp4"]
+
+    def open_step(file):
+        return {"action": "panel", "answer": "open", "file": file, "ahead": True}
+
+    cases = [
+        ("exports", media_story([open_step("$EXPORTS/a.png")]), "an open panel's file is"),
+        ("unlisted", media_story([open_step("$MEDIA/zzz.png")]), "an open panel's file is"),
+        ("shared", media_story([], unimported=("a.png",)), "which media lists too"),
+        ("cancel", media_story([{"action": "panel", "answer": "cancel"}]),
+         "a take never shows a system file panel"),
+    ]
+    whys = {tag: refused(lambda story=story: cues.validate(*story), words)
+            for tag, story, words in cases}
+    taken = refused(lambda: cues.validate(*media_story([
+        open_step("$MEDIA/a.png"), open_step("$MEDIA/b.png"),
+        {"action": "panel", "answer": "save", "file": "$EXPORTS/c.mp4", "ahead": True}])), "")
+    ok = resolved and all(why is None for why in whys.values()) and taken == "not refused"
+    check("S26 media", ok, f"resolved {[s['file'] for s in sent]}, refusals "
+          f"{ {tag: why or 'refused' for tag, why in whys.items()} }, accepted {taken}")
+
+
+def s27():
+    log = [{"kind": "dialog", "t": 1.0, "title": "Open", "controller": "NSOpenPanel",
+            "file_panel": True},
+           {"kind": "dialog", "t": 2.0, "title": "Export", "controller": "ExportSheet",
+            "file_panel": False},
+           {"kind": "dialog", "t": 3.0, "title": "Old", "controller": "OldRow"},
+           {"kind": "step", "t": 4.0, "file_panel": True}]
+    got = cues.system_panels(log)
+    check("S27 panels", got == [{"title": "Open", "controller": "NSOpenPanel", "t": 1.0}],
+          f"{got}")
+
+
+def s28():
+    reasons = {name: take.private_reason(path) for name, path in (
+        ("home", take.REAL_HOME / "x"), ("temp", Path(tempfile.gettempdir()) / "x"),
+        ("private", Path("/private/x")), ("var", Path("/var/x")), ("tmp", Path("/tmp/x")),
+        ("root", take.DEMO_ROOT))}
+    words = {"home": "home folder", "temp": "temporary folder", "private": "under /private",
+             "var": "under /var", "tmp": "under /tmp"}
+    defaults = all(words[n] in (reasons[n] or "") for n in words) and reasons["root"] is None
+    injected = {"home": SCRATCH / "home", "temp": SCRATCH / "temp", "system": ()}
+    root = SCRATCH / "demo-root"
+    (root / "attempt-1").mkdir(parents=True)
+    (root / "spend").write_text("x")
+    made = take.demo_folder(root, **injected)
+    emptied = made == root and not list(root.iterdir())
+    mode = stat.S_IMODE(root.stat().st_mode)
+    under_home = refused(lambda: take.demo_folder(SCRATCH / "home" / "demo", **injected),
+                         f"cannot hold a take: it is under the home folder {SCRATCH / 'home'}")
+    link = SCRATCH / "demo-link"
+    link.symlink_to(root)
+    linked = refused(lambda: take.demo_folder(link, **injected), "it is a symlink")
+    ok = defaults and emptied and mode == 0o700 and under_home is None and linked is None
+    check("S28 root", ok, f"reasons {reasons}; emptied {emptied}, mode {oct(mode)}; under the "
+          f"home {under_home or 'refused'}; symlink {linked or 'refused'}")
+
+
+def s29_shown():
+    folder = SCRATCH / "take"
+    (folder / "media").mkdir(parents=True)
+    outside = []
+    for path in (folder / "media" / ".." / ".." / "elsewhere", SCRATCH / "take-2" / "a.png"):
+        try:
+            take.shown(path, folder)
+            outside.append(f"{path} taken")
+        except ValueError:
+            pass
+    inside = take.shown(folder / "media" / "a.png", folder) == (folder / "media" / "a.png").resolve()
+    project = {"media": [
+        {"path": str(folder / "media" / "a.png"),
+         "original": {"path": str(SCRATCH / "orig.webm")},
+         "cursor": {"path": str(SCRATCH / "a.fjcursor"), "in_picture": False}},
+        {"path": str(SCRATCH / "b.png")}]}
+    found = record.outside_media(project, folder)
+    want = [str(SCRATCH / "orig.webm"), str(SCRATCH / "a.fjcursor"), str(SCRATCH / "b.png")]
+    check("S29 shown", not outside and inside and found == want,
+          f"outside taken {outside}, inside {inside}, found {found}")
+
+
+def s29_layout():
+    shown, private = SCRATCH / "Frame Job Demo", SCRATCH / "fj-take-x"
+    exe = shown / "subject" / "Frame Job.app" / "Contents" / "MacOS" / "Frame Job"
+    attempt, secrets, spend_folder = shown / "attempt-1", private / "secrets", shown / "spend"
+    story = {"slug": "t", "launch": ["-FrameJobInspectorWidth", "320"]}
+    paths = record.subject_paths(story, shown, exe, secrets, spend_folder, attempt)
+    root = shown.resolve()
+    inside = sorted(paths) == ["bundle", "exports", "home", "media", "project", "spend"] and all(
+        root in path.parents for path in paths.values())
+
+    def refusal(body, words):
+        try:
+            body()
+        except ValueError as error:
+            return None if words in str(error) else str(error)
+        return "not refused"
+
+    misread = refusal(lambda: record.subject_paths(story, attempt, exe, secrets, spend_folder,
+                                                   attempt), "Frame Job.app")
+    launched = refusal(lambda: record.subject_paths(dict(story, launch=["-X", "/etc/hosts"]),
+                                                    shown, exe, secrets, spend_folder, attempt),
+                       "/etc/hosts")
+    keys = refusal(lambda: record.subject_paths(story, shown, exe, shown / "secrets",
+                                                spend_folder, attempt),
+                   "the lent keys' folder is inside the shown folder")
+    check("S29 layout", inside and misread is None and launched is None and keys is None,
+          f"inside {inside} ({sorted(paths)}); attempt as shown {misread or 'refused'}; launch "
+          f"{launched or 'refused'}; keys inside {keys or 'refused'}")
+
+
+def s30():
+    beats = [{"steps": [{"action": "scroll", "target": {"section": "Filters"}},
+                        {"action": "click", "target": {"button": "OK"}},
+                        {"action": "wait", "until": {"section": "Filters"}}]}]
+    got = cues.targets(beats)
+    check("S30 targets", got == [{"button": "OK"}, {"section": "Filters"}], f"{got}")
+
+
 def main():
     print("feature-video pipeline selftest (no app, no ffmpeg)")
     for name, body in (("S1", s1), ("S2", s2), ("S3", s3), ("S4", s4), ("S5", s5), ("S6", s6),
@@ -818,7 +966,10 @@ def main():
                        ("S21 refused", s21_refused), ("S22", s22), ("S23 exact", s23_exact),
                        ("S23 slack", s23_slack), ("S23 kinds", s23_kinds), ("S24 box", s24_box),
                        ("S24 point", s24_point), ("S24 covers", s24_covers),
-                       ("S24 zoomed", s24_zoomed), ("S24 time", s24_time), ("S25", s25)):
+                       ("S24 zoomed", s24_zoomed), ("S24 time", s24_time), ("S25", s25),
+                       ("S26 media", s26), ("S27 panels", s27), ("S28 root", s28),
+                       ("S29 shown", s29_shown), ("S29 layout", s29_layout),
+                       ("S30 targets", s30)):
         row(name, body)
     import shutil
     shutil.rmtree(SCRATCH, ignore_errors=True)

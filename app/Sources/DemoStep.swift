@@ -17,10 +17,11 @@ enum DemoDragEnd {
     case offset(CGVector)
 }
 
-/// How a `panel` step answers (spec §11 FV-9, FV-19): the open or save panel in front gets its
-/// own Cancel, File ▸ Open…'s next choice is a file noted ahead, or the next adopted save panel's
-/// answer is a file noted ahead (the export sheet's commit and Save Frame). A plain save and a
-/// choose are refused at parse.
+/// How a `panel` step answers (spec §11 FV-9, FV-19, FV-58): the open or save panel in front gets
+/// its own Cancel, the next adopted open panel's choice is a file noted ahead (File ▸ Open…, Add
+/// Media…, Relink…, Locate… and Add Background ▸ Image…), or the next adopted save panel's answer
+/// is a file noted ahead (the export sheet's commit and Save Frame). A plain save and a choose are
+/// refused at parse.
 enum DemoPanelAnswer: String {
     case cancel, open, save
 
@@ -86,8 +87,10 @@ struct DemoStep {
         /// color as `#rrggbb`, lowercased, for the log.
         case pick(DemoTarget, color: NSColor, hex: String)
         /// The pointer glides over the scroll view holding the target, and the view scrolls
-        /// over `seconds` until the target's top sits just inside its top edge (DV-18).
-        case scroll(DemoTarget, seconds: Double)
+        /// over `seconds` until the target's top (and, on the timeline, its left) sits just
+        /// inside the visible edge, or by `by` points (x right, y down) when given (DV-18,
+        /// FV-61).
+        case scroll(DemoTarget, by: CGVector?, seconds: Double)
         /// One key press.
         case key(DemoKey)
         /// Text typed into the focused field, one key press per character at `rate`
@@ -104,8 +107,8 @@ struct DemoStep {
         /// so its top-left corner sits at `at`, fractions of the run's window's content (DV-20).
         case place(String, at: CGPoint)
         /// The open or save panel in front gets its own Cancel after `seconds`, or `file` is
-        /// noted as File ▸ Open…'s or the next adopted save panel's answer (spec §11 FV-9,
-        /// FV-19).
+        /// noted as the next adopted open or save panel's answer (spec §11 FV-9, FV-19,
+        /// FV-58).
         case panel(DemoPanelAnswer, file: URL?, seconds: Double)
     }
 
@@ -121,11 +124,11 @@ struct DemoStep {
         return false
     }
 
-    /// The step posts no event (a wait for a condition, a window placed, a panel answered by
-    /// its own action), so it needs no key window in an active app (DV-15, DV-20).
+    /// The step posts no event (a wait, a window placed, a panel answered by its own action), so
+    /// it needs no key window in an active app (DV-15, DV-20, FV-60).
     var postsNothing: Bool {
         switch action {
-        case .waitUntil, .place, .panel: return true
+        case .wait, .waitUntil, .place, .panel: return true
         default: return false
         }
     }

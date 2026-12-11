@@ -18,8 +18,8 @@ struct DemoMarkerTarget: DemoTargetKind {
         let marker: Name
         switch raw {
         case let text as String where !text.isEmpty: marker = .text(text)
-        case let number as NSNumber where DemoArgs.whole(number) != nil:
-            marker = .id(UInt32(clamping: DemoArgs.whole(number) ?? 0))
+        case let number as NSNumber where DemoArgs.id(number) != nil:
+            marker = .id(DemoArgs.id(number) ?? 0)
         default:
             throw DemoDriverError(message: "Step \(step): marker is a marker's name or its whole "
                 + "id.")

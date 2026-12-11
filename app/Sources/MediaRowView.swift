@@ -539,15 +539,29 @@ extension PreviewCanvasView {
 }
 
 #if FRAMEJOB_DEV_TOOLS
-/// The demo driver's reach into a media row (spec §11 FV-17): its media and name, whether a drag
-/// starts from it (`mouseDragged`'s own gate: never from a LUT), its selection as a press makes
-/// it, and the pane's own drop as a drag's landing makes it.
+/// The demo driver's reach into a media row (spec §11 FV-17, FV-62): its media and name, whether
+/// a drag starts from it (`mouseDragged`'s own gate: never from a LUT), its selection as a press
+/// makes it, its context menu as a secondary click builds it, and the pane's own drop as a drag's
+/// landing makes it.
 extension MediaRowView {
     var demoMedia: UInt32 { media }
     var demoName: String? { entry?.name }
     var demoDrags: Bool { entry?.kind != .lut }
 
     func demoSelect() { pane?.select(media) }
+
+    /// The row's own context menu, as a secondary click on its middle builds it (`menu(for:)`
+    /// over a synthetic `rightMouseDown`), for a `choose` that never shows it (spec §11 FV-62).
+    func demoMenu() -> NSMenu? {
+        guard let window else { return nil }
+        let point = convert(NSPoint(x: bounds.midX, y: bounds.midY), to: nil)
+        guard let event = NSEvent.mouseEvent(
+            with: .rightMouseDown, location: point, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        else { return nil }
+        return menu(for: event)
+    }
 
     func demoDrop(on destination: NSView, target: MediaDropTarget) -> Bool {
         pane?.drop(media, on: destination, target: target) ?? false

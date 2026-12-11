@@ -63,9 +63,11 @@ enum DemoDriver {
     static func isPrepared(_ window: NSWindow) -> Bool { preparedWindow === window }
 
     /// Sizes the window's content to `contentSize`, centres it on the first Retina screen it
-    /// fits (any screen it fits otherwise), brings it to the front and activates the app: a
-    /// take records an ACTIVE window, since AppKit draws an inactive one differently and a key
-    /// press needs a key window (DV-5). Frame Job has no background launch mode to refuse.
+    /// fits (any screen it fits otherwise), re-applies the stored pane sizes, which the resize
+    /// rescaled (FV-63), brings it to the front and activates the app: a take records an ACTIVE
+    /// window, since AppKit draws an inactive one differently and a key press needs a key
+    /// window (DV-5). Frame Job has no background launch mode to refuse. Answers `describe` and
+    /// `panes`, the timeline's height and the inspector's width (0 while hidden) in points.
     static func prepare(_ window: NSWindow, contentSize: NSSize) throws -> [String: Any] {
         let size = window.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize)).size
         let fitting = NSScreen.screens.filter {
@@ -82,9 +84,21 @@ enum DemoDriver {
                             y: (visible.midY - size.height / 2).rounded()),
             size: size)
         window.setFrame(frame, display: true)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let editor = window.contentViewController as? EditorViewController
+        editor?.applyStoredPanes()
+        window.contentView?.layoutSubtreeIfNeeded()
         preparedWindow = window
         bringForward(window)
-        return describe(window)
+        var answer = describe(window)
+        if let editor {
+            let inspector = editor.inspectorContainer
+            answer["panes"] = [
+                "timeline": Double(editor.timelineContainer.frame.height),
+                "inspector": inspector.isHidden ? 0 : Double(inspector.frame.width),
+            ]
+        }
+        return answer
     }
 
     /// The one place the activation call is written (FV-4): `demo_prepare` and a run's single
@@ -142,11 +156,15 @@ enum DemoDriver {
         return result
     }
 
-    // MARK: - File ▸ Open… answered ahead (FV-9)
+    // MARK: - An open panel answered ahead (FV-9, FV-58)
 
-    /// The file a run's `panel {answer: open, file, ahead: true}` noted as File ▸ Open…'s next
-    /// answer: `ProjectDocumentController.beginOpenPanel` takes it once and shows no system
-    /// open panel, whose sidebar shows the person's own folders (DV-23).
+    /// The file a run's `panel {answer: open, file, ahead: true}` noted as the next open panel's
+    /// answer. Five sites take it once and show no system open panel, whose sidebar shows the
+    /// person's own folders (DV-23): File ▸ Open… (`ProjectDocumentController.beginOpenPanel`),
+    /// Add Media… (`EditorViewController.addMediaFiles`), a media row's Relink…
+    /// (`MediaPaneCommands.relink`), the Missing media sheet's Locate…
+    /// (`RelinkSheetController.locate`) and Add Background ▸ Image…
+    /// (`EditorViewController.addImageBackground(_:)`).
     private static var openAhead: URL?
 
     static func noteOpenAhead(_ file: URL) { openAhead = file }

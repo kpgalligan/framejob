@@ -172,6 +172,15 @@ extension EditorViewController {
         // its file does; only an image runs the whole timeline.
         panel.allowedContentTypes = [.image]
         panel.message = "Choose a picture to put behind everything."
+        #if FRAMEJOB_DEV_TOOLS
+        // A demo run's open answered ahead (spec §11 FV-58): no system panel.
+        if let url = DemoDriver.takeOpenAhead() {
+            DemoRun.later { [weak self] in
+                self?.addImageBackground(from: url, into: document, in: window)
+            }
+            return
+        }
+        #endif
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             self?.addImageBackground(from: url, into: document, in: window)

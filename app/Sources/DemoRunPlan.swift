@@ -164,6 +164,25 @@ struct DemoRunPlan {
         }))
     }
 
+    /// A row's context menu chosen from (spec §11 FV-62): a secondary click drawn, not posted
+    /// (`button: 1`, `drawn_only`), the `choose` row, and the item's action sent to its target as
+    /// a run-loop block in one undo group (FV-5). The menu is never shown, as a pop-up's is not.
+    mutating func rowMenuChoose(_ item: NSMenuItem, title: String, window: NSWindow) {
+        for (down, delay) in [(true, 0.06), (false, 0.12)] {
+            time += delay
+            let point = pointer
+            atoms.append((time, { [weak run] in run?.drawPress(down, at: point, button: 1) }))
+        }
+        time += 0.15
+        atoms.append((time, { [weak run, weak window] in
+            run?.record(["kind": "choose", "item": title])
+            DemoRun.later {
+                guard let action = item.action else { return }
+                DemoRun.grouped(window) { NSApp.sendAction(action, to: item.target, from: item) }
+            }
+        }))
+    }
+
     /// A click on a button that pops a menu, posted with a click's own delays, so the menu opens
     /// on screen and the item's edit lands in the app's own event (FV-40); then a
     /// `DemoMenuPick`, which runs a stage a tick until the menu has closed and the settle passed.
@@ -238,8 +257,8 @@ struct DemoRunPlan {
         }))
     }
 
-    /// A file noted as File ▸ Open…'s next answer, held `seconds` (FV-9). Logged as
-    /// `kind: panel` with `ahead`.
+    /// A file noted as the next adopted open panel's answer, held `seconds` (FV-9, FV-58).
+    /// Logged as `kind: panel` with `ahead`.
     mutating func openAhead(_ file: URL, seconds: Double) {
         atoms.append((time, { [weak run] in
             DemoDriver.noteOpenAhead(file)
@@ -312,7 +331,7 @@ struct DemoRunPlan {
         let point = pointer
         atoms.append((time, { [weak run] in
             run?.record(["kind": "scroll", "x": Double(point.x), "y": Double(point.y),
-                         "dy": Double(to.y - from.y)])
+                         "dx": Double(to.x - from.x), "dy": Double(to.y - from.y)])
         }))
         let samples = max(1, Int((seconds * 60).rounded()))
         let start = time

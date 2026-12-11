@@ -262,6 +262,10 @@ def main():
     if any(b.get("listen") for b in beats) and saved.get("audio_tracks") == 0:
         raise SystemExit("the recording holds no sound (record_screen answered audio_tracks 0), "
                          "and the story has a listen beat; nothing was assembled")
+    with open(work / "run-log.json") as f:  # a --reuse take's too (spec §11 FV-59)
+        panels = cues.system_panels(json.load(f))
+    if panels:
+        raise SystemExit(record.system_panel_refusal(panels))
     began = time.monotonic()
     with take.take_lock():
         assembled = assemble.assemble(story, beats, saved, work, out)

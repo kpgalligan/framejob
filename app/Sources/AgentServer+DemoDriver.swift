@@ -88,7 +88,9 @@ extension AgentServer {
                 + "activates the app: the one call that brings Frame Job forward. Answers the "
                 + "window's number (its CGWindowID), frame, content rect and screen in global "
                 + "points (top-left origin, y down), host_now, and whether the app is active "
-                + "and the window key.",
+                + "and the window key. The stored pane sizes are applied again after the window "
+                + "is sized, and panes answers them: {timeline: its height, inspector: its "
+                + "width, 0 while hidden} in points.",
             [
                 "width": ["type": "number", "description": "Content width in points, 320…4096 "
                     + "(1280 by default)."],
@@ -136,8 +138,13 @@ extension AgentServer {
             + "row the drag is drawn, not posted, and lands as its drop}; choose {target: {id} "
             + "or {label} of a pop-up, item: a row's title; the click is drawn, not posted; or "
             + "of a button that opens a menu (timelinebar.addshape): the click is posted, the "
-            + "menu opens on screen and the pointer is drawn to the item and clicks it}; "
-            + "scroll {target, seconds}; key {keys: e.g. cmd+z}; type {text: 1…200 printable "
+            + "menu opens on screen and the pointer is drawn to the item and clicks it; or a "
+            + "{media} row: a secondary click is drawn and the item of the row's own menu runs, "
+            + "the menu never shown}; scroll {target, by: [dx, dy] points, x right and y down, "
+            + "seconds: the scroll view holding the target moves until the target sits just "
+            + "inside its top (on the timeline also 24 pt right of the header column), whether "
+            + "or not it showed, or by the offset}; key {keys: e.g. cmd+z}; type {text: 1…200 "
+            + "printable "
             + "characters, no Return; rate 1…40 a second}; menu {path: titles, e.g. "
             + "[\"Clip\", \"Split\"]; state: a toggle's checkmark the step leaves}; wait "
             + "{seconds} or wait {until: \"idle\" (no export or analysis running), "
@@ -145,8 +152,10 @@ extension AgentServer {
             + "seconds, 20 by default, at most 300}; place {window: a window's title, at: [x, "
             + "y] fractions of the project window's content}; panel {answer: cancel, seconds: "
             + "the open or save panel in front gets its own Cancel}, panel {answer: open, file: "
-            + "an absolute path, ahead: true: the next File > Open… opens that file and shows "
-            + "no panel} or panel {answer: save, file: an absolute path, ahead: true: the next "
+            + "an absolute path, ahead: true: the next open panel (File > Open…, Add Media…, a "
+            + "media row's Relink…, the Missing media sheet's Locate… or Add Background > "
+            + "Image…) opens that file and shows none} or panel {answer: save, file: an "
+            + "absolute path, ahead: true: the next "
             + "export or Save Frame writes that file and shows no panel}; a plain save answer "
             + "and a choose answer are refused; pick {target: {id} or {label} of a color "
             + "swatch, color: \"#rrggbb\": the click is drawn, not posted, the swatch's own "
@@ -177,10 +186,11 @@ extension AgentServer {
                 + "during a drag or a modal too. Once it ends, log lists every pointer "
                 + "position (posted: its post time when it was re-timed at dispatch), press and "
                 + "release (drawn_only when not posted), key, typed character, menu, pop-up "
-                + "choice, scroll, placed window, panel answer, each sheet, modal "
+                + "choice, scroll (dx, dy), placed window, panel answer, each sheet, modal "
                 + "window or panel in front once its frame holds still (kind dialog, with past: "
-                + "how far it reaches past each content edge) and each step, with its host "
-                + "time t and global point, in time order.",
+                + "how far it reaches past each content edge, and file_panel: a system open or "
+                + "save panel) and each step, with its host time t and global point, in time "
+                + "order.",
             ["run": ["type": "integer", "description": "The id demo_run answered."]],
             required: ["run"])
     }

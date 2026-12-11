@@ -53,9 +53,21 @@ whole `expect`).
 ## Steps and targets
 
 Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` (`from`, `to` or
-`by`, `seconds`, `modifiers`), `slide`, `choose`, `pick` (`target`, `color: "#rrggbb"`), `scroll`,
-`key`, `type`, `menu` (`path`, `state`), `wait` (`seconds`, or `until` and `timeout`), `place` and
-`panel`. Each takes `glide` and `settle`; any other key is refused by name.
+`by`, `seconds`, `modifiers`), `slide`, `choose`, `pick` (`target`, `color: "#rrggbb"`), `scroll`
+(`target`, `by`, `seconds`), `key`, `type`, `menu` (`path`, `state`), `wait` (`seconds`, or
+`until` and `timeout`), `place` and `panel`. Each takes `glide` and `settle`; any other key is
+refused by name.
+
+- `scroll {"target": …}` brings a target on screen whether or not it shows (FV-61): an inspector
+  target (a `{"label"}`, an `in` target, a `{"section"}` header, a `{"look"}` tile, a marker's
+  name field) lands 8 pt under the inspector's top; a timeline target (`clip`, `edge`,
+  `timeline`, `ruler`, `playhead`, `action`, `marker`, `header`) lands 24 pt right of the header
+  column and its row 8 pt under the ruler, a hand scroll along the timeline. `scroll {"target":
+  {"id": "timeline.content"}, "by": [-200, 0]}` moves by an offset instead (x right, y down).
+  `--check` does not resolve a `scroll` step's target: bringing it on screen is the step's point.
+- A timed `wait {seconds}` posts nothing (FV-60): it never brings the take's window back over a
+  window the beat just opened (File ▸ Open…'s second project), so the next step that clicks
+  decides what is in front.
 
 - `pick {"target": {"label": "Tint", "in": "graphic.properties"}, "color": "#2a9d8f"}` sets an
   inspector color swatch (a graphic's color property, a text or shape color, a gradient stop):
@@ -74,8 +86,10 @@ Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` 
 - The inspector: `{"inspector": "Clip/Picture"}`, `{"section": "Transform"}` (a header; `click
   {state}` opens or closes it).
 - The viewer: `{"viewer": [x, y]}` in canvas pixels, `{"handle": {clip, "which"}}`.
-- `{"media": name}` (a drag from it is drawn, not posted, and lands in one undo step),
-  `{"word": text}`, `{"wheel"}`, `{"strip"}`, `{"curve"}`.
+- `{"media": name}` (a drag from it is drawn, not posted, and lands in one undo step;
+  `choose {"target": {"media": name}, "item": "Relink…"}` picks from the row's own menu, never
+  shown, with a drawn secondary click: the one door to Relink…, FV-62), `{"word": text}`,
+  `{"wheel"}`, `{"strip"}`, `{"curve"}`.
 - The Curves channel picker: `{"channel": "Hue"}` (Master, Red, Green, Blue, Hue or Sat) clicks
   that cell; pick the channel before a `{"curve"}` drag on a hue curve (FV-48).
 - Markers: `{"marker": name}` (or its whole id) is its flag on the ruler: `click` with `count: 2`
@@ -191,8 +205,20 @@ cloned into the take's folder and imported in order; a missing one is made by th
 `"make": {name: callable(path)}`, which also writes its row in `footage/CREDITS.md`.
 `"setup": callable(client, take)` makes MCP calls on the new project before the recording (place
 a clip, name it, add a track): `take` holds `media` (`{name: id}`), `project` (pass it as every
-call's `project`), `exports` and `folder`. The project is then saved, closed and opened again, so
-the undo stack starts empty and report.json's `take.history` is exactly what the take did.
+call's `project`), `exports`, `folder` and `media_folder`. The project is then saved, closed and
+opened again, so the undo stack starts empty and report.json's `take.history` is exactly what the
+take did.
+
+- `"unimported"` lists footage cloned into the take's media folder beside `media`'s and NOT
+  imported (it shares no name with `media`): a file the take itself opens, with `panel {answer:
+  "open", file: "$MEDIA/<name>", ahead: true}` before Add Media… (FV-59).
+- Everything the subject is handed lives under `/Users/Shared/Frame Job Demo` (FV-59): the
+  subject copy, the spend ledger and each attempt's home, media, Exports and project, so a path
+  the take shows (the Missing media sheet's, Settings' MCP pane's, a refusal's) names no home
+  folder and no machine folder. The lent keys, the recording copy and its folders stay in a
+  per-user temporary folder. One take at a time uses the folder; a take empties it first. A
+  `launch` value that is a path must be inside it, and a project that holds media outside the
+  attempt's folder is refused.
 
 - The copy starts from an empty preferences domain, so the inspector's sections and snapping are
   at their defaults. Snapping off goes in `"launch"` (`["-FrameJobSnappingEnabled", "NO"]`).
@@ -209,16 +235,23 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
 
 ## Panels and save panels
 
+- A take never shows a system open or save panel: its sidebar shows the person's own folders.
+  A take whose log has a `dialog` row with `file_panel` true is refused, and nothing is
+  assembled (FV-59).
 - A save is answered AHEAD: `panel {answer: "save", file: "$EXPORTS/<name>", ahead: true}` before
   the step that opens the save panel (the export sheet's Export…, File ▸ Save Frame…), which then
   shows no panel and writes into the take's own Exports folder; report.json's `take.exports`
   lists what landed, with its bytes. A plain `save` and `choose` are refused at parse.
-- A run that ends clears a save answered ahead (FV-19), and every cue starts a new run: put the
+- An open is answered AHEAD too: `panel {answer: "open", file: "$MEDIA/<name>", ahead: true}`,
+  `<name>` in `media` or `unimported`, before the step that opens the open panel: File ▸ Open…,
+  File ▸ Add Media… (imports it), a media row's Relink… (`choose {media, item: "Relink…"}`), the
+  Missing media sheet's Locate… and Clip ▸ Add Background ▸ Image… (FV-58).
+- A run that ends clears an answer given ahead (FV-19), and every cue starts a new run: put the
   `panel` step after the beat's last cue before the click it answers, in the same run. The
   prototype's first take put it first and the system save panel showed.
 - The export sheet is 807 pt tall: at the default 720 pt content its Export… is off camera. A
   story that presses it takes `"content": [1440, 810]`.
-- `panel {answer: "cancel"}` sends a panel in front its cancel.
+- `panel {answer: "cancel"}` is refused in a story: a take never shows a panel to cancel.
 - `place {window, at}` moves another window (the Export Queue, Settings) over the run's window.
 
 ## Pitfalls
@@ -228,12 +261,16 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
   shown; a `click` on a swatch opens the panel as a person's does, so a take never clicks one.
 - A move on the canvas inside a clip's action is held: put a handle drag before the action
   starts, as `demo_targets_proof.py` TF7 does.
-- An inspector section must be open and on screen for `in`: open it with a `click {section,
-  state: true}` and `scroll` to it first.
-- The save answered ahead is taken only by the export sheet's commit and Save Frame (FV-19); the
-  caption and graphic save panels, and the open panels, need their three lines when a video
-  needs them.
-- A JSON `true` is not a clip id, a track index or an action number: each is refused (FV-33).
+- An inspector section must be open for `in`: open it with a `click {section, state: true}`;
+  a `scroll` then reaches it, or the control in it, even below the fold.
+- A `scroll` brings its target on screen; a click on a target still off screen waits 3 s and
+  fails. Scroll to a far timeline time or an inspector row before the step that clicks it.
+- The save answered ahead is taken only by the export sheet's commit and Save Frame (FV-19), and
+  the open answered ahead only by the five open panels above (FV-58); the caption and graphic
+  save panels, Import Captions…, Import LUT…, a cursor file, a graphic's font and asset and a
+  camera log LUT show a system panel, which refuses the take.
+- A JSON `true` is not a clip id, a track index or an action number, and an id above
+  4294967295 is no id: each is refused (FV-33, FV-64).
 - A switch and a channel cell take no `state`: click a header switch or a Curves channel cell
   without it, and set the track's switch over MCP in `setup` when a take needs a starting value.
 - Return in a sheet's text field presses its default button; a click into a text field leaves
@@ -245,7 +282,7 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
   `title` (`fj-title`'s kicker, title, subtitle), `intro`, `explain`, `beats` (a list or a
   zero-argument callable), `outro` (`say`, optional `next`), `about` (`title`, `description`,
   `tags`); optional `captions`, `cloud`, `assistant`, `assistant_budget`, `cloud_seconds`,
-  `voice`, `music`, `music_volume`, `chip_at`.
+  `voice`, `music`, `music_volume`, `chip_at`, `unimported`.
 - Explainer beat: `name`, `say`, `overlays` (`[{name, props, at, duration, mark_words}]`: an
   `fj-card` or `fj-timeline` lights each row or clip as the narration reaches its words), `tail`
   (0.8 s past the line), `min`. An `fj-card`'s detail column starts 300 units in, or past its

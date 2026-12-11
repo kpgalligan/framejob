@@ -6,8 +6,10 @@ import AppKit
 /// House controls are read through `DemoDriverControls`, which throws when a reader is gone.
 extension DemoDriverTargets {
     /// The view an `{"id"}`, `{"button"}`, `{"label"}` or `{"slider"}` target names in one
-    /// window's visible views; the first visible match in view order wins.
-    static func view(for target: DemoTarget, among views: [NSView]) throws -> NSView? {
+    /// window's visible views; the first visible match in view order wins. With `showing` false
+    /// a label scrolled out of view names its control too (a `scroll` step's, FV-61).
+    static func view(for target: DemoTarget, among views: [NSView], showing: Bool = true) throws
+        -> NSView? {
         switch target {
         case .identifier(let id), .within(let id, _):
             return views.first { matches($0, id) }
@@ -23,9 +25,9 @@ extension DemoDriverTargets {
             }
             return nil
         case .label(let text):
-            return try labelled(text, among: views) { isControl($0) }
+            return try labelled(text, among: views, showing: showing) { isControl($0) }
         case .slider(let text):
-            return try labelled(text, among: views) {
+            return try labelled(text, among: views, showing: showing) {
                 ($0 as? NSSlider)?.isEnabled == true || $0 is InspectorSliderControl
             }
         default:
@@ -57,14 +59,14 @@ extension DemoDriverTargets {
     /// The first view `accepts` right of the non-editable label with this text, on the label's
     /// row (inside the label's own superview, level with it), or the `OptionCheckboxControl`
     /// whose own label it is (the checkbox draws its label, and its row's label column is
-    /// empty).
-    private static func labelled(_ text: String, among views: [NSView],
+    /// empty). With `showing` false the label need not show.
+    private static func labelled(_ text: String, among views: [NSView], showing: Bool,
                                  accepts: (NSView) -> Bool) throws -> NSView? {
         for view in views {
             if let box = view as? OptionCheckboxControl, accepts(box),
                try DemoDriverControls.label(of: box) == text { return box }
             guard let field = view as? NSTextField, !field.isEditable, field.stringValue == text,
-                  !field.visibleRect.isEmpty, let parent = field.superview
+                  !showing || !field.visibleRect.isEmpty, let parent = field.superview
             else { continue }
             let row = field.convert(field.bounds, to: nil)
             let onRow = views.filter { $0 !== field && $0.isDescendant(of: parent) && accepts($0) }
@@ -224,31 +226,55 @@ extension DemoDriverTargets {
         return nil
     }
 
-    /// What a `scroll` step moves (DV-18): the clip view of the scroll view holding the target,
-    /// its origin now and the origin that brings the target's top 8 pt inside the visible top
-    /// (clamped), and the point the pointer rests on: the middle of the scroll view's visible
-    /// width, a third of the way down.
-    static func scroll(to target: DemoTarget, in window: NSWindow) throws
+    /// Where a `scroll` step's target sits (spec §11 FV-61): a `DemoScrollKind`'s own place,
+    /// else a generic kind's view found whether or not it shows (its bounds, moved vertically to
+    /// 8 pt under the top), else the view the target names on screen.
+    static func scrollPlace(_ target: DemoTarget, among views: [NSView], window: NSWindow) throws
+        -> DemoScrollPlace? {
+        if case .custom(let kind) = target, let scrolled = kind as? DemoScrollKind {
+            return try scrolled.scrollPlace(among: views, in: window)
+        }
+        if let view = try view(for: target, among: views, showing: false) {
+            return .listed(view)
+        }
+        return try named(target, among: views, window: window).map { .listed($0) }
+    }
+
+    /// What a `scroll` step moves (DV-18, FV-61): the clip view of the scroll view holding the
+    /// target's place, its origin now and the origin that brings the place's left and top past
+    /// its lead (each axis the place moves), or the origin moved by `offset` (x right, y down as
+    /// a person sees it), clamped to the scroll view's range; and the point the pointer rests
+    /// on: the middle of the scroll view's visible width, a third of the way down.
+    static func scroll(to target: DemoTarget, by offset: CGVector?, in window: NSWindow) throws
         -> (clip: NSClipView, from: NSPoint, to: NSPoint, over: Hit)? {
         for candidate in searchOrder(window) {
             guard let views = try visibleViews(candidate),
-                  let view = try named(target, among: views, window: candidate),
-                  let scroll = view.enclosingScrollView, let document = scroll.documentView
+                  let place = try scrollPlace(target, among: views, window: candidate),
+                  let scroll = place.view.enclosingScrollView, let document = scroll.documentView
             else { continue }
             let clip = scroll.contentView
-            let rect = document.convert(view.bounds, from: view)
+            let rect = document.convert(place.rect, from: place.view)
             let visible = clip.bounds
-            let margin: CGFloat = 8
-            let wanted = document.isFlipped ? rect.minY - margin
-                : rect.maxY + margin - visible.height
-            let most = max(0, document.frame.height - visible.height)
-            let to = NSPoint(x: visible.minX, y: min(max(wanted, 0), most))
+            var to = visible.origin
+            if let offset {
+                to.x += offset.dx
+                to.y += document.isFlipped ? offset.dy : -offset.dy
+            } else {
+                if place.x { to.x = rect.minX - place.lead.width }
+                if place.y {
+                    to.y = document.isFlipped ? rect.minY - place.lead.height
+                        : rect.maxY + place.lead.height - visible.height
+                }
+            }
+            let mostX = max(0, document.frame.width - visible.width)
+            let mostY = max(0, document.frame.height - visible.height)
+            to = NSPoint(x: min(max(to.x, 0), mostX), y: min(max(to.y, 0), mostY))
             let frame = scroll.convert(scroll.bounds, to: nil)
             let over = Hit(window: candidate,
                            point: NSPoint(x: frame.midX, y: frame.maxY - frame.height / 3),
                            detail: "NSScrollView at \(Int(frame.minX)),\(Int(frame.minY)) "
                                + "\(Int(frame.width))x\(Int(frame.height)), scrolling by "
-                               + "\(Int(to.y - visible.minY))")
+                               + "\(Int(to.x - visible.minX)), \(Int(to.y - visible.minY))")
             return (clip, visible.origin, to, over)
         }
         return nil

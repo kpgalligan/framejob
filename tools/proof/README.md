@@ -34243,11 +34243,12 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.p
 The last five rows are the recorded runs, on the final instrument with the window on an unshaded
 screen.
 
-## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; twenty-one mutants; spec §11 FV-37, FV-38, FV-42, FV-52…FV-57)
+## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; twenty-eight mutants; spec §11 FV-37, FV-38, FV-42, FV-52…FV-57, FV-59, FV-61)
 
 The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19, FV3b's
-three (FV-42) by `S14 beat-end`, `S16 keep-failed`, `S20 bound` and `S20 expired`, and FV3i's
-(FV-52…FV-56) by S21–S25 (in `make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
+three (FV-42) by `S14 beat-end`, `S16 keep-failed`, `S20 bound` and `S20 expired`, FV3i's
+(FV-52…FV-56) by S21–S25 and FV3j's (FV-59, FV-61) by `S26 media`, `S27 panels`, `S28 root`,
+`S29 shown`, `S29 layout` and `S30 targets` (in `make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
 `tools/proof/work/demo-video-mutants/<name>/`, fresh per mutant: a copy of `tools/demo-video`
 (no `__pycache__`) and links to the tree's `tools/proof`, `app` and `designs`. The table is
 `MUTANTS = {name: (file, anchor, replacement, [rows])}`; the anchor must occur once in the
@@ -34277,6 +34278,13 @@ from its last line (`FAILED [...]`). No app, no ffmpeg, no network; not in `make
 | `cover-zoomed-beat` | `cues.caption_covers` checking a zoomed beat (FV3i) | S24 zoomed |
 | `cover-any-time` | `cues.caption_covers` checking a caption not on screen at the press (FV3i) | S24 time |
 | `plot-no-gutter` | `cues.plot_at`'s waveform fractions taken across the gutter (FV3i) | S25 |
+| `media-any-name` | `cues.validate` taking an open panel's `$MEDIA/<name>` that neither `media` nor `unimported` lists (FV3j) | S26 media |
+| `cancel-in-story` | `cues.validate` taking a `panel {answer: "cancel"}` (FV3j) | S26 media |
+| `system-panels-unread` | `cues.system_panels` reading no `file_panel` row (FV3j) | S27 panels |
+| `root-under-home` | `take.private_reason` taking a path under the home folder (FV3j) | S28 root |
+| `media-outside-nested` | `record.outside_media` reading only a media's own `path`, not its original's or cursor file's (FV3j) | S29 shown |
+| `keys-under-shown` | `record.subject_paths` taking the lent keys' folder inside the shown folder (FV3j) | S29 layout |
+| `scroll-target-checked` | `cues.targets` keeping a `scroll` step's target for `--check` (FV3j) | S30 targets |
 
 ```sh
 python3 tools/demo-video/selftest.py
@@ -34284,7 +34292,8 @@ python3 tools/proof/demo_video_mutants.py --mutant NAME
 python3 tools/proof/demo_video_mutants.py --all
 ```
 
-The recorded runs are in `designs/feature-videos.md`'s FV3a record (FV3i's in its own).
+The recorded runs are in `designs/feature-videos.md`'s FV3a record (FV3i's and FV3j's in their
+own).
 
 ## Road map "feature-videos" FV3b — the action lane's identifiers and `choose` on a menu button (`demo_lane_proof.py`; six mutants; spec §11 FV-39…FV-41, FV-46, FV-47, §7.9m)
 
@@ -34404,7 +34413,7 @@ T1, G1), `first-sample` (the read takes its first sample: L1, H1), `skips-asked-
 (`ticks < from` → `ticks <= from`: L1, H1), `window-one` (`reorderWindow` 1: L1), `no-bound`
 (the wait has no limit: B1, B2). `designs/feature-videos.md`'s FV3g holds the recorded runs.
 
-## Road map "feature-videos" FV3h — the channel, marker, header and look targets (`demo_names_proof.py`; eight mutants; spec §11 FV-48…FV-51, #687, §7.9m)
+## Road map "feature-videos" FV3h — the channel, marker, header and look targets (`demo_names_proof.py`; twelve mutants; spec §11 FV-48…FV-51, FV-64, #687, §7.9m)
 
 The probe `demo_names_probe.swift`, built through `swift_build.build` over `app/Sources` (no
 app), then one launch of the app under test on a scratch home, with `demo_driver_proof.SWITCH`,
@@ -34422,7 +34431,7 @@ a posted click on its header. Every build and every run goes through the screen 
 | P1 | The probe: a 224 × 24 pt `CurveChannelPicker` is an accessibility element, a radio group labelled "Curve channel", `curves.channels`; six children in order, radio buttons with their spoken names ("Hue vs Hue", "Hue vs Saturation" for the hue cells), `curves.channel.<raw>`, frame `cellRect(i)`, value 1 only on the edited channel, before and after a change to Hue |
 | P2 | The probe: `accessibilityPerformPress()` on the Sat cell answers true and `onSelect` got `.hueSat` once; a probe that does not build fails P1 and P2 by name |
 | NB1 | One step list per new kind (and `marker` with `field`), each with a bogus last step, refused naming that last step |
-| NB2 | Refused by name: `{"channel": "Luma"}`, `{"header": {"track": 0}}`, a switch `eye`, `{"marker": true}`, `field: "time"`, `{"look": ""}`, `{"look": "Vivid", "at": [0, 0]}` |
+| NB2 | Refused by name: `{"channel": "Luma"}`, `{"header": {"track": 0}}`, a switch `eye`, `{"marker": true}`, `field: "time"`, `{"look": ""}`, `{"look": "Vivid", "at": [0, 0]}`; and (FV3j, FV-64) `{"clip": 4294967296}` and `{"marker": 4294967296}`, one past `UInt32.max`, in their kinds' sentences |
 | NB3 | Never prepared: `wait {until}` over `channel`, `look`, `marker`, `header` and `marker` with `field`, each ends `done`, its hit starting `CurveChannelPicker`, `LookTileButton`, `TimelineContentView` or `InspectorNameField`, no `down` row |
 | NB4 | Never prepared, each a `wait {until}` failed at once (under 1 s, no `down` row): `{"marker": "Twin"}` by "2 markers are named Twin; name one by its id."; Near B's id by "the marker B's flag is not grabbable there: the timeline answers marker A."; the project unchanged; a frame of 3 pt or more at NB3's zoom fails the row as its instrument |
 | NF1 | The adjustment clip's Curves: `click {"channel": "Hue"}`, a drag from `{"curve": [120]}` to `[120, 60]`: `hue_hue` holds that point within a point's worth; Sat and `[240]` to `[240, 1.5]` in `hue_sat`; `master` unchanged |
@@ -34430,15 +34439,25 @@ a posted click on its header. Every build and every run goes through the screen 
 | NF3 | The Document tab: `click {"marker": "Marker 2", "field": "name"}`, ⌘A, `type` Bridge, Return: renamed, the other markers unchanged |
 | NF4 | Track 1's `lock` switch: locked, track 0 not; track 0's `hide` (named by its name): hidden, track 1 not; one ⌘Z each restores it, pressed only after a run that made its edit |
 | NF5 | The Look tiles: Black & White applies `black_white`, None removes the look |
+| NF6 | (FV3j; the window prepared again at 1280 × 720 so the inspector scrolls far enough) `scroll` to the Look tile None and a 1 s wait on it, then `scroll … by` the gap plus three quarters of its height: a strip shows, its centre above the top; the `scroll` row's `dy` must be the offset asked, else the row fails as its instrument; then a 1 s `wait {until: {"look": "None"}}` fails "did not appear" |
+| NF7 | The same for Marker 1's name field (`{"marker": <id>, "field": "name"}`) on the Document tab, at 1280 × 560 |
 | Z1 | No `Frame Job: ` line in the instance's log |
 
-The foreground rows run together under 60 s, after `demo_idle.gate` (spec §11 FV-46; a refusal
+The foreground tier is prepared at 1280 × 800 (since FV3j `demo_prepare` applies the pinned 300 pt
+timeline again, FV-63, and the Color sub-tab needs the taller window). The foreground rows run
+together under 75 s, after `demo_idle.gate` (spec §11 FV-46; a refusal
 fails every selected foreground row by name, never a skip). The mutants, each a tree copy's
 Debug app: `channel-cells-gone` → NF1, `channel-any-cell` → NF1, `marker-hit-unchecked` → NB4,
 `marker-first-match` → NB4, `marker-field-unnamed` → NF3, `header-kind-gone` → NF4,
-`header-row-unreflected` → NF4, `look-kind-gone` → NF5. A `--mutant` run whose wait refused
+`header-row-unreflected` → NF4, `look-kind-gone` → NF5, and FV3j's `clip-id-clamped` → NB2,
+`marker-id-clamped` → NB2, `look-centre-unchecked` → NF6, `field-centre-unchecked` → NF7. A `--mutant` run whose wait refused
 prints "mutant NAME: the control could not be performed — <sentence>" and exits 2 before any
-verdict: it is re-run, never scored. No persisting menu item is performed.
+verdict: it is re-run, never scored. A foreground row that fails with "another app has the front" (the
+screen asleep or locked) prints `OWED <row>`, counts as neither passed nor failed, and a plain run then
+exits 2 (1 on any failure); a `--mutant` run that meets one exits 2 before its verdict (FV3j). No
+persisting menu item is performed. A Release run shares the owner's defaults domain: run its
+foreground tier only with the owner at the Mac until #720 is fixed (a target below the inspector's
+fold reads as on screen, and FV3j's run dragged the pane divider).
 
 ```sh
 python3 tools/demo-video/screen_lock.py make app-debug
@@ -34447,4 +34466,51 @@ RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof
 python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_names_proof.py --mutant NAME
 ```
 
-The recorded runs are in `designs/feature-videos.md`'s FV3h record.
+The recorded runs are in `designs/feature-videos.md`'s FV3h record (FV3j's rows in its own).
+
+## Road map "feature-videos" FV3j — open panels ahead, a timed wait, `scroll` and the panes (`demo_reach_proof.py`; ten mutants; spec §11 FV-58…FV-64, §7.9m)
+
+One launch of the app under test on a scratch home, with `demo_driver_proof.SWITCH` and `PINS`,
+the timeline 245 pt and the inspector 320 pt (not the app's defaults, so a pane re-applied is told
+from one rescaled), track height 1, safe guides off, the Document tab's five sections pinned open
+and snapping off, all in the argument domain. It imports `demo_driver_proof`'s `Doc`, `check`
+and `launch`. The fixture over MCP: project `reach` (a 90 s text clip, markers M1…M12 at 1…12 s),
+`render_frame`'s PNG copied as `media/a.png` … `d.png` under the proof's scratch folder, `c.png`
+imported into `reach`, project `missing` holding `d.png` (saved, closed) and project `other`
+(saved, closed). Every build and every run goes through the screen lock.
+
+| Row | Claim |
+|---|---|
+| RB1 | The new vocabulary (`scroll` with `by` and to the timeline's and inspector's kinds, `choose` on a media row, an open answered ahead, a timed wait), each list with a bogus last step, is refused naming that last step; `by: [1]` and `by: "up"` are refused "Step 0: by is [dx, dy] in points: x to the right, y down." |
+| RB2 | Never prepared: `wait {seconds: 0.2}` ends `done` with no `activate` row; a `click` fails naming `demo_prepare` |
+| RF1 | `demo_prepare` at 1280 × 720, then 1600 × 900: `panes` 245 and 320 within 1 pt both times, and `snapshot_ui`'s `timeline` and `inspector` regions agree |
+| RF2 | An open answered ahead, then File ▸ Add Media…: a media's path is the file; no `dialog` row with `file_panel` true |
+| RF3 | The same through Clip ▸ Add Background ▸ Image… |
+| RF4 | `c.png` moved; an open ahead, then `choose {media: "c.png", item: "Relink…"}`: its path is the moved file, one drawn `down` with `button` 1, one `choose` row, no `file_panel` row |
+| RF5 | `d.png` copied and deleted; `missing` reopened shows the Missing media sheet; an open ahead and `click {button: "Locate…"}`: the sheet's layout dump reads the chosen path and "Change…"; `click {button: "Relink"}`: its path is the moved file |
+| RF7 | In a 1280 × 480 window, on the Document tab at its top, `{label: "Timecode", in: "Appearance"}` and `{section: "Markers"}` are below the fold: the section fails a 1 s wait, and the label (answered on screen there, #720) has its hit's top under the scroll view's bottom; `scroll` to each brings its top within 1 pt of 8 pt under the scroll view's top, its `scroll` row with `dy` not 0 and `dx` 0 |
+| RF8 | `{ruler: 35}` fails a 1 s wait; `scroll` to it logs `dx` > 0 and `dy` 0, and it then resolves 24 pt right of the header column within 1 pt; `scroll {id: "timeline.content", by: [-200, 0]}` logs `dx` −200 |
+| RF9 | File ▸ Save As… then `panel {answer: cancel, seconds: 1}`: a `dialog` row with `file_panel` true, and no file panel left up |
+| RF6 | Run last: an open ahead with `other`, File ▸ Open… and `wait {seconds: 1}` end `done` with no `activate` row, `other` open |
+| Z1 | No `Frame Job: ` line in the instance's log |
+
+Every row that can leave a system panel up cancels it in a `finally` (a `panel {answer: cancel}`
+run when `snapshot_ui`'s listing shows one). The foreground rows run together under 90 s, after
+`demo_idle.gate`; a row that fails with "another app has the front" (the screen asleep or locked)
+is printed OWED, never scored, and a `--mutant` run that meets it exits 2. The mutants, each a
+tree copy's Debug app: `addmedia-panel-shown` → RF2, `background-panel-shown` → RF3,
+`relink-panel-shown` → RF4, `locate-panel-shown` → RF5, `timed-wait-posts` → RB2, RF6,
+`panes-not-reapplied` → RF1, `section-onscreen-only` → RF7, `label-onscreen-only` → RF7,
+`timeline-scroll-vertical` → RF8, `file-panel-unflagged` → RF9; `section-onscreen-only` and
+`label-onscreen-only` are expected survivors (#720: an inspector view scrolled out still answers a
+non-empty `visibleRect`, so the guards they restore never bind). RF2–RF5 end with a 3 s timed
+wait, so a system panel that comes up late is logged. No persisting menu item is performed.
+
+```sh
+python3 tools/demo-video/screen_lock.py make app-debug
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_reach_proof.py [--only RF7]
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_reach_proof.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_reach_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV3j record.

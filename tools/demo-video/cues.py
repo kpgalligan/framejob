@@ -2,8 +2,8 @@
 FV-29, FV-30): how long a step takes, how a beat splits at its cues, which waits come out of the
 recording and where a host time lands in the cut, the caption cues, an overlay's marks, a focus's
 points, the dialog report, the listen spans, the crop, a key step's keycap chip and the chips
-thinned, a show's fit, a caption bar over a press, a scope's plot fractions, and the story's
-validation.
+thinned, a show's fit, a caption bar over a press, a scope's plot fractions, the system file
+panels a take showed, and the story's validation.
 
 Cut from Doctored's `scripts/demo-video/build.py`; no app, no ffmpeg and no network here, so
 `selftest.py` runs every function in `make test`. Times are host seconds (the run's log) or
@@ -23,7 +23,8 @@ VOICE_LEAD = 0.35  # a beat's narration starts this long after the beat
 CARD_OVERLAP = 0.5
 HOLD = 0.6         # a caption cue holds this long past its sentence when the next is far
 BUILDER_KEYS = ("chip", "cut", "expect", "late")  # step keys the builder reads, never sent
-EXPORTS = "$EXPORTS"  # a panel step's `file` folder: the take's own Exports folder
+EXPORTS = "$EXPORTS"  # a save panel step's `file` folder: the take's own Exports folder
+MEDIA = "$MEDIA"  # an open panel step's `file` folder: the attempt's media folder (FV-59)
 CANVAS = (1920, 1080)
 DEFAULT_CONTENT = (1280, 720)
 # A story's `format`: "long" (90-110 s: title, 2-3 explainer beats, app beats, outro) or
@@ -37,7 +38,8 @@ DROPPED = ("photo", "document", "make_document", "open", "files", "view", "model
            "app_folder", "youtube")
 STORY_KEYS = {"slug", "format", "pages", "media", "make", "setup", "launch", "content", "title",
               "intro", "explain", "beats", "outro", "about", "captions", "cloud", "assistant",
-              "assistant_budget", "cloud_seconds", "voice", "music", "music_volume", "chip_at"}
+              "assistant_budget", "cloud_seconds", "voice", "music", "music_volume", "chip_at",
+              "unimported"}
 APP_BEAT_KEYS = {"name", "say", "steps", "tail", "min", "zoom", "focus", "chip", "caption",
                  "listen", "tone", "show"}
 EXPLAIN_KEYS = {"name", "say", "overlays", "tail", "min"}
@@ -265,18 +267,21 @@ def slash_lines(story, beats):
     return [(where, text) for where, text in lines if isinstance(text, str) and "/" in text]
 
 
-def sent_step(step, exports=None):
+def sent_step(step, exports=None, media=None):
     """A step as the driver sees it: the builder's keys taken out, and a panel's
-    `"$EXPORTS/<name>"` file resolved to the take's Exports folder."""
+    `"$EXPORTS/<name>"` file resolved to the take's Exports folder and its `"$MEDIA/<name>"`
+    file to the attempt's media folder (FV-59)."""
     sent = {k: v for k, v in step.items() if k not in BUILDER_KEYS}
-    if sent.get("action") == "panel" and isinstance(sent.get("file"), str) \
-            and sent["file"].startswith(EXPORTS + "/"):
-        name = sent["file"][len(EXPORTS) + 1:]
-        sent["file"] = str(Path(exports or EXPORTS) / name)
+    if sent.get("action") == "panel" and isinstance(sent.get("file"), str):
+        for prefix, folder in ((EXPORTS, exports), (MEDIA, media)):
+            if sent["file"].startswith(prefix + "/"):
+                name = sent["file"][len(prefix) + 1:]
+                sent["file"] = str(Path(folder or prefix) / name)
+                break
     return sent
 
 
-def segments(beat, exports=None):
+def segments(beat, exports=None, media=None):
     """A beat's steps split at its cues: [(cue or None, lead, steps)]. A cue step,
     `{"cue": "words", "lead": seconds}`, is the builder's own: the steps after it start when the
     narration reaches those words (less `lead`, 0.15 s by default)."""
@@ -285,27 +290,30 @@ def segments(beat, exports=None):
         if "cue" in step:
             out.append((step["cue"], step.get("lead", 0.15), []))
         else:
-            out[-1][2].append(sent_step(step, exports))
+            out[-1][2].append(sent_step(step, exports, media))
     if not out[0][2]:  # a beat that opens on a cue still needs a run to mark its start
         out[0] = (None, 0.0, [{"action": "wait", "seconds": 0, "settle": 0}])
     return [seg for seg in out if seg[2]]
 
 
-def driver_steps(beat, exports=None):
+def driver_steps(beat, exports=None, media=None):
     """Every step of a beat the driver would run, in order, cues left out (`--check`)."""
-    return [sent_step(s, exports) for s in beat["steps"] if "cue" not in s]
+    return [sent_step(s, exports, media) for s in beat["steps"] if "cue" not in s]
 
 
 def targets(beats):
     """Every distinct target the beats name (a step's `target`, `from`, `to`, and a wait's
     `until` object), in first-seen order, leaving out a step marked `late` (its target appears
-    only mid-take)."""
+    only mid-take) and a `scroll` step's target (bringing an off-screen target on screen is the
+    step's point, FV-61)."""
     seen, out = set(), []
     for beat in beats:
         for step in beat["steps"]:
             if "cue" in step or step.get("late"):
                 continue
             for key in ("target", "from", "to", "until"):
+                if key == "target" and step.get("action") == "scroll":
+                    continue
                 value = step.get(key)
                 if isinstance(value, dict):
                     text = json.dumps(value, sort_keys=True)
@@ -462,6 +470,13 @@ def dialog_report(run_log, default_height=DEFAULT_CONTENT[1]):
     overflows = [d for d in dialogs if d["too_tall"] or d["too_wide"] or d["taller_than_default"]
                  or any(value > 1 for value in d["past"].values())]
     return dialogs, overflows
+
+
+def system_panels(run_log):
+    """Each system open or save panel a take showed (FV-59): `{title, controller, t}` of every
+    `dialog` row whose `file_panel` is true."""
+    return [{"title": e.get("title"), "controller": e.get("controller"), "t": e.get("t")}
+            for e in run_log if e.get("kind") == "dialog" and e.get("file_panel") is True]
 
 
 def crop(geometry, content, canvas=CANVAS):
@@ -623,9 +638,18 @@ def validate(story, beats):
     if not isinstance(media, list) or not all(isinstance(m, str) and m and os.sep not in m
                                               for m in media):
         _refuse(slug, "media is a list of file names in footage/")
-    extra = sorted(set(story.get("make", {})) - set(media))
+    unimported = story.get("unimported", [])
+    if not isinstance(unimported, list) or not all(isinstance(m, str) and m and os.sep not in m
+                                                   for m in unimported):
+        _refuse(slug, "unimported is a list of file names in footage/, cloned beside media's "
+                      "and not imported")
+    shared = sorted(set(unimported) & set(media))
+    if shared:
+        _refuse(slug, f"unimported names {shared}, which media lists too")
+    footage = set(media) | set(unimported)
+    extra = sorted(set(story.get("make", {})) - footage)
     if extra:
-        _refuse(slug, f"make names {extra}, which media does not list")
+        _refuse(slug, f"make names {extra}, which neither media nor unimported lists")
     for provider in story.get("cloud", []):
         if provider != "assemblyai":
             _refuse(slug, f"cloud {provider!r}: only \"assemblyai\"")
@@ -661,7 +685,17 @@ def validate(story, beats):
             if step.get("chip") is False and step.get("action") != "key":
                 _refuse(slug, f"beat {name!r}: \"chip\": False is a key step's alone (it drops "
                               "the keycap chip)")
-            if step.get("action") == "panel" and "file" in step and not (
+            if step.get("action") == "panel" and step.get("answer") == "cancel":
+                _refuse(slug, f"beat {name!r}: a panel's answer \"cancel\" is not taken: a take "
+                              "never shows a system file panel (answer it ahead)")
+            if step.get("action") == "panel" and step.get("answer") == "open":
+                file = step.get("file")
+                base = (file[len(MEDIA) + 1:] if isinstance(file, str)
+                        and file.startswith(MEDIA + "/") else "")
+                if not base or "/" in base or base not in footage:
+                    _refuse(slug, f"beat {name!r}: an open panel's file is \"{MEDIA}/<name>\", "
+                                  "<name> a file media or unimported lists")
+            elif step.get("action") == "panel" and "file" in step and not (
                     isinstance(step["file"], str) and step["file"].startswith(EXPORTS + "/")
                     and "/" not in step["file"][len(EXPORTS) + 1:]
                     and step["file"][len(EXPORTS) + 1:]):
