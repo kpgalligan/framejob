@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01LPfMdpwP3FxPbw5rzD5hpc",
+  "agent_id": "ad48276cb22410b25",
+  "subagent_type": "lc-reviewer",
+  "task_description": "Review #685 render_frame fix",
+  "token_usage": {
+    "input_tokens": 36,
+    "cache_creation_tokens": 122065,
+    "cache_read_tokens": 1545681,
+    "output_tokens": 15388,
+    "api_call_count": 18
+  },
+  "started_at": "2026-12-10T22:53:20.596251-05:00",
+  "completed_at": "2026-12-10T22:56:24.441917-05:00"
+}

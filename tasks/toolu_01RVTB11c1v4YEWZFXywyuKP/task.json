@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01RVTB11c1v4YEWZFXywyuKP",
+  "agent_id": "a858de01c2bbad495",
+  "subagent_type": "lc-triage",
+  "task_description": "Triage #685 render_frame fix",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 42022,
+    "cache_read_tokens": 77746,
+    "output_tokens": 908,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-10T21:31:08.117566-05:00",
+  "completed_at": "2026-12-10T21:31:16.420281-05:00"
+}

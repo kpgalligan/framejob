@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01R6dUZ1V8sZUrDNrxxNaQTH",
+  "agent_id": "a558188f0f657bb34",
+  "subagent_type": "lc-adversary",
+  "task_description": "Adversary on #685 spec",
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 143028,
+    "cache_read_tokens": 1297347,
+    "output_tokens": 40680,
+    "api_call_count": 14
+  },
+  "started_at": "2026-12-10T21:45:15.853764-05:00",
+  "completed_at": "2026-12-10T21:52:54.545673-05:00"
+}
