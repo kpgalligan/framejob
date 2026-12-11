@@ -1142,7 +1142,7 @@ copy of those frames deleted, and take 2 frames the bridge so the canvas ends at
 The other cuts keep clear of the face: Editor tour plays its first 0.5 s, Picture in picture
 0–1.3 s, Scopes places 4.0–6.0 s; Markers and range and S2 crop the edges away, and Adjustment clips pushes the right edge
 off the canvas. Grading basics places 4.0–8.0 s full frame but never plays it, and its thumbnails
-are about 10 px tall: no face reads in its cut. The orchestrator walked the four cuts that place the clip past 4 s (Adjustment clips, Grading basics, Markers and range, Exporting, and Exporting's written file) and S2's bridge shot frame by frame, and looked at the other ten contact sheets: no face in any. The clip's `footage/CREDITS.md` row now says where the people are and to use it only before 6.5 s or with its right edge off the canvas.
+are about 10 px tall: no face reads in its cut. The orchestrator walked the four cuts that place the clip past 4 s (Adjustment clips, Grading basics, Markers and range, Exporting, and Exporting's written file) and S2's bridge shot frame by frame, and looked at the other ten contact sheets: no face in any. At the owner's choice the clip's lower-right corner (x 3440–3840, y 1400–2160) is blurred from 6.5 s to its end, outside every framing the stories use, and its `footage/CREDITS.md` row says where the people are.
 
 **Lessons.** The iPhone HLG clips are open GOP: `render_frame` at a leading picture draws black in
 an SDR project and hangs in an HLG one (#685), so later rigs and set-up edits kept to other frames
