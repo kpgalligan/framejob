@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Dse5pstdhUmeWnkg2oWQem",
+  "agent_id": "ab8746e9bdcfd4da4",
+  "subagent_type": "lc-fixer",
+  "task_description": "Fix pass 2 driver targets",
+  "token_usage": {
+    "input_tokens": 14,
+    "cache_creation_tokens": 44409,
+    "cache_read_tokens": 275138,
+    "output_tokens": 3151,
+    "api_call_count": 7
+  },
+  "started_at": "2026-12-11T00:00:25.141894-05:00",
+  "completed_at": "2026-12-11T00:00:54.641709-05:00"
+}

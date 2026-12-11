@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_015aAdATcnF5vb6MfS6KcH6y",
+  "agent_id": "a4e9ad17afb994dcf",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "Final design driver targets",
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 65130,
+    "cache_read_tokens": 391021,
+    "output_tokens": 8326,
+    "api_call_count": 8
+  },
+  "started_at": "2026-12-10T23:18:06.904855-05:00",
+  "completed_at": "2026-12-10T23:19:36.160559-05:00"
+}

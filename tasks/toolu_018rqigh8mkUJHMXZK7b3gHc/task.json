@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_018rqigh8mkUJHMXZK7b3gHc",
+  "agent_id": "ad777bb8d6b272250",
+  "subagent_type": "lc-adversary",
+  "task_description": "Adversary on driver targets spec",
+  "token_usage": {
+    "input_tokens": 44,
+    "cache_creation_tokens": 168756,
+    "cache_read_tokens": 2466137,
+    "output_tokens": 43644,
+    "api_call_count": 22
+  },
+  "started_at": "2026-12-10T23:10:02.622515-05:00",
+  "completed_at": "2026-12-10T23:18:04.425061-05:00"
+}

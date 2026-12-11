@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_012TP4kWxkSdMNxdswnGrB3S",
+  "agent_id": "a91a4140a9b318c3b",
+  "subagent_type": "lc-reviewer",
+  "task_description": "Re-review 3 driver targets",
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 62193,
+    "cache_read_tokens": 371111,
+    "output_tokens": 3501,
+    "api_call_count": 8
+  },
+  "started_at": "2026-12-11T00:00:58.266443-05:00",
+  "completed_at": "2026-12-11T00:01:27.981909-05:00"
+}

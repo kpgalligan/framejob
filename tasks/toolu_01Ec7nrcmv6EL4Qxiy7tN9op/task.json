@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Ec7nrcmv6EL4Qxiy7tN9op",
+  "agent_id": "acabcea2acb40c4c7",
+  "subagent_type": "lc-triage",
+  "task_description": "Triage driver targets #687",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 42269,
+    "cache_read_tokens": 77926,
+    "output_tokens": 894,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-10T22:58:19.453302-05:00",
+  "completed_at": "2026-12-10T22:58:27.467629-05:00"
+}
