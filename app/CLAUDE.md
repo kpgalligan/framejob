@@ -2776,7 +2776,8 @@ the key map behind it.
   document's key also holds the media URLs `Playback.update` publishes, which
   `lookURLs(for:)` answers so the preview finds a LUT added or relinked after
   its composition was built (an export or `render_frame` key falls back to its
-  instruction's own map). Since CU3a2 (spec §11 CU-37) each key's cursor files
+  instruction's own map). A frame's key also holds `setDrawsFrom`/`drawsFrom`,
+  the first tick a pre-rolled one-frame read draws (spec §11 #685). Since CU3a2 (spec §11 CU-37) each key's cursor files
   too: `setMediaURLs(_:project:for:)` publishes the document's and wants its
   clips' tracks of `CursorTracks` (owner the key), `setCursorFiles` an export's
   or a frame's, `cursorFiles(for:)` what the compositor reads; `unregister`
@@ -2945,7 +2946,9 @@ the key map behind it.
   begun for an HLG composition or a paused playhead at the timeline's end.
   `tools/proof/insert_flash_probe.py` is its proof.
 - `Compositor.swift` (it keeps `lastComposedFrame`, set under its lock
-  after each frame finishes, for `PreviewHold`) · `MetalRenderer.swift` (`final class MetalRenderer`:
+  after each frame finishes, for `PreviewHold`; `serve` finishes a request
+  before its key's `drawsFrom` tick undrawn, a one-frame read's pre-roll,
+  spec §11 #685) · `MetalRenderer.swift` (`final class MetalRenderer`:
   the device, the pipelines, the caches and `render`; a pure move out of
   `Compositor.swift`, issue batch B95) · `Compositor+Sources.swift` (a
   layer's source texture: `source(for:…)`, `texture(from:)`) ·
@@ -3322,7 +3325,10 @@ the key map behind it.
   `ExporterWriter+Time.swift` ·
   `Exporter+Frame.swift` (the offline single frame, `renderFrame` /
   `renderFrameReported`, a pure move out of `Exporter.swift`, road map creator-jobs
-  CU3a2's toll; it carries the `copyCGImage` warning) · `Exporter+Cursor.swift`
+  CU3a2's toll; it carries the `copyCGImage` warning; a frame showing an
+  open-GOP file's leading picture goes to `DeepStillFrame.read` from
+  `FrameSeek.start`, and `RenderedFrame.timedOut` carries a bounded read's
+  timeout to `render_frame` and Save Frame, spec §11 #685) · `Exporter+Cursor.swift`
   (`ExportCursorWarning`, `waitForCursors`: an export waits for every clip's cursor
   track, a frame for its own, a failed file one warning per media, spec §11 CU-37;
   `cursorWarningSuffix` — " 1 cursor warning" / " N cursor warnings", then " (hover for
@@ -3448,6 +3454,10 @@ the key map behind it.
   8 bits (`shows`), and `read`: a deep frame through export's reader
   (`AVAssetReaderVideoCompositionOutput` at `64RGBAHalf`), spec §11 PR-9,
   PR-12 and PR-20; its image is in `FrameWriter.frameSpace` (§11 PR-11).
+  Since #685 `read` takes a start and a limit and runs on its own
+  `com.kgalligan.framejob.frame-read` `Thread`, which owns its reader and
+  alone cancels it (G-17); the caller waits each sample under an
+  `NSCondition` and gets `FrameRead` (`.image`, `.noFrame`, `.timedOut`).
 - `DeepVideoFrame.swift` — the one question `Exporter.renderFrameReported`
   asks after the build when its caller passes `keepsDepth` (`carriesDepth`:
   `render_frame` and Save Frame… as PNG or HEIC): `reads` is PR-20's graphic
@@ -3457,6 +3467,12 @@ the key map behind it.
   PR-12. `showsDeepSource` is PR-14's wider test (`isDeepSource`: a VP9
   `vpcC`, an HEVC `hvcC` or ProRes), asked after the generator answers an
   8-bit image.
+- `FrameSeek.swift` — an open-GOP file's leading pictures (spec §11 #685):
+  `leadIn` (over `AVSampleCursor`, a sample leads when the first full sync
+  found stepping back from it in decode order presents later than it does),
+  `start` (the nearest earlier composition frame inside the segment that
+  shows no leading picture, in media time), `readLimit` (120 s without a
+  sample) and the dev default `-RCDevFrameReadFault <s>`.
 - `FrameWriter.swift` — a `CGImage` and a format in, a URL out, no panel:
   Save Frame and `render_frame` both call `writeFrame`, so their PNGs are
   byte-identical by construction; `writeFrame` labels a rendered frame BT.709
@@ -5454,7 +5470,9 @@ prefetch's worker `Thread`s (`GraphicPrefetch.swift`, G-26, G-36), and the
 graphic browser's preview player — one `Thread` per player
 (`GraphicPreviewPlayer.swift`, G-45) and its `DispatchQueue.main.async`
 frame hop, and the browser's export `Thread`
-(`com.kgalligan.framejob.graphic-export`, G-46). Beyond the camera's
+(`com.kgalligan.framejob.graphic-export`, G-46), and the one-frame read's
+`Thread` (`com.kgalligan.framejob.frame-read`, `DeepStillFrame.swift`, spec
+§11 #685), which owns its reader and alone cancels it. Beyond the camera's
 two and the frame watch's, the recorder adds NO queue of its own:
 framework callbacks are stamped where they land and hopped to main. Colors,
 fonts and metrics come from `DS` tokens; shared controls go in

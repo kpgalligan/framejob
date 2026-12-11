@@ -179,6 +179,13 @@ extension AgentServer {
             project: project, urls: urls, at: time, maxWidth: maxWidth, options: options,
             graphics: graphics, keepsDepth: format.carriesDepth,
             cutoutWait: Exporter.frameCutoutWait)
+        // Spec §11 #685: a read with no picture for `FrameSeek.limit` seconds was stopped.
+        if rendered.timedOut {
+            throw ToolError(
+                message: "The frame at \(time) ticks was not read: no picture arrived in "
+                    + "\(Int(FrameSeek.limit)) seconds, so the read was stopped. Nothing was "
+                    + "written.")
+        }
         guard let image = rendered.image else {
             throw ToolError(
                 message: "No frame at \(time). Either the time is past the end of the timeline, "

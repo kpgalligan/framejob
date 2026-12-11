@@ -4,7 +4,7 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 The entries continue [`deepening.md`](deepening.md), so a citation never has to say which file. This
-file holds #601 and #654, and a new decision of this kind is appended here. It is new because
+file holds #601, #654 and #685, and a new decision of this kind is appended here. It is new because
 [`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
 
 - **#601 — a clip ripple closes up to the neighbour that begins inside a
@@ -158,3 +158,93 @@ file holds #601 and #654, and a new decision of this kind is appended here. It i
   unscored; eight hand mutants. Colour, orientation and whether the flush
   reaches the screen before the swap are the person's: `docs/manual-checks.md`
   PB-20.
+
+- **#685 — a one-frame render at an open-GOP file's leading picture is
+  read from the nearest earlier clean frame in its segment, by the reader,
+  and every one-frame read is bounded at 120 s with no sample.** (Recorded
+  before the code was verified; the issue's own expectation, from the HDR
+  feature video's render rigs.) `Exporter.renderFrameReported` is the one
+  function `render_frame`, File ▸ Save Frame…, a GIF's or an APNG's frames,
+  the eyedropper, the qualifier pick and the look thumbnails share. An
+  iPhone HLG clip remuxed by ffmpeg (and any libx265 file: open GOP is its
+  default) lists each CRA as a full sync sample in `stss`, marks no leading
+  sample in `sdtp`, and follows each CRA in decode order by three pictures
+  that present before it. An exact read of one of those starts decoding at
+  that CRA, the decoder drops the pictures that need the GOP before it, and
+  no source frame arrives. In an SDR project the generator composes the
+  black canvas (`sourceFrame(byTrackID:)` nil, the layer `.absent`). In an
+  HLG project `DeepStillFrame.read` reads every frame through
+  `AVAssetReader`, and the reader composes the same black frame — except
+  where the time showing a GOP's last leading picture holds its CRA inside
+  the frame after it, as an iPhone clip's 1/600 s presentation offset puts
+  it: there `copyNextSampleBuffer()` never returns, and because
+  `render_frame` is an off-main tool it holds the core's ONE serving thread
+  (`core/src/agent.rs` `serve`) under `AgentLane`'s lock, so every later
+  request, a new client's `initialize` included, waits behind it (measured
+  on the unfixed tree, `leading_frames_proof.py` H1, H2). A read that
+  starts on a frame that is neither a sync sample nor a leading picture is
+  already right: AVFoundation finds the file's earlier sync itself,
+  wherever the clip's in point is.
+  (a) The leading rule. A sample is a leading picture when the first full
+  sync sample found stepping back from it in decode order, itself first,
+  within `FrameSeek.reorderWindow` (128) samples, presents later than it
+  does; with no sync found it is not. Read off the file's sample table with
+  `AVSampleCursor`, whose times are the media's: a composition time is
+  mapped through its segment to the source track, then through the asset
+  track's own edit (a rate-1 mapping only; any other skips the track) to
+  the media.
+  (b) The clean start (`FrameSeek.start`). For each video track whose
+  segment at `t` shows a leading picture, the start is the nearest frame
+  presenting before it that is not a leading picture, found stepping back
+  in presentation order within `reorderWindow` samples, as a whole number
+  of the composition's frames before `t`, rounded up, at least one; it must
+  lie inside the segment and at or after 0. It is the nearest clean frame,
+  not the sync, so a clip trimmed or split mid-GOP still reaches a leading
+  picture in its first partial GOP. The read starts at the earliest start
+  any track asks for; when another track shows a leading picture there,
+  the start moves to that track's own, at most `FrameSeek.startRounds` (8)
+  times. A track with no clean frame inside its segment, or rounds spent,
+  answers nil, and the frame is read at `t` as before.
+  (c) A leading frame is read by the reader. When the start is not nil,
+  `DeepStillFrame.read` reads `[start, t + one frame)`, and its key's
+  frames before `t` are finished undrawn (`RecipeSource.setDrawsFrom`,
+  `Compositor.serve`: no render, no trial, no tap, no `composed`); the read
+  takes the first sample presenting at `t` or later. So such a frame is 16
+  bits a component whatever the generator would have answered — accepted:
+  a PNG of an 8-bit open-GOP source is 16-bit at those frames only. Its key
+  is marked deep exactly as a frame `DeepVideoFrame.reads` is. Every frame
+  that shows no leading picture keeps its bytes: the same door (generator
+  or reader), the same range, the same marks; `drawsFrom` is nil for every
+  key but a pre-rolled one-frame key.
+  (d) The bound. Every `DeepStillFrame.read` runs on a `Thread` of its own
+  (`com.kgalligan.framejob.frame-read`) that owns the reader and hands each
+  sample over under an `NSCondition`. The caller waits `FrameSeek.readLimit`,
+  120 s, for each sample; past it the read is abandoned and answers
+  `.timedOut`. The waiter never cancels the reader: an abandoned thread
+  cancels its own reader if its read ever returns, and otherwise stays
+  parked with its reader for the life of the process. G-17 stands as it is
+  — a reader is cancelled only by the loop that reads it — and an export's
+  own stuck read is not bounded here.
+  (e) The sentences. `render_frame`, before anything is written: "The frame
+  at <t> ticks was not read: no picture arrived in <N> seconds, so the read
+  was stopped. Nothing was written." Save Frame's alert: "The frame at the
+  playhead could not be read: no picture arrived in <N> seconds. Nothing
+  was saved." Every other caller takes the nil image as before.
+  (f) The dev default. `-RCDevFrameReadFault <s>` (Debug and Release only):
+  `FrameSeek.start` answers nil and the limit is s seconds, so a proof sees
+  the bound stop a read that never returns.
+  (g) Not done here, by name: the preview parked or seeked onto a leading
+  picture (`Playback.startSeek`, `AVPlayer.seek` at zero tolerance —
+  phase 2); a leading picture with no earlier clean frame inside its
+  segment (a clip whose in point is a leading picture, for the run of
+  leading pictures at its head), in a one-frame render, in playback and in
+  a movie export, which reads as before, under the bound; the other exact
+  seeks (`MediaImporter+ThumbnailSource.swift`, `AnalysisFrames.swift`,
+  `ReverseRenderer+Read.swift`, `ScrubGrains.swift`); a rewrapped copy with
+  an honest sync table; bounding the generator's `copyCGImage`; more
+  serving threads in the core.
+  (h) Proof: `leading_frames_proof.py` over its own open-GOP fixture (x265
+  open GOP, three leading pictures a GOP, every picture presenting 1/600 s
+  after its frame time) in SDR and HLG projects, trimmed mid-GOP, a GIF
+  across a keyframe, the bound under the dev default and the socket
+  answering after it, and Save Frame through the demo driver; six mutants.

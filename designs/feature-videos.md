@@ -1204,3 +1204,75 @@ and Height, and the Qualifier's 41 pt fields, four videos). Seen again, not refi
 
 **Owed:** the owner's review of the fourteen clean cuts; Change one colour's retake with a Hue vs
 Hue and a Hue vs Sat beat once #687 gives the picker a target; the nine pipeline items above.
+
+## FV3g — a one-frame render at an open-GOP file's leading pictures (#685, phase 1; 2026-12-10)
+
+`Exporter.renderFrameReported`, the one function behind `render_frame`, File ▸ Save Frame…, a
+GIF's or an APNG's frames, the eyedropper, the qualifier pick and the look thumbnails, now draws
+the right picture at an open-GOP file's leading picture, and every reader read it makes is
+bounded, so a read that never returns ends in a refusal and the agent's one serving thread is
+released (spec §11 #685, recorded in `deepening-6.md`).
+
+**What landed.** `FrameSeek.swift` (new): the leading rule over `AVSampleCursor` (`leadIn`: a
+sample leads when the first full sync found stepping back from it in decode order presents later
+than it does), the clean start (`start`: the nearest earlier composition frame inside the segment
+that shows no leading picture, mapped through the segment and the asset track's own rate-1 edit
+to media time, moved at most 8 times while another track leads there), `readLimit` 120 s and
+`-RCDevFrameReadFault <s>`. `DeepStillFrame.read` takes a start and a limit, reads on its own
+`com.kgalligan.framejob.frame-read` thread that owns and alone cancels its reader, waits each
+sample under an `NSCondition`, and answers `FrameRead` (`.image`, `.noFrame`, `.timedOut`).
+`Exporter+Frame.swift` asks `FrameSeek.start` after the build; a leading frame goes to the reader
+from that start with its key's first drawn tick set (`RecipeSource.setDrawsFrom`), and
+`Compositor.serve` finishes the requests before that tick undrawn. `RenderedFrame.timedOut`
+carries the timeout out: `render_frame` refuses "The frame at <t> ticks was not read: no picture
+arrived in <N> seconds, so the read was stopped. Nothing was written." before any write, and Save
+Frame's alert says "The frame at the playhead could not be read: no picture arrived in <N>
+seconds. Nothing was saved." Spec §7.9l and §7.4 mirror it; `screens.py`'s `NOT_SHOWN` has
+`RCDevFrameReadFault`; `tools/proof/README.md` has the proof's section.
+
+**The fixture, and a deviation from the brief.** The brief's x265 settings (`keyint=30`, adaptive
+B-frames) gave the first CRA only one leading picture, so the fixture is `keyint=32:
+min-keyint=32:…:b-adapt=0`: three leading pictures after each of keyframes 32, 64 and 96. With
+frames exactly on the 1/30 s grid the unfixed tree drew every leading picture black in both
+projects but never hung (in-app, and in a stand-alone `AVAssetReaderVideoCompositionOutput`
+harness, which sees the compositor asked with no source track at all). The owner's Trees clip
+hung the unfixed Debug app at 14.0 s in an HLG project (a 30 s client timeout; Rocks at 0.85,
+0.9 and 13.95 s answered): its pictures present 1/600 s after their frame times, so the time that
+shows a GOP's last leading picture holds the CRA inside the frame after it. The fixture copies
+that with `-video_track_timescale 600 -output_ts_offset 1/600 s`, which reproduced the hang in
+the harness and in the app; each row asks for the first frame time that shows a source frame.
+
+**The unfixed tree** (Debug built from `b3a864fc`, `--expect-red`): F1, L3, Z1 pass; L1, L2, T1 no
+bar at any of the nine leading pictures; G1's leading frame black; T2 and H1 frames 29 and 30
+black, frame 31 no answer in 60 s (instance stopped and relaunched); H2 a new client timed out at
+10 s; B1 no answer in 60 s (no refusal), B2 a new client timed out and the keyframe call no
+answer. "expected red … held". G1 was then moved to frame times 93–105 (the export snaps its range
+start to its 12.5 fps grid, which put the first range's leading frames off its frames); that form
+ran only on the fixed tree.
+
+**The final run** (Release after `make gate` PASS 574 s, `RC_PROOF_APP=release
+leading_frames_proof.py`): 12/12 rows, exit 0. Every leading picture right in all four render
+rows at 0.04–0.17 s a call; G1 93, 95, 98, 100, 103 right; H2 144 tools in 0.10 s; B1 the
+sentence in 5.12 s with no file; B2 144 tools in 0.14 s and keyframe 32 right. `make typecheck`
+0 errors and the 4 baseline warnings. All six mutants CAUGHT, each with every named row red and Z1 green (`--mutant`, each a tree copy built on Debug): `no-preroll` (L1 L2 T1 T2 G1 H1), `generator-kept` (L1 L2 T1 G1), `first-sample` (L1 H1), `skips-asked-frame` (L1 H1), `window-one` (L1), `no-bound` (B1 B2).
+
+**I1** (unscored): a clip trimmed to start on leading picture 30: `render_frame` there draws no bar
+(phase 1 does not reach it: no clean frame inside the segment), and its `h264` export from that
+point was still running after 60 s and was cancelled (on the unfixed tree too, after 300 s). A
+movie export that starts on a leading picture stalls in the export's own reader (G-17's accepted
+risk), so the queue stalls behind it.
+
+**P1** (unscored): `play_preview {digests: true}` played through leading picture 29 in order and
+`seek_to` it gave the same digest (`59311cdee4d82f58`) on both trees, while `render_frame` there
+is right only on the fixed tree; the digest itself was not compared with a picture, so whether
+the preview shows the bar there is not known from this run.
+
+**Not run:** `--fore --only S1` (Save Frame through the demo driver) needs an idle, unlocked Mac,
+so the orchestrator asks the owner first. `screens.py --only 01-welcome` against Release: P2
+fails on `RCDevDemoDriver` (`DemoDriver.swift`, FV1a), which no `PINS` or `NOT_SHOWN` row holds,
+on the base too; `RCDevFrameReadFault` is held, and the brief allows no other `screens.py` edit.
+Every other row passed (5 of 6).
+
+**Filed and applied after the review** (pass, two nits: `FrameSeek.start` opens an asset per call, and every reader read now skips samples before `t`, which no off-grid row reads): #714 I1's clip that starts on a leading picture (render, and the movie export stalling the queue; not low-priority), #715 phase 2 (the preview at a leading picture, P1's reading), #716 the other exact seeks (thumbnails, analysis, Reverse, scrub; unverified). The orchestrator applied the map entries in `app/CLAUDE.md` (`FrameSeek.swift`, `DeepStillFrame.swift`, `RecipeSource.swift`, `Compositor.swift`, `Exporter+Frame.swift`, and the frame-read `Thread` under "Hygiene") and `-RCDevFrameReadFault` in the root `CLAUDE.md`; #685 closed with the commit.
+
+**Owed:** S1's run (Save Frame through the demo driver, an idle Mac; the owner is asked); `screens.py`'s missing `RCDevDemoDriver` row (FV1a's, taken by the FV3i run).

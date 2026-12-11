@@ -325,6 +325,9 @@ NOT_SHOWN = {
                            "honoured (spec §11 CJ-26); no screen launches with it",
     "RCDevCursorLoadHold": "a dev launch default that holds each cursor file's load "
                            "(CursorTracks.swift); no screen launches with it",
+    "RCDevFrameReadFault": "a dev launch default that takes away a one-frame read's start "
+                           "before a leading picture and sets its no-sample limit "
+                           "(FrameSeek.swift, spec §11 #685); no screen launches with it",
     "RCDevRebuildHold": "a dev launch default that holds each preview rebuild's landing "
                         "(PlaybackRebuildLog.swift, spec §11 SW-4); no screen launches with it",
     "RCDevDerivedHidden": "a dev launch default with which new_project_from_range opens its "

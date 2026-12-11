@@ -115,17 +115,28 @@ extension Exporter {
         }
         let reads = DeepVideoFrame.reads(
             project, built, urls: urls, at: t, options: options, keepsDepth: keepsDepth)
+        // Spec §11 #685: a frame showing an open-GOP file's leading picture is read by the
+        // reader from the nearest earlier clean frame; nil for every other frame.
+        let lead = FrameSeek.start(built, at: t)
         // Spec §11 PR-15, PR-20, PR-21: a frame the reader reads, in a format that keeps depth,
         // draws its graphics and its gradient shapes deep (a frame that draws either is always
         // read here); every other frame keeps the dithered 8-bit raster.
-        if reads {
+        if reads || lead != nil {
             // PR-16: a gradient shape is drawn deep too, whether or not a graphic set is pinned.
             if keepsDepth { RecipeSource.shared.markDeep(key) }
             if keepsDepth { GraphicRegistry.shared.markDeep(key) }
+            // #685: the frames before `t` are passed over undrawn.
+            if lead != nil { RecipeSource.shared.setDrawsFrom(max(0, t), for: key) }
+            var picture: CGImage?
+            var timedOut = false
+            switch DeepStillFrame.read(built, at: t, from: lead, maxWidth: maxWidth) {
+            case .image(let read): picture = read
+            case .noFrame: break
+            case .timedOut: timedOut = true
+            }
             return RenderedFrame(
-                image: DeepStillFrame.read(built, at: t, maxWidth: maxWidth),
-                graphics: GraphicRegistry.shared.reports(for: key), cursorWarnings: cursorWarnings,
-                uncut: uncut)
+                image: picture, graphics: GraphicRegistry.shared.reports(for: key),
+                cursorWarnings: cursorWarnings, uncut: uncut, timedOut: timedOut)
         }
 
         let generator = AVAssetImageGenerator(asset: built.composition)
@@ -149,17 +160,21 @@ extension Exporter {
             drawsMatte(project, at: t, options: options)
         {
             RecipeSource.shared.markDeep(key)
-            image = DeepStillFrame.read(built, at: t, maxWidth: maxWidth) ?? image
+            if case .image(let deep) = DeepStillFrame.read(built, at: t, maxWidth: maxWidth) {
+                image = deep
+            }
         }
         // The generator's depth follows the lowest track that has video, so a
         // deep clip above an 8-bit one comes back 8-bit (spec §11 PR-14). A
         // frame already deep never asks, so HEVC or ProRes alone stays byte for
-        // byte; a read that fails keeps the generator's image.
+        // byte; a read that fails or times out keeps the generator's image.
         if keepsDepth, let shallow = image, shallow.bitsPerComponent <= 8,
             DeepVideoFrame.showsDeepSource(project, built, at: t, options: options)
         {
             RecipeSource.shared.markDeep(key)
-            image = DeepStillFrame.read(built, at: t, maxWidth: maxWidth) ?? image
+            if case .image(let deep) = DeepStillFrame.read(built, at: t, maxWidth: maxWidth) {
+                image = deep
+            }
         }
         return RenderedFrame(
             image: image, graphics: GraphicRegistry.shared.reports(for: key),

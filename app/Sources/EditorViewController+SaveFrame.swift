@@ -217,6 +217,8 @@ extension EditorViewController {
                 cutoutWait: Exporter.frameCutoutWait)
             if let image = rendered.image {
                 result = Result { try FrameWriter.writeFrame(image, as: format, to: url) }
+            } else if rendered.timedOut {
+                result = .failure(SaveFrameError.timedOut(seconds: Int(FrameSeek.limit)))
             } else {
                 result = .failure(SaveFrameError.noFrame)
             }
@@ -326,12 +328,17 @@ private enum SaveFrameError: LocalizedError {
     /// tick count in an alert is noise to the person reading it, and there is
     /// nothing here that could turn one into the sentence that would help.
     case noFrame
+    /// The reader had no picture for `seconds` and was stopped (spec §11 #685).
+    case timedOut(seconds: Int)
 
     var errorDescription: String? {
         switch self {
         case .noFrame:
             return "There is no frame at the playhead. The time is past the end of the "
                 + "timeline, the timeline is empty, or the media is missing."
+        case .timedOut(let seconds):
+            return "The frame at the playhead could not be read: no picture arrived in "
+                + "\(seconds) seconds. Nothing was saved."
         }
     }
 }

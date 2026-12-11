@@ -60,6 +60,10 @@ final class RecipeSource {
     /// for a row that keeps the depth, an offline frame's once it is known to come out deep.
     /// A document's own key is never marked, so the preview never is.
     private var deepKeys = Set<Int>()
+    /// Each pre-rolled one-frame key's first drawn tick (spec §11 #685): a read started before
+    /// a leading picture (`FrameSeek.start`) passes the frames before it, and the compositor
+    /// finishes those undrawn. Absent for every other key.
+    private var drawsFromTicks: [Int: Ticks] = [:]
     private var nextKey = 1
 
     /// What a key's cursor files are resolved from (`cursorSources`).
@@ -97,6 +101,7 @@ final class RecipeSource {
         cursorSources.removeValue(forKey: key)
         cursorWants.removeValue(forKey: key)
         deepKeys.remove(key)
+        drawsFromTicks.removeValue(forKey: key)
         // Released off this thread, never under the lock (CU-37 (e)): `Exporter.deinit` can
         // run inside `CursorTracks.wait`'s `cancelled()`, which holds the registry's lock that
         // `release` takes. Keys are never reused, so a late release drops no newer want.
@@ -224,6 +229,21 @@ final class RecipeSource {
         lock.lock()
         defer { lock.unlock() }
         return deepKeys.contains(key)
+    }
+
+    /// Marks `key`'s frames before `ticks` as passed over, until the key is unregistered
+    /// (spec §11 #685): `Exporter.renderFrameReported`, for a read `FrameSeek.start` moved.
+    func setDrawsFrom(_ ticks: Ticks, for key: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        drawsFromTicks[key] = ticks
+    }
+
+    /// `key`'s first drawn tick; nil for every key but a pre-rolled one-frame key's.
+    func drawsFrom(_ key: Int) -> Ticks? {
+        lock.lock()
+        defer { lock.unlock() }
+        return drawsFromTicks[key]
     }
 
     /// The options published under `key`, for a caller that has to carry

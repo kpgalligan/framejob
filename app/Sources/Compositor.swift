@@ -232,6 +232,12 @@ class Compositor: NSObject, AVVideoCompositing {
         let instruction = request.videoCompositionInstruction as? RecipeInstruction
         let key = instruction?.recipeKey ?? 0
         let ticks = CompositionBuilder.ticks(request.compositionTime)
+        // A one-frame read started before a leading picture passes these frames (spec §11
+        // #685): finished undrawn, with no render, trial, tap or `composed`.
+        if let from = RecipeSource.shared.drawsFrom(key), ticks < from {
+            request.finish(withComposedVideoFrame: destination)
+            return
+        }
         // A playing preview's prefetch follows the frame asked for (G-36 (d)).
         GraphicPrefetch.shared.reach(key, ticks: ticks)
         // The key is the whole ask: `RecipeSource.recipe(for:at:)` reads the

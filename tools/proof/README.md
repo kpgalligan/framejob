@@ -34352,3 +34352,45 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_click_soak.py -
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV3c record.
+
+## A one-frame render at an open-GOP file's leading pictures (`leading_frames_proof.py`; six mutants; spec §11 #685)
+
+**The instrument.** An MCP proof on its own instances (scratch `CFFIXED_USER_HOME` under
+`work/leading-frames/`; it stops only the pids it launched). It makes two fixtures with ffmpeg's
+`libx265`: 640 × 360, 30 fps, 4 s, HEVC Main 10 `hvc1`, `keyint=32:min-keyint=32:scenecut=0:
+open-gop=1:bframes=3:b-adapt=0`, so each keyframe but the first is a CRA followed in decode order
+by three pictures that present before it, and `-video_track_timescale 600 -output_ts_offset`
+1/600 s, so every picture presents just after its frame time as an iPhone clip's do. Source frame
+n is black with a white bar 5 px wide at x = 5n; `bt709.mov` is tagged BT.709, `hlg.mov` BT.2020
+HLG. A row asks for the first frame time that shows a source frame (from ffprobe's presentation
+times) and reads the bar back from the PNG, the GIF or the saved file: RIGHT is the bar at 5 × that
+frame. The docstring has every row's claim; `(c)` rows are controls.
+
+**Why the offset.** With frames on the grid (keyframe 32 at exactly 32/30 s) the unfixed tree drew
+every leading picture black in both projects and answered at once: the hang the issue saw needs
+the time showing a GOP's last leading picture to hold its CRA inside the frame after it, which the
+iPhone clips' 1/600 s presentation offset gives. With the offset the unfixed reader's
+`copyNextSampleBuffer()` never returns at that frame (T2, H1, B1 time out at 60 s) and a new
+client's `initialize` waits behind it (H2, B2 time out at 10 s). Frames 29 and 30 of each GOP are
+black but answered.
+
+**Bounds.** A `render_frame` the rows time (T2, H1, B1) goes over a client whose socket timeout is
+60 s; a new client's `tools/list` (H2, B2) over one of 10 s. A call that outlives its bound fails
+its row, and the instance is stopped and relaunched before the next row that needs it. The
+unscored I1's `h264` export is cancelled after 60 s: on the unfixed tree it never finished (a
+clip whose in point is a leading picture is out of phase 1, spec §11 #685 (g)).
+
+**The unfixed tree** (Debug built from `b3a864fc`, `--expect-red`, 2026-12-10): F1, L3 and Z1
+pass; L1, L2 and T1 draw no bar at any leading picture; G1's leading frame is black; T2 and H1
+draw frames 29 and 30 of the first GOP black and time out at 31; H2 and B2's new client time out;
+B1 times out at 60 s rather than refusing. "expected red … held".
+
+**S1** (`--fore --only S1`) needs an idle, unlocked Mac and the screen lock: it waits for
+`demo_idle.wait_for_idle()` and prints its refusal unscored, then drives File ▸ Save Frame…
+through the demo driver with a save answered ahead, as `demo_targets_proof.py`'s TF11.
+
+**Mutants** (`--mutant NAME`, each building a `tree_copy.py` copy): `no-preroll` (`FrameSeek.start`
+answers nil: L1, L2, T1, T2, G1, H1), `generator-kept` (`reads || lead != nil` → `reads`: L1, L2,
+T1, G1), `first-sample` (the read takes its first sample: L1, H1), `skips-asked-frame`
+(`ticks < from` → `ticks <= from`: L1, H1), `window-one` (`reorderWindow` 1: L1), `no-bound`
+(the wait has no limit: B1, B2). `designs/feature-videos.md`'s FV3g holds the recorded runs.

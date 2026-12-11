@@ -31,6 +31,9 @@ extension Exporter {
         let graphics: [GraphicReport]
         let cursorWarnings: [ExportCursorWarning]
         let uncut: [UInt32]
+        /// True when the reader gave the frame up after `FrameSeek.limit` seconds with no
+        /// sample (spec §11 #685); `image` is then nil.
+        var timedOut = false
     }
 
     /// Whether an export's graphics are drawn deep (spec §11 PR-15): true exactly when the
