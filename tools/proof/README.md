@@ -34243,11 +34243,11 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/insert_flash_probe.p
 The last five rows are the recorded runs, on the final instrument with the window on an unshaded
 screen.
 
-## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; twelve mutants; spec §11 FV-37, FV-38, FV-42)
+## Road map "feature-videos" FV3a — the pipeline's mutants (`demo_video_mutants.py`; twenty-one mutants; spec §11 FV-37, FV-38, FV-42, FV-52…FV-57)
 
-The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19, and
-FV3b's three (FV-42) by `S14 beat-end`, `S16 keep-failed`, `S20 bound` and `S20 expired` (in
-`make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
+The decisions FV3a added to `tools/demo-video/` are held by `selftest.py`'s rows S14–S19, FV3b's
+three (FV-42) by `S14 beat-end`, `S16 keep-failed`, `S20 bound` and `S20 expired`, and FV3i's
+(FV-52…FV-56) by S21–S25 (in `make test`); this instrument breaks each in a mirror and runs that mirror's selftest. A mirror is
 `tools/proof/work/demo-video-mutants/<name>/`, fresh per mutant: a copy of `tools/demo-video`
 (no `__pycache__`) and links to the tree's `tools/proof`, `app` and `designs`. The table is
 `MUTANTS = {name: (file, anchor, replacement, [rows])}`; the anchor must occur once in the
@@ -34268,6 +34268,15 @@ from its last line (`FAILED [...]`). No app, no ffmpeg, no network; not in `make
 | `chip-past-beat` | a beat's last step's chip searched on to the next beat's first step (FV3b) | S14 beat-end |
 | `keep-exports-in-place` | `record.keep_exports` removing the older copy before the new one is whole (FV3b) | S16 keep-failed |
 | `playable-unbounded` | `assemble.playable`'s ffmpeg with no timeout (FV3b) | S20 bound |
+| `keycap-bare-keys` | a bare key, and opt with a letter, given a keycap (`cues.keycap`, FV3i) | S21 keycap |
+| `auto-chip-crowded` | `cues.thin_chips` dropping no automatic keycap chip (FV3i) | S21 crowded |
+| `chip-false-anywhere` | `cues.validate` taking `"chip": False` on a step that is no key step (FV3i) | S21 refused |
+| `rec-ends-sentence` | `voice.sentences` ending a sentence at "Rec." before a number (FV3i) | S22 |
+| `show-trim-always` | `cues.show_fit` trimming a clip that ends at its show's end (FV3i) | S23 exact |
+| `show-no-slack` | `cues.show_fit` giving a movie no slack before its show's end (FV3i) | S23 slack |
+| `cover-zoomed-beat` | `cues.caption_covers` checking a zoomed beat (FV3i) | S24 zoomed |
+| `cover-any-time` | `cues.caption_covers` checking a caption not on screen at the press (FV3i) | S24 time |
+| `plot-no-gutter` | `cues.plot_at`'s waveform fractions taken across the gutter (FV3i) | S25 |
 
 ```sh
 python3 tools/demo-video/selftest.py
@@ -34275,7 +34284,7 @@ python3 tools/proof/demo_video_mutants.py --mutant NAME
 python3 tools/proof/demo_video_mutants.py --all
 ```
 
-The recorded runs are in `designs/feature-videos.md`'s FV3a record.
+The recorded runs are in `designs/feature-videos.md`'s FV3a record (FV3i's in its own).
 
 ## Road map "feature-videos" FV3b — the action lane's identifiers and `choose` on a menu button (`demo_lane_proof.py`; six mutants; spec §11 FV-39…FV-41, FV-46, FV-47, §7.9m)
 

@@ -293,13 +293,20 @@ def assemble(story, beats, saved, work, out):
             shown_media = call("import_media", path=str(path))["media"]
             row = next(m for m in call("get_project")["project"].get("media", [])
                        if m["id"] == shown_media)
-            if show["kind"] == "movie" and row.get("duration", 0) / TICKS < seconds:
-                raise RuntimeError(f"beat {show['beat']['name']!r}: {path.name} is "
-                                   f"{row.get('duration', 0) / TICKS:.2f} s, shorter than its "
-                                   f"{seconds:.2f} s show")
             shown_clip = new_id(call("add_clip", track=result_files, media=shown_media,
                                      at=ticks(show["from"])), "new_clips")
-            call("trim_end", clip=shown_clip, to=ticks(show["to"]))
+            placed_clip = next(c for c in call("get_project")["project"].get("clips", [])
+                               if c["id"] == shown_clip)
+            fit = cues.show_fit(show["kind"] == "still",
+                                (placed_clip["start"] + placed_clip["duration"]) / TICKS,
+                                show["to"])
+            if fit == "short":  # a movie ending more than SHOW_SLACK before its show (FV-54)
+                raise RuntimeError(f"beat {show['beat']['name']!r}: {path.name} is "
+                                   f"{placed_clip['duration'] / TICKS:.2f} s, shorter than its "
+                                   f"{seconds:.2f} s show (a movie may end at most "
+                                   f"{cues.SHOW_SLACK:g} s before its show)")
+            if fit == "trim":
+                call("trim_end", clip=shown_clip, to=ticks(show["to"]))
             if show["kind"] == "movie" and row.get("has_audio"):
                 call("set_audio", clips=[shown_clip], patch={"muted": True})
             show["size"] = [row["width"], row["height"]]
@@ -315,28 +322,35 @@ def assemble(story, beats, saved, work, out):
                      "x": x, "y": y, "width": width, "height": height},
                     fade_out=cues.SHOW_FADE, fade_in=cues.SHOW_FADE)
 
-        # Chips: the beat's own, one for every menu the take chose, a key's, a panel's and any
-        # other step's `chip`, and a cut wait's. Each chip ends before the next begins.
+        # Chips: the beat's own, one for every menu the take chose, a key's (a shortcut's keycap
+        # by itself, FV-52), a panel's and any other step's `chip`, and a cut wait's. A keycap
+        # chip the step did not ask for is left out when the next chip or show is too close
+        # (`cues.thin_chips`). Each chip ends before the next begins.
         planned = []
         for beat, mark in zip(beats, marks):
             if beat.get("chip"):
                 label, text = beat["chip"]
                 planned.append((on_timeline(mark["start"]) + 0.15,
                                 mark["end"] - mark["start"] - 0.4,
-                                dict(chip_base, label=label, text=text)))
+                                dict(chip_base, label=label, text=text), False))
             inside = [e for e in run_log if mark["start"] <= e["t"] <= mark["end"]]
             menu_steps = [s for s in beat["steps"] if s.get("action") == "menu"]
             for entry, step in zip([e for e in inside if e["kind"] == "menu"], menu_steps):
                 props = dict(chip_base, label="MENU", text=" ▸ ".join(entry["path"]))
                 props.update(step.get("chip", {}))
-                planned.append((on_timeline(entry["t"]) - 0.1, 3.0, props))
+                planned.append((on_timeline(entry["t"]) - 0.1, 3.0, props, False))
             for kind, action in (("key", "key"), ("panel", "panel")):
                 chosen = [s for s in beat["steps"] if s.get("action") == action]
                 for entry, step in zip([e for e in inside if e["kind"] == kind], chosen):
-                    if step.get("chip"):
+                    if kind == "key":
+                        keyed = cues.key_chip(step)
+                        if keyed is not None:
+                            planned.append((on_timeline(entry["t"]) - 0.1, 2.6,
+                                            dict(chip_base, **keyed), "chip" not in step))
+                    elif step.get("chip"):
                         props = dict(chip_base, label="KEY")
                         props.update(step["chip"])
-                        planned.append((on_timeline(entry["t"]) - 0.1, 2.6, props))
+                        planned.append((on_timeline(entry["t"]) - 0.1, 2.6, props, False))
             for action in sorted({s.get("action") for s in beat["steps"] if s.get("chip")}
                                  - {"menu", "key", "panel", "wait", None}):
                 chosen = [s for s in beat["steps"] if s.get("action") == action]
@@ -347,12 +361,14 @@ def assemble(story, beats, saved, work, out):
                     press = cues.chip_time(run_log, entry, mark["end"])
                     props = dict(chip_base, label=action.upper())
                     props.update(step["chip"])
-                    planned.append((on_timeline(press) - 0.1, 2.6, props))
+                    planned.append((on_timeline(press) - 0.1, 2.6, props, False))
         for a, b, waited, step in cuts:
             label, text = step["cut"].get("chip", ("WAIT", "{seconds:.0f} s shortened"))
             planned.append((on_timeline(a) - 0.8, 2.6,
-                            dict(chip_base, label=label, text=text.format(seconds=waited))))
+                            dict(chip_base, label=label, text=text.format(seconds=waited)),
+                            False))
         planned.sort(key=lambda chip: chip[0])
+        planned = cues.thin_chips(planned, [show["from"] for show in shows])
         for i, (at, seconds, props) in enumerate(planned):
             if i + 1 < len(planned):
                 seconds = max(0.5, min(seconds, planned[i + 1][0] - at - 0.15))
@@ -389,6 +405,7 @@ def assemble(story, beats, saved, work, out):
             "fade_out": ticks(2.5)})
         caption_cues = cues.caption_cues(lines)
         srt = cues.srt(caption_cues, out / f"{slug}.srt")
+        placed = []  # each fj-caption placed, (start, end, props) in cut seconds
         if story.get("captions"):
             for a, b, text in caption_cues:
                 props = {"text": text}
@@ -396,6 +413,9 @@ def assemble(story, beats, saved, work, out):
                     if where and start <= a < end:
                         props.update({k: where[k] for k in ("x", "y", "width") if k in where})
                 graphic(captions_track, "fj-caption", a, b - a, props)
+                placed.append((a, b, props))
+        # A caption bar over a press in an unzoomed beat (FV-55), a finding.
+        covers = cues.caption_covers(beats, marks, run_log, shown, on_timeline, placed)
         call("save_project")
 
         stills = out / "stills"
@@ -484,7 +504,7 @@ def assemble(story, beats, saved, work, out):
     return {"movie": str(movie), "export": state, "export_seconds": export_seconds,
             "seconds": round(total, 2), "cursor": landed, "zooms": zooms, "chips": len(planned),
             "cuts": [{"waited": round(w, 2), "removed": round(b - a, 2)} for a, b, w, _ in cuts],
-            "listens": listens, "warnings": warnings,
+            "listens": listens, "warnings": warnings, "caption_covers": covers,
             "shows": [{"beat": show["beat"]["name"], "file": show["path"].name,
                        "kind": show["kind"], "size": show["size"],
                        "from": round(show["from"], 3), "to": round(show["to"], 3)}

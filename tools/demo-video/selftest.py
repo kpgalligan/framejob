@@ -55,6 +55,24 @@ Runs in `make test`: no app, no ffmpeg, no network, nothing written outside a sc
 - S20: `assemble.playable` (spec §11 FV-42) over a stubbed `run`: `S20 bound` the ffmpeg call
   carries a timeout of at least 60 s, `S20 expired` a `TimeoutExpired` is refused in a sentence
   naming the file.
+- S21 (spec §11 FV-52): `S21 keycap` `cues.keycap` and `cues.key_chip` (a shortcut's keycap, a
+  bare key's and opt with a letter's none, a dict chip kept, `"chip": False` none); `S21 crowded`
+  `cues.thin_chips` (an automatic keycap chip under 0.65 s before the next kept chip or a show
+  dropped, at 0.65 s kept, an authored chip never dropped, 3-tuples answered); `S21 refused`
+  `cues.validate` refusing `"chip": False` on a menu and a click step, and taking it on a key step.
+- S22 (FV-53): `voice.sentences` keeps "Rec. 709" and "No. 2" whole and "U.S. Web", splits "No.
+  It does.", by shares and over a scratch `.alignment.json`.
+- S23 (FV-54): `cues.show_fit`: `S23 exact` a movie and a still ending at the show's end whole,
+  `S23 slack` a movie 0.08 s short whole and 0.2 s short short, `S23 kinds` a longer movie and a
+  shorter still trimmed.
+- S24 (FV-55): `S24 box` `cues.caption_box` (the default bar, `y` 310, two lines) and
+  `fj-caption.js`'s constants still there; `S24 point` `cues.canvas_point` puts a 16:9 content's
+  corners on the canvas's; `cues.caption_covers`: `S24 covers` a covered press reported with its
+  beat and an uncovered one not, `S24 zoomed` none in a zoomed beat or under a focus, `S24 time`
+  none outside the caption's span.
+- S25 (FV-56): `cues.plot_at` for a waveform and a parade's wells, and its four constants equal
+  to `ScopesPanelView.width`, `ScopeSlotView.inset`, `WaveformTraceView.gutter` and
+  `ParadeView.gap` read from app/Sources.
 
 Exit 1 on any failed row. The last line names the failed rows (`FAILED [...]`), which
 `tools/proof/demo_video_mutants.py` reads.
@@ -81,6 +99,7 @@ import fjcursor  # noqa: E402
 import record  # noqa: E402
 import spend  # noqa: E402
 import take  # noqa: E402
+import voice  # noqa: E402
 
 results = []
 
@@ -622,12 +641,184 @@ def s20():
     check("S20 expired", why.startswith(words), why)
 
 
+def s21_keycap():
+    caps = [cues.keycap(keys) for keys in ("cmd+z", "ctrl+cmd+u", "cmd+shift+z", "cmd+up",
+                                           "space", "opt+k")]
+    chips = [cues.key_chip({"action": "key", "keys": "cmd+z"}),
+             cues.key_chip({"action": "key", "keys": "space"}),
+             cues.key_chip({"action": "key", "keys": "space",
+                            "chip": {"text": "Space  ·  play"}}),
+             cues.key_chip({"action": "key", "keys": "cmd+a", "chip": False})]
+    ok = (caps == ["⌘Z", "⌃⌘U", "⇧⌘Z", "⌘Up", None, None]
+          and chips == [{"label": "KEY", "text": "⌘Z"}, None,
+                        {"label": "KEY", "text": "Space  ·  play"}, None])
+    check("S21 keycap", ok, f"keycaps {caps}, chips {chips}")
+
+
+def s21_crowded():
+    a, b, c, d = ({"text": name} for name in "abcd")
+
+    def thin(rows, shows=()):
+        return cues.thin_chips(rows, shows)
+
+    got = [thin([(0.0, 2.6, a, True), (0.56, 2.6, b, True)]),
+           thin([(0.0, 2.6, a, True), (0.65, 2.6, b, True)]),
+           thin([(0.0, 2.6, a, True), (0.56, 2.6, b, True), (1.12, 2.6, c, True)]),
+           thin([(0.0, 2.6, a, True), (0.39, 2.6, b, False)]),
+           thin([(0.0, 2.6, a, False), (0.39, 2.6, b, True)]),
+           thin([(1.0, 2.6, d, True)], [0.5, 1.4])]
+    want = [[(0.56, 2.6, b)],
+            [(0.0, 2.6, a), (0.65, 2.6, b)],
+            [(0.0, 2.6, a), (1.12, 2.6, c)],
+            [(0.39, 2.6, b)],
+            [(0.0, 2.6, a), (0.39, 2.6, b)],
+            []]
+    tuples = all(len(r) == 3 for rows in got for r in rows)
+    check("S21 crowded", got == want and tuples,
+          f"{[[r[2]['text'] for r in rows] for rows in got]}")
+
+
+def chip_story(step):
+    return {"slug": "t", "title": {}, "intro": "x", "outro": {"say": "y"}, "about": {},
+            "beats": [], "media": []}, [{"name": "Go", "say": "Hi.", "steps": [step]}]
+
+
+def s21_refused():
+    words = 'beat \'Go\': "chip": False is a key step\'s alone (it drops the keycap chip)'
+    whys = [refused(lambda: cues.validate(*chip_story(step)), words) for step in (
+        {"action": "menu", "path": ["Edit", "Undo"], "chip": False},
+        {"action": "click", "target": {"button": "OK"}, "chip": False})]
+    taken = refused(lambda: cues.validate(*chip_story({"action": "key", "keys": "cmd+a",
+                                                       "chip": False})), "")
+    check("S21 refused", whys == [None, None] and taken == "not refused",
+          f"menu {whys[0] or 'refused'}, click {whys[1] or 'refused'}, key {taken}")
+
+
+def s22():
+    text = ("Set Rec. 709 here. Pick No. 2 now. Simulate U.S. Web Coated. No. It does.")
+    want = ["Set Rec. 709 here.", "Pick No. 2 now.", "Simulate U.S. Web Coated.", "No.",
+            "It does."]
+    shares = [part for _, _, part in voice.sentences(str(SCRATCH / "none.m1.wav"), text, 4.0)]
+    (SCRATCH / "line.alignment.json").write_text(json.dumps({
+        "characters": list(text),
+        "character_start_times_seconds": [i * 0.01 for i in range(len(text))],
+        "character_end_times_seconds": [(i + 1) * 0.01 for i in range(len(text))]}))
+    aligned = voice.sentences(str(SCRATCH / "line.m1.wav"), text, 4.0)
+    begins, at = [], 0
+    for part in want:  # each part's first character, found in order
+        begins.append(text.index(part, at))
+        at = begins[-1] + len(part)
+    timed = len(aligned) == len(want) and all(
+        abs(a - begin * 0.01) < 1e-9 and abs(b - (begin + len(part)) * 0.01) < 1e-9
+        for (a, b, part), begin in zip(aligned, begins))
+    ok = shares == want and [part for _, _, part in aligned] == want and timed
+    check("S22", ok, f"{shares}, aligned {'timed' if timed else 'NOT timed'}")
+
+
+def s23_exact():
+    got = (cues.show_fit(False, 10.0, 10.0), cues.show_fit(True, 10.0, 10.0))
+    check("S23 exact", got == ("whole", "whole"), f"movie, still {got}")
+
+
+def s23_slack():
+    got = (cues.show_fit(False, 9.92, 10.0), cues.show_fit(False, 9.8, 10.0))
+    check("S23 slack", got == ("whole", "short"), f"0.08 s short, 0.2 s short {got}")
+
+
+def s23_kinds():
+    got = (cues.show_fit(False, 12.0, 10.0), cues.show_fit(True, 5.0, 10.0),
+           cues.show_fit(True, 12.0, 10.0))
+    check("S23 kinds", got == ("trim", "trim", "trim"), f"longer movie, shorter and longer "
+                                                        f"still {got}")
+
+
+def s24_box():
+    one = cues.caption_box("Hello there.")
+    lifted = cues.caption_box("Hello there.", {"y": 310})
+    two = cues.caption_box("x" * 80)
+    js = (HERE / "graphics" / "fj-caption.js").read_text()
+    missing = [n for n in ("default: 410", "default: 1536", "28 * u", "16 * u", "56 * u")
+               if n not in js]
+    ok = ((one[1], one[3]) == (906, 994) and (lifted[1], lifted[3]) == (806, 894)
+          and two[3] - two[1] == 144 and abs((one[0] + one[2]) / 2 - 960) < 1e-9 and not missing)
+    check("S24 box", ok, f"default {one}, y 310 {lifted}, two lines {two}, missing {missing}")
+
+
+GEOMETRY = {"source_frame": [0, 0, 172800, 111700], "movie_size": [3456, 2234]}
+
+
+def s24_point():
+    shown = cues.crop(GEOMETRY, [224, 198, 1280, 720])
+    corners = (cues.canvas_point(shown, 224, 198), cues.canvas_point(shown, 1504, 918))
+    ok = all(abs(a - b) < 1e-9 for got, want in zip(corners, ((0, 0), (1920, 1080)))
+             for a, b in zip(got, want))
+    check("S24 point", ok, f"{corners}")
+
+
+def covers(beats, marks, placed):
+    """`cues.caption_covers` over the S9 geometry: a press at canvas (960, 949.5), inside the
+    default bar, at host 103 s, after one at canvas (960, ~100), outside it, at 102 s."""
+    shown = cues.crop(GEOMETRY, [224, 198, 1280, 720])
+    log = [{"kind": "down", "t": 102.0, "x": 864, "y": 265},
+           {"kind": "down", "t": 103.0, "x": 864, "y": 831, "drawn_only": True}]
+    return cues.caption_covers(beats, marks, log, shown, lambda host: host - 80, placed)
+
+
+def s24_covers():
+    rows = covers([{"name": "Sheet", "zoom": False}], [{"start": 100.0, "end": 110.0}],
+                  [(20.0, 30.0, {"text": "Hello there."})])
+    want = [{"beat": "Sheet", "at": 23.0, "point": [960, 950], "box": [806, 906, 1114, 994],
+             "text": "Hello there."}]
+    check("S24 covers", rows == want, f"{rows}")
+
+
+def s24_zoomed():
+    placed = [(20.0, 30.0, {"text": "Hello there."})]
+    zoomed = covers([{"name": "Sheet"}], [{"start": 100.0, "end": 110.0}], placed)
+    focused = covers([{"name": "Before", "zoom": False, "focus": {"scale": 2, "beats": 2}},
+                      {"name": "Sheet", "zoom": False}],
+                     [{"start": 90.0, "end": 100.0}, {"start": 100.0, "end": 110.0}], placed)
+    check("S24 zoomed", zoomed == [] and focused == [], f"zoomed {zoomed}, focused {focused}")
+
+
+def s24_time():
+    rows = covers([{"name": "Sheet", "zoom": False}], [{"start": 100.0, "end": 110.0}],
+                  [(20.0, 22.0, {"text": "Hello there."})])
+    check("S24 time", rows == [], f"{rows}")
+
+
+def s25():
+    got = [cues.plot_at(0, 0.5), cues.plot_at(1, 0.5), cues.plot_at(0, 0, well=1),
+           cues.plot_at(1, 0, well=2)]
+    want = [[24 / 224, 0.5], [1.0, 0.5], [92 / 224, 0], [1.0, 0]]
+    close = all(abs(a - b) < 1e-9 for g, w in zip(got, want) for a, b in zip(g, w))
+    try:
+        cues.plot_at(0, 0, well=3)
+        bad_well = "not refused"
+    except ValueError:
+        bad_well = "refused"
+    sources = REPO / "app" / "Sources"
+    swift = []
+    for file, name in (("ScopesPanelView.swift", "width"), ("ScopeSlotView.swift", "inset"),
+                       ("WaveformTraceView.swift", "gutter"), ("ParadeView.swift", "gap")):
+        found = re.search(rf"static let {name}: CGFloat = (\d+)", (sources / file).read_text())
+        swift.append(int(found.group(1)) if found else None)
+    constants = [cues.SCOPE_PANEL, cues.SCOPE_INSET, cues.SCOPE_GUTTER, cues.PARADE_GAP]
+    check("S25", close and bad_well == "refused" and swift == constants,
+          f"{got}, well 3 {bad_well}, Swift {swift}, cues {constants}")
+
+
 def main():
     print("feature-video pipeline selftest (no app, no ffmpeg)")
     for name, body in (("S1", s1), ("S2", s2), ("S3", s3), ("S4", s4), ("S5", s5), ("S6", s6),
                        ("S7", s7), ("S8", s8), ("S9", s9), ("S10", s10), ("S11", s11),
                        ("S12", s12), ("S13", s13), ("S14", s14), ("S15", s15), ("S16", s16),
-                       ("S17", s17), ("S18", s18), ("S19", s19), ("S20", s20)):
+                       ("S17", s17), ("S18", s18), ("S19", s19), ("S20", s20),
+                       ("S21 keycap", s21_keycap), ("S21 crowded", s21_crowded),
+                       ("S21 refused", s21_refused), ("S22", s22), ("S23 exact", s23_exact),
+                       ("S23 slack", s23_slack), ("S23 kinds", s23_kinds), ("S24 box", s24_box),
+                       ("S24 point", s24_point), ("S24 covers", s24_covers),
+                       ("S24 zoomed", s24_zoomed), ("S24 time", s24_time), ("S25", s25)):
         row(name, body)
     import shutil
     shutil.rmtree(SCRATCH, ignore_errors=True)

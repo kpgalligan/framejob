@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""The feature-video pipeline's mutants (road map "feature-videos" FV3a and FV3b, spec §11 FV-37,
-FV-38, FV-42): each breaks one decision of FV3a or FV3b in a mirror of the tree, and
-`tools/demo-video/selftest.py` run there must fail exactly that mutant's rows.
+"""The feature-video pipeline's mutants (road map "feature-videos" FV3a, FV3b and FV3i, spec §11
+FV-37, FV-38, FV-42, FV-52…FV-57): each breaks one decision of FV3a, FV3b or FV3i in a mirror of
+the tree, and `tools/demo-video/selftest.py` run there must fail exactly that mutant's rows. FV3i's
+nine: a bare key's keycap, a crowded automatic keycap chip kept, `"chip": False` taken off a key
+step, "Rec. 709" split, a show's clip trimmed at its end, a movie given no slack, a caption checked
+in a zoomed beat, and at any time, and a scope plot's gutter forgotten.
 
     python3 tools/proof/demo_video_mutants.py --mutant NAME   # one mutant
-    python3 tools/proof/demo_video_mutants.py --all           # all twelve
+    python3 tools/proof/demo_video_mutants.py --all           # all twenty-one
 
 A mirror is `tools/proof/work/demo-video-mutants/<name>/`, made fresh for each mutant: a copy of
 `tools/demo-video` (no `__pycache__`) at `tools/demo-video`, and `tools/proof`, `app` and
@@ -100,6 +103,60 @@ MUTANTS = {
         "x: x0 + pad + column,",
         "x: x0 + pad + 300 * u,",
         ["S19"]),
+    # FV-52: a bare key (and opt with a letter) given a keycap.
+    "keycap-bare-keys": (
+        "tools/demo-video/cues.py",
+        "    if not fjcursor.is_shortcut(keys.lower()):\n        return None\n",
+        "",
+        ["S21 keycap"]),
+    # FV-52: an automatic keycap chip kept however close the next chip or show is.
+    "auto-chip-crowded": (
+        "tools/demo-video/cues.py",
+        "if following and min(following) - at < CHIP_FLOOR + CHIP_GAP - 1e-6:",
+        "if False:",
+        ["S21 crowded"]),
+    # FV-52: `"chip": False` taken on a step that is no key step.
+    "chip-false-anywhere": (
+        "tools/demo-video/cues.py",
+        """if step.get("chip") is False and step.get("action") != "key":""",
+        "if False:",
+        ["S21 refused"]),
+    # FV-53: "Rec." before a number ends a sentence again.
+    "rec-ends-sentence": (
+        "tools/demo-video/voice.py",
+        " + _KEEP_NUMBERED + ",
+        " + ",
+        ["S22"]),
+    # FV-54: a clip ending at its show's end trimmed (the "made no change" stop).
+    "show-trim-always": (
+        "tools/demo-video/cues.py",
+        "    if clip_end > show_end + 1e-6:\n",
+        "    if clip_end >= show_end - 1e-6:\n",
+        ["S23 exact"]),
+    # FV-54: a movie a little short of its show refused.
+    "show-no-slack": (
+        "tools/demo-video/cues.py",
+        "clip_end >= show_end - SHOW_SLACK - 1e-6",
+        "clip_end >= show_end - 1e-6",
+        ["S23 slack"]),
+    # FV-55: a press checked in a zoomed beat.
+    "cover-zoomed-beat": (
+        "tools/demo-video/cues.py",
+        """if beat.get("zoom", True) or index in focused:""",
+        "if index in focused:",
+        ["S24 zoomed"]),
+    # FV-55: a press checked against a caption not on screen then.
+    "cover-any-time": (
+        "tools/demo-video/cues.py",
+        "if n in found or not start <= at < end:",
+        "if n in found:",
+        ["S24 time"]),
+    # FV-56: a waveform's plot fractions taken across the gutter.
+    "plot-no-gutter": (
+        "tools/demo-video/cues.py",
+        "return [(SCOPE_GUTTER + x * plot) / body, y]",
+        "return [x, y]",
+        ["S25"]),
 }
 
 

@@ -1351,3 +1351,80 @@ scoring run stays owed.
 `doc.marker.<id>.name`; its `VideoPane+Curves.swift` entry the radio group and `CurveChannelCell`;
 its `DocumentPane.swift` entry the name field's identifier and label; the root `CLAUDE.md`'s list
 of the driver's targets gains marker, header, channel and look.
+
+## FV3i — the pipeline's owed items, phase 1 (2026-12-11)
+
+The owed items that live in `tools/demo-video/`'s Python and one proof table: FV3f's "Not filed"
+items 3, 4, 6 and 9, FV3e's item 2, and FV3g's missing `screens.py` row. Recorded in spec §11
+FV-52…FV-57 before the code (the next free ids). The driver's items are phase 2, a second spec.
+
+**What landed, per item.**
+- FV3f 3, a shortcut key's keycap (FV-52): `cues.keycap` draws a shortcut as its keycap (⌃ ⌥ ⇧ ⌘,
+  then the key: "⌃⌘U", "⇧⌘Z", "⌘Up"; none for a bare key or opt with a letter), and
+  `cues.key_chip` gives a `key` step a KEY chip of it by itself; a dict `chip` lays over it, a bare
+  key still needs its own, and `"chip": False` drops it. `cues.validate` refuses `"chip": False` on
+  any step that is no key step (the menu arm would raise on it after the take). In `assemble.py`
+  each planned chip carries whether it is automatic (a keycap chip with no `chip` key on its step),
+  and `cues.thin_chips` drops an automatic one when the next kept chip, or the next show, begins
+  less than 0.65 s after it, so it never meets the chip loop's 0.5 s floor over the next chip; an
+  authored chip is never dropped, and the loop that floors and places the chips is unchanged.
+- FV3f 4, "Rec." (FV-53): `voice.sentences` ends no sentence after a whole word of
+  `voice.ABBREVIATIONS` (Rec, No, Fig, vs, approx) when whitespace and a digit follow; "No. It
+  does" still splits, and every part stays a slice of the line.
+- FV3f 6, a show exactly as long as its file (FV-54): the assembly reads the shown clip's end after
+  `add_clip` and asks `cues.show_fit`: a clip past the show, or a shorter still, is trimmed; a
+  movie ending at the show's end or up to 0.1 s before it is left whole (no `trim_end`, which made
+  no change and stopped the assembly); earlier is refused in the old sentence with "(a movie may
+  end at most 0.1 s before its show)". The media-duration check before `add_clip` is gone.
+- FV3e 2, a caption over a press (FV-55): `cues.caption_covers` places every `down` row of a
+  `"zoom": False` beat under no focus on the canvas (`cues.canvas_point`) and checks it against
+  `cues.caption_box`, an estimate of `fj-caption.js`'s bar, grown by 8 px, of the caption on
+  screen then. `assemble` answers the rows as `caption_covers`, and `build.findings` adds one
+  `caption-covers-press` finding each.
+- FV3f 9, a scope's plot (FV-56): `cues.plot_at(x, y, well=None)` gives a waveform's or a parade
+  well's `at` past the 24 pt gutter, its four constants read against `ScopesPanelView.width`,
+  `ScopeSlotView.inset`, `WaveformTraceView.gutter` and `ParadeView.gap`. `STYLE.md` names
+  `choose` on `scopes.<slot>` and `plot_at`.
+- FV3g, `screens.py`: `NOT_SHOWN` gains `RCDevDemoDriver`.
+- `selftest.py` S21–S25 (thirteen rows), nine mutants in `demo_video_mutants.py` (twenty-one in
+  its table), `tools/proof/README.md`'s section and `STYLE.md` (Narration, Steps and targets, Zoom,
+  focus and chips, Showing a file, Captions, the findings list) follow (FV-57).
+- FV3f 1, the Welcome window: filed as #718, not built.
+
+**The runs.** `selftest.py`: 56/56 rows (the 43 before and the 13 new). All 28 stories pass
+`cues.validate`. `demo_video_mutants.py --all`: 21/21 mutants caught at exactly their rows; FV3i's
+nine: `keycap-bare-keys` [S21 keycap], `auto-chip-crowded` [S21 crowded], `chip-false-anywhere`
+[S21 refused], `rec-ends-sentence` [S22], `show-trim-always` [S23 exact], `show-no-slack` [S23
+slack], `cover-zoomed-beat` [S24 zoomed], `cover-any-time` [S24 time], `plot-no-gutter` [S25].
+`mutant_anchors.py` PASS (2,424 mutants); `spec_index_proof.py` 1483/1483. `make gate` PASS 140 s
+(names 2 s, test 137 s; typecheck, fmt, lint and app skipped, their inputs unchanged).
+`RC_PROOF_APP=release screens.py --only 01-welcome`: 6/6, P2 pass (102 key literals: 52 pinned,
+50 not shown). `build.py prototype --reuse` on a clone of the kept prototype take
+(`tools/proof/work/fv3i/`, nothing written under `~/devel/framejob-videos`): exit 0, 34.93 s, 4
+chips (as the kept report's), `caption_covers` [] (of its two `zoom: False` beats, Listen has
+no caption, and Export's two presses land at canvas y 1028 and 631, clear of the default bar's
+906–994), −14.0 LUFS at −2.2 dBTP; `findings`, row by
+row: `dialog-too-tall` (take: the export sheet, 480 × 807 pt in 1440 × 810 pt of content, taller
+than the default 720 pt), and `listen-not-heard` (assembly: the Listen beat's 1000 Hz at −91.0 dB
+inside its span and −46.2 dB outside). Both are in the kept report of 2026-12-07 with the same
+numbers, so neither is FV3i's.
+
+**Filed:** #718 (`ai-drafted`, `low-priority`, `feature-video`), a take cannot record the Welcome
+window or start a project from it.
+
+CLAUDE.md edits owed: none.
+
+**Owed:** phase 2, the driver: FV3f 2 (`panel {answer: open}` at Add Media…, Relink…, Locate…
+and Add Background ▸ Image…), FV3f 5 (a timed `wait` posts nothing), FV3f 8 (`scroll` to an
+off-screen section, and along the timeline), FV3e (a) (`demo_prepare` re-applies the stored pane
+sizes), and FV3h's two (the marker id above `UInt32.max`, and the center guard's proof row and
+mutant). The keycap chip, the crowded drop and the show fit ran in `assemble.py` on no take: the
+prototype has no shortcut key and no show, and `selftest.py` holds only the pure functions; they
+are owed to the next batch's first story with a shortcut key and a show. The stories whose key
+steps change at their next assembly: `backgrounds.py`'s two ⌘Z (the first dropped, the second
+chipped), and the ⌘A before a typed value, in `retype` (`effects.py`, `data_graphics.py`,
+`motion_graphics.py`, `screencast_graphics.py`, `social_graphics.py`) and in `transitions.py`'s
+Duration beat (its own steps, not `retype`): dropped when the typed value is short, chipped
+otherwise.
+
+**Review** (FV3i phase 1): pass, three nits. The orchestrator corrected FV-52's wording to the code (a key outside `KEY_NAMES` is upper-cased when one character and capitalized when longer). Left: two lines in `STYLE.md` and `tools/proof/README.md` run past the usual width, and a key step with `"chip": None` or `{}` counts as authored, so its keycap chip is never thinned (no story does this).

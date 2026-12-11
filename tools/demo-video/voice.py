@@ -114,13 +114,20 @@ def speak(text, folder, spec="say"):
     return wav, duration(wav)
 
 
+# Words whose full stop ends no sentence when a number follows (spec §11 FV-53): "Rec. 709",
+# "No. 2". Case as written; "No. It does" still splits.
+ABBREVIATIONS = ("Rec", "No", "Fig", "vs", "approx")
+_KEEP_NUMBERED = "".join(rf"(?!(?<=\b{re.escape(word)}\.)\s+\d)" for word in ABBREVIATIONS)
+
+
 def sentences(wav, text, spoken):
     """The line's sentences as (start, end, sentence) in seconds from the line's start: where
     each is spoken when the engine gave character timestamps, else a share of the line's
     length by character count."""
     # A dotted initialism ("U.S. Web Coated") ends no sentence: Doctored's color-management
-    # captions split "Simulate U.S." from the rest of its line.
-    parts = re.split(r"(?<=[.!?])(?<![A-Z]\.[A-Z]\.)\s+", text.strip())
+    # captions split "Simulate U.S." from the rest of its line. Nor does an abbreviation before
+    # a number ("Rec. 709", FV-53).
+    parts = re.split(r"(?<=[.!?])(?<![A-Z]\.[A-Z]\.)" + _KEEP_NUMBERED + r"\s+", text.strip())
     alignment = _alignment(wav)
     if alignment and "".join(alignment["characters"]) == text:
         starts, ends = alignment["character_start_times_seconds"], alignment["character_end_times_seconds"]

@@ -274,6 +274,9 @@ NOT_SHOWN = {
     "RCDevTipsSuite": "a dev launch default that moves the contribution reminder's counting "
                       "keys into a named `framejob.` suite and counts the instance, for "
                       "`tips_proof.py` L4 and L5 (TIP-7); no screen launches with it",
+    "RCDevDemoDriver": "a dev launch default that turns on the demo driver's three tools "
+                       "(DemoDriver.swift, spec §11 FV-1), read from the argument domain only; "
+                       "no screen launches with it",
     "FrameJobCompositorTiming": "a diagnostic switch for the compositor's timing log; nothing "
                                "on screen reads it",
     "RCFFmpegImport": "the opt-in ffmpeg rewrap policy, read at import; the fixtures import "

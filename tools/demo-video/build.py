@@ -149,6 +149,12 @@ def findings(report, saved, work):
             add("listen-not-heard", "assembly",
                 f"beat {listen['beat']!r}: {tone['hz']} Hz reads {inside} dB inside its span "
                 f"and {outside} dB outside, under {assemble.TONE_MARGIN_DB:g} dB apart")
+    for row in report.get("caption_covers", []):
+        left, top, right, bottom = row["box"]
+        x, y = row["point"]
+        add("caption-covers-press", "assembly",
+            f"beat {row['beat']!r}: the caption bar (about x {left}–{right}, y {top}–{bottom}) is "
+            f"over the press at ({x}, {y}), {row['at']} s into the cut: move the beat's caption")
     return out
 
 

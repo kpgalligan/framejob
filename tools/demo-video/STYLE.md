@@ -36,6 +36,8 @@ whole `expect`).
 - No "/" in a line: the voice reads it aloud (0.64 s on the slash of "In/out"). Say "the range
   you marked", "and" or "or" instead. Every mode of `build.py` prints `warning: <where>: the voice
   reads "/" aloud: <line>` for each line that has one (FV-38).
+- "Rec. 709" stays one caption: a full stop after Rec, No, Fig, vs or approx (`voice.ABBREVIATIONS`,
+  case as written) ends no sentence when a number follows it (FV-53). "No. It does" still splits.
 
 ## Timing
 
@@ -85,6 +87,11 @@ Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` 
   "lock" | "solo" | "mix"}}`.
 - The Look gallery: `{"look": "Black & White"}` clicks the tile of that name (`None` removes
   the look); the tile's middle must show, so bring the Look section on screen first.
+- The scopes: `choose {"target": {"id": "scopes.top"}, "item": "Parade"}` picks a slot's scope
+  (`scopes.<slot>`). `{"id": "scopes.<slot>.trace", "at": [x, y]}` is the whole trace, its
+  0/50/100 gutter included: `cues.plot_at(x, y)` gives the `at` for fractions of a waveform's
+  plot past the 24 pt gutter, and `cues.plot_at(x, y, well=0 | 1 | 2)` of a parade's red, green
+  or blue well (FV-56).
 - The toolbar and timeline bar have identifiers: `toolbar.play`, `timelinebar.split`, and the
   rest in FV-20.
 - `choose {"target": {"id": "timelinebar.addshape"}, "item": "Arrow"}` picks from Add Shape's
@@ -112,9 +119,16 @@ or a sheet's button; `--check` does not resolve it).
   takes every click. Its zoom is placed in uncut time, so a story cannot have both a focus and a
   cut wait.
 - Every menu step gets a chip over the top left of the canvas for 3 s; a step's `"chip"` props
-  change its text or place. A bare key (space, J, K, L) has no keycap, so give its step a `chip`
-  naming the key and what it did. A save answered ahead shows nothing on screen: chip the click
-  that writes it. A beat's `"chip": (label, text)` stays up through the beat.
+  change its text or place. A shortcut key step (⌘, ⌃, or ⌥ with an arrow, Return, Tab, Delete
+  or Esc) gets a KEY chip of its keycap by itself (⌃⌘U, ⇧⌘Z, ⌘Up; FV-52), and its `chip` props
+  change it. A bare key (space, J, K, L) has no keycap, so give its step a `chip` naming the key
+  and what it did. A save answered ahead shows nothing on screen: chip the click that writes it.
+  A beat's `"chip": (label, text)` stays up through the beat.
+- `"chip": False` drops a key step's keycap chip. It is a key step's alone: `validate` refuses
+  it on any other step by name.
+- A keycap chip a step did not ask for is left out when the next chip or show begins less than
+  0.65 s after it, so a quick ⌘A before a short typed value shows no chip. An authored chip is
+  never left out.
 - Any other step's chip lands at that step (FV-38): at its own press, else where its last move
   came to rest (a `move` step's chip appears as its glide stops), else when it began. Every chip
   ends 0.15 s before the next chip, and before the next show.
@@ -125,7 +139,7 @@ A beat can show a file its take saved, framed as the result over the cut (FV-37)
 `"show": {"file": "$EXPORTS/<name>", "seconds": 3.0, "label": "SAVED", "text": "<name>"}`, only
 `file` required. The file must be saved by a `panel {answer: "save", file}` step in that beat or
 an earlier one; a still (`.png`, `.jpg`, `.jpeg`, `.heic`), a `.gif` or a movie (`.mp4`, `.mov`,
-at least `seconds` long, muted). `seconds` is at least 2.
+muted; exactly `seconds` long, longer, or up to 0.1 s short, FV-54). `seconds` is at least 2.
 
 - The show is the beat's last `seconds`, ending 0.2 s before the beat does: the take holds the
   beat that long after its last step ends (`--plan` counts it), so the last step's result stays
@@ -163,6 +177,11 @@ stops it before anything is voiced: unmute the Mac first.
 `Captions` track (near the foot). A beat's `"caption": {"x", "y", "width"}` moves the cues that
 start in it (1080-line units from the frame's center, and the wrap width): beside a tall sheet,
 or away from what the line is about.
+
+A caption bar over a press is the finding `caption-covers-press` (FV-55), naming the beat, the
+bar's place and the press: move that beat's caption. It is checked only in `"zoom": False` beats
+under no focus, where the screen is unzoomed, and the bar's size is an estimate from
+`fj-caption.js`'s type, so a bar near a press in a zoomed beat is still yours to see.
 
 ## What the take opens
 
@@ -255,8 +274,8 @@ with the ones past the content as `dialog_overflows`.
 
 report.json's `findings` carry what the build saw itself (FV-32): each dialog past the content,
 a cursor problem, a graphic or export warning, loudness more than 0.5 LU from −14, a moved key of
-the owner's domain, a `Frame Job: ` line in a log, a flat picture, `take-audio-missing` and
-`listen-not-heard`. What you see that the build cannot goes in `out/<slug>/notes.md`. The scripts
+the owner's domain, a `Frame Job: ` line in a log, a flat picture, `take-audio-missing`,
+`listen-not-heard` and `caption-covers-press`. What you see that the build cannot goes in `out/<slug>/notes.md`. The scripts
 file nothing: the batch's filer step searches the open issues, then files one per problem with
 `ai-drafted`, `feature-video` and `low-priority` (unless it is urgent by the root CLAUDE.md's
 rule).

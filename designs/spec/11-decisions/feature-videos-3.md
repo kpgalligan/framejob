@@ -1,4 +1,4 @@
-# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, FV3d and FV3h, from 2026-12-09)
+# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, FV3d, FV3h and FV3i, from 2026-12-09)
 
 Part of spec §11, *Decisions made — do not re-litigate*. The index of every decision is
 [`README.md`](README.md). Part 1 is [`feature-videos.md`](feature-videos.md) (FV-1…FV-21, the
@@ -14,6 +14,9 @@ idle, unlocked Mac and pin their layout (FV3c's record: the targets proof's ten 
 FV-48…FV-51 were recorded at FV3h, before its code: #687 and FV3f's "Not filed" item 7, the
 controls a story step could not name (the Curves channel picker, a marker's flag and its
 Document-tab name field, a track header's switches and a Look tile).
+FV-52…FV-57 were recorded at FV3i, before its code: the pipeline's owed items that live in
+`tools/demo-video/`'s Python (FV3f's "Not filed" items 3, 4, 6 and 9, FV3e's item 2) and
+FV3g's missing `screens.py` row.
 The road map is `designs/feature-videos.md`; the tools are §7.9m.
 
 - **FV-43 — A posted press logs the app's state when it is posted and when it is dispatched;
@@ -244,3 +247,72 @@ The road map is `designs/feature-videos.md`; the tools are §7.9m.
   timeline's drawn marker flags and header switches get no accessibility element here: their
   views are in the frozen `TimelineView.swift` (residue for an issue), and no row or mutant
   holds the centre check of `look` and `marker` with `field` (owed in the record).
+
+- **FV-52 — A shortcut key step gets a keycap chip by itself; `"chip": False` drops it; a crowded
+  automatic keycap chip is left out.** `cues.keycap(keys)` draws a shortcut as its keycap: the
+  modifiers in the order ⌃ ⌥ ⇧ ⌘ (`KEY_GLYPHS`), then the key, named by `KEY_NAMES` (Return, Tab,
+  Space, Delete, Esc, Left, Right, Up, Down), or else upper-cased if one character and capitalized if longer ("ctrl+cmd+u" is "⌃⌘U", "cmd+shift+z"
+  "⇧⌘Z", "cmd+up" "⌘Up"); a key that is no shortcut by `fjcursor.is_shortcut` (a bare key, "opt"
+  with a letter) has none. `cues.key_chip(step)` is the props a `key` step's chip lays over the
+  chip base: none for `"chip": False`; a dict chip over `{"label": "KEY", "text": <keycap>}` (the
+  text only when there is a keycap); with no `chip` key, the keycap's chip, or none for a bare
+  key, which still needs its own `chip`. `"chip": False` is a key step's alone: `cues.validate`
+  refuses it on any other step by name (`beat '<name>': "chip": False is a key step's alone (it
+  drops the keycap chip)`), because the menu arm's `props.update(step.get("chip", {}))` would
+  raise on it after the take. A keycap chip a step did not ask for (no `chip` key) is
+  **automatic**, and `cues.thin_chips` drops it, deciding from the last planned chip to the first,
+  when the next kept chip, or the first show starting after it, begins less than
+  `CHIP_FLOOR + CHIP_GAP` (0.5 + 0.15 = 0.65 s, within 1e-6 s) after it: the chip loop's 0.5 s
+  floor would otherwise lay it over the next chip, as a quick ⌘A before a short typed value or
+  two ⌘Z in a row would. An authored chip is never dropped and keeps the loop's floor; the floor
+  and the 0.15 s gap do not change.
+
+- **FV-53 — "Rec. 709" ends no sentence.** `voice.sentences` does not split after a full stop
+  that ends a whole word of `ABBREVIATIONS` ("Rec", "No", "Fig", "vs", "approx", case as
+  written) when whitespace and a digit follow it: "Rec. 709" and "No. 2" stay in their sentence,
+  and "No. It does" still splits. The dotted-initialism rule ("U.S. Web") stays. Every part stays
+  a contiguous slice of the line, in order, so the alignment path's `text.index(part, at)` still
+  finds each.
+
+- **FV-54 — A show's clip is trimmed only when it runs past the show; a movie may end up to 0.1 s
+  early.** The assembly reads the shown clip's end from `get_project` after `add_clip` and asks
+  `cues.show_fit(still, clip_end, show_end)` (within 1e-6 s): a clip ending past the show is
+  `"trim"`; a still ending before it is `"trim"` too (`trim_end` stretches it, as before); a movie
+  ending at the show's end, or within `SHOW_SLACK` (0.1 s) before it, is `"whole"` and takes no
+  `trim_end` (which answered "made no change" for a movie exactly `seconds` long and stopped the
+  assembly); a movie ending earlier is `"short"`, refused in the old sentence with "(a movie may
+  end at most 0.1 s before its show)". The media-duration check before `add_clip` goes.
+
+- **FV-55 — The caption-over-press finding, `caption-covers-press`.** `cues.caption_covers` checks
+  every `down` row with `x` and `y` (posted or drawn) inside a beat's mark whose beat has
+  `"zoom": False` and lies under no beat's `focus` (a focus spans `focus.beats` beats): there the
+  screen is unzoomed, so `cues.canvas_point` places the press on the canvas from `cues.crop`'s
+  answer. A press is covered when its point is inside the box of the caption on screen at its
+  cut time (`start <= t < end`), grown by `CAPTION_MARGIN` (8). The box is `cues.caption_box`,
+  an estimate of `fj-caption.js`'s bar from its constants (21 px a character, pads 28 and 16, 56
+  a line, the wrap width 1536 and `y` 410 by default; the default one-line bar is y 906–994),
+  not a measurement. One row per beat and caption, its first covered press: `{"beat", "at",
+  "point", "box", "text"}` in `assemble`'s answer as `caption_covers`, and one finding each,
+  where `assembly`: `beat '<name>': the caption bar (about x <l>–<r>, y <t>–<b>) is over the
+  press at (<x>, <y>), <at> s into the cut: move the beat's caption`. A zoomed beat, a measured
+  bar and a keycap drawn by Frame Job's own `add_shortcut_overlays` are not taken.
+
+- **FV-56 — `cues.plot_at` and its four constants, pinned to the Swift sources.** A scope slot's
+  trace (`{"id": "scopes.<slot>.trace"}`) includes the waveform's 0/50/100 gutter, so a story's
+  `at` fraction is not of the plot. `cues.plot_at(x, y, well=None)` answers the `at` for
+  fractions of the plot: the body is `SCOPE_PANEL - 2 * SCOPE_INSET` (248 − 2 × 12 = 224) wide;
+  a waveform's plot starts past `SCOPE_GUTTER` (24) and is 200 wide; a parade's wells 0, 1, 2
+  (red, green, blue) are each 64 wide, `PARADE_GAP` (4) apart, after the gutter; another `well`
+  raises `ValueError`. The constants are `ScopesPanelView.width`, `ScopeSlotView.inset`,
+  `WaveformTraceView.gutter` and `ParadeView.gap`, and the selftest reads each from
+  `app/Sources`.
+
+- **FV-57 — The selftest's rows S21–S25, nine mutants and `screens.py`'s row.** `selftest.py`
+  gains `S21 keycap`, `S21 crowded`, `S21 refused` (FV-52), `S22` (FV-53), `S23 exact`, `S23
+  slack`, `S23 kinds` (FV-54), `S24 box`, `S24 point`, `S24 covers`, `S24 zoomed`, `S24 time`
+  (FV-55) and `S25` (FV-56), in `make test`. `demo_video_mutants.py` gains nine mutants, each
+  failing exactly its rows: `keycap-bare-keys` (S21 keycap), `auto-chip-crowded` (S21 crowded),
+  `chip-false-anywhere` (S21 refused), `rec-ends-sentence` (S22), `show-trim-always` (S23 exact),
+  `show-no-slack` (S23 slack), `cover-zoomed-beat` (S24 zoomed), `cover-any-time` (S24 time) and
+  `plot-no-gutter` (S25); twenty-one in its table, not in `make test` or the gate. `screens.py`'s
+  `NOT_SHOWN` gains `RCDevDemoDriver` (`DemoDriver.swift`, FV-1), which no screen launches with.

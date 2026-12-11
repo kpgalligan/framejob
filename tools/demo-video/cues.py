@@ -1,7 +1,9 @@
 """The pure arithmetic of a feature-video build (road map "feature-videos" FV0, spec §11
 FV-29, FV-30): how long a step takes, how a beat splits at its cues, which waits come out of the
 recording and where a host time lands in the cut, the caption cues, an overlay's marks, a focus's
-points, the dialog report, the listen spans, the crop, and the story's validation.
+points, the dialog report, the listen spans, the crop, a key step's keycap chip and the chips
+thinned, a show's fit, a caption bar over a press, a scope's plot fractions, and the story's
+validation.
 
 Cut from Doctored's `scripts/demo-video/build.py`; no app, no ffmpeg and no network here, so
 `selftest.py` runs every function in `make test`. Times are host seconds (the run's log) or
@@ -9,9 +11,11 @@ seconds of the cut; points are global (top-left origin, y down) or the movie's p
 """
 
 import json
+import math
 import os
 from pathlib import Path
 
+import fjcursor
 import voice
 
 WARMUP = 2.0       # seconds of recording before the first beat
@@ -172,6 +176,21 @@ def show_layout(size, canvas=CANVAS):
             "window": [canvas[0] / 2 - width / 2, middle - height / 2, width, height]}
 
 
+SHOW_SLACK = 0.1  # seconds a shown movie may end before its show does (FV-54)
+
+
+def show_fit(still, clip_end, show_end):
+    """What the assembly does with a shown clip ending at `clip_end` (cut seconds) for a show
+    ending at `show_end` (FV-54): "trim" a clip past the show, or a still ending before it
+    (`trim_end` stretches it); "whole" for a movie ending at the show's end or up to SHOW_SLACK
+    before it (a `trim_end` there makes no change); "short" for a movie ending earlier."""
+    if clip_end > show_end + 1e-6:
+        return "trim"
+    if still:
+        return "trim" if clip_end < show_end - 1e-6 else "whole"
+    return "whole" if clip_end >= show_end - SHOW_SLACK - 1e-6 else "short"
+
+
 # ---------------------------------------------------------------- chips and lines
 
 def chip_time(run_log, entry, beat_end):
@@ -187,6 +206,53 @@ def chip_time(run_log, entry, beat_end):
         return press
     moves = [e["t"] for e in inside if e["kind"] == "move"]
     return moves[-1] if moves else entry["t"]
+
+
+# A shortcut's keycap (FV-52): the modifiers in this order, then the key.
+KEY_GLYPHS = (("ctrl", "⌃"), ("opt", "⌥"), ("shift", "⇧"), ("cmd", "⌘"))
+KEY_NAMES = {"return": "Return", "tab": "Tab", "space": "Space", "delete": "Delete", "esc": "Esc",
+             "left": "Left", "right": "Right", "up": "Up", "down": "Down"}
+CHIP_FLOOR, CHIP_GAP = 0.5, 0.15  # a chip's shortest life, and the gap before the next chip or show
+
+
+def keycap(keys):
+    """A shortcut's keycap ("ctrl+cmd+u" is "⌃⌘U", "cmd+up" "⌘Up"), or None for a key that is
+    no shortcut (`fjcursor.is_shortcut`: a bare key, opt with a letter)."""
+    if not fjcursor.is_shortcut(keys.lower()):
+        return None
+    tokens = keys.lower().split("+")
+    key = tokens[-1]
+    glyphs = "".join(glyph for name, glyph in KEY_GLYPHS if name in tokens[:-1])
+    return glyphs + KEY_NAMES.get(key, key.upper() if len(key) == 1 else key.capitalize())
+
+
+def key_chip(step):
+    """The props a `key` step's chip lays over the chip base, or None for no chip (FV-52): none
+    for `"chip": False`; a dict chip over the keycap's; with no `chip`, the keycap's, or none
+    for a bare key (which needs its own `chip`)."""
+    chip = step.get("chip")
+    if chip is False:
+        return None
+    cap = keycap(step["keys"])
+    if isinstance(chip, dict):
+        return {"label": "KEY", **({"text": cap} if cap else {}), **chip}
+    return {"label": "KEY", "text": cap} if cap else None
+
+
+def thin_chips(planned, show_starts=()):
+    """The planned chips, [(at, seconds, props, automatic)] sorted by `at`, with each automatic
+    one (a key step's keycap chip it did not ask for) left out when the next kept chip, or the
+    first show starting after it, begins less than CHIP_FLOOR + CHIP_GAP after it (FV-52);
+    decided from the last to the first. Answers the kept rows as (at, seconds, props)."""
+    kept = []
+    for at, seconds, props, automatic in reversed(planned):
+        if automatic:
+            following = [kept[0][0]] if kept else []
+            following += [start for start in show_starts if start > at]
+            if following and min(following) - at < CHIP_FLOOR + CHIP_GAP - 1e-6:
+                continue
+        kept.insert(0, (at, seconds, props))
+    return kept
 
 
 def slash_lines(story, beats):
@@ -417,6 +483,91 @@ def crop(geometry, content, canvas=CANVAS):
             "height": ch * ppp, "ppp": ppp, "sx": sx, "sy": sy, "scale": scale, "patch": patch}
 
 
+# ---------------------------------------------------------------- a caption over a press (FV-55)
+
+# `fj-caption.js`'s bar, estimated: pixels a character at its 44 px type, its pads, its line,
+# its default wrap width and y; and the margin a press is checked with.
+CAPTION_CHAR, CAPTION_PAD, CAPTION_LINE, CAPTION_WIDTH, CAPTION_Y, CAPTION_MARGIN = \
+    21.0, (28, 16), 56, 1536, 410, 8
+
+
+def canvas_point(shown, x, y, canvas=CANVAS):
+    """A global point (points) on the unzoomed canvas (pixels), from `crop`'s answer `shown`."""
+    scale = shown["scale"]
+    return (((x - shown["sx"]) * shown["ppp"] - shown["left"]) * scale
+            + (canvas[0] - shown["width"] * scale) / 2,
+            ((y - shown["sy"]) * shown["ppp"] - shown["top"]) * scale
+            + (canvas[1] - shown["height"] * scale) / 2)
+
+
+def caption_box(text, where=None, canvas=CANVAS):
+    """The caption bar of `text` at a caption's `where` (its `x`, `y`, `width`), estimated
+    from `fj-caption.js`'s constants: (left, top, right, bottom) canvas pixels."""
+    where = where or {}
+    pad_x, pad_y = CAPTION_PAD
+    inner = where.get("width", CAPTION_WIDTH) - 2 * pad_x
+    estimate = len(text) * CAPTION_CHAR
+    lines = max(1, math.ceil(estimate / inner))
+    width = (estimate if lines == 1 else inner) + 2 * pad_x
+    height = lines * CAPTION_LINE + 2 * pad_y
+    cx = canvas[0] / 2 + where.get("x", 0)
+    cy = canvas[1] / 2 + where.get("y", CAPTION_Y)
+    return cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2
+
+
+def caption_covers(beats, marks, run_log, shown, timeline, placed):
+    """Every caption bar over a press (FV-55): [{"beat", "at", "point", "box", "text"}], one per
+    beat and caption, its first covered press. Only a `"zoom": False` beat under no beat's
+    `focus` is checked, where the screen is unzoomed. `placed` holds each placed caption's
+    (start, end, props) in cut seconds; `timeline` maps a host time into the cut."""
+    focused = set()
+    for index, beat in enumerate(beats):
+        if beat.get("focus"):
+            focused.update(range(index, index + beat["focus"].get("beats", 1)))
+    out = []
+    for index, (beat, mark) in enumerate(zip(beats, marks)):
+        if beat.get("zoom", True) or index in focused:
+            continue
+        found = {}
+        for entry in run_log:
+            if entry["kind"] != "down" or "x" not in entry or "y" not in entry \
+                    or not mark["start"] <= entry["t"] <= mark["end"]:
+                continue
+            at = timeline(entry["t"])
+            px, py = canvas_point(shown, entry["x"], entry["y"])
+            for n, (start, end, props) in enumerate(placed):
+                if n in found or not start <= at < end:
+                    continue
+                left, top, right, bottom = caption_box(props.get("text", ""), props)
+                if (left - CAPTION_MARGIN <= px <= right + CAPTION_MARGIN
+                        and top - CAPTION_MARGIN <= py <= bottom + CAPTION_MARGIN):
+                    found[n] = {"beat": beat.get("name"), "at": round(at, 3),
+                                "point": [round(px), round(py)],
+                                "box": [round(v) for v in (left, top, right, bottom)],
+                                "text": props.get("text", "")}
+        out += [found[n] for n in sorted(found)]
+    return out
+
+
+# ---------------------------------------------------------------- a scope's plot (FV-56)
+
+# ScopesPanelView.width, ScopeSlotView.inset, WaveformTraceView.gutter, ParadeView.gap.
+SCOPE_PANEL, SCOPE_INSET, SCOPE_GUTTER, PARADE_GAP = 248, 12, 24, 4
+
+
+def plot_at(x, y, well=None):
+    """The `at` of `{"id": "scopes.<slot>.trace"}` for fractions `x`, `y` of a waveform's plot
+    (`well` None) or of a parade's well 0, 1 or 2 (red, green, blue): past the trace's gutter."""
+    body = SCOPE_PANEL - 2 * SCOPE_INSET
+    plot = body - SCOPE_GUTTER
+    if well is None:
+        return [(SCOPE_GUTTER + x * plot) / body, y]
+    if well not in (0, 1, 2):
+        raise ValueError(f"well {well!r}: a parade's well is 0, 1 or 2")
+    side = (plot - 2 * PARADE_GAP) / 3
+    return [(SCOPE_GUTTER + well * (side + PARADE_GAP) + x * side) / body, y]
+
+
 # ---------------------------------------------------------------- validation
 
 def _refuse(slug, text):
@@ -507,6 +658,9 @@ def validate(story, beats):
         for step in steps:
             if "late" in step and not isinstance(step["late"], bool):
                 _refuse(slug, f"beat {name!r}: late is true or false")
+            if step.get("chip") is False and step.get("action") != "key":
+                _refuse(slug, f"beat {name!r}: \"chip\": False is a key step's alone (it drops "
+                              "the keycap chip)")
             if step.get("action") == "panel" and "file" in step and not (
                     isinstance(step["file"], str) and step["file"].startswith(EXPORTS + "/")
                     and "/" not in step["file"][len(EXPORTS) + 1:]
