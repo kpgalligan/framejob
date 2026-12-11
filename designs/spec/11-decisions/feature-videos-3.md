@@ -1,4 +1,4 @@
-# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c and FV3d, from 2026-12-09)
+# Spec §11 — decisions: feature videos, part 3 (road map "feature-videos" FV3c, FV3d and FV3h, from 2026-12-09)
 
 Part of spec §11, *Decisions made — do not re-litigate*. The index of every decision is
 [`README.md`](README.md). Part 1 is [`feature-videos.md`](feature-videos.md) (FV-1…FV-21, the
@@ -11,6 +11,9 @@ record: LF3's Add Action once, LF4 and LF5's "opened no menu", TF6's Clip tab, L
 FV-46 and FV-47 were recorded at FV3d, before its code: the four demo-driver proofs wait for an
 idle, unlocked Mac and pin their layout (FV3c's record: the targets proof's ten Release runs at
 9/17 on the owner's pane sizes, and two mutants unscored on a locked console).
+FV-48…FV-51 were recorded at FV3h, before its code: #687 and FV3f's "Not filed" item 7, the
+controls a story step could not name (the Curves channel picker, a marker's flag and its
+Document-tab name field, a track header's switches and a Look tile).
 The road map is `designs/feature-videos.md`; the tools are §7.9m.
 
 - **FV-43 — A posted press logs the app's state when it is posted and when it is dispatched;
@@ -154,3 +157,90 @@ The road map is `designs/feature-videos.md`; the tools are §7.9m.
   ddp.LAYOUT + …`), which `demo_lane_proof.py` and `demo_click_soak.py` launch with. It is never a
   write to a domain: the argument domain only, `mcp.py`'s `DEFAULTS MOVED` guard silent, and no
   proof drags a pane divider, so `savePaneSize` writes nothing. `PINS` is unchanged.
+
+- **FV-48 — Four more editor target kinds: `channel`, `marker` (with `field`), `header` and
+  `look`.** Each is a row in `DemoDriverExtensions.targetKinds` and a struct in a
+  `DemoTargets+<Area>.swift` file (`marker` and `header` in `DemoTargets+TimelineBands.swift`,
+  `channel` and `look` in `DemoTargets+Grade.swift`); the core's files are not edited. `field` is
+  `marker`'s sibling, never a kind key, and no new kind key is a sibling another kind reads.
+  (a) `{"marker": name | id}` names a marker of the timeline's `snapshot.markers` by its exact
+  name or its whole id (`DemoArgs.whole`, so a JSON boolean is refused, FV-33); none there (a
+  nest open, or no such marker) is not on screen, and two of that name fail at once: "2 markers
+  are named Twin; name one by its id." Its point is the flag, the content point
+  (`layout.x(for: time) + 3`, `pinnedY + 6`) through `DemoTimeline.hit(…, lane: false, …)`,
+  checked `.marker(id)` by `TimelineContentView.hit(at:)`; any other answer fails at once: "the
+  marker 9's flag is not grabbable there: the timeline answers marker 8." (the hit test answers
+  the first marker within 6 pt, so a flag under 3 pt from an earlier one is that one's). (b)
+  `{"marker": name | id, "field": "name"}` is the centre of the visible view identified
+  `doc.marker.<id>.name` (the Document tab's name field, FV-50). (c)
+  `{"header": {"track": name | index, "switch": "hide" | "mute" | "lock" | "solo" | "mix"}}`
+  is the middle of that switch, `TimelineHeaderView.buttonRect(position, height:
+  layout.trackHeight(row:))` offset by (`pinnedX`, `layout.rowTop(row)`), `row =
+  layout.row(forTrackIndex:)` and `position` the switch's place in hidden, muted, locked, solo,
+  mix; on screen when inside the content's visible rect and below the ruler; checked
+  `.headerButton(row:button:)`, else "<label> is not grabbable there: the timeline answers …".
+  `track` is parsed and resolved as `timeline`'s is. (d) `{"channel": "Master" | "Red" | "Green"
+  | "Blue" | "Hue" | "Sat"}` is the middle of that cell's `accessibilityFrameInParentSpace()`,
+  read from the visible `CurveChannelPicker`'s `accessibilityChildren()` (FV-49), never from
+  `cellRect`; `Hit.view` the picker. (e) `{"look": name}` is the centre of the first visible
+  `LookTileButton` in view order (the built-ins, then the LUTs) whose `accessibilityLabel()` is
+  the name the gallery shows (`None`, a look's `displayName`, a LUT's `LookGallery.lutName`).
+  `look` and `marker` with `field` are not on screen unless the view's centre is inside its
+  `visibleRect`, as `channel`'s point must be inside the picker's: a tile or field showing only
+  an edge at the inspector's fold gets no click (nil, retried 3 s). Every point but the two
+  timeline ones' checks follows FV-13 (nil not on screen, a throw fails at once); the timeline
+  ones follow FV-14. The parse sentences: "Step N: marker is a marker's name or its whole id.",
+  "Step N: field is name, the Document tab's name field for the marker.", "Step N: header needs
+  track, a track's name or its index, 0 the back-most.", "Step N: switch is hide, mute, lock,
+  solo or mix." (`header`'s object read through `DemoArgs.object`, `track` and `switch`), "Step
+  N: channel is Master, Red, Green, Blue, Hue or Sat.", "Step N: look is a look tile's name, as
+  the gallery shows it." The labels: "the marker <name | id>'s flag", "the marker <name | id>'s
+  name field", "the <switch> switch of track <name | index>", "the <title> channel", "the look
+  <name>". Each hit's detail begins with `TimelineContentView`, `InspectorNameField`,
+  `CurveChannelPicker` or `LookTileButton`. A switch and a channel cell take no `state`.
+
+- **FV-49 — The Curves channel picker is an accessibility radio group of six cells.**
+  `CurveChannelPicker` is an accessibility element in every build (not under the dev flag), role
+  radio group, label "Curve channel", identifier `curves.channels`; its `accessibilityChildren()`
+  answers six `CurveChannelCell`s (`NSAccessibilityElement`), made once in `init` in
+  `CurveChannel.allCases` order and each brought up to date as it is answered: parent the
+  picker, role radio button, label the spoken name (the cell's title, but "Hue vs Hue" and "Hue
+  vs Saturation" for Hue and Sat), identifier `curves.channel.<raw value>`, frame in parent space
+  `cellRect(index)`, value 1 for the channel being edited and 0 for the rest. A cell's
+  `accessibilityPerformPress()` is the picker's `onSelect(channel)` and answers true.
+  `mouseDown`, `menu(for:)`, `cellRect`, `draw` and `init(state:curves:)` are unchanged. The
+  `channel` target (FV-48 (d)) reads the cells, so its point is the frame VoiceOver is told.
+
+- **FV-50 — The Document tab's marker name field is named.** `DocumentPane.markerRow` sets the
+  name field's identifier `doc.marker.<id>.name` and its label "Marker name", unconditionally,
+  as FV-39's `actionlane.*` are; `marker` with `field: "name"` finds it by the identifier. The
+  row's Chapter, Go and Delete and the Look tiles get no identifier here.
+
+- **FV-51 — The proof `demo_names_proof.py`; the timeline's flags and switches get no
+  accessibility element.** One launch on a scratch home with `ddp.SWITCH + ddp.PINS +
+  ddp.LAYOUT`, the Curves, Look and Markers sections pinned open, `demo_targets_proof.CLOSED`
+  less `video.look` and the Wheels, Summary, Canvas, Rate and Appearance sections pinned closed,
+  and snapping off, all in the argument domain. The fixture over MCP: track 0 and a track named
+  Titles, a text clip on track 0, an adjustment clip 10–14 s on track 1, markers Marker 1 (2 s),
+  Marker 2 (6 s), two named Twin (11 s, 12 s), Near A (4 s) and Near B (one frame later), in
+  that order. Rows: P1 and P2 (the probe `demo_names_probe.swift`, built through
+  `swift_build.build`: the picker's element, role, label, identifier and six cells with their
+  names, identifiers, frames and values before and after a channel change; a press on the Sat
+  cell answering true with one `onSelect(.hueSat)`; a probe that does not build fails both by
+  name); background NB1 (one step list per kind, a bogus last step refused by its index), NB2
+  (seven refusals by name), NB3 (`wait {until}` over each of the five, a hit per step starting
+  with its class, no `down` row), NB4 ("2 markers are named Twin…" and Near B's flag answered as
+  Near A's, each at once, under 1 s, no `down` row; the zoom read from an NB3 hit, a frame of 3
+  pt or more failing the row as its instrument); foreground, after `demo_idle.gate`, NF1 (Hue
+  and Sat chosen by `channel`, a point dragged on each hue curve within one point's worth,
+  master unchanged), NF2 (a marker renamed by a double-click on its flag, another moved by a
+  flag drag to the ruler at 7 s, to the frame), NF3 (a marker renamed through its Document-tab
+  field), NF4 (track 1's lock and track 0's eye switched, one ⌘Z each, pressed only after a run
+  that made its edit), NF5 (Black & White and None from the Look tiles); Z1. Eight mutants:
+  `channel-cells-gone`, `channel-any-cell` (NF1), `marker-hit-unchecked`, `marker-first-match`
+  (NB4), `marker-field-unnamed` (NF3), `header-kind-gone`, `header-row-unreflected` (NF4),
+  `look-kind-gone` (NF5); no mutant only removes a marker kind's row (`marker-hit-unchecked`
+  holds the flag's check). Not in `make test` or the gate, like FV-12, FV-21 and FV-41. The
+  timeline's drawn marker flags and header switches get no accessibility element here: their
+  views are in the frozen `TimelineView.swift` (residue for an issue), and no row or mutant
+  holds the centre check of `look` and `marker` with `field` (owed in the record).

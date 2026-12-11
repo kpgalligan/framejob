@@ -1192,7 +1192,7 @@ and Height, and the Qualifier's 41 pt fields, four videos). Seen again, not refi
    story aims at a computed fraction of `timeline.ruler`, and a miss types the name into the editor
    as commands), the Document tab's marker name field, a track header's switches (clicked as
    `timeline.headers` fractions, exact only while the rows overflow the pane), and a Look gallery
-   tile (an empty title and no identifier).
+   tile (an empty title and no identifier). Taken by FV3h (`marker`, `field`, `header`, `look`).
 8. `scroll` cannot bring an off-screen `{section}` into view, because the target must be on screen
    to resolve, though `STYLE.md` says to scroll to a section first (three trials met it); and it
    moves only vertically, so no hand scroll along the timeline.
@@ -1203,7 +1203,8 @@ and Height, and the Qualifier's 41 pt fields, four videos). Seen again, not refi
 `catalog.py`: 28 videos, no page missing.
 
 **Owed:** the owner's review of the fourteen clean cuts; Change one colour's retake with a Hue vs
-Hue and a Hue vs Sat beat once #687 gives the picker a target; the nine pipeline items above.
+Hue and a Hue vs Sat beat once #687 gives the picker a target (#687 taken by FV3h: `channel`); the
+nine pipeline items above (item 7 taken by FV3h).
 
 ## FV3g — a one-frame render at an open-GOP file's leading pictures (#685, phase 1; 2026-12-10)
 
@@ -1276,3 +1277,77 @@ Every other row passed (5 of 6).
 **Filed and applied after the review** (pass, two nits: `FrameSeek.start` opens an asset per call, and every reader read now skips samples before `t`, which no off-grid row reads): #714 I1's clip that starts on a leading picture (render, and the movie export stalling the queue; not low-priority), #715 phase 2 (the preview at a leading picture, P1's reading), #716 the other exact seeks (thumbnails, analysis, Reverse, scrub; unverified). The orchestrator applied the map entries in `app/CLAUDE.md` (`FrameSeek.swift`, `DeepStillFrame.swift`, `RecipeSource.swift`, `Compositor.swift`, `Exporter+Frame.swift`, and the frame-read `Thread` under "Hygiene") and `-RCDevFrameReadFault` in the root `CLAUDE.md`; #685 closed with the commit.
 
 **Owed:** S1's run (Save Frame through the demo driver, an idle Mac; the owner is asked); `screens.py`'s missing `RCDevDemoDriver` row (FV1a's, taken by the FV3i run).
+
+## FV3h — the driver names the Curves channel picker, a marker, a track header's switches and a Look tile (#687; 2026-12-10)
+
+#687 and item 7 of FV3f's "Not filed" list, recorded in spec §11 FV-48…FV-51 before the code (the
+next free ids; none was taken by another run).
+
+**What landed.** Four editor target kinds, each a row in `DemoDriverExtensions.targetKinds` and a
+struct in a `DemoTargets+<Area>.swift` file, the core's files untouched: `marker` (with `field`)
+and `header` in the new `DemoTargets+TimelineBands.swift`, `channel` and `look` appended to
+`DemoTargets+Grade.swift`; `demo_run`'s `target` sentence names them. `{"marker": name | id}` is
+the flag (`x(for: time) + 3`, `pinnedY + 6`), checked `.marker(id)` (a flag another marker's 6 pt
+zone answers fails at once), two markers of a name fail at once, and `field: "name"` is the
+Document tab's name field; `{"header": {track, switch}}` is the switch's `buttonRect` at the
+track's display row, checked `.headerButton`; `{"channel": title}` the middle of the cell's
+accessibility frame; `{"look": name}` the tile with that label. `look` and `field` answer not on
+screen unless the view's centre shows. In every build: `CurveChannelPicker` is an accessibility
+radio group `curves.channels` ("Curve channel") of six `CurveChannelCell`s
+(`curves.channel.<raw>`, spoken "Hue vs Hue" and "Hue vs Saturation" for the hue cells, value 1 on
+the edited channel, a press is `onSelect`), and `DocumentPane.markerRow`'s name field is
+`doc.marker.<id>.name` ("Marker name"). §7.9m, `STYLE.md` ("Steps and targets", and the pitfall
+"a switch and a channel cell take no `state`"), `tools/proof/README.md` and `docs/manual-checks.md`
+(GRD-21, VoiceOver) follow.
+
+**A deviation.** NB4's two refusals run as `wait {until}`, not `click`: the background tier is
+never prepared, and a click there is refused first by "the app is not active with this window key;
+call demo_prepare on this project first" (the first Debug run's NB4 failed so). A wait resolves
+the same target and its throw ends the run at once, so the sentences, the under-1 s bound and the
+no-`down` check are the spec's; `marker-hit-unchecked` and `marker-first-match` turn the wait
+`done`.
+
+**The runs.** `make typecheck`: 0 errors, the 4 baseline warnings. `make gate` PASS 516 s (names
+2 s, typecheck 9 s, fmt and lint skipped, test 259 s, app 245 s). `RC_PROOF_APP=release
+demo_names_proof.py`: 12/12 rows, exit 0; NB3's hits `CurveChannelPicker Hue cell`,
+`LookTileButton`, `TimelineContentView marker 5's flag, 42.0 pt a second`, `TimelineContentView the
+lock switch of track 1, row 0`, `InspectorNameField`; NB4 a frame 1.40 pt, both refusals in 0.009–
+0.010 s; NF1 `hue_hue` [120, 60] and `hue_sat` [240, 1.5] (a point 2.03° and 0.0113), master
+unchanged; NF2 Leopard, then 7.0 s; NF3 Bridge; NF4 lock and hide each restored by ⌘Z; NF5
+`black_white` then no look; the foreground tier 19.2 s. The Debug rows passed the same before it.
+
+**The mutants** (`--mutant`, each a tree copy's Debug app; Z1 green in each): `channel-cells-gone`
+CAUGHT (NF1: "the Hue channel is not on screen."), `channel-any-cell` CAUGHT (NF1: Master taken,
+"[120.0, 120.0] is outside the curve's domain"), `marker-hit-unchecked` CAUGHT (NB4: Near B's wait
+`done`), `marker-first-match` CAUGHT (NB4: Twin's wait `done`), `marker-field-unnamed` CAUGHT (NF3:
+"the marker Marker 2's name field is not on screen."), `header-kind-gone` CAUGHT (NF4: "target is
+one of …" without `header`), `look-kind-gone` CAUGHT (NF5: the same without `look`).
+`header-row-unreflected` is NOT scored: its first two runs printed "CAUGHT", but NF4 failed
+because no click was posted ("the app is not active with this window key; another app has the
+front."), with `loginwindow` the frontmost app and the console not locked (`IOConsoleLocked`
+false), so the idle wait let it through. Two controls against the tree's Debug app at that time
+(`--only NF4`, `--only NF3`) failed the same way, so it is the host, not the mutant. The review
+then narrowed the mutant's needle from "FAIL lock" to its own fingerprint, `→ [(True, False),
+(False, False)] (want track 1 locked)` (the row taken as the index locks track 0 when asked for
+track 1). A third run met the same host refusal and printed SURVIVED ("NF4 failed, but not for the
+mutant's reason"), which is not a score either.
+
+**Not filed, owed:** `header-row-unreflected`'s run with the Mac awake (the orchestrator, or the
+owner); a row or mutant for the centre check of `look` and `marker` with `field` (a tile held half
+under the inspector's fold is not a state the proof can pin without moving a default); the
+timeline's drawn marker flags and header switches have no accessibility element (their views are
+in the frozen `TimelineView.swift`): residue for an issue; the stories' retakes with the new
+targets (`secondary_grading.py`'s hue beats, `markers_and_range.py`, `timeline_basics.py`,
+`adjustment_clips.py`), owed to the next video batch; GRD-21, the owner's. The proof does not
+treat "another app has the front" as a host refusal the way the idle wait's sentence is, but since
+the narrowed needle a mutant run that meets it prints SURVIVED, never a false CAUGHT, so the
+scoring run stays owed.
+
+**After the review** (pass on the third review; two fix passes, the needle and this record): the orchestrator applied the `app/CLAUDE.md` and root `CLAUDE.md` edits below, corrected §7.9m's header to FV-48…FV-51 (a nit), and filed the timeline residue as #717. The marker id's `UInt32(clamping:)` nit and the centre guard's missing row go to the FV3i run; `header-row-unreflected`'s scoring run waits for an idle, awake Mac with FV3g's S1.
+
+**CLAUDE.md edits (applied by the orchestrator):** `app/CLAUDE.md`'s demo-driver entry gains
+`DemoTargets+TimelineBands.swift` (marker, header), `channel` and `look` in
+`DemoTargets+Grade.swift`, and the identifiers `curves.channels`, `curves.channel.<raw>`,
+`doc.marker.<id>.name`; its `VideoPane+Curves.swift` entry the radio group and `CurveChannelCell`;
+its `DocumentPane.swift` entry the name field's identifier and label; the root `CLAUDE.md`'s list
+of the driver's targets gains marker, header, channel and look.

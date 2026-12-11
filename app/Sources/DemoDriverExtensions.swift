@@ -45,6 +45,10 @@ enum DemoDriverExtensions {
         "wheel": (["at"], DemoWheelTarget.parse),
         "strip": (["at"], DemoStripTarget.parse),
         "curve": ([], DemoCurveTarget.parse),
+        "marker": (["field"], DemoMarkerTarget.parse),
+        "header": ([], DemoHeaderTarget.parse),
+        "channel": ([], DemoChannelTarget.parse),
+        "look": ([], DemoLookTarget.parse),
     ]
 
     /// A `wait {until}` word → its label and whether it holds in the run's window: what it hit,

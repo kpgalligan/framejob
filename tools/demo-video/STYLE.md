@@ -74,6 +74,17 @@ Every step is §7.9m's: `move`, `click` (`count`, `state`, `modifiers`), `drag` 
 - The viewer: `{"viewer": [x, y]}` in canvas pixels, `{"handle": {clip, "which"}}`.
 - `{"media": name}` (a drag from it is drawn, not posted, and lands in one undo step),
   `{"word": text}`, `{"wheel"}`, `{"strip"}`, `{"curve"}`.
+- The Curves channel picker: `{"channel": "Hue"}` (Master, Red, Green, Blue, Hue or Sat) clicks
+  that cell; pick the channel before a `{"curve"}` drag on a hue curve (FV-48).
+- Markers: `{"marker": name}` (or its whole id) is its flag on the ruler: `click` with `count: 2`
+  renames it (then `key cmd+a`, `type`, `key return`), and a drag to `{"ruler": seconds}` moves
+  it. Two markers of one name fail at once; name one by its id. `{"marker": name, "field":
+  "name"}` is its name field in the Document tab's Markers section (`select_inspector_tab` to
+  `doc.markers` in `setup`).
+- A track header's switches: `{"header": {"track": name | index, "switch": "hide" | "mute" |
+  "lock" | "solo" | "mix"}}`.
+- The Look gallery: `{"look": "Black & White"}` clicks the tile of that name (`None` removes
+  the look); the tile's middle must show, so bring the Look section on screen first.
 - The toolbar and timeline bar have identifiers: `toolbar.play`, `timelinebar.split`, and the
   rest in FV-20.
 - `choose {"target": {"id": "timelinebar.addshape"}, "item": "Arrow"}` picks from Add Shape's
@@ -204,6 +215,8 @@ the undo stack starts empty and report.json's `take.history` is exactly what the
   caption and graphic save panels, and the open panels, need their three lines when a video
   needs them.
 - A JSON `true` is not a clip id, a track index or an action number: each is refused (FV-33).
+- A switch and a channel cell take no `state`: click a header switch or a Curves channel cell
+  without it, and set the track's switch over MCP in `setup` when a take needs a starting value.
 - Return in a sheet's text field presses its default button; a click into a text field leaves
   the caret after the old value: `cmd+a`, then `type`.
 

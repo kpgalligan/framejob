@@ -4,7 +4,8 @@ import AppKit
 // The graders' demo targets (spec §11 FV-13, FV-18): a wheel's puck, a wheel's master strip and
 // a point on the curve being edited, each through the control's own mapping. A drag between two
 // of them lands the value the end names, because each gesture moves by the pointer's delta from
-// the press; a curve press on the line adds a point the drag carries (DV-13).
+// the press; a curve press on the line adds a point the drag carries (DV-13). And (FV-48) a
+// Curves channel cell, through the picker's accessibility cells (FV-49), and a Look tile.
 
 /// The Wheels row's controls for one wheel, when the row shows.
 enum DemoWheels {
@@ -143,6 +144,69 @@ struct DemoCurveTarget: DemoTargetKind {
         return DemoDriverTargets.Hit(
             window: window, point: view.convert(point, to: nil),
             detail: "CurveEditorView at [\(input), \(y)], \(perPoint) per point", view: view)
+    }
+}
+
+/// `{"channel": "Master" | "Red" | "Green" | "Blue" | "Hue" | "Sat"}`: the middle of that
+/// cell of the Curves channel picker, as its accessibility cell's frame says (FV-49).
+struct DemoChannelTarget: DemoTargetKind {
+    let channel: CurveChannel
+
+    static func parse(_ raw: Any, _ siblings: [String: Any], _ step: Int) throws
+        -> any DemoTargetKind {
+        guard let title = raw as? String,
+              let channel = CurveChannel.allCases.first(where: { $0.title == title })
+        else {
+            throw DemoDriverError(message: "Step \(step): channel is Master, Red, Green, Blue, Hue "
+                + "or Sat.")
+        }
+        return DemoChannelTarget(channel: channel)
+    }
+
+    var label: String { "the \(channel.title) channel" }
+
+    func resolve(among views: [NSView], in window: NSWindow) throws -> DemoDriverTargets.Hit? {
+        guard let picker = views.lazy.compactMap({ $0 as? CurveChannelPicker })
+            .first(where: { !$0.visibleRect.isEmpty })
+        else { return nil }
+        let cells = (picker.accessibilityChildren() ?? []).compactMap { $0 as? CurveChannelCell }
+        guard let cell = cells.first(where: { $0.channel.title == channel.title }) else {
+            return nil
+        }
+        let frame = cell.accessibilityFrameInParentSpace()
+        let point = NSPoint(x: frame.midX, y: frame.midY)
+        guard picker.visibleRect.contains(point) else { return nil }
+        return DemoDriverTargets.Hit(
+            window: window, point: picker.convert(point, to: nil),
+            detail: "CurveChannelPicker \(cell.channel.title) cell", view: picker)
+    }
+}
+
+/// `{"look": name}`: the middle of the Look tile the gallery shows with that name (`None`, a
+/// look's name, a LUT's).
+struct DemoLookTarget: DemoTargetKind {
+    let name: String
+
+    static func parse(_ raw: Any, _ siblings: [String: Any], _ step: Int) throws
+        -> any DemoTargetKind {
+        guard let name = raw as? String, !name.isEmpty else {
+            throw DemoDriverError(message: "Step \(step): look is a look tile's name, as the "
+                + "gallery shows it.")
+        }
+        return DemoLookTarget(name: name)
+    }
+
+    var label: String { "the look \(name)" }
+
+    func resolve(among views: [NSView], in window: NSWindow) throws -> DemoDriverTargets.Hit? {
+        guard let tile = views.lazy.compactMap({ $0 as? LookTileButton })
+            .first(where: { $0.accessibilityLabel() == name && !$0.visibleRect.isEmpty })
+        else { return nil }
+        // Only a tile whose middle shows: one at the inspector's fold gets no click.
+        guard tile.visibleRect.contains(CGPoint(x: tile.bounds.midX, y: tile.bounds.midY)) else {
+            return nil
+        }
+        return DemoDriverTargets.center(tile, window)
     }
 }
 #endif

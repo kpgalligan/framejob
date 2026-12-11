@@ -295,7 +295,9 @@ final class CurvePointField: NSView, OptionControl {
 /// · Green · Blue · Hue · Sat (spec §11 GR-32), the chosen one framed and
 /// labelled in its channel's tint, a 3 pt dot under each channel that is not
 /// its domain's identity, and "Reset <Channel>" in each cell's context menu
-/// (choice 7). The labels are 10 pt (`labelSize`).
+/// (choice 7). The labels are 10 pt (`labelSize`). To accessibility it is a
+/// radio group, `curves.channels`, of six `CurveChannelCell`s (spec §11
+/// FV-49), in every build.
 final class CurveChannelPicker: NSView, OptionControl {
     static let height: CGFloat = 24
     /// The cells' label size (GR-32 owner choice 3: 11 pt while every label
@@ -307,12 +309,19 @@ final class CurveChannelPicker: NSView, OptionControl {
     private let curves: () -> ColorCurves
     var onSelect: (CurveChannel) -> Void = { _ in }
     var onReset: (CurveChannel) -> Void = { _ in }
+    /// One accessibility cell per channel, in `CurveChannel.allCases` order.
+    private(set) var cells: [CurveChannelCell] = []
 
     init(state: CurveEditorState, curves: @escaping () -> ColorCurves) {
         self.state = state
         self.curves = curves
         super.init(frame: .zero)
         wantsLayer = true
+        setAccessibilityElement(true)
+        setAccessibilityRole(.radioGroup)
+        setAccessibilityLabel("Curve channel")
+        setAccessibilityIdentifier("curves.channels")
+        cells = CurveChannel.allCases.map { CurveChannelCell(channel: $0, picker: self) }
     }
 
     @available(*, unavailable)
@@ -354,6 +363,17 @@ final class CurveChannelPicker: NSView, OptionControl {
         return menu
     }
 
+    /// The six cells, each brought up to date: its frame `cellRect` and its
+    /// value 1 while its channel is the one edited.
+    override func accessibilityChildren() -> [Any]? {
+        for (index, cell) in cells.enumerated() {
+            cell.setAccessibilityParent(self)
+            cell.setAccessibilityFrameInParentSpace(cellRect(index))
+            cell.setAccessibilityValue(NSNumber(value: cell.channel == state.channel ? 1 : 0))
+        }
+        return cells
+    }
+
     @objc private func resetPicked(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
               let channel = CurveChannel(rawValue: raw)
@@ -388,5 +408,37 @@ final class CurveChannelPicker: NSView, OptionControl {
                 NSRect(x: (rect.midX - 1.5).rounded(), y: rect.minY + 3, width: 3, height: 3).fill()
             }
         }
+    }
+}
+
+/// One cell of the channel picker to accessibility (spec §11 FV-49): a radio
+/// button named for its channel, `curves.channel.<raw value>`; a press picks
+/// it, as a click on the cell does.
+final class CurveChannelCell: NSAccessibilityElement {
+    let channel: CurveChannel
+    private weak var picker: CurveChannelPicker?
+
+    init(channel: CurveChannel, picker: CurveChannelPicker) {
+        self.channel = channel
+        self.picker = picker
+        super.init()
+        setAccessibilityParent(picker)
+        setAccessibilityRole(.radioButton)
+        setAccessibilityLabel(Self.spokenName(channel))
+        setAccessibilityIdentifier("curves.channel.\(channel.rawValue)")
+    }
+
+    /// The cell's title, spelled out for the two hue curves.
+    static func spokenName(_ channel: CurveChannel) -> String {
+        switch channel {
+        case .hueHue: return "Hue vs Hue"
+        case .hueSat: return "Hue vs Saturation"
+        default: return channel.title
+        }
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        picker?.onSelect(channel)
+        return true
     }
 }

@@ -34394,3 +34394,48 @@ answers nil: L1, L2, T1, T2, G1, H1), `generator-kept` (`reads || lead != nil` �
 T1, G1), `first-sample` (the read takes its first sample: L1, H1), `skips-asked-frame`
 (`ticks < from` → `ticks <= from`: L1, H1), `window-one` (`reorderWindow` 1: L1), `no-bound`
 (the wait has no limit: B1, B2). `designs/feature-videos.md`'s FV3g holds the recorded runs.
+
+## Road map "feature-videos" FV3h — the channel, marker, header and look targets (`demo_names_proof.py`; eight mutants; spec §11 FV-48…FV-51, #687, §7.9m)
+
+The probe `demo_names_probe.swift`, built through `swift_build.build` over `app/Sources` (no
+app), then one launch of the app under test on a scratch home, with `demo_driver_proof.SWITCH`,
+`PINS` and `LAYOUT`, the Curves, Look and Markers sections pinned open,
+`demo_targets_proof.CLOSED` less `video.look` and the Wheels, Document, Canvas, Frame Rate and
+Appearance sections pinned closed, snapping off, all in the argument domain. It imports
+`demo_driver_proof`'s `Doc`, `check` and `launch`. The fixture is built over MCP: track 0 and a
+track named Titles, a text clip on track 0, an adjustment clip (10–14 s, track 1), markers
+Marker 1 (2 s), Marker 2 (6 s), two named Twin (11 s, 12 s), Near A (4 s) and Near B (one frame
+later), added in that order. A section is brought on screen with `select_inspector_tab`, never by
+a posted click on its header. Every build and every run goes through the screen lock.
+
+| Row | Claim |
+|---|---|
+| P1 | The probe: a 224 × 24 pt `CurveChannelPicker` is an accessibility element, a radio group labelled "Curve channel", `curves.channels`; six children in order, radio buttons with their spoken names ("Hue vs Hue", "Hue vs Saturation" for the hue cells), `curves.channel.<raw>`, frame `cellRect(i)`, value 1 only on the edited channel, before and after a change to Hue |
+| P2 | The probe: `accessibilityPerformPress()` on the Sat cell answers true and `onSelect` got `.hueSat` once; a probe that does not build fails P1 and P2 by name |
+| NB1 | One step list per new kind (and `marker` with `field`), each with a bogus last step, refused naming that last step |
+| NB2 | Refused by name: `{"channel": "Luma"}`, `{"header": {"track": 0}}`, a switch `eye`, `{"marker": true}`, `field: "time"`, `{"look": ""}`, `{"look": "Vivid", "at": [0, 0]}` |
+| NB3 | Never prepared: `wait {until}` over `channel`, `look`, `marker`, `header` and `marker` with `field`, each ends `done`, its hit starting `CurveChannelPicker`, `LookTileButton`, `TimelineContentView` or `InspectorNameField`, no `down` row |
+| NB4 | Never prepared, each a `wait {until}` failed at once (under 1 s, no `down` row): `{"marker": "Twin"}` by "2 markers are named Twin; name one by its id."; Near B's id by "the marker B's flag is not grabbable there: the timeline answers marker A."; the project unchanged; a frame of 3 pt or more at NB3's zoom fails the row as its instrument |
+| NF1 | The adjustment clip's Curves: `click {"channel": "Hue"}`, a drag from `{"curve": [120]}` to `[120, 60]`: `hue_hue` holds that point within a point's worth; Sat and `[240]` to `[240, 1.5]` in `hue_sat`; `master` unchanged |
+| NF2 | A double-click on Marker 1's flag, ⌘A, `type` Leopard, Return: renamed, the clips unchanged; Marker 2's flag dragged to `{"ruler": 7}`: at 7 s to the frame |
+| NF3 | The Document tab: `click {"marker": "Marker 2", "field": "name"}`, ⌘A, `type` Bridge, Return: renamed, the other markers unchanged |
+| NF4 | Track 1's `lock` switch: locked, track 0 not; track 0's `hide` (named by its name): hidden, track 1 not; one ⌘Z each restores it, pressed only after a run that made its edit |
+| NF5 | The Look tiles: Black & White applies `black_white`, None removes the look |
+| Z1 | No `Frame Job: ` line in the instance's log |
+
+The foreground rows run together under 60 s, after `demo_idle.gate` (spec §11 FV-46; a refusal
+fails every selected foreground row by name, never a skip). The mutants, each a tree copy's
+Debug app: `channel-cells-gone` → NF1, `channel-any-cell` → NF1, `marker-hit-unchecked` → NB4,
+`marker-first-match` → NB4, `marker-field-unnamed` → NF3, `header-kind-gone` → NF4,
+`header-row-unreflected` → NF4, `look-kind-gone` → NF5. A `--mutant` run whose wait refused
+prints "mutant NAME: the control could not be performed — <sentence>" and exits 2 before any
+verdict: it is re-run, never scored. No persisting menu item is performed.
+
+```sh
+python3 tools/demo-video/screen_lock.py make app-debug
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_names_proof.py [--only NF2]
+RC_PROOF_APP=release python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_names_proof.py
+python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_names_proof.py --mutant NAME
+```
+
+The recorded runs are in `designs/feature-videos.md`'s FV3h record.

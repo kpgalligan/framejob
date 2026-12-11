@@ -2133,7 +2133,10 @@ the key map behind it.
   across one row (`ColorWheelsView`), each a `ColorWheelControl` disc, a
   `WheelStripControl` master and a field, one row mark for `video.wheels`;
   +`Curves` — the Curves section (GR-12, GR-32): the channel picker
-  (`CurveChannelPicker`, six cells with Hue and Sat), the plot and the
+  (`CurveChannelPicker`, six cells with Hue and Sat; since #687 an
+  accessibility radio group `curves.channels` of `CurveChannelCell` radio
+  buttons with a press action, read as their titles but "Hue vs Hue" and
+  "Hue vs Saturation", spec §11 FV-49), the plot and the
   selected point's In/Out fields (`CurvePointField`, one `OptionFieldControl`
   per `CurveDomain`, the matching one shown) in one row (`CurvesView`), one
   row mark for `video.curves`, `CurveEditorState`, and
@@ -2258,7 +2261,8 @@ the key map behind it.
   ops are document-level; its transparency note names one or two alpha
   export formats and counts three or more, spec §11 G-33; the Color row
   and its Dynamic Range popup, SDR or HLG, spec §11 HD-2; the Blending row,
-  Encoded or Linear light, spec §11 HD-16) ·
+  Encoded or Linear light, spec §11 HD-16; each marker's name field carries
+  the identifier `doc.marker.<id>.name` and the label "Marker name", FV3h) ·
   `CanvasOutput.swift` (the project's dynamic range, `sdr` or `hlg`, on the
   canvas snapshot, the recipe's canvas and the plan; `CanvasBlending`, and
   `RecipeCanvas.blended`, which decodes a colour Frame Job draws — the
@@ -5032,7 +5036,14 @@ free.
   `DemoTargets+Viewer.swift` (viewer in canvas coordinates, handle),
   `DemoTargets+Content.swift` (media rows, dragged by drawn moves and landed
   through the pane's own drop, a LUT row refused; transcript words) and
-  `DemoTargets+Grade.swift` (wheel, strip, curve). Dev-only seams
+  `DemoTargets+Grade.swift` (wheel, strip, curve, and since FV3h `channel`,
+  a Curves channel cell by its title, and `look`, a Look gallery tile by its
+  label) and `DemoTargets+TimelineBands.swift` (FV3h: `marker`, a marker's
+  flag on the ruler by name or id, checked against the timeline's own hit
+  test, or with `field: "name"` the Document tab's name field; `header`, a
+  track header's hide, mute, lock, solo or mix switch); spec §11
+  FV-48..FV-51. The identifiers they read: `curves.channels`,
+  `curves.channel.<raw>`, `doc.marker.<id>.name`. Dev-only seams
   elsewhere: `InspectorSlider.swift`'s `demoKnob(at:)` and `demoReading()`,
   `ColorWheelControl.demoPuck(at:)`, `WheelStripControl.demoKnob(at:)`,
   `MediaRowView`'s `demoMedia`, `demoName`, `demoDrags`, `demoSelect()` and
