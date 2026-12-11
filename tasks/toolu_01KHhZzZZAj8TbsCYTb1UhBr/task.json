@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01KHhZzZZAj8TbsCYTb1UhBr",
+  "agent_id": "aa5bcd8902a4de476",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "Design pipeline driver items",
+  "token_usage": {
+    "input_tokens": 96,
+    "cache_creation_tokens": 309521,
+    "cache_read_tokens": 9268818,
+    "output_tokens": 76326,
+    "api_call_count": 48
+  },
+  "started_at": "2026-12-11T00:44:38.675234-05:00",
+  "completed_at": "2026-12-11T00:59:45.291485-05:00"
+}

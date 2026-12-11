@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01E9fi6USHiaCcwdsaXv1t6K",
+  "agent_id": "adc45ad91bab2db3e",
+  "subagent_type": "lc-triage",
+  "task_description": "Triage pipeline driver items",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 42093,
+    "cache_read_tokens": 77982,
+    "output_tokens": 795,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-11T00:44:27.377127-05:00",
+  "completed_at": "2026-12-11T00:44:34.433316-05:00"
+}

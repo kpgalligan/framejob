@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_013PH1GAgJnFSWs4rYFxRZy4",
+  "agent_id": "a2ac10e40e9eee94b",
+  "subagent_type": "lc-reviewer",
+  "task_description": "Re-review pipeline driver items",
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 77019,
+    "cache_read_tokens": 657549,
+    "output_tokens": 6214,
+    "api_call_count": 11
+  },
+  "started_at": "2026-12-11T02:23:19.062122-05:00",
+  "completed_at": "2026-12-11T02:24:13.014915-05:00"
+}
