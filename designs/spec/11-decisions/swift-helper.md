@@ -183,8 +183,8 @@ of the Bun helper. SA-14 is #619's, decided after the road map closed.
   has no stamp to serve a clone from, so its marker is read on every run. Risk accepted: a worktree that copied `build/` builds Slaude cold once in debug
   (about two minutes, the cost the owner's answer 5 accepted), and the suite's scratch path is a
   second one per worktree beside SA3's (about 2.3 GB, road map §10).
-- **SA-8 — The app build makes the helper with `tools/agent/build_helper.sh`: SwiftPM in release,
-  in batches, on `build/agent-swift`, skipped by a content stamp that serves a clone at any path,
+- **SA-8 — The app build makes the helper with `tools/agent/build_helper.sh`: SwiftPM in release
+  with its defaults, on `build/agent-swift`, skipped by a content stamp that serves a clone at any path,
   the tree taken from the caller, the product stripped and signed with the hardened runtime and
   no entitlements; a helper mutant is built by the same script on one persistent mutant tree**
   (SA3, road map §7, §9 SA3, §10). Project.yml's "Build Agent Helper" step is the one line
@@ -192,7 +192,7 @@ of the Bun helper. SA-14 is #619's, decided after the road map closed.
   `Contents/Helpers/framejob-agent` as its argument. The script takes its tree from
   `$PROJECT_DIR`, refusing to run when it is unset, and never from its own path, because a tree
   copy's `tools` is a link to the tree's. It runs `swift build --product framejob-agent` in the
-  release configuration, without whole-module optimization and in batches, on
+  release configuration with SwiftPM's default build system and whole-module optimization, on
   `<tree>/build/agent-swift`, under `env -i` with only `HOME`, `TMPDIR`,
   `PATH=/usr/bin:/bin:/usr/sbin:/sbin` and, when set, `DEVELOPER_DIR`, so no key, no
   `FJ_AGENT_STRICT` and none of Xcode's build settings reach SwiftPM. It has no configuration
@@ -232,7 +232,15 @@ of the Bun helper. SA-14 is #619's, decided after the road map closed.
   `make test`, each rule with a mutant. Risk accepted: a worktree's first app build compiles
   Slaude (SA0's 122–392 s) and needs the network; a cloned scratch path that misses builds cold;
   a worktree that builds helper mutants holds a second release scratch path (about 1.8 GB) and
-  builds it cold once; `make test` builds the release helper (SA-9).
+  builds it cold once; `make test` builds the release helper (SA-9). *Amended by the owner,
+  2026-12-19:* the build was in batches (`-no-whole-module-optimization -enable-batch-mode`),
+  because Doctored measured whole-module optimization of Slaude at 10.6 GB in one compiler
+  process, past the publish runner. SwiftPM 6.4's default build system, Swift Build, fails on
+  those flags in release (Swift 6.4.4), and the one that takes them, native, is deprecated; the
+  owner chose SwiftPM's defaults over either. Measured on Swift 6.4.4: a cold build in 138 s
+  with one compiler process at 9.6 GB. The publish job runs on the owner's self-hosted Mac
+  (PUB-13), because the standard GitHub runner (`macos-26`, 7 GB) has less memory than that
+  peak.
 - **SA-9 — `assistant_lane_proof.py`'s B1 measures the first POST of the release helper SA-8's
   script builds, configured as the app configures it** (SA3, road map §5 "The request"). The probe
   writes the `configure` the app writes — the assistant catalog through

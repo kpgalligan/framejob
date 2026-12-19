@@ -13,11 +13,10 @@
 # would name the tree, and the copy would bundle the tree's helper. An unset PROJECT_DIR is
 # refused.
 #
-# SwiftPM builds the release configuration, file by file in batches
-# (-no-whole-module-optimization -enable-batch-mode): whole-module optimization of Slaude's
-# ~2,400 files peaks at 10.6 GB in one compiler process, past the publish runner (Doctored's
-# measurement, road map §10). There is no configuration knob (the owner's answer 5 (a)). The
-# scratch path is <tree>/build/agent-swift; the suite's own (spec §11 SA-12) is never touched.
+# SwiftPM builds the release configuration as it builds it by default: its default build system
+# and whole-module optimization, no flags of ours (the owner, 2026-12-19). There is no
+# configuration knob (the owner's answer 5 (a)). The scratch path is <tree>/build/agent-swift;
+# the suite's own (spec §11 SA-12) is never touched.
 #
 # SwiftPM runs under `env -i`: an Xcode script phase exports the app target's build settings
 # (SDKROOT, SWIFT_*, ARCHS and hundreds more), which would steer SwiftPM's compiler, and a
@@ -124,13 +123,8 @@ else
     mkdir -p "$SCRATCH"
     printf '%s\n' "$SCRATCH" > "$RECORD"
     if [ "$LOCAL" = 1 ]; then SAID="$SAID (a dependency is edited or local, so SwiftPM always runs)"; fi
-    # SwiftPM's release passes `-num-threads`, which batch mode cannot use; the driver ignores it
-    # and says so on one `warning:` line per module, which Xcode would count as a build warning.
-    # That exact line is dropped; pipefail keeps SwiftPM's exit status.
     if ! "${SCRUBBED[@]}" xcrun swift build --package-path "$TREE/agent" --scratch-path "$SCRATCH" \
-        --configuration release --product framejob-agent \
-        -Xswiftc -no-whole-module-optimization -Xswiftc -enable-batch-mode 2>&1 \
-        | sed -l '/^warning: ignoring -num-threads argument; cannot multithread batch mode$/d'; then
+        --configuration release --product framejob-agent; then
         echo "error: build_helper.sh: SwiftPM failed to build framejob-agent from $TREE/agent" >&2
         exit 1
     fi

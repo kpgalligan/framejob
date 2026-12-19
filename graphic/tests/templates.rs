@@ -135,7 +135,9 @@ fn dump(dir: &str, module: &Module, frame: i64, size: (u32, u32)) {
     let bgra = draw(module, frame, &module.defaults(), size).unwrap_or_else(|e| panic!("{e}"));
     let grey = [0x6e_u32, 0x6e, 0x74];
     let rgb: Vec<u8> = bgra
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|p| {
             let under = 255 - p[3] as u32;
             let over = |src: u8, bg: u32| (src as u32 + (bg * under + 127) / 255).min(255) as u8;
@@ -170,7 +172,9 @@ fn sampled(duration: i64) -> Vec<i64> {
 /// background, frame 0's pixel (0, 0).
 fn not_bare(last: &[u8], frame0: &[u8], border: u8, width: u32) -> Option<(u32, u32)> {
     let at = |i: usize| ((i % width as usize) as u32, (i / width as usize) as u32);
-    last.chunks_exact(4)
+    last.as_chunks::<4>()
+        .0
+        .iter()
         .position(|p| {
             if border == 0 {
                 p[3] != 0

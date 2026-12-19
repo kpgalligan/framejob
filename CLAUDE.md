@@ -186,7 +186,8 @@ tools/licenses/      acknowledgements.py (+ _selftest.py): writes Contents/Resou
                      build/agent-swift and the bundled text (spec §11 PUB-10, SA-10); spdx/MIT.txt,
                      PROVENANCE.md
 .github/             workflows/publish.yml (the publish branch's signed, notarized DMG, spec §11
-                     PUB-1..PUB-5; the `build/codecs` Actions cache, PUB-12) and ExportOptions.plist (its developer-id export)
+                     PUB-1..PUB-5; the `build/codecs` Actions cache, PUB-12; run on the owner's self-hosted Mac,
+                     PUB-13) and ExportOptions.plist (its developer-id export)
 project.yml          xcodegen definition; Makefile; README.md (user-facing, linking the site's pages)
 VERSION              the base version, MAJOR.MINOR; `make project` feeds it to xcodegen and
                      the publish workflow appends its run number (spec §11 PUB-2)

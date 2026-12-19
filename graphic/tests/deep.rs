@@ -89,7 +89,10 @@ fn the_gradient_keeps_its_levels() {
     );
     assert!(distinct(&green) >= 780, "{} distinct", distinct(&green));
     assert!(worst <= 2.0, "worst error {worst}");
-    assert!(out.chunks_exact(4).all(|p| p[3] == 65535), "not opaque");
+    assert!(
+        out.as_chunks::<4>().0.iter().all(|p| p[3] == 65535),
+        "not opaque"
+    );
 }
 
 /// T2–T4: the levels survive every layer resvg makes: an isolated group, a
@@ -308,9 +311,14 @@ fn a_deep_raster_agrees_with_the_eight_bit_one() {
     );
     let (eight, _) = render(&lib, &solids, 64, 64);
     let (sixteen, _) = deep(&lib, &solids, 64, 64);
-    for (p, q) in eight.chunks_exact(4).zip(sixteen.chunks_exact(4)) {
+    for (p, q) in eight
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(sixteen.as_chunks::<4>().0)
+    {
         let want = [p[2], p[1], p[0], p[3]].map(|c| c as u16 * 257);
-        assert_eq!(q, want, "a solid is not the 8-bit raster × 257");
+        assert_eq!(*q, want, "a solid is not the 8-bit raster × 257");
     }
 
     let mut names: Vec<String> = fs::read_dir(GRAPHICS)
@@ -333,7 +341,12 @@ fn a_deep_raster_agrees_with_the_eight_bit_one() {
         }
         let mut far = 0i32;
         let mut over = 0usize;
-        for (p, q) in eight.chunks_exact(4).zip(sixteen.chunks_exact(4)) {
+        for (p, q) in eight
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(sixteen.as_chunks::<4>().0)
+        {
             let p = [p[2], p[1], p[0], p[3]];
             for c in 0..4 {
                 // 257 is one level; compare in 16-bit units, rounded up to levels.

@@ -315,7 +315,12 @@ fn section_scene_raster_overhead() {
             for y in 0..height as usize {
                 let src = &rgba[y * row..(y + 1) * row];
                 let dst = &mut out[y * stride..y * stride + row];
-                for (to, from) in dst.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
+                for (to, from) in dst
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(src.as_chunks::<4>().0)
+                {
                     to[0] = from[2];
                     to[1] = from[1];
                     to[2] = from[0];
@@ -330,7 +335,7 @@ fn section_scene_raster_overhead() {
         for _ in 0..svgs.len() {
             cleared.fill(0);
             black_box(&mut cleared);
-            for pixel in cleared.chunks_exact_mut(4) {
+            for pixel in cleared.as_chunks_mut::<4>().0 {
                 pixel.swap(0, 2);
             }
             black_box(&mut cleared);

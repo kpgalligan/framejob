@@ -27,7 +27,7 @@ fn white_text_edges_composite_exactly() {
         "the control: a straight-alpha pixel is not premultiplied"
     );
     let mut partial = 0;
-    for px in out.chunks_exact(4) {
+    for px in out.as_chunks::<4>().0 {
         if px[3] > 0 && px[3] < 255 {
             partial += 1;
         }

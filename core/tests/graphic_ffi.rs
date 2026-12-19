@@ -261,7 +261,7 @@ fn rasterize_matches_the_crate_pin_and_leaves_padding_untouched() {
         rc_graphic_rasterize(lib, small.as_ptr(), 5, 3, out.as_mut_ptr(), 32, &mut diag)
     });
     assert_eq!(take_string(diag), None);
-    for row in out.chunks_exact(32) {
+    for row in out.as_chunks::<32>().0 {
         assert_eq!(&row[..4], &[0, 0, 255, 255], "red, as BGRA");
         assert!(row[20..].iter().all(|&b| b == 0xAB), "padding touched");
     }

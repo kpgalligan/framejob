@@ -31,7 +31,9 @@ fn bgra(name: &str, frame: i64) -> Vec<u8> {
 fn dump(name: &str, frame: i64, bgra: &[u8]) {
     fs::create_dir_all(DUMP).expect("target/pins");
     let rgba: Vec<u8> = bgra
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|p| [p[2], p[1], p[0], p[3]])
         .collect();
     let file = fs::File::create(format!("{DUMP}/{name}-{frame}.png")).expect("a PNG file");

@@ -149,7 +149,7 @@ extension RecordingPolish {
             return failRead(id, follow, error, in: document)
         }
         follow.reading = true
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak document] in
             let read = Result { try AutoZoom.readTracks(files) }
             DispatchQueue.main.async { [weak document] in
                 follow.reading = false

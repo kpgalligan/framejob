@@ -211,9 +211,21 @@ it. The newest build is always at
 `https://github.com/kpgalligan/framejob/releases/latest/download/FrameJob.dmg`.
 
 The workflow runs no tests: run `make gate` and `make dist` on what you push.
-The runner builds the bundled encoders itself: the workflow installs cmake
-when the image lacks it, and the archive's "Build Codecs" step fetches the
-pinned tarballs and builds them, as a local build does.
+The runner builds the bundled encoders itself: the archive's "Build Codecs"
+step fetches the pinned tarballs and builds them with the machine's cmake, as
+a local build does.
+
+**The runner (spec §11 PUB-13).** The job runs on the owner's always-on Mac,
+not on a GitHub-hosted machine: a self-hosted runner registered to this
+repository as `framejob-mac` with the label `framejob-publish`, installed in
+`~/actions-runner/framejob` and kept running by its LaunchAgent. A push to
+`publish` waits until that Mac is on and its runner is up
+(`~/actions-runner/framejob/svc.sh status`; `svc.sh start` starts it). The
+workflow uses the machine's own tools and never installs or upgrades one: a
+missing `cargo`, `rustc`, `xcodegen`, `cmake`, `jq`, `gh` or `python3` stops
+the run naming it. To move the runner to another Mac, remove it there with
+`./config.sh remove` (after `./svc.sh uninstall`) and register a new one with
+the same label.
 
 **The encoders' cache (spec §11 PUB-12).** A "Read the pins" step computes
 `tools/codecs/build_codecs.py --print-key` under the "Build Codecs" step's

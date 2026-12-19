@@ -150,3 +150,24 @@ where Frame Job's differs, and why.
   SDK builds the encoders from source again.
   **Amended by SA-10** (2026-11-12, road map "swift-helper" SA3): the workflow installs no Bun;
   `setup-bun` and the pins step's Bun output are gone.
+- **PUB-13 — The publish job runs on the owner's always-on Mac, a self-hosted runner labelled
+  `framejob-publish`, and changes nothing there but its own work folder** (the owner,
+  2026-12-19). `runs-on` is `[self-hosted, macOS, ARM64, framejob-publish]`. The runner is
+  GitHub's `actions/runner`, registered to this repository as `framejob-mac`, installed under
+  `~/actions-runner/framejob` and kept running by its LaunchAgent (`svc.sh`), with the PATH
+  `/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`. The
+  machine is the owner's working machine, so the Toolchain step checks `cargo`, `rustc`,
+  `xcodegen`, `cmake`, `jq`, `gh` and `python3` and stops naming a missing one rather than
+  installing or upgrading it (only the Metal toolchain, an Xcode component, is still downloaded
+  when absent); `Swatinem/rust-cache` is gone, because its save prunes `~/.cargo`; and the
+  signing keychain the run puts in the user's search list is deleted by the clean-up step
+  whatever happened. The build uses the Rust and Xcode the owner's own builds use, so what
+  `make gate` passed on that machine is what is published. Why: GitHub's standard `macos-26`
+  runner has 7 GB, and SA-8's whole-module build of Slaude peaks at 9.6 GB in one compiler
+  process; GitHub's larger macOS runners are offered to organizations on the Team and
+  Enterprise Cloud plans, and this repository belongs to a personal account. Risk accepted: a
+  publish waits while that Mac is off or its runner stopped; any workflow in this public
+  repository can name the runner, so every outside collaborator's fork pull request waits for
+  the owner's approval before its workflows run (the repository's rule since 2026-12-19) and is
+  never approved unread; while a run signs, the Developer ID identity is visible to the user's
+  other processes.

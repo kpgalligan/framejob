@@ -711,6 +711,6 @@ pub fn contents(project: &Value) -> Vec<(i64, usize, Value)> {
             (int(c, "/start"), index, content(c))
         })
         .collect();
-    out.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+    out.sort_by_key(|a| (a.0, a.1));
     out
 }

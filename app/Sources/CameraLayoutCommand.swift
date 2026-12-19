@@ -24,7 +24,7 @@ enum CameraLayoutCommand {
         }
         let project = document.project
         let scope = document.scope
-        CameraLayoutFocus.queue.async {
+        CameraLayoutFocus.queue.async { [weak document, weak window] in
             let focus = CameraLayoutFocus.focus(inputs)
             DispatchQueue.main.async { [weak document, weak window] in
                 guard let document else { return }
