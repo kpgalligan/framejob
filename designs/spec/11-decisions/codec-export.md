@@ -160,6 +160,14 @@ CX-16 on are in [`codec-export-2.md`](codec-export-2.md) (CX-16…CX-18), moved 
   **Amended by CX-15** (C3): (1)'s `writer` is no longer one row's: `av1_webm` carries
   `svt_av1` too, with the same speeds, and its `avf_preset` name also means "the composition
   is read back through AVFoundation".
+  **(3) amended 2026-12-19** (the owner's "fix all 3" after the first AV1 decode on an
+  M3-or-later Mac, an M6 on macOS 27.3): the passthrough writer there writes NO `stss`, so
+  AVFoundation takes every sample for a sync sample and a seek decodes an inter frame alone
+  (`-11821`: Frame Job's own `av1` file re-imported drew only its keyframes). The sink now
+  marks each packet SVT-AV1 does not call a key picture `NotSync` and `DependsOnOthers`, so
+  the file's sync samples are exactly its KEY_FRAMEs on any macOS, and A5 reads the
+  written `stss` itself: ffprobe's key flags come from its AV1 parser, not the container,
+  which is how C1's measurement and A5 could not see the missing table.
 
 - **CX-13 — AV1's rate is a soft cap: capped constant quality, quality first** (owner,
   2026-10-27, "Capped constant quality", chosen after C1 measured single-pass VBR at

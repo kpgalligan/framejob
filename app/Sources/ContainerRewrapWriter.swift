@@ -70,13 +70,23 @@ enum ContainerRewrapWriter {
             videoScale = video.timescale
             seconds = max(seconds, end(c, ReelContainer.video, video.timescale, packet: 0))
         }
+        // AAC whose first packet is before 0 (a Matroska CodecDelay) is written from 0, and
+        // the core sets its edit and `roll` group once the writer has finished: a packet
+        // before 0 hangs `finishWriting`, and the writer's own edit plays the sound early
+        // (spec §11 #216-R as amended 2026-12-19).
+        var aacDelay: Int64 = 0
         if let audio = d.audio, audio.samples > 0 {
             let format = try audioFormat(audio, failed)
             let input = AVAssetWriterInput(
                 mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
+            if audio.fourcc == "aac ", let first = c.sample(ReelContainer.audio, at: 0),
+                first.pts < 0
+            {
+                aacDelay = -first.pts
+            }
             pumps.append(try Pump(
                 c, ReelContainer.audio, input, format, CMTimeScale(clamping: audio.timescale),
-                source, label: "audio"))
+                source, label: "audio", shift: aacDelay))
             audioScale = audio.timescale
             seconds = max(
                 seconds,
@@ -125,6 +135,13 @@ enum ContainerRewrapWriter {
             throw failed(writer.error?.localizedDescription ?? "the movie could not be finished")
         }
         if let failure = shared.failure { throw failed(failure) }
+        if aacDelay > 0 {
+            do {
+                try ReelContainer.primeAAC(at: partial, delay: UInt32(clamping: aacDelay))
+            } catch {
+                throw failed("its AAC sound could not be placed (\(error.localizedDescription))")
+            }
+        }
     }
 
     // MARK: - The movie timescale
@@ -396,11 +413,14 @@ private final class Pump {
     private let queue: DispatchQueue
     private let total: Int
     private var index = 0
+    /// Added to every presentation time: an AAC track's encoder delay, so it starts at 0.
+    private let shift: Int64
     private var finished = false
 
     init(
         _ container: ReelContainer, _ track: UInt32, _ input: AVAssetWriterInput,
-        _ format: CMFormatDescription, _ timescale: CMTimeScale, _ source: URL, label: String
+        _ format: CMFormatDescription, _ timescale: CMTimeScale, _ source: URL, label: String,
+        shift: Int64 = 0
     ) throws {
         do {
             handle = try FileHandle(forReadingFrom: source)
@@ -413,6 +433,7 @@ private final class Pump {
         self.format = format
         self.timescale = timescale
         self.label = label
+        self.shift = shift
         total = container.count(track)
         queue = DispatchQueue(
             label: "com.kgalligan.framejob.rewrap.\(label)", qos: .userInitiated)
@@ -504,7 +525,7 @@ private final class Pump {
                 mDataByteSize: UInt32(bytes.count) + (refused ? 4096 : 0))
             status = CMAudioSampleBufferCreateReadyWithPacketDescriptions(
                 allocator: nil, dataBuffer: block, formatDescription: format, sampleCount: 1,
-                presentationTimeStamp: CMTime(value: s.pts, timescale: timescale),
+                presentationTimeStamp: CMTime(value: s.pts + shift, timescale: timescale),
                 packetDescriptions: &packet, sampleBufferOut: &buffer)
         }
         guard status == noErr, let buffer else { throw PumpFailure.status(status) }

@@ -45,6 +45,31 @@ final class ReelContainer {
         var out = RcContainerSample()
         return rc_container_sample(handle, track, UInt64(index), &out) ? out : nil
     }
+
+    /// Rewrites the finished copy at `url` so its AAC track's edit starts at media time
+    /// `delay` with a `roll` group (`rc_container_prime_aac`, spec §11 #216-R as amended
+    /// 2026-12-19); throws the core's lowercase clause.
+    static func primeAAC(at url: URL, delay: UInt32) throws {
+        var err: UnsafeMutablePointer<CChar>? = nil
+        guard rc_container_prime_aac(url.path, delay, &err) else {
+            throw ReelCoreError(message: takeErrorMessage(err, fallback: "it could not be primed"))
+        }
+    }
+
+    /// Whether the movie at `url` has an AV1 track whose `sdtp` marks a sample disposable
+    /// (`rc_container_has_disposable_av1`, spec §11 #216-S); false for anything else.
+    static func hasDisposableAV1(at url: URL) -> Bool {
+        rc_container_has_disposable_av1(url.path)
+    }
+
+    /// Renames each such `sdtp` of the movie at `url` to `free`, in place
+    /// (`rc_container_drop_disposable_av1`, spec §11 #216-S); throws the core's lowercase clause.
+    static func dropDisposableAV1(at url: URL) throws {
+        var err: UnsafeMutablePointer<CChar>? = nil
+        guard rc_container_drop_disposable_av1(url.path, &err) else {
+            throw ReelCoreError(message: takeErrorMessage(err, fallback: "its sdtp could not be renamed"))
+        }
+    }
 }
 
 // MARK: - LUTs

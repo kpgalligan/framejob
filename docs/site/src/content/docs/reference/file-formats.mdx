@@ -34,7 +34,7 @@ Frame Job reads MOV, MP4, M4V and the other containers macOS plays. What matters
 | --- | --- |
 | H.264, HEVC, ProRes, MJPEG, MPEG-4 | Reads it. |
 | VP9 in MP4 | Reads Profile 0 and Profile 2, using the decoder that comes with macOS. Profiles 1 and 3 don't import. |
-| AV1 | Reads it on an M3 or later Mac, because it needs a hardware decoder. |
+| AV1 | Reads it on an M3 or later Mac, because it needs a hardware decoder. Some AV1 movies made with ffmpeg label frames in a way that stops macOS finding the frames between keyframes. Frame Job copies such a file into its [Rewrapped folder](/reference/file-locations/#rewrapped-copies) and fixes the label in the copy, leaving the video itself unchanged, and uses the copy. |
 | VP8 | Doesn't import. |
 
 Before it adds a video, Frame Job decodes its first frame, so a file nothing on this Mac can decode is left out rather than added. An alert names the codec. See [Codecs this Mac can't decode](/projects/import-media/#codecs-this-mac-cant-decode).

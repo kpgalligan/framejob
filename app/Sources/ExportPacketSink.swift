@@ -46,7 +46,7 @@ final class ExportMP4PacketSink: ExportPacketSink {
             return Exporter.ExportError.failed("An MP4 cannot carry a packet's alpha.")
         }
         guard let format, let sample = ExportAV1Track.sample(
-            data, at: time, duration: duration, format: format)
+            data, at: time, duration: duration, format: format, key: key)
         else {
             return Exporter.ExportError.failed("An AV1 packet could not be made a sample.")
         }

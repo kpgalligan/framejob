@@ -261,6 +261,41 @@ may now point into a sibling file.
   copied is refused in a sentence ending "… which Frame Job cannot copy out
   of a WebM or Matroska file.", where it was "… which Reelcut cannot copy
   out of a WebM or Matroska file.".
+  **Amended 2026-12-19** (the owner's "fix all 3"; measured on macOS 27.3 with
+  ffmpeg 9.1, which writes AAC's encoder delay as the Matroska `CodecDelay`, so the
+  first AAC packet is at −1024 samples): an AAC track whose first packet is before 0 is
+  written from 0 (every packet moved by that delay D), and after `finishWriting` the
+  core (`rc_container_prime_aac`) rewrites the copy's `moov`, its last box, so that
+  track's edit starts at media time D and its sample table carries a `roll` group of
+  distance −1. A packet left before 0 hangs `finishWriting`, so every such copy hung.
+  Without the `roll` group AVFoundation drops Apple's legacy 2112 priming samples on top
+  of any edit, and the sound played 1088 samples early against the picture. AAC that
+  starts at 0, and Opus and Vorbis, are copied as before.
+- **#216-S — An AV1 movie whose `sdtp` calls a sample disposable opens
+  through a copy with that table renamed** (the owner's "fix all 3",
+  2026-12-19; measured on an M6 with macOS 27.3 and ffmpeg 9.1). ffmpeg's MP4
+  and QuickTime muxers write an `sdtp` for an SVT-AV1 track that marks each
+  temporal unit holding a hidden reference frame `sample_is_depended_on` 2,
+  "no other sample depends on it", and AVFoundation skips such samples when it
+  seeks: every frame between two keyframes then fails to decode (`-11821`),
+  so the timeline's frames, Save Frame and a seek in the preview fail. The
+  same file with that box read as `free` seeks and plays. (a) A movie the
+  direct probe opens is asked `rc_container_has_disposable_av1`: an `av01`
+  track whose `sdtp` has any entry with that value. Every other codec's table,
+  and a table with no such entry, is left alone. (b) When it answers true the
+  import is a copy (`AV1DisposableCopy`): the file copied (a clone on one
+  APFS volume) into `Rewrapped/` under `FFmpegRewrap.destination(for:)`'s
+  digest name, the free space checked first only when the copy folder is on
+  another volume (#216-R's sentence), then `rc_container_drop_disposable_av1`
+  renaming each such box's type to `free` in the copy: four bytes each, no
+  size or offset moved, wherever the `moov` lies. (c) It is #216-R's built-in
+  copy in every other respect: probed by `probeCopy`, recorded with the file
+  as its `original` (#228-O), reused by a second import of the same file, and
+  made again on open when it is gone (#228-O's re-copy asks the original the
+  same question). (d) It shows no progress window and has no Cancel (#228-P):
+  a clone is immediate, and a copy across volumes holds the import for its
+  length. (e) A media imported before this decision keeps its file;
+  Relink… to the same file makes the copy.
 - **#228-P — A person's WebM or Matroska copy shows its progress in a small
   window with Cancel, and a tool call's copy shows nothing** (issue batch
   B76, #228 part 1; the owner, 2026-10-03, O1–O8). **Every click door

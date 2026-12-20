@@ -25,7 +25,8 @@ detail there.
   core's speed range and audio ceiling, typed as `SpeedLimits` in
   `CoreValues.swift` — no Swift file types a speed bound), `ReelColor` (`rc_normalise_color`, G-25) and `ReelAgentSocket` (below);
   `ReelCore+MediaFiles.swift` holds the media files the core reads or writes —
-  `ReelContainer` (`rc_container_*`, a WebM/Matroska file's index, #216-R), `ReelCube`,
+  `ReelContainer` (`rc_container_*`, a WebM/Matroska file's index, #216-R; `primeAAC`, `hasDisposableAV1` and
+  `dropDisposableAV1`, the finished movie files, #216-S), `ReelCube`,
   `ReelHDR10` (`rc_hdr10_peak`, spec §11 HD-6; `av1Peak`, `rc_hdr10_av1_peak`, HD-18;
   `stillPeak`, `rc_hdr10_still_peak`, HD-20), `ReelAV1` and `ReelWebM` (`rc_webm_*`, the
   `av1_webm` writer, spec §11 CX-15) — `ReelCore+Cursor.swift` holds `ReelCursor`
@@ -403,7 +404,7 @@ detail there.
   `FFmpegRewrap.swift` (+`Plan`) · `AppSupport.swift` · `DecoderSupport.swift` ·
   `CodecLibraries.swift` (the SVT-AV1 and libvpx link and its `-RCCodecProbe`;
   export rows arrive with road map codec-export's C1) ·
-  `ContainerRewrap.swift` (+`Writer`) · `RewrapProgress.swift` ·
+  `ContainerRewrap.swift` (+`Writer`) · `AV1DisposableCopy.swift` · `RewrapProgress.swift` ·
   `RewrapProgressWindowController.swift` — the import funnel and the per-media caches (`thumbs/`, `peaks/`,
   `loudness/`, `sync/`, `speech/`) inside the package. `DecoderSupport.swift` (await-free) is the
   per-process opt-in to macOS's supplemental VP9 and AV1 decoders (`enable()`:
@@ -420,7 +421,15 @@ detail there.
   #232), an SDR copy labelled from its Colour element or else a VP9 keyframe's
   `stream_matrix` (`ContainerRewrapWriter.sdrLabels`, spec §11 CX-16 (10)), the free space is checked first, #216's codecs are refused
   before the copy, and a codec the copy does not carry (`.unsupported`) alone
-  falls through to the opt-in ffmpeg step. `RewrapProgress.swift` +
+  falls through to the opt-in ffmpeg step. An AAC track whose first packet
+  is before 0 (a Matroska `CodecDelay`) is written from 0, and the core then sets its edit and
+  `roll` group (`ReelContainer.primeAAC`, spec §11 #216-R as amended 2026-12-19).
+  `AV1DisposableCopy.swift` (await-free): a movie the direct probe opens whose AV1 `sdtp` calls a
+  sample disposable (`ReelContainer.hasDisposableAV1`) is imported as a clone into `Rewrapped/`
+  under the digest name with that box renamed `free` (`dropDisposableAV1`), the free space
+  checked only across volumes, no progress window; `probeAllowingRewrap` asks it after the
+  direct probe, and `probeBuiltInCopy` and the re-copy on open take it for a non-Matroska
+  original (spec §11 #216-S). `RewrapProgress.swift` +
   `RewrapProgressWindowController.swift`: a click door's copy reports to a
   non-modal window shown after 1 s, which never takes the keyboard from a
   Frame Job window, and Cancel removes the partial copy (spec §11 #228-P). A

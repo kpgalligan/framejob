@@ -90,12 +90,13 @@ false left alone. Every row discards the digest names it made.
 Mutants edit a copy of app/Sources; each must fail exactly its rows (then
 MUTANT PASS, exit 0): no-retime, no-precheck, no-space-check, keep-partial,
 fixed-opus-frames, audio-dropped, fps-timescale-always, no-mkdir,
-offset-shift, deaf-pump (fails nothing), deaf-pump-unbounded-wait; B76's
-ignore-cancel, no-user-cancelled, quiet-watch, present-cancel and
-door-no-watch; B77's audio-early (every audio packet 1024 samples
-early) and vorbis-as-aac (the old Opus-or-AAC `mFormatID`); and B78's
-no-original, copy-name, reveal-copy, no-recopy, main-watch, recopy-any-file
-and trash-plays.
+offset-shift, aac-unprimed, aac-before-zero, deaf-pump (fails nothing),
+deaf-pump-unbounded-wait; B76's ignore-cancel, no-user-cancelled,
+quiet-watch, present-cancel and door-no-watch; #216-S's av1-direct,
+sdtp-kept and no-recopy-av1; B77's audio-early (every audio packet 1024
+samples early) and vorbis-as-aac (the old Opus-or-AAC `mFormatID`); and
+B78's no-original, copy-name, reveal-copy, no-recopy, main-watch,
+recopy-any-file and trash-plays.
 
 Issue batch B79 (spec §11 #232), the copy's movie timescale: P23 is P2's
 video alone (`-an`: VP9 at 30000/1001). W23 it probes 640x360 at
@@ -119,6 +120,20 @@ first passes 0.3) / 48000. Until B81 it was ffmpeg's timeline reading
 millisecond stamp and so sits a stamp-rounding away (0.000667 s on this
 fixture); the row still prints that reading and its difference, held to
 nothing.
+
+Spec §11 #216-S (2026-12-19), an AV1 movie whose `sdtp` calls a sample
+disposable, on P24 (ffmpeg's SVT-AV1 MP4, no sound) copied to y1.mp4 (one
+job of `kind: "av1"`), scored only on a Mac that decodes AV1 in hardware:
+Y44 `ReelContainer.hasDisposableAV1(y1)` is true and an exact-time request
+for frame 47 from y1 answers none (the seek the table breaks); Y45
+`probeBlocking(y1)` off main answers a `Rewrapped/` copy with y1 as its
+original, the copy no longer has the table, and it differs from y1 in
+exactly four bytes, `sdtp` → `free`; Y46 the copy's frame 47 answers its
+own time; Y47 a second import answers the same copy with its modification
+date unchanged; Y48 `recopyingMissingCopies` re-makes a missing copy from
+y1 without the table. Mutants `av1-direct` (no copy), `sdtp-kept` (the
+copy keeps the table) and `no-recopy-av1` (the re-copy asks only whether
+the original is Matroska).
 
 Issue batch B82 (#236): the probe runs in a scratch home. Every run of a
 probe binary is `run_probe`, under `CFFIXED_USER_HOME=<work>/home`, remade
@@ -256,6 +271,8 @@ FIXTURES = {
             + VP9 + OPUS, src()),
     # B79: P2's video alone.
     "P23": ("p23.webm", VP9 + ["-an"], src("30000/1001")),
+    # #216-S: ffmpeg's SVT-AV1 MP4, whose `sdtp` calls hidden-reference samples disposable.
+    "P24": ("p24.mp4", ["-c:v", "libsvtav1", "-pix_fmt", "yuv420p", "-an"], src()),
 }
 
 # B79 (spec §11 #232). G24: the copies whose `mvhd` timescale is read, and
@@ -322,6 +339,14 @@ SOURCE_MUTANTS = {
     # the writer has failed — on a refused append or on its next call — and
     # must fail nothing (the sliced wait halts them); with the wait put back
     # to one unbounded `group.wait()` as well, P19 hangs.
+    # An AAC copy left with the writer's own edit: its sound plays 1088 samples early (T17).
+    "aac-unprimed": [("ContainerRewrapWriter.swift",
+                      "                try ReelContainer.primeAAC(at: partial, delay: UInt32(clamping: aacDelay))\n",
+                      "                _ = partial\n")],
+    # AAC written from its CodecDelay's negative start: finishWriting never returns.
+    "aac-before-zero": [("ContainerRewrapWriter.swift",
+                         "source, label: \"audio\", shift: aacDelay))",
+                         "source, label: \"audio\", shift: 0))")],
     "deaf-pump": DEAF,
     "deaf-pump-unbounded-wait": DEAF + [UNBOUNDED],
     # B76 (spec §11 #228-P).
@@ -342,9 +367,9 @@ SOURCE_MUTANTS = {
     # B77 (spec §11 #228-V). The AUDIO branch's time, its next line taken in
     # so it matches once.
     "audio-early": [("ContainerRewrapWriter.swift",
-                     "presentationTimeStamp: CMTime(value: s.pts, timescale: timescale),\n"
+                     "presentationTimeStamp: CMTime(value: s.pts + shift, timescale: timescale),\n"
                      "                packetDescriptions:",
-                     "presentationTimeStamp: CMTime(value: s.pts - 1024, timescale: timescale),\n"
+                     "presentationTimeStamp: CMTime(value: s.pts + shift - 1024, timescale: timescale),\n"
                      "                packetDescriptions:")],
     "vorbis-as-aac": [("ContainerRewrapWriter.swift",
                        "asbd.mFormatID = ContainerRewrap.fourCharCode(a.fourcc ?? \"\")",
@@ -365,9 +390,18 @@ SOURCE_MUTANTS = {
                     " ? nil : watch",
                     "let shown = MediaImporter.isWithoutAsking ? nil : watch")],
     "recopy-any-file": [("ProjectDocument+MissingCopies.swift",
-                         "guard let source = originalURL(for: media), "
-                         "ContainerRewrap.isMatroska(source) else {",
-                         "guard let source = originalURL(for: media) else {")],
+                         "ContainerRewrap.isMatroska(source) || AV1DisposableCopy.needed(source)\n",
+                         "true\n")],
+    # #216-S: an AV1 movie with a disposable `sdtp` opened as it is (no copy), its copy
+    # left with the table, and the re-copy on open asking only whether it is Matroska.
+    "av1-direct": [("AV1DisposableCopy.swift",
+                    "        ReelContainer.hasDisposableAV1(at: url)\n",
+                    "        _ = url; return false\n")],
+    "sdtp-kept": [("AV1DisposableCopy.swift",
+                   "            try ReelContainer.dropDisposableAV1(at: partial)\n", "")],
+    "no-recopy-av1": [("ProjectDocument+MissingCopies.swift",
+                       "ContainerRewrap.isMatroska(source) || AV1DisposableCopy.needed(source)\n",
+                       "ContainerRewrap.isMatroska(source)\n")],
     "trash-plays": [("ProjectDocument+MissingCopies.swift",
                      "guard copy == nil || copy.map(trashed) == true else { continue }",
                      "guard copy == nil else { continue }")],
@@ -418,6 +452,8 @@ SOURCE_MUTANTS = {
 # and C29, and O31, after which the probe answers no later O row.
 EXPECTED = {
     "no-retime": {"W3", "F1", "F2", "F3", "F4", "F23", "B1v", "B3v", "B10v", "G24"},
+    "aac-unprimed": {"T17"},
+    "aac-before-zero": {"W3", "W4", "F3", "F4", "T17", "B3v", "B3a", "G24"},
     "no-precheck": {"R7", "R8", "R9"},
     "no-space-check": {"N11"},
     "keep-partial": {"K12", "X19"},
@@ -438,7 +474,10 @@ EXPECTED = {
     "quiet-watch": {"C25"},
     "present-cancel": {"C28", "C29"},
     "door-no-watch": {"C29"},
-    "audio-early": {"T17", "T18", "T22", "B3a"},
+    # Measured 2026-12-19: since an AAC track with a CodecDelay is written from 0, moving it
+    # 1024 samples early puts its first packet before 0 again, so the copies of P3, P4 and
+    # P17 hang as `aac-before-zero`'s do (spec §11 #216-R as amended 2026-12-19).
+    "audio-early": {"T17", "T18", "T22", "B3a", "B3v", "W3", "W4", "F3", "F4", "G24"},
     "vorbis-as-aac": {"W10", "T20", "T22", "B10a"},
     # B78 (measured on 2026-10-03): `no-original` also fails O40 and O43,
     # whose re-copy relinks with a probe that now carries no original, which
@@ -450,6 +489,10 @@ EXPECTED = {
     "main-watch": {"O37"},
     "recopy-any-file": {"O41"},
     "trash-plays": {"O43"},
+    # #216-S: a second import of the uncopied file still reads it unchanged, so Y47 holds.
+    "av1-direct": {"Y45", "Y46", "Y48"},
+    "sdtp-kept": {"Y45", "Y46", "Y48"},
+    "no-recopy-av1": {"Y48"},
     # B79 (measured on 2026-10-03): every copy's `mvhd` reads 600, and P22's
     # impulse decodes at 1.020 s against ffmpeg's 1.022, past T22's bound
     # (B81: 0.001333 s from the sample-exact reference, past 0.0001 s).
@@ -643,6 +686,10 @@ def jobs_for(made):
         # B78: the original rows, on a scratch copy of P1 named o1.webm.
         jobs.append({"id": "ORIGINAL", "kind": "original", "source": str(made["P1"]),
                      "dest": str(SCRATCH / "original")})
+    if "P24" in made:
+        # #216-S: the AV1 copy's rows, on a scratch copy of P24 named y1.mp4.
+        jobs.append({"id": "AV1", "kind": "av1", "source": str(made["P24"]),
+                     "dest": str(SCRATCH / "av1")})
     if "P1" in made and "P2" in made:
         cancel = SCRATCH / "cancel"
         cancel.mkdir(parents=True)
@@ -946,6 +993,7 @@ def score(answers, made, problems, host):
     score_timescale(get, row)
     score_cancel(get, row)
     score_original(get, row)
+    score_av1(get, row, host)
     return results
 
 
@@ -1140,6 +1188,44 @@ def score_original(get, row):
         f"{a.get('original_path')!r}; with trashed false unchanged {a.get('kept_unchanged')}")
 
 
+def score_av1(get, row, host):
+    """Y44–Y48 (spec §11 #216-S), only on a Mac that decodes AV1 in hardware: on any other,
+    #216 refuses the file before the copy is asked, and the rows are not scored."""
+    if not host.get("hw_av1"):
+        print("  skip Y44–Y48: this Mac has no hardware AV1 decoder (#216 refuses P24)")
+        return
+    y1 = str(SCRATCH / "av1" / "y1.mp4")
+    a = get("Y44")
+    row("Y44", a.get("has_disposable") is True and a.get("source_frame47") is None,
+        f"P24 has a disposable AV1 sdtp: {a.get('has_disposable')}; frame 47 from it "
+        f"answers {a.get('source_frame47')} (none: the seek it breaks)")
+    a = get("Y45")
+    d = a.get("difference") or {}
+    row("Y45", a.get("in_rewrapped") is True and a.get("original_path") == y1
+        and a.get("copy_has_disposable") is False and d.get("same_length") is True
+        and d.get("differing") == 4 and d.get("span") == 4
+        and (d.get("source_bytes"), d.get("copy_bytes")) == ("sdtp", "free"),
+        f"import: {a.get('path')!r} in Rewrapped {a.get('in_rewrapped')}, original "
+        f"{a.get('original_path')!r}, copy has the table {a.get('copy_has_disposable')}; "
+        f"against y1 {d} {a.get('error', '')}")
+    a = get("Y46")
+    wanted, actual = a.get("wanted"), a.get("actual")
+    row("Y46", actual is not None and wanted is not None and abs(actual - wanted) < 1e-9,
+        f"the copy's frame 47 at {wanted} s answers {actual}")
+    a = get("Y47")
+    row("Y47", a.get("first") is not None and a.get("first") == a.get("second")
+        and a.get("dated_alike") is True,
+        f"a second import: {a.get('second')!r}, the first {a.get('first')!r}, modification "
+        f"date unchanged {a.get('dated_alike')}")
+    a = get("Y48")
+    row("Y48", a.get("set_up") is True and a.get("path_exists") is True
+        and a.get("in_rewrapped") is True and a.get("original_path") == y1
+        and a.get("copy_has_disposable") is False,
+        f"a missing copy re-made on open: {a.get('path')!r} exists {a.get('path_exists')}, in "
+        f"Rewrapped {a.get('in_rewrapped')}, original {a.get('original_path')!r}, the table "
+        f"left {a.get('copy_has_disposable')}")
+
+
 def seconds_line(build_seconds, result):
     probe = "not run" if result is None else f"{result['seconds']:.1f}"
     return f"seconds: build {build_seconds:.1f}, probe {probe}"
@@ -1180,6 +1266,8 @@ def run_mutant(name, made, problems):
         expected = set(EXPECTED[name])
         if name == "no-precheck" and host.get("hw_av1"):
             expected.discard("R7")
+        if not host.get("hw_av1"):
+            expected = {r for r in expected if not r.startswith("Y")}
         verdict = "MUTANT PASS" if failed == expected else "MUTANT FAIL"
         line = f"{verdict}: {name} failed {sorted(failed)}, expected {sorted(expected)}"
         print(line + "\n" + seconds_line(build_seconds, result), flush=True)

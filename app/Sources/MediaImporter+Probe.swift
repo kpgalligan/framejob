@@ -207,8 +207,9 @@ extension MediaImporter {
     private static func probeAllowingRewrap(
         _ url: URL, mayAsk: Bool, watch: RewrapWatch?
     ) throws -> MediaDescriptor {
+        let direct: MediaDescriptor
         do {
-            return withCursorBeside(try waitForProbe(url), movie: url)  // spec §11 CU-34 (a)
+            direct = try waitForProbe(url)
         } catch let failure as ImportError where failure.invitesFFmpeg && !isImage(url) {
             // Images are excluded because ImageIO's refusal means the picture
             // is corrupt, not that the container is exotic — and a PNG is not
@@ -225,6 +226,12 @@ extension MediaImporter {
                 return try probeConverted(url, failure: refusal, mayAsk: mayAsk)
             }
         }
+        // An AV1 movie whose `sdtp` calls a sample disposable opens through a copy with that
+        // table renamed, or its frames between keyframes never decode (spec §11 #216-S).
+        if direct.hasVideo, AV1DisposableCopy.needed(url) {
+            return try probeCopy(try AV1DisposableCopy.assist(url), of: url)
+        }
+        return withCursorBeside(direct, movie: url)  // spec §11 CU-34 (a)
     }
 
     /// The opt-in ffmpeg step, and its result probed, with `url` recorded as
@@ -308,9 +315,13 @@ extension MediaImporter {
 
     /// The built-in copy of `source`, probed: the open-time re-copy of a
     /// copy that is gone (`ProjectDocument.recopyingMissingCopies`, spec §11
-    /// #228-O). Never ffmpeg and never a question; `watch` as `assist`'s.
+    /// #228-O). Never ffmpeg and never a question; `watch` as `assist`'s. A
+    /// source that is not a WebM or Matroska file is #216-S's AV1 copy,
+    /// which reports to no watch.
     static func probeBuiltInCopy(of source: URL, watch: RewrapWatch?) throws -> MediaDescriptor {
-        try probeCopy(try ContainerRewrap.assist(source, watch: watch), of: source)
+        let copy = ContainerRewrap.isMatroska(source)
+            ? try ContainerRewrap.assist(source, watch: watch) : try AV1DisposableCopy.assist(source)
+        return try probeCopy(copy, of: source)
     }
 
     /// The BLOCKING face of `probe`, for `ProjectDocument.read(from:ofType:)`.

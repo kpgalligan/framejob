@@ -30,10 +30,13 @@ enum ExportAV1Track {
     }
 
     /// One packet as one sample: presented at `at` for `duration`, no decode stamp (AV1
-    /// presents its temporal units in order). No sync attachment: the passthrough writer
-    /// marks the track's sync samples from the bitstream's own key frames (CX-12 (3)).
+    /// presents its temporal units in order). A packet that is not `key` is marked `NotSync`
+    /// and `DependsOnOthers`, so the file's `stss` lists exactly its key pictures: macOS
+    /// 27.3's passthrough writer finds none in the bitstream, and a file with no `stss` is
+    /// all sync samples, which AVFoundation then seeks into wrongly (CX-12 (3) as amended).
     static func sample(
-        _ data: Data, at time: CMTime, duration: CMTime, format: CMVideoFormatDescription
+        _ data: Data, at time: CMTime, duration: CMTime, format: CMVideoFormatDescription,
+        key: Bool
     ) -> CMSampleBuffer? {
         var block: CMBlockBuffer?
         guard CMBlockBufferCreateWithMemoryBlock(
@@ -58,6 +61,18 @@ enum ExportAV1Track {
             sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample) == noErr,
             let sample
         else { return nil }
+        if !key {
+            guard let attachments = CMSampleBufferGetSampleAttachmentsArray(
+                sample, createIfNecessary: true), CFArrayGetCount(attachments) > 0
+            else { return nil }
+            let first = unsafeBitCast(
+                CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            for flag in [kCMSampleAttachmentKey_NotSync, kCMSampleAttachmentKey_DependsOnOthers] {
+                CFDictionarySetValue(
+                    first, Unmanaged.passUnretained(flag).toOpaque(),
+                    Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+            }
+        }
         return sample
     }
 

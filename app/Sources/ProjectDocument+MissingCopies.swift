@@ -62,8 +62,9 @@ extension ProjectDocument {
     /// `mediaURL(for:)` resolves nothing, or resolves inside the Trash
     /// (`trashed`), where Finder's delete moves the copy and its bookmark
     /// follows it; it has an `original`; the original resolves; and the
-    /// original is still a Matroska file. The copy is the built-in one only
-    /// (`MediaImporter.probeBuiltInCopy`): never ffmpeg, never a question.
+    /// original is still a Matroska file, or an AV1 movie whose `sdtp` calls
+    /// a sample disposable (spec §11 #216-S). The copy is the built-in one
+    /// only (`MediaImporter.probeBuiltInCopy`): never ffmpeg, never a question.
     /// The Trash counts as gone HERE only; every other reader of
     /// `mediaURL(for:)` still plays a copy from the Trash.
     ///
@@ -86,9 +87,9 @@ extension ProjectDocument {
         for media in project.snapshot.media where media.original != nil {
             let copy = mediaURL(for: media)
             guard copy == nil || copy.map(trashed) == true else { continue }
-            guard let source = originalURL(for: media), ContainerRewrap.isMatroska(source) else {
-                continue
-            }
+            guard let source = originalURL(for: media),
+                ContainerRewrap.isMatroska(source) || AV1DisposableCopy.needed(source)
+            else { continue }
             guard let copied = try? MediaImporter.probeBuiltInCopy(of: source, watch: shown)
             else { continue }
             let descriptor = MediaImporter.relinkProbe(copied, current: media)  // CU-38 (a)

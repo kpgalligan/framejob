@@ -28,7 +28,10 @@ Rows:
   sentence, and `get_project`'s media count is unchanged.
 - **R5**: AV1, by `sysctl machdep.cpu.brand_string`: an "Apple M1"/"Apple
   M2" must error with exactly the M3 sentence; an M3 or later must import
-  and pass R2's checks; any other brand is skipped by name.
+  and pass R2's checks; any other brand is skipped by name. ffmpeg writes the
+  fixture with an `sdtp` that calls samples disposable, so on an M3 or later
+  it imports through spec §11 #216-S's copy; without it the frames at 0.5 s
+  and 1.5 s did not decode, and R5b and R5c failed (macOS 27.3, an M6).
 
 Mutants, each of which must exit 1: `p1-as-p0` imports the P1 file in R1's
 place (R1 FAIL); `p0-as-p1` imports the P0 file in R4's place (R4 FAIL).

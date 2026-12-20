@@ -1633,7 +1633,8 @@ governs a module now.
   `container_vorbis_setup.rs` the setup header's walk (codebooks, floors,
   residues, mappings, modes); `container.rs` the first video and
   audio track and `describe`/`retime`/`sample_count`/`sample`;
-  `ffi_container.rs` the six `rc_container_*` exports. The Colour
+  `ffi_container.rs` the six `rc_container_*` exports, and three over the
+  finished movie files below. The Colour
   element's MaxCLL, MaxFALL and MasteringMetadata are read too (HD-18):
   `container_codec.rs` writes them as the `mdcv`/`clli` blobs (and reads them
   back, `mastering_from_mdcv` and `light_from_clli`, for the WebM writer) and
@@ -1642,6 +1643,20 @@ governs a module now.
   from `vpcc`; spec §11 CX-16 (10)); the app writes the blobs and the PQ label only for transfer 16. The only payload read
   is the first VP9 keyframe's header, each Opus packet's TOC and each Vorbis
   packet's first byte.
+- `mov_box.rs` · `mov_priming.rs` · `mov_sdtp.rs` — the core's two in-place edits of a
+  finished movie file another program wrote; no sample is read. `mov_box.rs` (private) the
+  ISO box headers both read and write: `Box4`, `boxes`, `boxed`, `find`, the big-endian
+  readers, `tables_of` (each track's handler, first sample entry and `stbl` children) and
+  `read_moov` (the file's `moov`, its offset and whether it is the last box).
+  `mov_priming.rs` an AAC track's encoder delay in a rewrapped copy (spec §11 #216-R as
+  amended 2026-12-19): `prime_aac_moov` gives the one `soun`/`mp4a` track one edit at media
+  time `delay` (its `tkhd` and the `mvhd` durations following) and a `roll` group of
+  distance −1 over its samples; `prime_aac_file` rewrites a `moov` that must be the file's
+  last box and cuts the file to it (`rc_container_prime_aac`). `mov_sdtp.rs` an AV1 track's
+  disposable-sample table (#216-S): `has_disposable_av1` (an `av01` track whose `sdtp` has
+  an entry with `sample_is_depended_on` 2) and `drop_disposable_av1` (each such box's type
+  renamed `free` in place, four bytes; `rc_container_has_disposable_av1`,
+  `rc_container_drop_disposable_av1`).
 - `ffi_graphic.rs` — the thirteen `rc_graphic_*` exports (road map 10 §5e; the
   eleventh `rc_graphic_image_cache`, G-39: set the decoded-image cache's
   limit, answer its bytes; the twelfth `rc_graphic_library_usage`, G-46: the

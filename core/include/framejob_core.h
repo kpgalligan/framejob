@@ -864,6 +864,24 @@ uint64_t rc_container_sample_count(const RcContainer *container, uint32_t track)
 bool rc_container_sample(const RcContainer *container, uint32_t track, uint64_t index,
                          RcContainerSample *out);
 
+/* Rewrites the finished copy at `path` so its one AAC track's edit starts at
+ * media time `delay` and its sample table carries a `roll` group of distance
+ * -1 (spec §11 #216-R as amended 2026-12-19). True when written; false with a
+ * lowercase clause through `err_out` ("its moov is not the file's last box",
+ * "it has no AAC track", ...), freed with `rc_string_free`. */
+bool rc_container_prime_aac(const char *path, uint32_t delay, char **err_out);
+
+/* Whether the movie at `path` has an AV1 track whose `sdtp` marks a sample
+ * depended on by no other (spec §11 #216-S). False for NULL and for a file
+ * that is not a movie the core can walk. */
+bool rc_container_has_disposable_av1(const char *path);
+
+/* Renames each such `sdtp` of the movie at `path` to `free`, in place: four
+ * bytes each, nothing else moved (spec §11 #216-S). True when every such table
+ * was renamed (none is no error); false with a lowercase clause through
+ * `err_out` ("it has no moov box", ...), freed with `rc_string_free`. */
+bool rc_container_drop_disposable_av1(const char *path, char **err_out);
+
 /* Releases a container. NULL-tolerant. */
 void rc_container_free(RcContainer *container);
 

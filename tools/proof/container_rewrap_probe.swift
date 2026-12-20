@@ -1111,3 +1111,129 @@ func runOriginalRows(_ job: [String: Any]) {
 if let originalJob = jobs.first(where: { $0["kind"] as? String == "original" }) {
     runOriginalRows(originalJob)
 }
+
+// MARK: - #216-S: an AV1 movie whose `sdtp` calls a sample disposable (Y44–Y48)
+
+/// Rows Y44–Y48 (spec §11 #216-S), on a scratch copy of P24 (ffmpeg's SVT-AV1 MP4) named
+/// y1.mp4: the fixture's table and the seek it breaks, the import's copy and its four bytes,
+/// the copy's frame 47, a second import reusing the copy, and the re-copy on open. `job` is
+/// {source: P24, dest: a scratch folder}; every row discards the digest names it made.
+func runAV1Rows(_ job: [String: Any]) {
+    let manager = FileManager.default
+    let p24 = URL(fileURLWithPath: job["source"] as? String ?? "")
+    let scratch = URL(fileURLWithPath: job["dest"] as? String ?? "")
+    try? manager.removeItem(at: scratch)
+    try? manager.createDirectory(at: scratch, withIntermediateDirectories: true)
+    let y1 = scratch.appendingPathComponent("y1.mp4")
+    try? manager.copyItem(at: p24, to: y1)
+    let copy = FFmpegRewrap.destination(for: y1)
+    func discardCopy() {
+        guard let copy else { return }
+        FFmpegRewrap.discard(copy)
+        FFmpegRewrap.discard(copy.deletingPathExtension().appendingPathExtension("partial.mov"))
+    }
+    func inRewrapped(_ path: String) -> Bool {
+        guard let folder = AppSupport.subdirectory("Rewrapped") else { return false }
+        return canonical((path as NSString).deletingLastPathComponent) == canonical(folder.path)
+    }
+    /// How the file at `path` differs from y1 byte for byte: same length, how many bytes
+    /// differ, and the source's and the copy's four bytes at the first difference.
+    func difference(_ path: String) -> [String: Any] {
+        guard let a = manager.contents(atPath: y1.path), let b = manager.contents(atPath: path)
+        else { return ["read": false] }
+        guard a.count == b.count else { return ["read": true, "same_length": false] }
+        let differ = (0..<a.count).filter { a[$0] != b[$0] }
+        var facts: [String: Any] = ["read": true, "same_length": true, "differing": differ.count]
+        if let first = differ.first, first + 4 <= a.count {
+            facts["source_bytes"] = String(decoding: a[first..<first + 4], as: UTF8.self)
+            facts["copy_bytes"] = String(decoding: b[first..<first + 4], as: UTF8.self)
+            facts["span"] = (differ.last ?? first) - first + 1
+        }
+        return facts
+    }
+    // Frame 47 at the fixture's 30 fps.
+    let frame47 = CMTime(value: 47, timescale: 30)
+
+    // Y44: the fixture holds the table, and frame 47 does not decode from it.
+    discardCopy()
+    emit("ROW", [
+        "id": "Y44", "has_disposable": ReelContainer.hasDisposableAV1(at: y1),
+        "hw_av1": VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1),
+        "source_frame47": exactFrame(y1, frame47) ?? NSNull(),
+    ])
+
+    // Y45: the import is a copy in `Rewrapped/`, its original y1, four bytes renamed.
+    let first = offMain(120) { Result { try MediaImporter.probeBlocking(url: y1) } }
+    let probed: MediaDescriptor? = { if case .success(let d)? = first { return d }; return nil }()
+    do {
+        var row: [String: Any] = ["id": "Y45"]
+        if let d = probed {
+            row["path"] = d.path
+            row["in_rewrapped"] = inRewrapped(d.path)
+            row["original_path"] = d.original?.path ?? NSNull()
+            row["copy_has_disposable"] =
+                ReelContainer.hasDisposableAV1(at: URL(fileURLWithPath: d.path))
+            row["difference"] = difference(d.path)
+            row["has_video"] = d.hasVideo
+        } else if case .failure(let error)? = first {
+            row["error"] = errorFacts(error)
+        } else {
+            row["error"] = "hung"
+        }
+        emit("ROW", row)
+    }
+
+    // Y46: frame 47 decodes from the copy at its own time.
+    emit("ROW", [
+        "id": "Y46", "wanted": frame47.seconds,
+        "actual": probed.flatMap { exactFrame(URL(fileURLWithPath: $0.path), frame47) }
+            ?? NSNull(),
+    ])
+
+    // Y47: a second import answers the same copy, untouched.
+    do {
+        let path = probed?.path
+        let before = path.flatMap { try? manager.attributesOfItem(atPath: $0)[.modificationDate] }
+            as? Date
+        let again = offMain(120) { try? MediaImporter.probeBlocking(url: y1) } ?? nil
+        let after = again.flatMap { try? manager.attributesOfItem(atPath: $0.path)[.modificationDate] }
+            as? Date
+        emit("ROW", [
+            "id": "Y47", "first": path ?? NSNull(), "second": again?.path ?? NSNull(),
+            "dated_alike": before != nil && before == after,
+        ])
+    }
+
+    // Y48: a project whose copy is gone is copied again on open, from y1.
+    do {
+        discardCopy()
+        var row: [String: Any] = ["id": "Y48", "set_up": false]
+        if var d = probed {
+            d.path = "/nonexistent-216s/" + (d.path as NSString).lastPathComponent
+            d.bookmark = nil
+            d.original = MediaOriginal(of: y1)
+            if let base = ReelProject.new(width: 640, height: 360, fps: .thirty),
+                let missing = (try? base.applying(.addMedia(descriptor: d)))?.project
+            {
+                row["set_up"] = true
+                let repaired = offMain(120) {
+                    ProjectDocument.recopyingMissingCopies(missing, watch: nil)
+                }
+                let media = repaired?.snapshot.media.first
+                row["path"] = media?.path ?? NSNull()
+                row["path_exists"] = media.map { manager.fileExists(atPath: $0.path) } ?? false
+                row["in_rewrapped"] = media.map { inRewrapped($0.path) } ?? false
+                row["original_path"] = media?.original?.path ?? NSNull()
+                row["copy_has_disposable"] = media.map {
+                    ReelContainer.hasDisposableAV1(at: URL(fileURLWithPath: $0.path))
+                } ?? NSNull()
+            }
+        }
+        emit("ROW", row)
+    }
+    discardCopy()
+}
+
+if let av1Job = jobs.first(where: { $0["kind"] as? String == "av1" }) {
+    runAV1Rows(av1Job)
+}

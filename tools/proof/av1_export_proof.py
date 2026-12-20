@@ -35,7 +35,9 @@ Rows (`<ID> ok|FAIL — <detail>`, then `scores: n/m`; exit 0 iff all passed):
   that is not K, and through `trace_headers` every K packet's shown frame is a
   KEY_FRAME (`frame_type` 0 with `show_frame` 1) and no other packet's is, and
   no packet holds a hidden intra frame (`frame_type` 0 or 2 with `show_frame` 0:
-  an open GOP's forward keyframe).
+  an open GOP's forward keyframe); and the written `stss`, read from the file's
+  bytes, lists exactly the K packets (none means every sample is a sync sample,
+  which AVFoundation seeks by: CX-12 (3) as amended 2026-12-19).
 * A6 — a 1920 × 1080, 30 fps, 120 s project (AV.mov 24 times, filling the
   canvas) exported at Balanced, cancelled once its progress is above 0 while it
   encodes — after the loudness measurement's phase, whose progress is the bar's
@@ -119,6 +121,8 @@ copy, an anchor, a build or a launch).
   td-kept                    the core's strip keeps every temporal delimiter:
                              A4 and `cargo test --test av1_mp4`
   brand-unpatched            the finished file is never branded: A2
+  no-sync-marks              no packet marked NotSync, so the file has no stss (every
+                             sample a sync sample on macOS 27.3): A5
   open-gop                   `SVT_AV1_FWDKF_REFRESH` (an open GOP): A5 (hidden
                              INTRA_ONLY frames, one key) and Z1 (SVT-AV1's warning
                              that it set hierarchical levels to 4 for it)
@@ -197,6 +201,9 @@ MUTANTS = {
     "brand-unpatched": {"rows": ["A2"], "anchors": [
         (f"{SOURCES}/ExporterWriter.swift", "                try ExportAV1Track.brandFile(destination)\n",
          "                _ = destination\n")]},
+    "no-sync-marks": {"rows": ["A5"], "anchors": [
+        (f"{SOURCES}/ExportAV1Track.swift", "        if !key {\n",
+         "        if false, !key {\n")]},
     "open-gop": {"rows": ["A5", "Z1"], "anchors": [
         (f"{SOURCES}/ExportAV1Encoder.swift", "        config.intra_refresh_type = SVT_AV1_KF_REFRESH\n",
          "        config.intra_refresh_type = SVT_AV1_FWDKF_REFRESH\n")]},
@@ -434,6 +441,35 @@ def colr_of(path):
     return None
 
 
+def av01_sync_samples(path):
+    """The `av01` track's `stss` as 0-based sample indices, read from the file's bytes;
+    None when that track has no `stss`, which makes every sample a sync sample (CX-12 (3)
+    as amended: what AVFoundation seeks by, where ffprobe's K flags are its parser's)."""
+    data = Path(path).read_bytes()
+    for _, moov, moov_end in [b for b in boxes(data, 0, len(data)) if b[0] == "moov"]:
+        for kind, trak, trak_end in boxes(data, moov, moov_end):
+            if kind != "trak":
+                continue
+            stbl = None
+            for mdia in [b for b in boxes(data, trak, trak_end) if b[0] == "mdia"]:
+                for minf in [b for b in boxes(data, mdia[1], mdia[2]) if b[0] == "minf"]:
+                    stbl = next((b for b in boxes(data, minf[1], minf[2]) if b[0] == "stbl"),
+                                None)
+            if stbl is None:
+                continue
+            children = {k: (body, stop) for k, body, stop in boxes(data, stbl[1], stbl[2])}
+            stsd = children.get("stsd")
+            if not stsd or data[stsd[0] + 12:stsd[0] + 16] != b"av01":
+                continue
+            if "stss" not in children:
+                return None
+            body = children["stss"][0]
+            count = struct.unpack(">I", data[body + 4:body + 8])[0]
+            return [struct.unpack(">I", data[body + 8 + 4 * i:body + 12 + 4 * i])[0] - 1
+                    for i in range(count)]
+    return None
+
+
 def hdr_boxes(path):
     """(the `av01` entry's child box types, `clli`'s body as (MaxCLL, MaxFALL) or None);
     None when the file has no `av01` entry."""
@@ -648,13 +684,17 @@ def rows_a1_a5(doc, out):
     bound = math.ceil(length / 2) + 1
     mismatched = [i for i, p in enumerate(per_packet) if p["key"] != shows_key(p["fields"])]
     hidden = [i for i, p in enumerate(per_packet) if hidden_intra(p["fields"])]
+    sync = av01_sync_samples(a1)
+    key_indices = [i for i, (_, k) in enumerate(listed) if k]
     ok = (len(listed) == len(per_packet) and listed and listed[0][1] and gaps
           and max(gaps) <= 2.0 + 1e-6 and len(keys) <= bound and len(keys) < len(listed)
-          and not mismatched and not hidden)
+          and not mismatched and not hidden and sync == key_indices)
     check("A5", ok, f"{len(listed)} packets ({len(per_packet)} traced), keys at {keys}; "
           f"longest K-to-K gap {max(gaps) if gaps else None} s (≤ 2.0); {len(keys)} keys "
           f"(≤ {bound}), {len(listed) - len(keys)} not; K flag ≠ shown KEY_FRAME at "
-          f"{mismatched[:6]}; hidden intra frames at {hidden[:6]}")
+          f"{mismatched[:6]}; hidden intra frames at {hidden[:6]}; stss "
+          f"{'absent (every sample a sync sample)' if sync is None else sync[:6]} against "
+          f"the K packets {key_indices[:6]}")
 
 
 def row_a6(instance, out):

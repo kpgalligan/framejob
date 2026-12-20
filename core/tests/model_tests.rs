@@ -36,8 +36,9 @@ use framejob_core::ffi_agent::{
 };
 use framejob_core::ffi_av1::{rc_av1_config, rc_av1_ftyp_brand, rc_av1_strip_temporal_delimiters};
 use framejob_core::ffi_container::{
-    rc_container_describe, rc_container_free, rc_container_open, rc_container_retime,
-    rc_container_sample, rc_container_sample_count,
+    rc_container_describe, rc_container_drop_disposable_av1, rc_container_free,
+    rc_container_has_disposable_av1, rc_container_open, rc_container_prime_aac,
+    rc_container_retime, rc_container_sample, rc_container_sample_count,
 };
 use framejob_core::ffi_cube::{rc_cube_copy_rgb, rc_cube_free, rc_cube_parse, rc_cube_size};
 use framejob_core::ffi_cursor::{rc_cursor_free, rc_cursor_open, rc_cursor_query};
@@ -2436,6 +2437,18 @@ fn sweep_every_export_with_nulls() -> Vec<String> {
     assert!(!unsafe { rc_container_sample(ptr::null(), 0, 0, &mut sample) });
     assert!(!unsafe { rc_container_sample(ptr::null(), 0, 0, ptr::null_mut()) });
     cover("rc_container_sample");
+    let mut err: *mut c_char = ptr::null_mut();
+    assert!(!unsafe { rc_container_prime_aac(ptr::null(), 1024, &mut err) });
+    assert_eq!(take_string(err).as_deref(), Some("path is NULL"));
+    assert!(!unsafe { rc_container_prime_aac(ptr::null(), 1024, ptr::null_mut()) });
+    cover("rc_container_prime_aac");
+    assert!(!unsafe { rc_container_has_disposable_av1(ptr::null()) });
+    cover("rc_container_has_disposable_av1");
+    let mut err: *mut c_char = ptr::null_mut();
+    assert!(!unsafe { rc_container_drop_disposable_av1(ptr::null(), &mut err) });
+    assert_eq!(take_string(err).as_deref(), Some("path is NULL"));
+    assert!(!unsafe { rc_container_drop_disposable_av1(ptr::null(), ptr::null_mut()) });
+    cover("rc_container_drop_disposable_av1");
     unsafe { rc_container_free(ptr::null_mut()) };
     cover("rc_container_free");
 
