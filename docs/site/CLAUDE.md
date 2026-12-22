@@ -137,7 +137,7 @@ its closing tag, or the Markdown inside won't render.
 
 ```sh
 node docs/site/scripts/check-pages.mjs <page.mdx>…        # parses, imports, links, captures
-python3 tools/proof/docs_site_proof.py --pages <page.mdx>…  # internal words, local paths
+python3 tools/proof/docs_site_proof.py --pages <page.mdx>…  # internal words, local paths, stray {
 pnpm build                                                # in docs/site: the last word
 ```
 

@@ -22,17 +22,19 @@ item or an agent tool it has never heard of. These rows do:
       renamed menu item can't stay on the site under its old name;
   D11 the site replaced the user guide, so `docs/guide/` does not exist and no text file the gate
       hashes, whatever its suffix, outside `archive/`, `designs/adr/` and `GUIDE_ALLOWED`, links
-      into it (a relative link, or a GitHub URL of this repository).
+      into it (a relative link, or a GitHub URL of this repository);
+  D12 no page has a `{` in its prose: MDX reads one as code, and the site then fails to build
+      (`node docs/site/scripts/check-pages.mjs` parses a page whole; this row needs no node).
 
     python3 tools/proof/docs_site_proof.py                       # the tree (make test)
-    python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9
+    python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
     python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M15
+    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M16
 
 `--selftest` copies the site's inputs to `tools/proof/work/docs_site/` and requires the copy to
-show no problem (CONTROL), then eleven mutants, each on a fresh copy, to show a problem in exactly
+show no problem (CONTROL), then twelve mutants, each on a fresh copy, to show a problem in exactly
 its row; then D11's CONTROL on a scratch root, `tools/proof/work/docs_site_guide/`, and its four
-mutants, fifteen mutants in all. Exit 0 when all hold, 1 otherwise.
+mutants, sixteen mutants in all. Exit 0 when all hold, 1 otherwise.
 """
 
 import argparse
@@ -189,8 +191,51 @@ def named_things(slug, text, tools, strings):
     return problems
 
 
+def bare_braces(body):
+    """The offset of each `{` in a page's prose: outside its code fences, code spans, tags (their
+    attributes included), escapes, `{/* comments */}` and import and export lines."""
+    found, at, size = [], 0, len(body)
+    while at < size:
+        char, start = body[at], at == 0 or body[at - 1] == "\n"
+        line_end = (body.find("\n", at) + 1) or size
+        if start and body.startswith(("import ", "export "), at):
+            at = line_end
+        elif start and (fence := re.match(r"[ \t]*(`{3,}|~{3,})", body[at:line_end])):
+            close = re.compile(rf"^[ \t]*{re.escape(fence.group(1))}[`~]*[ \t]*$", re.M).search(
+                body, line_end)
+            at = close.end() if close else size
+        elif char == "\\":
+            at += 2
+        elif char == "`":
+            run = re.match(r"`+", body[at:]).group(0)
+            blank = body.find("\n\n", at)
+            close = re.compile(rf"(?<!`){run}(?!`)").search(
+                body, at + len(run), blank if blank != -1 else size)
+            at = close.end() if close else at + len(run)
+        elif char == "<" and re.match(r"</?[A-Za-z>]", body[at:at + 3]):
+            depth, quote, at = 0, None, at + 1
+            while at < size and (quote or depth or body[at] != ">"):
+                inside = body[at]
+                if quote:
+                    quote = None if inside == quote else quote
+                elif inside in "\"'":
+                    quote = inside
+                else:
+                    depth += (inside == "{") - (inside == "}")
+                at += 1
+            at += 1
+        elif body.startswith("{/*", at):
+            close = body.find("*/}", at)
+            at = close + 3 if close != -1 else size
+        else:
+            if char == "{":
+                found.append(at)
+            at += 1
+    return found
+
+
 def page_rows(slug, path):
-    """D1, D6, D7, D8 and D9 for one page."""
+    """D1, D6, D7, D8, D9 and D12 for one page."""
     text = open(path, encoding="utf-8").read()
     head, body = split_page(text)
     problems = []
@@ -209,6 +254,9 @@ def page_rows(slug, path):
         found = BANNED.search(line)
         if found:
             problems.append(("D9", f"{slug}:{number}: {found.group(0)}"))
+    first = text.count("\n", 0, len(text) - len(body)) + 1
+    for number in sorted({first + body.count("\n", 0, at) for at in bare_braces(body)}):
+        problems.append(("D12", f"{slug}:{number}: a {{ outside backticks, which MDX reads as code"))
     site = path.split(os.sep + os.path.join("src", "content", "docs"))[0]
     for name in re.findall(r'<Shot[^>]*\bname="([^"]+)"', body):
         for look in ("light", "dark"):
@@ -371,6 +419,8 @@ def selftest():
         ("M9", "D9", lambda site: in_page(site, "A seamless experience."), set()),
         ("M10", "D10", lambda site: in_page(site, '<AtAGlance tools="a_tool_nobody_built" />'), set()),
         ("M11", "D10", lambda site: in_page(site, "Choose **Clip ▸ Fold Space**."), set()),
+        ("M16", "D12", lambda site: in_page(site, 'It says "set_video {stage: {}} films it", as '
+                                                  '`{stage: {}}` may.'), set()),
     ]
 
     failed = 0

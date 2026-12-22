@@ -31488,13 +31488,15 @@ is the second command of `make gate`'s `names` step, whose inputs are every file
 M14 an app string with its GitHub URL and M15 a proof script's docstring link, each on a scratch
 root (`tools/proof/work/docs_site_guide/`) whose CONTROL holds an archive's and an ADR's links, a
 site's root-absolute link, an allowed file's and a binary file's GitHub URLs and a listed file gone
-from disk.
+from disk. D12 no page has a `{` in its prose, outside code, tags, escapes and comments: MDX reads
+one as code and the whole site then fails to build, as two quoted messages made it do until
+2026-12-22 (M16 adds one).
 
 ```sh
 python3 tools/proof/docs_site_proof.py                       # the tree (make test)
-python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9
+python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
 python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M15
+python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M16
 ```
 
 A new menu file is picked up by its name (`AppDelegate+*Menu*.swift`); a new tool by its catalog
