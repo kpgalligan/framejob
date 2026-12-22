@@ -265,7 +265,7 @@ detail there.
   W-6). It lives there, not in `InspectorPane.swift`, for the size rule.
 
 **The document.**
-- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`)
+- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`)
   — NSDocument, `.framejob` package read/write, and the single mutation
   point (see Undo); `+Close` is `releaseOnClose()`, the body of `close()`:
   inside the once-only guard it calls `shutDownForClose()` on each editor in
@@ -330,6 +330,18 @@ detail there.
   main since #231) passes no watch; and, after the media re-anchor and
   before the re-copy, `reanchoringCursorFiles` re-points a cursor file found
   again at `<package>/media/<same name>` (spec §11 CU-52).
+  `+OwnMedia` is a package's own footage (spec §11 #743, #742):
+  `packageHome` (`fileURL`, else `autosavedContentsFileURL`), the relative
+  `media/<name>` `project.json` holds (`packagedProject`,
+  `resolvingOwnMedia`), `ownMediaWrapper` for a save in place and
+  `cloneOwnMedia` for every other write (`write(to:…)`, in `+CacheSaves`),
+  and `packageHomeDidChange`, called by both URL setters, which re-points the
+  live handles, publishes the resolutions again and rebuilds the preview.
+  Undo restores through `rehomed(_:)`: **a handle kept from before a move
+  holds the old paths, so anything that puts one back goes through it.**
+  `+SharedMedia` is another project naming that footage: `pastable(_:)`, which
+  every reader of a Copy payload calls, and `requireSavedFootage(for:)`, the
+  derived door's refusal while the source is an unsaved duplicate.
   `+Alerts` is `present(_:)`: every error the document shows waits in one
   queue (`DocumentAlertQueue`) and shows one alert sheet at a time, each asked
   for a main-queue turn after the last one's `didPresent` or the window's last

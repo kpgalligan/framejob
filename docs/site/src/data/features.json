@@ -674,7 +674,7 @@
     {
      "id": "save-as-and-duplicate",
      "name": "Save As and Duplicate",
-     "summary": "Duplicate opens a copy as a new untitled project; Save As…, shown while you hold ⌥, writes to a new package and carries on in it.",
+     "summary": "Duplicate opens a copy as a new untitled project; Save As…, shown while you hold ⌥, writes to a new package and carries on in it. Footage inside the package is copied with it.",
      "page": "projects/save-and-revert",
      "anchor": "make-a-copy",
      "where": "File ▸ Duplicate, File ▸ Save As…",
@@ -1263,14 +1263,14 @@
     {
      "id": "consolidate-rewrapped-files",
      "name": "Consolidating WebM, MKV and converted files",
-     "summary": "For a WebM, an MKV or a file converted with ffmpeg, Consolidate Media copies the movie it plays from, not the file you imported.",
+     "summary": "For a WebM, an MKV, a file converted with ffmpeg or an AV1 movie played from a copy, Consolidate Media copies the movie it plays from, not the file you imported.",
      "page": "projects/consolidate-media",
      "anchor": "webm-mkv-and-converted-files"
     },
     {
      "id": "moved-package-finds-copies",
      "name": "A moved package finds its copies",
-     "summary": "A moved or renamed consolidated package points missing media back at same-named files in its media/ folder, with no sheet.",
+     "summary": "A moved, renamed or duplicated consolidated package uses the footage in its own media/ folder, open or not, with no sheet.",
      "page": "projects/consolidate-media",
      "anchor": "move-a-consolidated-package"
     },

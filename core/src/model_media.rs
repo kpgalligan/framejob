@@ -12,7 +12,9 @@ use crate::time::{Fps, Ticks};
 
 /// One file on disk the project references. Media is referenced, never
 /// copied (spec §11); `bookmark` is the app's alias data for surviving a
-/// move, base64 in the JSON.
+/// move, base64 in the JSON. `path` is stored as given: `project.json` names
+/// a file in the package's own `media/` relative to the package, which the
+/// app makes absolute as it opens one (spec §11 #743).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Media {
     pub id: u32,

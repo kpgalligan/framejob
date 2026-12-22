@@ -38,6 +38,12 @@ Every save, autosaves included, writes the new package beside the old one and th
 | **File ▸ Duplicate** | <kbd>⇧⌘S</kbd> | Opens a copy of the project as a new untitled project. The original stays open as it was. |
 | **File ▸ Save As…** | <kbd>⌥⇧⌘S</kbd> | Writes the project to a new package, and the window carries on in it. Hold <kbd>⌥</kbd> with the **File** menu open and **Duplicate** becomes **Save As…**. |
 
+If you've run [Consolidate Media](/projects/consolidate-media/), the footage inside the package is copied too, and the new project uses its own copy. You can delete either project without touching the other. On a disk formatted as APFS, as most Mac disks are, the copy is immediate and takes almost no extra space. On another kind of disk, or when the copy goes to a different disk, every file is copied in full and Frame Job waits until that's done.
+
+Save a duplicate before you share its footage with another project. Until then, pasting its clips elsewhere or making a [new project from a range](/projects/new-project-from-range/) of it is refused, and Frame Job says to save it first.
+
+A save can't replace a package whose footage the project is using, because that would delete the footage. Pick another name, or run Consolidate Media first.
+
 ## Revert to an earlier version
 
 **File ▸ Revert To ▸** goes back to the last saved version, or lets you browse earlier versions of the package. It has no key.
@@ -53,7 +59,7 @@ Going back throws away the changes made since that version. The playhead returns
 
 Click the window's title for the same two controls.
 
-Both act on the package alone. Footage the project points at stays where it is, unless you've copied it in with [Consolidate Media](/projects/consolidate-media/).
+Both act on the package alone. Footage the project points at stays where it is, unless you've copied it in with [Consolidate Media](/projects/consolidate-media/). Then it moves with the package, and an open project keeps playing it from the new place. You can rename or move the package in the Finder while it's open too.
 
 ## Share a project
 

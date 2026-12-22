@@ -87,7 +87,9 @@ This folder exists once you add a [graphic](/graphics/what-is-a-graphic/), or a 
 
 Moving, copying or consolidating a package keeps its caches. Until an untitled project is first saved, its caches live in a temporary folder, and the first save copies them in.
 
-When you open a package, any media missing from its stored path is looked for in the package's own `media/` folder under the same name. That's what lets you move a consolidated package. A working link is never replaced this way.
+A package remembers the files in its own `media/` folder by name, not by where the package was. So you can move, rename or copy a consolidated package and each one uses its own footage.
+
+When you open a package, any other media missing from its stored path is looked for in the package's own `media/` folder under the same name. A working link is never replaced this way.
 
 A referenced file that has moved is often found again through its bookmark. If it isn't, see [Relink missing media](/projects/relink-media/).
 

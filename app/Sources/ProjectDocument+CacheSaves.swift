@@ -20,14 +20,21 @@ import AppKit
 extension ProjectDocument {
     #if FRAMEJOB_DEV_TOOLS
     static let devSaveHoldKey = "RCDevSaveHold"
+    #endif
 
+    /// The package, then a clone of the document's own footage unless this is a save in place
+    /// (`+OwnMedia`, spec §11 #743 (c)), then the dev tools' hold.
     override func write(
         to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
         originalContentsURL absoluteOriginalContentsURL: URL?
     ) throws {
+        clonesOwnMedia = Self.clonesOwnMedia(for: saveOperation)
+        defer { clonesOwnMedia = false }
         try super.write(
             to: url, ofType: typeName, for: saveOperation,
             originalContentsURL: absoluteOriginalContentsURL)
+        if clonesOwnMedia { try cloneOwnMedia(into: url) }
+        #if FRAMEJOB_DEV_TOOLS
         let seconds = UserDefaults.standard.double(forKey: Self.devSaveHoldKey)
         guard seconds > 0 else { return }
         // The hold, told to the ledger's gates (spec §11 #552).
@@ -35,13 +42,21 @@ extension ProjectDocument {
         if let directory { CacheLedgerDev.shared.saveHold(true, in: directory) }
         Thread.sleep(forTimeInterval: seconds)
         if let directory { CacheLedgerDev.shared.saveHold(false, in: directory) }
+        #endif
     }
-    #endif
 
     override func save(
         to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
         completionHandler: @escaping ((any Error)?) -> Void
     ) {
+        if let fileURL, isSaveOntoItself(saveOperation, url) {
+            return save(
+                to: fileURL, ofType: typeName, for: .saveOperation,
+                completionHandler: completionHandler)
+        }
+        if saveOperation == .saveAsOperation {
+            do { try requireFootageKept(savingTo: url) } catch { return completionHandler(error) }
+        }
         guard let directory = intendedCacheDirectory else {
             super.save(to: url, ofType: typeName, for: saveOperation,
                        completionHandler: completionHandler)

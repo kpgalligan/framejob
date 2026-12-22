@@ -18,6 +18,7 @@ part 3, spec §11 AU-69), then `analysis_job` (road map "creator-jobs" CJ2a, spe
 CJ-27), then `transcript_view` (road map "creator-jobs" TX2a, spec §11 TX-23), then
 `playback_rebuilds` (road map "creator-jobs" SW0, spec §11 SW-1), then
 `open_link` (#385, spec §11 G-49), then `cache_ledger` (spec §11 #552), then
+`package_command` (spec §11 #743), then
 `demo_prepare`, `demo_run` and `demo_status` (road map "feature-videos" FV1a, spec §11
 FV-1)."""
 
@@ -26,8 +27,8 @@ import re
 DEV_TOOLS = ["snapshot_ui", "perform_menu_item", "cancel_sheet", "select_inspector_tab",
              "assistant_send", "assistant_answer", "play_preview", "graphic_memory",
              "loudness_meter", "land_recording", "analysis_job", "transcript_view",
-             "playback_rebuilds", "open_link", "cache_ledger", "demo_prepare", "demo_run",
-             "demo_status"]
+             "playback_rebuilds", "open_link", "cache_ledger", "package_command",
+             "demo_prepare", "demo_run", "demo_status"]
 
 MARKER = re.compile(r"Frame Job agent server: framejob-dev-tools-compiled-in, (\d+) dev tools")
 

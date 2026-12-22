@@ -31,10 +31,7 @@ extension ProjectDocument {
     /// `set_media_cursor {path: that file, in_picture}` — no bookmark, as
     /// Consolidate writes it. Applied purely, as the media re-anchor is.
     static func reanchoringCursorFiles(_ project: ReelProject, package: URL) -> ReelProject {
-        // `media/`, `ProjectDocument`'s private `mediaDirectoryName`, which this
-        // extension in another file cannot read (`ProjectDocument.swift` takes
-        // no line for CU5).
-        let directory = package.appendingPathComponent("media", isDirectory: true)
+        let directory = package.appendingPathComponent(mediaDirectoryName, isDirectory: true)
         guard FileManager.default.fileExists(atPath: directory.path) else { return project }
         var ops: [ReelOp] = []
         for media in project.snapshot.media {

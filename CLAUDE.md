@@ -454,7 +454,9 @@ written and before it is swapped in, so a proof can publish a cache file during 
 a save out); and `cache_ledger`, which answers, for a document's cache folder, how many
 publishes of each cache writer met a save and waited it out, and arms a gate that holds a
 named writer's next publish until a save of that folder is inside its `-RCDevSaveHold`
-(spec §11 #552); and `-RCDevTipsSuite <name>`, which keeps the contribution
+(spec §11 #552); and `package_command`, which runs the File menu commands AppKit adds
+itself on a project: `duplicate` (File ▸ Duplicate), `move` (Rename… and Move To…),
+`save_as` (the save behind Save As…'s panel) and `autosave` (spec §11 #743); and `-RCDevTipsSuite <name>`, which keeps the contribution
 reminder's counting state in a throwaway suite and counts the instance, so a
 proof can see an agent's export counted and the Contribute window open without
 moving the bundle's domain (spec §11 TIP-7, TIP-8, TIP-9); and

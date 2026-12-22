@@ -233,10 +233,11 @@ extension EditorViewController {
     /// only beeps here are an empty pasteboard and a payload the core reports
     /// as invalid (through `applyEdit`, which presents the message).
     func pasteClips(from pasteboard: NSPasteboard = .general) {
-        guard let document = document, let payload = pasteboardPayload(on: pasteboard) else {
+        guard let document = document, let copied = pasteboardPayload(on: pasteboard) else {
             NSSound.beep()
             return
         }
+        guard let payload = pastable(copied, into: document) else { return }
         let before = document.editedProject.snapshot
         document.applyEdit("Paste", .paste(at: document.playhead, payload: payload))
         selectClips(addedSince: before, in: document)
@@ -259,11 +260,12 @@ extension EditorViewController {
     /// (`paste_attributes`) takes `groups` for anyone who needs the choice.
     func pasteAttributes(from pasteboard: NSPasteboard = .general) {
         guard let document = document, !document.selection.isEmpty,
-              let payload = pasteboardPayload(on: pasteboard)
+              let copied = pasteboardPayload(on: pasteboard)
         else {
             NSSound.beep()
             return
         }
+        guard let payload = pastable(copied, into: document, attributes: true) else { return }
         document.applyEdit(
             "Paste Attributes",
             .pasteAttributes(clips: Array(document.selection), payload: payload))
@@ -311,6 +313,19 @@ extension EditorViewController {
               let clips = payload["clips"] as? [Any], !clips.isEmpty
         else { return nil }
         return payload
+    }
+
+    /// `payload` with another project's own footage where it is now, or nil once its refusal
+    /// is shown (spec §11 #743 (e)). Paste Graphic Properties takes no media and asks nothing.
+    private func pastable(
+        _ payload: [String: Any], into document: ProjectDocument, attributes: Bool = false
+    ) -> [String: Any]? {
+        do {
+            return try document.pastable(payload, attributes: attributes)
+        } catch {
+            document.present(error)
+            return nil
+        }
     }
 
     /// Whether ⌘V has anything to do. Only the TYPE is inspected, not the

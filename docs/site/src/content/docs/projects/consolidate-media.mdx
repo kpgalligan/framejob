@@ -83,13 +83,15 @@ A screen recording's [cursor file](/recording/cursor-files/) is copied too, next
 
 ### WebM, MKV and converted files
 
-For a [WebM or MKV](/projects/webm-and-matroska/), or a file [converted with ffmpeg](/projects/ffmpeg-conversion/), Frame Job copies the movie it plays from, not the file you imported. The row's [tooltip](/projects/media-tab/#the-tooltip) then says it was copied into this project's package.
+For a [WebM or MKV](/projects/webm-and-matroska/), a file [converted with ffmpeg](/projects/ffmpeg-conversion/), or one of the [AV1 movies Frame Job plays from a copy](/reference/file-formats/#movies), Frame Job copies the movie it plays from, not the file you imported. The row's [tooltip](/projects/media-tab/#the-tooltip) then says it was copied into this project's package.
 
 ## Move a consolidated package
 
-Move or rename a consolidated package and it finds its own copies when it opens. Any missing file with a file of the same name in the package's `media` folder is pointed back at it, and a screen recording's cursor file is found again the same way.
+Move, rename or [duplicate](/projects/save-and-revert/#make-a-copy) a consolidated package and it uses its own copies, whether the project is open at the time or not. A copy you make in the Finder does the same.
 
-This happens with no sheet, adds no undo step, and doesn't mark the project as changed. A file Frame Job can still find is never touched, even if a file of the same name sits in `media`. Anything still missing after this brings up the [Missing media sheet](/projects/relink-media/#relink-from-the-missing-media-sheet).
+When a project opens, any missing file with a file of the same name in the package's `media` folder is pointed back at it, and a screen recording's cursor file is found again the same way.
+
+This happens with no sheet, adds no undo step, and doesn't mark the project as changed. A file outside the package that Frame Job can still find is never touched, even if a file of the same name sits in `media`. Anything still missing after this brings up the [Missing media sheet](/projects/relink-media/#relink-from-the-missing-media-sheet).
 
 ## Good to know
 

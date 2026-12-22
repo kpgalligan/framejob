@@ -90,6 +90,8 @@ extension AgentServer {
         "open_link": { $0.openLink },
         // AgentServer+CacheLedger.swift
         "cache_ledger": { $0.cacheLedger },
+        // AgentServer+PackageCommand.swift
+        "package_command": { $0.packageCommand },
         // AgentServer+DemoDriver.swift
         "demo_prepare": { $0.demoPrepare },
         "demo_run": { $0.demoRun },
@@ -99,6 +101,7 @@ extension AgentServer {
     static let devOffMainTools: Set<String> = [
         "snapshot_ui", "perform_menu_item", "cancel_sheet", "assistant_send", "assistant_answer",
         "play_preview", "graphic_memory", "land_recording", "analysis_job", "transcript_view",
+        "package_command",
         "open_link", "demo_status",
     ]
 
@@ -110,7 +113,7 @@ extension AgentServer {
     /// (road map "audio" AP6 part 3, AU-69), `analysis_job` (road map
     /// "creator-jobs" CJ2a, CJ-27), `transcript_view` (road map "creator-jobs"
     /// TX2a, TX-23), `playback_rebuilds` (road map "creator-jobs" SW0, SW-1), `open_link`
-    /// (#385, G-49), `cache_ledger` (#552), `demo_prepare`, `demo_run` and `demo_status`
+    /// (#385, G-49), `cache_ledger` (#552), `package_command` (#743), `demo_prepare`, `demo_run` and `demo_status`
     /// (road map "feature-videos" FV1a, FV-1). The log is what keeps `devToolsMarker` in the optimised binary;
     /// it never says `Frame Job: `, the prefix a proof reads as the parity
     /// check complaining.
@@ -119,8 +122,8 @@ extension AgentServer {
             snapshotUITool(), performMenuItemTool(), cancelSheetTool(), selectInspectorTabTool(),
             assistantSendTool(), assistantAnswerTool(), playPreviewTool(), graphicMemoryTool(),
             loudnessMeterTool(), landRecordingTool(), analysisJobTool(), transcriptViewTool(),
-            playbackRebuildsTool(), openLinkTool(), cacheLedgerTool(), demoPrepareTool(),
-            demoRunTool(), demoStatusTool(),
+            playbackRebuildsTool(), openLinkTool(), cacheLedgerTool(), packageCommandTool(),
+            demoPrepareTool(), demoRunTool(), demoStatusTool(),
         ]
         NSLog("Frame Job agent server: %@, %ld dev tools", Self.devToolsMarker, rows.count)
         return rows

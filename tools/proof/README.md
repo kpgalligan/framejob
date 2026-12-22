@@ -34514,3 +34514,52 @@ python3 tools/demo-video/screen_lock.py python3 tools/proof/demo_reach_proof.py 
 ```
 
 The recorded runs are in `designs/feature-videos.md`'s FV3j record.
+
+## A package's own footage (`own_media_proof.py`; seventeen mutants; spec §11 #743, #742)
+
+What Consolidate Media put in a package belongs to that package: a duplicate and a Save As carry
+a clone of it and use the clone, and an open project follows its package when it moves. One
+project A (`AV.mov`, and `A.mov` with a cursor file) is made, consolidated, saved and closed; each
+row starts from its own copy of that package. The document commands AppKit adds to the File menu
+run through the dev tool `package_command` (`duplicate`, `move`, `save_as`, `autosave`), which calls what the
+menu items call. "Own" is every movie and cursor path naming an existing file under one
+`<package>/media/`; "the same picture" is `render_frame` at 1 s and 11 s byte-equal to A's. A clone
+is read from the disk: `fcntl(F_LOG2PHYS)` answers one device offset for two files only when they
+share blocks. The docstring lists the rows (K1, D1–D4, S1–S3, R1–R3, U1–U4, E1, F1, F2, P1–P3, L1, Z1).
+
+S2 and L1 also run under `/private/tmp`. There AppKit writes a Save As straight at its destination,
+clearing it first, where elsewhere it writes the package aside and swaps it in; S2's "direct" half
+and L1 test nothing in the other place, which is how `half-package-kept` first survived.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `home-is-file-url` | D2, D3 | an unsaved duplicate has no home |
+| `absolute-on-disk` | F1 | `project.json` holds absolute paths |
+| `copied-not-cloned` | D2, S1 | the wrapper carries `media/` for every write |
+| `cloned-every-save` | K1 | a save in place clones too |
+| `save-onto-itself` | S2 | a Save As onto the own package stays a Save As |
+| `paths-stay-behind` | R1, R2, S1 | a home that changes re-points nothing |
+| `preview-not-told` | R1 | the preview is not rebuilt |
+| `undo-as-stored` | U1 | undo restores the paths it kept |
+| `any-name-mapped` | U4 | any same-named file is taken as one that came along |
+| `path-reused` | U3 | a file now at an old path is taken as the one that was there |
+| `saved-over` | S3 | a Save As may replace a package whose footage the project uses |
+| `by-name-live` | E1 | the open-time repair by name runs on a live project |
+| `unsaved-shared` | P1 | an unsaved duplicate's footage is shared |
+| `copied-path-kept` | P2 | a payload copied before a Save As is pasted as copied |
+| `attributes-refused` | P3 | Paste Attributes asks of the clip's own movie |
+| `folder-unlisted` | L1 | a `media/` that cannot be listed is an empty one |
+| `half-package-kept` | L1 | a failed Save As leaves its package |
+
+```sh
+make app-debug && python3 tools/proof/own_media_proof.py
+python3 tools/proof/own_media_proof.py --mutant any-name-mapped
+```
+
+Recorded 2026-12-22: 23/23 rows on Release (after the gate's `make app`) and on Debug, and the
+seventeen mutants CAUGHT. `any-name-mapped` and `save-onto-itself` survived that full run first,
+each hidden by a later guard: U4 was added and S2 made to ask that the save succeeds, and those two
+were run again. S2's "direct" half was red on the first form of the change (`media/`
+empty after the save). `derived_proof.py` 13/13, `cu5_proof.py` 9/9, `save_hold_proof.py` 11/11,
+`docs_bugs_c1_proof.py` 35/35, `remaining_proof.py` 80/80, `phase9_proof.py` 257/257,
+`refusal_proof.py` 187/187 and `vr3_proof.py` 15/15 on Release. `make gate` PASS.

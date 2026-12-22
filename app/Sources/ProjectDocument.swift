@@ -289,7 +289,6 @@ final class ProjectDocument: NSDocument {
     /// Unlike `cache/` this one is NOT regenerable: it may be the only copy
     /// of the footage, which is why `fileWrapper(ofType:)` carries it across
     /// every save and why `readPackage` re-anchors at it.
-    private static let mediaDirectoryName = "media"
 
     /// Everything the Info.plist claims. The package first (it is what
     /// `writableTypes` offers); the rest are the Alternate handlers — opening
@@ -401,10 +400,28 @@ final class ProjectDocument: NSDocument {
         get { super.fileURL }
         set {
             if let source = importSourceURL, newValue == source { return }
+            let (home, titled) = (packageHome, super.fileURL != nil)
             super.fileURL = newValue
             graphicStore?.packageDidMove(to: newValue)
+            packageHomeDidChange(from: home, titled: titled)
         }
     }
+
+    /// An unsaved document's package, a duplicate's footage in it (`+OwnMedia`).
+    override var autosavedContentsFileURL: URL? {
+        get { super.autosavedContentsFileURL }
+        set {
+            let (home, titled) = (packageHome, fileURL != nil)
+            super.autosavedContentsFileURL = newValue
+            packageHomeDidChange(from: home, titled: titled)
+        }
+    }
+
+    /// The `media/` folders this document's footage was in before its package moved, each with
+    /// the files that came along, and whether the write in progress clones the footage
+    /// (`+OwnMedia`, spec §11 #743).
+    var formerMedia: [String: Set<String>] = [:]
+    var clonesOwnMedia = false
 
     /// A project only ever writes the package type, whatever the type of the
     /// file it was built from — see `fileURL` above for why this is a
@@ -527,7 +544,9 @@ final class ProjectDocument: NSDocument {
             throw ReelCoreError(
                 message: "\(url.lastPathComponent) does not contain a readable project.json.")
         }
-        project = Self.repairingMedia(try ReelProject.from(json: text), package: url)
+        let own = Self.resolvingOwnMedia(
+            try ReelProject.from(json: text), in: [fileURL, url].compactMap { $0 })
+        project = Self.repairingMedia(own, package: url)
         // Four of the five pieces of view state; the fifth is `nestPath`, and
         // it is `read(from:ofType:)`'s `clampViewState()` rather than a line
         // here — that method's doc says why the scope cannot be zeroed in
@@ -536,38 +555,6 @@ final class ProjectDocument: NSDocument {
         selection = []
         inOutRange = nil
         selectedMedia = nil
-    }
-
-    /// Points missing media at the package's own `media/` directory when the
-    /// file it names is in there under the same name.
-    ///
-    /// Consolidate stores an ABSOLUTE path (the model has no relative form —
-    /// `Media.path` in `model.rs`), so moving or renaming a consolidated
-    /// package would otherwise break every link inside it and hand the user
-    /// a Relink… sheet for footage that never left the package. This is the
-    /// repair, and it is deliberately narrow: only media that resolves to
-    /// NOTHING is touched, so a working link is never overridden by a
-    /// same-named file that happens to sit in `media/`.
-    ///
-    /// Not an edit. It runs on the read queue before the document exists as
-    /// far as AppKit is concerned, registers no undo step and dirties
-    /// nothing; the new paths are written out by whatever save comes next.
-    static func reanchoringConsolidatedMedia(
-        _ project: ReelProject, package: URL
-    ) -> ReelProject {
-        let directory = package.appendingPathComponent(mediaDirectoryName, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: directory.path) else { return project }
-        var ops: [ReelOp] = []
-        for media in project.snapshot.media where mediaURL(for: media) == nil {
-            let name = (media.path as NSString).lastPathComponent
-            guard !name.isEmpty else { continue }
-            let candidate = directory.appendingPathComponent(name)
-            guard FileManager.default.fileExists(atPath: candidate.path) else { continue }
-            ops.append(.relinkMedia(media: media.id, path: candidate.path))
-        }
-        guard !ops.isEmpty else { return project }
-        // Only `.applied` is a repair; both other arms leave it as opened.
-        return (try? project.applying(ops)).project ?? project
     }
 
     /// Spec §1's opening flow: a movie, sound file or picture becomes a fresh
@@ -656,7 +643,7 @@ final class ProjectDocument: NSDocument {
     /// regenerable `cache/` directory, carried across so a save does not
     /// throw away every filmstrip.
     override func fileWrapper(ofType typeName: String) throws -> FileWrapper {
-        guard let data = project.json.data(using: .utf8) else {
+        guard let data = packagedProject().json.data(using: .utf8) else {
             throw ReelCoreError(message: "The project could not be encoded.")
         }
         let json = FileWrapper(regularFileWithContents: data)
@@ -667,9 +654,8 @@ final class ProjectDocument: NSDocument {
         // optional the way the cache is: this wrapper is a whitelist, so a
         // `media/` left out here is a `media/` DELETED by the next save
         // (autosave included), taking the only copy of the footage with it.
-        if let media = directoryWrapper(Self.mediaDirectoryName) {
-            children[Self.mediaDirectoryName] = media
-        }
+        // A write that is not a save in place clones it instead (`+OwnMedia`).
+        if let media = try ownMediaWrapper() { children[Self.mediaDirectoryName] = media }
         if let graphics = graphicsWrapper() { children[Self.graphicsDirectoryName] = graphics }
         return FileWrapper(directoryWithFileWrappers: children)
     }
@@ -684,20 +670,6 @@ final class ProjectDocument: NSDocument {
               let wrapper = try? FileWrapper(url: directory, options: [])
         else { return nil }
         wrapper.preferredFilename = Self.cacheDirectoryName
-        return wrapper
-    }
-
-    /// Any other directory of the package, as a lazy wrapper — `media/`
-    /// today. Same reasoning as `cacheWrapper` for the laziness, and the
-    /// same nil-when-absent answer; unlike the cache this one only ever
-    /// lives inside a saved package, so an untitled document has none.
-    private func directoryWrapper(_ name: String) -> FileWrapper? {
-        guard let fileURL = fileURL else { return nil }
-        let directory = fileURL.appendingPathComponent(name, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: directory.path),
-              let wrapper = try? FileWrapper(url: directory, options: [])
-        else { return nil }
-        wrapper.preferredFilename = name
         return wrapper
     }
 
@@ -1078,7 +1050,7 @@ final class ProjectDocument: NSDocument {
     private func restore(_ restored: ReelProject, actionName: String) {
         let current = project
         registerUndo(restoring: current, actionName: actionName)
-        project = restored
+        project = rehomed(restored)  // the stack holds handles from before a move
         if undoManager?.isRedoing == true {
             countEditChange(.changeRedone)
         } else {
@@ -1093,7 +1065,7 @@ final class ProjectDocument: NSDocument {
     /// same handle, so the repeat is free — because a document with no
     /// window (the agent's `render_frame`) still has to composite, and
     /// nothing else would ever publish for it.
-    private func projectDidChange(isLive: Bool = false) {
+    func projectDidChange(isLive: Bool = false) {
         clampViewState()
         // The EDITED project: this slot is what the compositor draws the
         // PREVIEW from, and with a nest open the preview shows the nest at
@@ -1109,6 +1081,15 @@ final class ProjectDocument: NSDocument {
             name: .projectDocumentDidChange, object: self, userInfo: ["isLive": isLive])
         ensureReversedMedia()
         ensureRampAudio()
+    }
+
+    /// The project and a gesture's base through `map`, for a package that moved
+    /// (`+OwnMedia`): no undo step, no change count, nothing posted.
+    func replaceHandles(_ map: (ReelProject) -> ReelProject) {
+        // One handle stays one: `endLiveEdit` reads a gesture that changed nothing by identity.
+        let untouched = liveEditBase === project
+        project = map(project)
+        liveEditBase = untouched ? project : liveEditBase.map(map)
     }
 
     /// Keeps the non-undoable view state honest about a model that just

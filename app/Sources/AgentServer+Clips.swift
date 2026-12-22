@@ -397,7 +397,7 @@ extension AgentServer {
         if let raw = a["track"], !(raw is NSNull) {
             track = try trackArg(a, "track", document)
         }
-        let payload = try pastePayloadArg(a)
+        let payload = try document.pastable(pastePayloadArg(a))
         return try editResult(
             document, "Paste", [.paste(at: at, track: track?.id, payload: payload)])
     }
@@ -441,8 +441,12 @@ extension AgentServer {
     func pasteAttributes(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clips = try clipsArg(a, "clips", document)
-        let payload = try pastePayloadArg(a)
+        var payload = try pastePayloadArg(a)
         let groups = try stringsArg(a, "groups")
+        // Only the video group takes a media row, a look's LUT or a gate's sound (§11 #743).
+        if groups?.contains("video") ?? true {
+            payload = try document.pastable(payload, attributes: true)
+        }
         let skip = try boolArg(a, "skip_missing")
         let known = Self.attributeGroups.joined(separator: ", ")
         if let groups = groups {

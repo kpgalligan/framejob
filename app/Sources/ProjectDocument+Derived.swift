@@ -36,6 +36,7 @@ extension ProjectDocument {
     ) throws -> (document: ProjectDocument, carried: DerivedCarry.Report) {
         assert(Thread.isMainThread)
         let project = try derivedProject(handle, range: range)
+        try source.requireSavedFootage(for: project)
         let files = FileManager.default
         if let path, files.fileExists(atPath: path.path) {
             throw ReelCoreError(

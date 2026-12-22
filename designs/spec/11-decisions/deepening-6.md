@@ -4,7 +4,7 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 The entries continue [`deepening.md`](deepening.md), so a citation never has to say which file. This
-file holds #601, #654 and #685, and a new decision of this kind is appended here. It is new because
+file holds #601, #654, #685 and #743 (with #742), and a new decision of this kind is appended here. It is new because
 [`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
 
 - **#601 — a clip ripple closes up to the neighbour that begins inside a
@@ -248,3 +248,93 @@ file holds #601, #654 and #685, and a new decision of this kind is appended here
   after its frame time) in SDR and HLG projects, trimmed mid-GOP, a GIF
   across a keyframe, the bound under the dev default and the socket
   answering after it, and Save Frame through the demo driver; six mutants.
+
+- **#743, #742 — a package's own footage is its own: a duplicate and a Save As
+  carry a clone of it and point at the clone, and an open project follows its
+  package when it moves.** (Owner, 2026-12-22: File ▸ Duplicate copies the
+  footage into the new project, an APFS clone where possible, and its paths
+  point at its own copy; a rename or move of an open project keeps its media
+  found. Recorded before the code. Amends §5.6's Consolidate rules, the
+  absolute-path half of CU-51 and CU-52's "resolving to nothing", §5.2's
+  `media[].path` and CJ-51's source.)
+  Measured first on Debug at 5798d839, every AppKit call logged: `duplicate()`
+  writes the source through `fileWrapper(ofType:)` (operation
+  `.autosaveElsewhere`) with `fileURL` still the source, so the unsaved copy
+  in Autosave Information already held `media/`; its first save then ran with
+  `fileURL` nil and dropped the folder. A save in place keeps each footage
+  file's inode and Duplicate's copy shares its blocks, but a Save As wrote
+  every byte again on the main thread, with new modification dates, as a
+  duplicate's first save would have (`F_LOG2PHYS` on both files). `fileURL` is
+  only ever set on main when a document moves, and an outside move sets it
+  spelled `/tmp/…` where the document held `/private/tmp/…`.
+  (a) The home. A document's home is `fileURL`, else its
+  `autosavedContentsFileURL`. Its OWN files are the `media[].path` and
+  `media[].cursor.path` under `<home>/media/`, `/private/tmp`, `/private/var`
+  and `/private/etc` read as `/tmp`, `/var` and `/etc` and the home also taken
+  with the links on its way resolved.
+  (b) On disk an own file is `media/<name>`, relative to the package, with no
+  bookmark; in memory it is absolute, as every reader needs. So a package
+  copied by anyone (Duplicate, Save As, the Finder) opens on its own footage
+  with no rule to tell two copies apart. `readPackage` makes it absolute
+  before the repairs, in the document's `fileURL` when the file is there (a
+  revert read from elsewhere) and else in the package read. No format version
+  moves: the core stores the path as given, and an older build finds nothing
+  at a relative path and re-anchors it by name, which it has done since
+  Consolidate was built. Every other path stays absolute.
+  (c) A write that is not a save in place (Duplicate, Save As, an untitled
+  document's autosave) leaves `media/` out of the wrapper and then clones each
+  file into the new package (`copyfile`, `COPYFILE_CLONE`: a full copy where
+  the volume cannot clone or the package is on another one), dates kept, so
+  the caches stay current. A clone that fails, a folder that cannot be listed
+  or a file gone meanwhile removes the package that write made and is the
+  save's error; a save in place that cannot read `media/` fails too, since one
+  without it would delete it. A Save As onto the document's own package,
+  however spelled, is a plain save (`save_project`'s rule, #138): AppKit
+  writes some Save As straight at the destination, clearing it first, and the
+  footage was lost there before this change as well. A Save As over ANOTHER
+  package whose `media/` holds a file this project uses is refused, naming it:
+  the save would delete the footage it is about to name. An untitled
+  document's home counts, so an unsaved duplicate autosaves with its footage
+  and its first save carries it.
+  (d) When the home changes, by a rename, a move, a Save As or a first save,
+  the names in the new `media/` at that moment are kept under the old folder:
+  the files that came along. Only a path that names one of them is re-pointed,
+  in the project and in a gesture's base, with no undo step and no change
+  count, and undo and redo put the handle they restore through the same map.
+  Not every path under a former folder: after a Save As the first package is
+  still a project, and may gain another file of a name this one has. And when
+  a file is at the old path, still or again, it must have the present file's
+  size and date (to 2 s, a FAT volume's grain), because another project may be
+  saved where this one was. Nor does the by-name repair of an opened package
+  run here: an offline card's file must not become a same-named file of the
+  package. Consolidate Media's edit goes through the map once it lands, for a
+  package that moved while it copied. The reversed, ramp, isolated and voiced
+  folders are published again and the preview is rebuilt, because a plan names
+  no file and §7.6's rule would not see it. A first save of an untitled
+  project with no own files does none of this, as before.
+  (e) Sharing. A clipboard payload whose media is an open project's own file
+  is re-pointed at that project's present home when the copied path is gone,
+  and at this project's own copy when it came along from a former home. Paste
+  Attributes asks only of the rows it takes (a look's LUT, a gate's sound),
+  and Paste Graphic Properties, which takes none, of nothing. One naming an
+  UNSAVED project's own file, pasted into another project, is refused, as are
+  New Project from Range and Make Vertical's copy from an unsaved project with
+  own files: "“<name>” holds its own footage and has never been saved, so
+  another project cannot use that footage yet. Save it first." Its folder goes
+  at the first save.
+  (f) Accepted. On a volume that cannot clone, Duplicate and Save As block
+  while they copy, as they did. A project that points into ANOTHER package's
+  `media/` (a derived project, a paste) still loses it when that package
+  moves. A reversed, ramp, isolated or voiced render is named by its source's
+  path, so a moved package renders those of its own files again, as opening a
+  moved package already did. A payload copied from an unsaved duplicate that
+  is then saved and closed names a folder that is gone. A package an older
+  build duplicated without its footage cannot be repaired. A queued export
+  keeps the files it was queued with (#726).
+  (g) Proof: `own_media_proof.py` on the built app, the document commands
+  driven by the dev tool `package_command` (`duplicate()` and `move(to:)`,
+  what File ▸ Duplicate, Rename… and Move To… call), an outside move by
+  `NSFileCoordinator`, seventeen mutants: one a branch, seven of them for
+  faults two reviews of the change found. Not proved: a package moved in the
+  middle of Consolidate's copying, which a clone finishes too fast to time;
+  read from the code.

@@ -120,16 +120,20 @@ enum DerivedCarry {
     }
 
     /// `copy(_:from:to:)` over `listing(paths, in: source)`. Main.
-    static func copy(_ paths: [String], from source: URL, to destination: URL) throws -> Report {
-        try copy(listing(paths, in: source), from: source, to: destination)
+    static func copy(
+        _ paths: [String], from source: URL, to destination: URL, naming: String = "cache/"
+    ) throws -> Report {
+        try copy(listing(paths, in: source), from: source, to: destination, naming: naming)
     }
 
     /// Each folder of `listing` created under `destination`, then each file cloned from
     /// `source` (`copyfile` with `COPYFILE_CLONE`, which falls back to a copy where the volume
     /// cannot clone). A file gone from the source when it is cloned is skipped and not counted
     /// — the thumbnail pass prunes its tiles outside the save bracket, and the copy's own pass
-    /// makes them again (#459); any other failure throws, naming the file. Main.
-    static func copy(_ listing: Listing, from source: URL, to destination: URL) throws -> Report {
+    /// makes them again (#459); any other failure throws, naming the file after `naming`. Main.
+    static func copy(
+        _ listing: Listing, from source: URL, to destination: URL, naming: String = "cache/"
+    ) throws -> Report {
         let began = Date()
         let files = FileManager.default
         var count = 0
@@ -146,7 +150,7 @@ enum DerivedCarry {
             guard copyfile(from.path, to.path, nil, copyfile_flags_t(COPYFILE_CLONE)) == 0 else {
                 let why = String(cString: strerror(errno))
                 if !files.fileExists(atPath: from.path) { continue }
-                throw ReelCoreError(message: "cache/\(relative) could not be carried: \(why)")
+                throw ReelCoreError(message: "\(naming)\(relative) could not be carried: \(why)")
             }
             count += 1
             let size = (try? files.attributesOfItem(atPath: to.path)[.size] as? NSNumber)

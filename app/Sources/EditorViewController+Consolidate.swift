@@ -207,6 +207,8 @@ final class ConsolidateProgressSheetController: NSViewController {
         document?.packageContentsDidChangeOnDisk()
         if !outcome.ops.isEmpty, let document = document {
             document.performGroupedEdit("Consolidate Media", outcome.ops)
+            // The ops name the package as it was when the copying began (spec §11 #743).
+            document.repointCarriedFiles()
             document.generateCaches()
         }
         statusLabel.stringValue = outcome.summary
@@ -235,7 +237,7 @@ final class ConsolidateProgressSheetController: NSViewController {
 
     @objc private func revealClicked(_ sender: Any?) {
         guard didFinish else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([plan.directory])
+        NSWorkspace.shared.activateFileViewerSelecting([document?.mediaDirectory ?? plan.directory])
         dismiss(self)
     }
 }
