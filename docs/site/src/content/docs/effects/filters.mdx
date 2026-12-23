@@ -73,7 +73,7 @@ Filters of the same kind combine:
 
 ## Remove a filter
 
-Choose **Remove** in the filter's row. **Reset** in the section's header takes off the whole stack, and it's there only while no action is selected.
+Choose **Remove** in the filter's row. **Reset** in the section's header takes off the whole stack, from the clip and its actions, and it's there only while no action is selected.
 
 ## Animate a filter
 
@@ -96,10 +96,10 @@ With an action selected, each control does something different:
 | **Amount** | It ramps across the action. |
 | The filter's kind | It switches at the action's end, and the row shows "at end". The other filters keep ramping. |
 | The filter's place | It moves at the action's end. |
-| **Add Filter** or **Remove** | It changes the clip itself rather than the action, so it isn't animated. |
+| **Add Filter** or **Remove** | It changes the clip and its actions together. The other filters keep their amounts and go on ramping. |
 
 :::caution
-Adding or removing a filter while an action already animates the stack leaves the two stacks different lengths. The action stops ramping them and the filters switch at its end instead. To get the ramp back, select the action, choose **Clear** in the section's header, then set the clip's amounts and the action's again.
+The clip and an action can still hold different numbers of filters, in an older project or after an agent's edit. The filters then switch at the action's end instead of ramping, and **Remove** is off while that action is selected. To get the ramp back, select the action, choose **Clear** in the section's header, then set the clip's amounts and the action's again.
 :::
 
 See [Set what an action animates to](/motion/edit-an-action/) for how the rows behave in an action.

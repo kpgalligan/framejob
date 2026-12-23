@@ -1152,7 +1152,7 @@ func videoPicture(_ e: Editor) {
 
 let LIST_BUTTONS = [
     "add_filter": "Append a half-strength", "add_region": "Add a 480",
-    "place": "Drag a rectangle on the canvas", "remove_filter": "Take this filter off",
+    "place": "Drag a rectangle on the canvas (Esc", "remove_filter": "Take this filter off",
     "remove_region": "Take this region off",
 ]
 
@@ -1511,6 +1511,109 @@ row("G7", "img", at: 2) { e in
         return ["failed": "firstFrameCut does not find action \(IMG_CUT) on clip \(IMG_CLIP)"]
     }
     return pressRow(e, IMG_CLIP, cut: IMG_CUT, at: T(2)) { cutoutPopup($0, "Subject", 1) }
+}
+
+// MARK: - #723: adding and removing a list entry
+
+func storedLists(_ e: Editor, _ name: String) -> [String: Any] {
+    let clipID = id(name, "clip"), actionID = id(name, "action")
+    guard let c = clip(e, clipID), let action = c.actions.first(where: { $0.id == actionID })
+    else { return ["failed": "no clip or action"] }
+    func regions(_ list: [ObscureProps]) -> [[String: Any]] {
+        list.map { ["x": $0.x, "width": $0.width, "amount": $0.amount] }
+    }
+    func filters(_ list: [FilterProps]) -> [[String: Any]] { list.map { ["amount": $0.amount] } }
+    let after = e.document.editedProject.clipState(clipID, at: T(4))?["video"] as? [String: Any]
+    return [
+        "clip_filters": filters(c.videoProps.filters),
+        "clip_obscure": regions(c.videoProps.obscure),
+        "end_filters": filters(action.end.video?.filters ?? []),
+        "end_obscure": regions(action.end.video?.obscure ?? []),
+        "regions_after": (after?["obscure"] as? [Any])?.count ?? 0,
+    ]
+}
+
+/// `press` with the clip selected, and its action when `inAction`: how many edits were sent, the
+/// lists as stored after them, and the undo step.
+func listRow(
+    _ name: String, _ fixture: String, inAction: Bool = true,
+    _ press: @escaping (Editor) -> [String: Any]
+) {
+    row(name, fixture, at: inAction ? 3 : 0) { e in
+        select(e, [id(fixture, "clip")])
+        if inAction {
+            e.controller.selectAction(id(fixture, "action"))
+        } else {
+            e.document.selectAction(nil)
+            e.controller.viewStateDidChange()
+        }
+        spin(0.3)
+        var sent = 0
+        let original = e.inspector.onEdit
+        e.inspector.onEdit = { name, ops in
+            sent += 1
+            original?(name, ops)
+        }
+        var out: [String: Any] = [
+            "selected_action": J(e.document.selectedAction.map { Double($0) })
+        ]
+        out.merge(press(e)) { _, new in new }
+        spin(0.4)
+        out.merge(storedLists(e, fixture)) { old, _ in old }
+        out["sent"] = sent
+        out["undo"] = undoName(e)
+        return out
+    }
+}
+
+func pressed(_ e: Editor, _ sectionID: String, _ title: String) -> [String: Any] {
+    sectionButton(e, sectionID, title).map { ["failed": $0] } ?? [:]
+}
+
+listRow("K1", "lists") { pressed($0, "video.filters", "Add Filter") }
+listRow("K2", "lists") { pressed($0, "video.obscure", "Add Region") }
+listRow("K3", "lists") { pressed($0, "video.filters", "Remove") }
+listRow("K4", "lists") { pressed($0, "video.obscure", "Remove") }
+listRow("K5", "lists") { e in
+    e.controller.placeObscureRegion(nil)
+    spin(0.1)
+    let armed = e.controller.canvasRegion != nil
+    drag(e, from: view(e, CGPoint(x: 900, y: 460)), to: view(e, CGPoint(x: 1300, y: 690)))
+    return ["armed": armed]
+}
+listRow("K6", "lists", inAction: false) { pressed($0, "video.obscure", "Add Region") }
+listRow("K7", "uneven") { e in
+    var on: [String: Bool] = [:]
+    for (sectionID, title, key) in [
+        ("video.filters", "Add Filter", "Add Filter"), ("video.filters", "Remove", "Remove Filter"),
+        ("video.obscure", "Add Region", "Add Region"), ("video.obscure", "Remove", "Remove Region"),
+        ("video.obscure", "Place on Canvas", "Place on Canvas"),
+    ] {
+        guard let s = pictureSection(e, sectionID), let button = titled(s, title) else {
+            return ["failed": "no \(title) in \(sectionID)"]
+        }
+        on[key] = button.alphaValue > 0.99
+        if title == "Remove" { button.mouseDown(with: mouseEvent(e)) }
+        spin(0.1)
+    }
+    return ["on": on]
+}
+listRow("K8", "uneven", inAction: false) { pressed($0, "video.obscure", "Add Region") }
+listRow("K9", "uneven", inAction: false) { pressed($0, "video.obscure", "Remove") }
+listRow("K10", "swapped") { pressed($0, "video.filters", "Remove") }
+listRow("K11", "swapped", inAction: false) { pressed($0, "video.filters", "Remove") }
+listRow("K12", "lists", inAction: false) { e in
+    sectionButton(e, "video.obscure", "Reset", header: true).map { ["failed": $0] } ?? [:]
+}
+listRow("K13", "several", inAction: false) { e in
+    let first = id("several", "first")
+    select(e, [id("several", "clip"), first])
+    var out = pressed(e, "video.obscure", "Add Region")
+    spin(0.4)
+    out["first_obscure"] = (clip(e, first)?.videoProps.obscure ?? []).map {
+        ["x": $0.x, "width": $0.width, "amount": $0.amount]
+    }
+    return out
 }
 
 say("END", [:])

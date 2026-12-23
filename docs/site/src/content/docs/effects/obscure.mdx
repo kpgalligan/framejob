@@ -60,8 +60,17 @@ The popup in each **Region** row sets how the region hides what's under it.
 | **Blur** | Softens the picture. | A blur reaching 24 of the clip's own pixels |
 
 :::caution
-Blur at its strongest is still a soft blur, and large text can be read through it. Use **Pixelate** for anything that must not be read.
+Blur only softens. Even at 100 %, large text can be read through it, so don't use it on anything that must not be read.
 :::
+
+To hide a password, a name or a number for good:
+
+- Use **Pixelate** with **Amount** at 100 %.
+- Make the region bigger than what it hides, and allow for [Feather](#the-region-controls), which weakens the edge.
+- Cover very large text with a solid [shape](/text-and-shapes/shape-clips/) on a track in front instead. Letters much taller than a 64-pixel block can still be made out through the blocks. A shape doesn't move with the clip, so if the clip moves, animate the shape to match.
+- Look at the finished export at full size before you share it.
+
+Keep Blur for things you want to play down rather than hide, such as a busy background or a logo.
 
 Both are measured in the clip's own pixels, so they grow and shrink with the clip. On a 4K recording, a block is half as wide, as a share of the picture, as it is on a 1080p one. Check that what you've hidden stays hidden at the size you'll export.
 
@@ -103,7 +112,7 @@ The clip's own handles win where they overlap a region's. A drag inside a region
 
 Choose **Remove** in the region's row. It's one undo step, called Remove Region, and the regions after it renumber.
 
-**Reset** in the section's header clears every region on the clip. It isn't there while an action is selected. See [Clear and Reset](/motion/edit-an-action/#clear-and-reset).
+**Reset** in the section's header clears every region on the clip and its actions. It isn't there while an action is selected. See [Clear and Reset](/motion/edit-an-action/#clear-and-reset).
 
 ## Animate a region
 
@@ -116,19 +125,22 @@ With an action selected, the rows and the canvas handles set how the region look
 
 With an action selected, the inspector shows the action's end state, so a changed kind or shape reads as the new one straight away. The picture keeps the old one until the action's end.
 
-**Add Region**, **Place on Canvas** and **Remove** always change the clip itself, even with an action selected, because three regions can't ramp into four. If an action already animates the regions, it keeps the number it had, so the clip and the action now disagree. All the regions then switch at the action's end instead of ramping, and while the two numbers differ the outlines stay on the preview without their cross and handles.
+**Add Region**, **Place on Canvas** and **Remove** change the clip and its actions together, whether an action is selected or not. A new region is there before, during and after every action, and the other regions keep their own values and go on ramping.
+
+The clip and an action can still hold different numbers of regions, in an older project or after an agent's edit. All the regions then switch at that action's end instead of ramping, and one the action doesn't have stops hiding anything from there on. While such an action is selected, **Remove** is off and the outlines have no cross or handles. Press <kbd>Esc</kbd> to edit the clip's own regions.
 
 See [Set what an action animates to](/motion/edit-an-action/).
 
 ## Good to know
 
 - **Regions ride with the clip.** They stay on the same part of the picture through a move, a scale, a rotation and a [zoom](/motion/zoom-to-region/). A region drawn on a rotated clip is the box around your drag in the clip's own axes, so it turns with the clip and comes out larger than the rectangle you dragged.
+- **A Spotlight's Zoom can't uncover anything.** On a clip with both, whatever a region hides stays hidden where [Zoom](/effects/spotlight/#magnify-the-region) enlarges it, so the hidden area looks larger there. The region itself stays where you put it.
 - **Cropping can shift a region.** A region is measured from the centre of the cropped picture, so cropping more off one side than the other moves the region across the picture by half the difference. Check your regions after a [crop](/canvas/crop/).
 - **Overlapping regions.** Where two overlap, whichever hides more wins, and two overlapping blurs add up. So the order of the regions doesn't matter, and there's no way to reorder them.
 - **Filters and the grade.** A region's colour is graded and filtered like the picture around it. A [Sharpen filter](/effects/filters/) can't bring the hidden detail back. On a clip with a Blur filter, a pixelated region's blocks aren't blurred.
 - **Pixelate's blocks sit on a grid across the whole picture.** Moving a region doesn't shift them, and its edge can cut through a block.
 - **Several clips selected.** Any change gives them all the same regions, taken from the first selected clip and replacing what the others had.
-- **What it works on.** Every clip that draws has the section, text and shapes included. It shows on a [nest](/editing/nests/) clip but has no effect there, so set it on the clips inside. An adjustment clip has no **Picture** sub-tab.
+- **What it works on.** Every clip that draws has the section, text and shapes included. On text, shapes, graphics and pictures with transparent areas, a region hides the outline as well as the colour, and the clip's shadow and reflection match. It shows on a [nest](/editing/nests/) clip but has no effect there, so set it on the clips inside. An adjustment clip has no **Picture** sub-tab.
 - **Missing files.** While a clip's file is missing, its slate shows without the regions.
 - **Copying regions.** [Paste Attributes](/editing/paste-attributes/) carries a clip's regions, along with the rest of its picture settings.
 

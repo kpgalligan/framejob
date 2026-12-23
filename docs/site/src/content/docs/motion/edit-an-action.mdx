@@ -77,7 +77,7 @@ With an action selected, a blank gutter usually means the row can animate and no
 
 ◇ also shows when no action is selected, on every row an action on the clip animates. It's a quick way to see what's moving before you pick an action.
 
-The **Normalize** button changes the clip whatever is selected, and so do the buttons that add or remove a filter or an obscure region. While an action is selected a small boxed **clip** tag follows them, and the tag's tooltip reads "Actions don't animate this. It changes the clip."
+The **Normalize** button changes the clip whatever is selected. The buttons that add or remove a filter or an obscure region change the clip and its actions together. While an action is selected a small boxed **clip** tag follows them. Its tooltip reads "Actions don't animate this. It changes the clip.", or "It changes the clip and its actions." beside the list buttons.
 
 ### The "at end" tag
 
@@ -161,7 +161,7 @@ The two default items are greyed while the row already holds its default.
 
 - Typing the number a field already shows isn't an edit, so it doesn't add the row to the action.
 - Some rows always change the clip, whatever is selected. Most are marked ⊘, and the buttons that add or remove a filter or region show a boxed **clip** tag. [What an action can animate](/motion/what-can-animate/) lists them.
-- Adding or removing a filter or an obscure region changes the clip even inside an action, though dialling a value inside one animates. If the action already animates that list, the whole list then switches at the action's end rather than ramping.
+- Adding or removing a filter or an obscure region changes the clip and every action that animates that list, in one undo step, so the other entries keep their values and go on ramping. Dialling a value inside one animates. If the action holds a different number of them from the clip, **Remove** is off while it's selected. Press <kbd>Esc</kbd> to edit the clip.
 - With several clips selected, the fields edit the clips themselves, and a camera layout on a selected clip's first frame with them. The action lane reads "Select one clip to edit its actions."
 - An end value Frame Job won't take shows the reason at the foot of the inspector. See [When an edit is refused](/motion/change-an-action/#when-an-edit-is-refused).
 - Selecting an action isn't an undo step, but each change to its end state is.

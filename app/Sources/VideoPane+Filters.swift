@@ -24,24 +24,13 @@ extension VideoPane {
     /// `set_video` patches instead of three new ops — `actions::merge`
     /// replaces arrays wholesale rather than merging them element by element.
     ///
-    /// Adding and removing a filter change the CLIP, not the action under the
-    /// playhead, even when the section's note says an edit here lands on an
-    /// action's end state: a list of a different length in an end patch
-    /// cannot interpolate, so it would be invisible for the whole span and
-    /// destroyed by the next write. `InspectorBinding.structural(video:for:)`
-    /// is where that is decided, for this list and the obscure one alike, and
-    /// it argues the whole rule.
+    /// Adding and removing a filter change the clip's own stack and, in step,
+    /// every action end that names one of the same length, so the entries go
+    /// on pairing and ramping (`InspectorBinding+Lists.swift`, spec §11 #723).
     ///
     /// **A row READS the evaluated stack and WRITES the one it is replacing**,
     /// which are the same array everywhere except inside an action —
     /// `writeList()` below, and `InspectorBinding.editedList`, which argues it.
-    /// One residual is left deliberately: Add and Remove still build from the
-    /// evaluated stack, because `structural` routes them to the BASE props and
-    /// the entries they carry across are therefore the values at the playhead
-    /// rather than the clip's own. It is the same family of defect one step
-    /// out, it is older than the write list, and fixing it means deciding
-    /// which of two arrays an add is really an edit of — a question the length
-    /// rule above does not answer.
     func filtersSection() -> InspectorSection {
         let binding = self.binding
         let kinds = FilterKind.allCases
@@ -122,20 +111,14 @@ extension VideoPane {
             let remove = OptionButtonControl(
                 title: "Remove",
                 action: {
-                    var next = list()
-                    guard next.indices.contains(index) else {
-                        NSSound.beep()
-                        return
-                    }
-                    next.remove(at: index)
-                    binding.apply("Remove Filter", ops(next))
+                    binding.apply("Remove Filter", binding.ops(.remove(at: index), in: .filters))
                 },
-                enabled: { true }, onEdit: {})
+                enabled: { binding.canRemove(.filters) }, onEdit: {})
             remove.toolTip =
-                "Take this filter off the clip — the stack itself, not the action "
-                + "under the playhead"
+                "Take this filter off the clip and off its actions. "
+                + InspectorBinding.listsDisagree
             return inspectorRow(
-                nil, [order, kind, remove, InspectorClipTag(binding: binding)],
+                nil, [order, kind, remove, InspectorClipTag(binding: binding, lists: true)],
                 mixed: {
                     binding.mixedVideo { props in
                         props.filters.indices.contains(index) ? props.filters[index].kind : nil
@@ -169,21 +152,15 @@ extension VideoPane {
         let add = OptionButtonControl(
             title: "Add Filter",
             action: {
-                var next = list()
-                guard next.count < FilterProps.max else {
-                    NSSound.beep()
-                    return
-                }
-                next.append(FilterProps())
-                binding.apply("Add Filter", ops(next))
+                binding.apply("Add Filter", binding.ops(.append(FilterProps()), in: .filters))
             },
-            enabled: { list().count < FilterProps.max }, onEdit: {})
+            enabled: { binding.canAdd(.filters) }, onEdit: {})
         add.toolTip =
-            "Append a half-strength blur to the end of the stack — on the clip itself, "
-            + "not on the action under the playhead"
+            "Append a half-strength blur to the end of the stack, on the clip and on its "
+            + "actions"
         rows.append(
             inspectorButtonRow([
-                add, InspectorClipTag(binding: binding),
+                add, InspectorClipTag(binding: binding, lists: true),
                 InspectorRowLabel("\(FilterProps.max) at most"),
             ]))
 
@@ -195,7 +172,7 @@ extension VideoPane {
                 return stack.count == 1
                     ? stack[0].kind.displayName.lowercased() : "\(stack.count) filters"
             },
-            reset: { binding.apply("Filters", video: VideoPatch(filters: [])) },
+            reset: { binding.apply("Filters", binding.ops(.clear, in: .filters)) },
             differs: { !list().isEmpty },
             defaultExpanded: false,
             rows: rows)

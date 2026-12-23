@@ -26,15 +26,14 @@ extension VideoPane {
     /// ordinary `set_video` patch, which is what keeps add and remove out of
     /// the op table (`actions::merge` replaces arrays wholesale).
     ///
-    /// **Adding and removing a region change the CLIP**, not the action under
-    /// the playhead — including "Place on Canvas", which is an append like
-    /// any other. A list of a different length in an action's end patch
-    /// cannot interpolate, so an appended region would be invisible for the
-    /// whole span and gone at the next write; dialling an existing region's
-    /// amount or box still belongs to the action, which is what §3c's
-    /// interpolation rule is for. `InspectorBinding.structural(video:for:)`
-    /// decides it, for this list and the filter stack alike, and argues it in
-    /// full.
+    /// **Adding and removing a region change the CLIP and its actions in
+    /// step** — including "Place on Canvas", which is an append like any
+    /// other. A list of a different length in an action's end patch cannot
+    /// interpolate, and a region missing from one is gone once that action
+    /// ends, uncovering what it hid; so the clip's own list and every end that
+    /// pairs with it get the same edit (`InspectorBinding+Lists.swift`, spec
+    /// §11 #723). Dialling an existing region's amount or box still belongs to
+    /// the action, which is what §3c's interpolation rule is for.
     ///
     /// Order does NOT matter here, unlike the filter stack: where two
     /// regions overlap the shader takes the STRONGER of them per fragment,
@@ -133,21 +132,16 @@ extension VideoPane {
             let remove = OptionButtonControl(
                 title: "Remove",
                 action: {
-                    var next = list()
-                    guard next.indices.contains(index) else {
-                        NSSound.beep()
-                        return
-                    }
-                    next.remove(at: index)
-                    binding.apply("Remove Region", ops(next))
+                    binding.apply("Remove Region", binding.ops(.remove(at: index), in: .obscure))
                 },
-                enabled: { true }, onEdit: {})
+                enabled: { binding.canRemove(.obscure) }, onEdit: {})
             remove.toolTip =
-                "Take this region off the clip — the clip itself, not the action "
-                + "under the playhead"
+                "Take this region off the clip and off its actions. "
+                + InspectorBinding.listsDisagree
             rows.append(
                 inspectorRow(
-                    "Region \(index + 1)", [kind, remove, InspectorClipTag(binding: binding)],
+                    "Region \(index + 1)",
+                    [kind, remove, InspectorClipTag(binding: binding, lists: true)],
                     mixed: { mixedAt(index) { $0.kind } },
                     binding: binding, writes: edited(index)))
             rows.append(
@@ -213,27 +207,21 @@ extension VideoPane {
         let add = OptionButtonControl(
             title: "Add Region",
             action: {
-                var next = list()
-                guard next.count < ObscureProps.max else {
-                    NSSound.beep()
-                    return
-                }
-                next.append(ObscureProps())
-                binding.apply("Add Region", ops(next))
+                binding.apply("Add Region", binding.ops(.append(ObscureProps()), in: .obscure))
             },
-            enabled: { list().count < ObscureProps.max }, onEdit: {})
+            enabled: { binding.canAdd(.obscure) }, onEdit: {})
         add.toolTip =
-            "Add a 480 × 270 pixelated box at the center of the layer — on the clip "
-            + "itself, not on the action under the playhead"
+            "Add a 480 × 270 pixelated box at the center of the layer, on the clip and on "
+            + "its actions"
         let place = commandButton(
             "Place on Canvas", #selector(EditorViewController.placeObscureRegion(_:)),
             toolTip:
-                "Drag a rectangle on the canvas (Esc cancels) — it is appended to the clip "
-                + "itself, not to the action under the playhead",
-            enabled: { list().count < ObscureProps.max })
+                "Drag a rectangle on the canvas (Esc cancels): it is added to the clip and to "
+                + "its actions",
+            enabled: { binding.canAdd(.obscure) })
         rows.append(
             inspectorButtonRow([
-                add, place, InspectorClipTag(binding: binding),
+                add, place, InspectorClipTag(binding: binding, lists: true),
                 InspectorRowLabel("\(ObscureProps.max) at most"),
             ]))
 
@@ -245,7 +233,7 @@ extension VideoPane {
                 return regions.count == 1
                     ? regions[0].kind.displayName.lowercased() : "\(regions.count) regions"
             },
-            reset: { binding.apply("Obscure", video: VideoPatch(obscure: [])) },
+            reset: { binding.apply("Obscure", binding.ops(.clear, in: .obscure)) },
             differs: { !list().isEmpty },
             defaultExpanded: false,
             rows: rows)

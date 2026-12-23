@@ -162,7 +162,7 @@ Because the box is in source pixels, it stays on the picture when the clip is mo
 | `x`, `y` | The region's centre, in source pixels from the centre of the cropped picture. | Any number | 0 |
 | `width`, `height` | The region's size, in source pixels. | Above 0 | 480, 270 |
 | `feather` | How many source pixels the effect ramps in over. | 0 or more | 20 |
-| `kind` | How it hides. | `blur`, `pixelate` | `pixelate` |
+| `kind` | How it hides. `blur` only softens, and large text stays readable through it, so use `pixelate` for anything that must not be read. | `blur`, `pixelate` | `pixelate` |
 | `amount` | How strongly it hides. | 0 to 1 | 1 |
 
 ## `cutout`

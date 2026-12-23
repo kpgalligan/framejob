@@ -4,8 +4,8 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 The entries continue [`deepening.md`](deepening.md), so a citation never has to say which file. This
-file holds #601, #654, #685 and #743 (with #742), and a new decision of this kind is appended here. It is new because
-[`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
+file holds #601, #654, #685, #743 (with #742), #724, #725 and #723, and a new decision of this kind
+is appended here. It is new because [`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
 
 - **#601 — a clip ripple closes up to the neighbour that begins inside a
   removed clip, and is refused when a track it moved breaks the overlap
@@ -338,3 +338,62 @@ file holds #601, #654, #685 and #743 (with #742), and a new decision of this kin
   faults two reviews of the change found. Not proved: a package moved in the
   middle of Consolidate's copying, which a clone finishes too fast to time;
   read from the code.
+- **#724, #725 — an Obscure region hides what is drawn inside it and what was
+  taken from inside it, its outline included.** (Owner, 2026-12-22, the
+  approved batch "Obscure showing what it should hide". Recorded before the
+  shader. Takes D7 of #119 into force for the spotlight's lens; amends §5.2's
+  `video.obscure`.)
+  (a) The lens. A fragment is hidden by a region when its own position on the
+  layer OR the position the spotlight's Zoom reads its picture from is inside
+  it: each slot's mask is the greater of its masks at the two points. With no
+  Zoom the two are one point and every frame is the frame it was. The global
+  Pixelate filter's snap is not a second point: it shows one sample a block.
+  (b) The outline. Inside a region the pixelated or blurred sample replaces
+  the layer's coverage together with its colour, mixed premultiplied by the
+  region's cover, so a letter, a shape, a graphic or a transparent picture has
+  no edge of its own left there. On an opaque layer the coverage is 1 on both
+  sides of the mix and the picture is the one it was.
+  (c) The shadow too, against the issue's suggestion: the shadow is the
+  layer's coverage moved and blurred, so a hard shadow of the old coverage
+  spells the hidden word beside it. The reflection, a matte cut by the layer
+  and the 3D card read the same coverage and need nothing.
+  (d) Accepted. A cut-out's own mask (CO-27) and a corner radius still shape
+  the layer inside a region: they outline the layer, not what it shows. A Blur
+  filter on the layer still spreads up to its own radius of hidden picture
+  past a region's edge. Blur softens and Pixelate hides, as before: large text
+  reads through a full Blur, whose 13 taps keep a faint sharp copy. The owner
+  kept it (2026-12-22), so no project's picture changes; the page says what to
+  do instead.
+  (e) Two regions of one kind: the one with the greatest strength × mask at a
+  pixel gives both the strength and the cover, so adding a region never
+  uncovers what another hides (§5.2's own rule). The strength came from the
+  strongest and the cover from a share of it, so the faint feather of a strong
+  region thinned out a weaker one that hid fully, and with (a) two regions
+  that do not touch could do it through the lens. Blurs still add in
+  quadrature, each other one by its own mask; where every mask is 0 or 1
+  nothing changed.
+  (f) Proof: `obscure_hides_proof.py`, five mutants, with twelve opaque frames
+  byte-equal to the build before.
+- **#723 — Add, Place on Canvas and Remove edit each list where it stands.**
+  (Owner, 2026-12-22, the same batch; (b) is the implementer's, put to the
+  owner before the commit. Supersedes the two residuals that
+  `InspectorBinding.structural` and `filtersSection` named, and narrows §4.3b's "always writes the base props".)
+  (a) `video.filters` and `video.obscure`: the clip's new list is built from
+  the clip's OWN list, never from the values the inspector shows, which with
+  an action selected are that action's end values.
+  (b) The clip's actions get the same edit in the same undo step, each end's
+  list where it stands. An addition goes to EVERY end that names the list, so
+  the new region is there after that action ends, where it used to vanish;
+  none is offered while the clip or one of those ends is full. A removal goes
+  to each end that has the clip's count, at the entry that is the row's: the
+  same index, or, where an action has reordered the filters, the same kind's
+  same occurrence. Reset empties every one, where it used to leave the ends
+  and let the regions come back. That holds with no action selected and for a
+  first-frame cut (CI-17), whose other entries keep their own values.
+  (c) When the list shown and the clip's own differ in count (an older
+  project, or an agent's `set_action_end`), a row names nothing on the clip:
+  Remove is off, its tooltip saying to press Esc and edit the clip. With no
+  action selected it works, and an end of another count is left alone.
+  (d) Several clips selected still all take the first clip's list, and a clip
+  whose own list that replaces has it at its actions' ends too.
+  (e) Proof: `docs_bugs_a3_proof.py` K1–K13, seven mutants.

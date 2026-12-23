@@ -153,7 +153,7 @@ def grade_inline(steps, indent="        ", v="rgb"):
                    f"{indent}}}\n" for flag, call in (GRADE_CALLS[s] for s in steps))
 
 
-STEP_4B = "        // (4b) The obscured regions. COLOUR ONLY"
+STEP_4B = "        // (4b) The obscured regions: colour AND coverage"
 # name: ([(file, anchor, replacement), …], the rows that must fail)
 MUTANTS = {
     "exposure-encoded": ([(

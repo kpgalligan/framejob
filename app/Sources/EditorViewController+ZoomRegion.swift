@@ -241,12 +241,9 @@ extension EditorViewController {
     /// One more `video.obscure` entry, with the rest of its fields at the
     /// defaults the Add button uses.
     ///
-    /// It goes through the INSPECTOR BINDING and not straight to the
-    /// document, because the binding is the one place that knows an edit made
-    /// while the playhead sits inside an action belongs to that action's end
-    /// state (§4.3) — and an animated obscure region is precisely what phase
-    /// 3c's list-interpolation rule exists for, so bypassing it would break
-    /// the feature silently.
+    /// It goes through the INSPECTOR BINDING, Add Region's own write
+    /// (`InspectorBinding+Lists.swift`, spec §11 #723): the clip's list and
+    /// every action end that pairs with it.
     private func commitObscure(_ session: ZoomRegionSession, region: ZoomRegion) {
         guard let inspector = inspector, inspector.binding.ids == [session.clip] else {
             // The selection moved out from under the drag.
@@ -254,16 +251,14 @@ extension EditorViewController {
             return
         }
         let binding = inspector.binding
-        var next = binding.videoProps.obscure
-        guard next.count < ObscureProps.max else {
+        guard binding.canAdd(.obscure) else {
             NSSound.beep()
             return
         }
-        next.append(
-            ObscureProps(
-                x: region.x, y: region.y, width: region.width, height: region.height))
+        let placed = ObscureProps(
+            x: region.x, y: region.y, width: region.width, height: region.height)
         endRegionMode()
-        binding.apply("Obscure Region", binding.ops(video: VideoPatch(obscure: next)))
+        binding.apply("Obscure Region", binding.ops(.append(placed), in: .obscure))
     }
 }
 

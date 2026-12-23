@@ -2060,7 +2060,12 @@ the key map behind it.
   label; spec §11 GR-32) ·
   `RangeStripControl.swift` (a qualifier range's strip: knobs for the edges,
   squares for the softness, the body moves it, ⌥ a tenth, each a live gesture;
-  spec §11 GR-13) · `InspectorBinding+Writes.swift` (a pure move: a write with
+  spec §11 GR-13) · `InspectorBinding+Lists.swift` (spec §11 #723: Add Filter,
+  Add Region, Place on Canvas and both Removes, as a `ListEdit` made on the
+  clip's OWN list and on its action ends' in one undo step, with both Resets;
+  `canAdd` asks for room at every end, `canRemove` that the list shown has the
+  clip's count. **An add or a remove never goes through `ops(video:)`**,
+  which routes a whole list) · `InspectorBinding+Writes.swift` (a pure move: a write with
   an action selected goes to `set_action_end`, with `structural(video:for:)` the
   exception that sends a `filters` or `obscure` list of a different LENGTH, or
   `motion`, or a `cutout`'s presence (a whole one or null, spec §11 CO-30 (b)),

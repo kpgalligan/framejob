@@ -1242,26 +1242,26 @@ static inline ObscureSlot obscureSlot(constant LayerUniforms &u, int i) {
 /// region moved; mixing two settled colours cannot, and it makes `feather`
 /// mean for a region exactly what it means for the spotlight's dim.
 ///
-/// Where two regions of ONE kind overlap, the STRONGEST wins per fragment —
-/// blur radii added in quadrature, block sizes taken at the max. That is
-/// `filterPlan`'s own rule for two blurs and two pixelates and it needs no new
-/// vocabulary. Applying each region in slot order with its own sample would be
-/// up to 52 taps for a picture nobody could tell from this one.
+/// Where two regions of ONE kind overlap, the one that hides MOST HERE wins per
+/// fragment, whole: the slot with the greatest `strength × mask` gives both the
+/// strength and the cover (spec §11 #724 (e)). Taking the strength from one and
+/// the cover from another let the faint edge of a strong region thin out a
+/// neighbour that hid fully, so adding a region uncovered what one hid. The
+/// other blurs still add to the winner's radius in quadrature, each by its own
+/// mask. Applying each region in slot order with its own sample would be up to
+/// 52 taps for a picture nobody could tell from this one.
 ///
-/// The COVER that goes with that strength is each slot's mask weighted by the
-/// slot's own strength — the greatest `strength × mask`, divided by the
-/// greatest strength — and not the bare max of the masks. A bare max lets a
-/// region set to `amount` 0, which the model documents as "there but hides
-/// nothing", pull a NEIGHBOUR's full-strength pixelation up to full cover
-/// inside its own box: a hard-edged square of 64-pixel blocks conjured by
-/// adding a region that hides nothing. Weighting keeps both ends honest — a
-/// slot with no strength contributes no cover, a slot with half the winner's
-/// strength can carry the cover only half way — and it is continuous in
-/// `amount`, where a bare "skip the empty slots" guard would leave a cliff
-/// between amount 0 and amount 0.001. What it maximizes — a strength times the
-/// mix that strength would be applied at — is the same shape of measure the
-/// fragment stage picks the winning KIND with, so the two decisions are one
-/// idea in two places.
+/// A slot at `amount` 0 has no strength, so it wins nothing and adds nothing:
+/// the model documents it as "there but hides nothing". `strength × mask` is
+/// also the shape of measure the fragment stage picks the winning KIND with, so
+/// the two decisions are one idea in two places, and the price is the same: a
+/// seam where the winner changes inside two feathered edges.
+///
+/// A region covers the fragment when it covers EITHER of two points (spec §11
+/// #724): `localPx`, where the fragment is on the layer, and `shownPx`, where
+/// the spotlight's lens reads its picture from. The first keeps the region
+/// where it was put; the second keeps the lens from carrying what it hides out
+/// from under it. Without a lens they are one point.
 ///
 /// Which KIND is applied is the fragment stage's decision, not this one's: it
 /// takes the greater of the two hidings and applies that one ALONE. Both are
@@ -1275,19 +1275,19 @@ struct ObscurePlan {
 };
 
 static inline ObscurePlan obscurePlan(constant LayerUniforms &u, float2 localPx,
-                                      float2 cropped) {
+                                      float2 shownPx, float2 cropped) {
     ObscurePlan plan;
     plan.blurRadius = 0.0;
     plan.blurCover = 0.0;
     plan.block = 0.0;
     plan.pixelCover = 0.0;
-    // The two covers, accumulated as `strength × mask` and divided by the
-    // strongest slot of their kind at the end. A pixelation's strength is
-    // measured from 1 — `mix(1, kObscureMaxBlock, amount)` is the block side
-    // and a block of ONE pixel is the identity — so that an amount of 0 is a
-    // strength of 0 for both kinds and neither can raise a cover.
-    float blurReach = 0.0, blurHidden = 0.0;
-    float blockReach = 0.0, blockHidden = 0.0;
+    // The greatest `strength × mask` of each kind so far. A pixelation's
+    // strength is measured from 1 — `mix(1, kObscureMaxBlock, amount)` is the
+    // block side and a block of ONE pixel is the identity — so that an amount
+    // of 0 is a strength of 0 for both kinds. `blurOthers` sums, squared,
+    // the blurs that did not win.
+    float blurHidden = 0.0, blurOthers = 0.0;
+    float blockHidden = 0.0;
     for (int i = 0; i < 4; ++i) {
         ObscureSlot slot = obscureSlot(u, i);
         int kind = int(slot.kind + 0.5);
@@ -1298,30 +1298,53 @@ static inline ObscurePlan obscurePlan(constant LayerUniforms &u, float2 localPx,
         // layer's scale and rotation are the vertex stage's business, which
         // is what makes a region ride with its layer for free.
         float2 centre = cropped * 0.5 + slot.centre;
-        float m = regionMask(localPx - centre, max(slot.size * 0.5, float2(1e-3)),
-                             slot.shape, slot.feather);
+        float2 halfSize = max(slot.size * 0.5, float2(1e-3));
+        float m = regionMask(localPx - centre, halfSize, slot.shape, slot.feather);
+        if (any(shownPx != localPx)) {
+            m = max(m, regionMask(shownPx - centre, halfSize, slot.shape, slot.feather));
+        }
         if (m <= 0.0) { continue; }
         float amount = clamp(slot.amount, 0.0, 1.0);
         if (kind == kObscureBlur) {
             float r = amount * kObscureMaxBlur;
             if (r <= 0.0) { continue; }
-            plan.blurRadius = sqrt(plan.blurRadius * plan.blurRadius + r * r);
-            blurReach = max(blurReach, r);
-            blurHidden = max(blurHidden, r * m);
+            float hidden = r * m;
+            if (hidden > blurHidden) {
+                blurOthers += blurHidden * blurHidden;
+                blurHidden = hidden;
+                plan.blurRadius = r;
+                plan.blurCover = m;
+            } else {
+                blurOthers += hidden * hidden;
+            }
         } else if (kind == kObscurePixelate) {
             float b = mix(1.0, kObscureMaxBlock, amount) - 1.0;
             if (b <= 0.0) { continue; }
-            plan.block = max(plan.block, b + 1.0);
-            blockReach = max(blockReach, b);
-            blockHidden = max(blockHidden, b * m);
+            if (b * m > blockHidden) {
+                blockHidden = b * m;
+                plan.block = b + 1.0;
+                plan.pixelCover = m;
+            }
         }
         // A code this shader does not know — a region out of some later
         // schema — hides nothing rather than guessing at a kind. It is the
         // reading a slot holding `kObscureNone` already gets.
     }
-    plan.blurCover = blurReach > 0.0 ? blurHidden / blurReach : 0.0;
-    plan.pixelCover = blockReach > 0.0 ? blockHidden / blockReach : 0.0;
+    if (blurOthers > 0.0) {
+        plan.blurRadius = sqrt(plan.blurRadius * plan.blurRadius + blurOthers);
+    }
     return plan;
+}
+
+/// `hidden` mixed over a layer's colour and coverage by `cover`, premultiplied:
+/// the outline of what a region hides goes with its colour (spec §11 #725).
+/// Where both coverages are 1 the coverage stays exactly 1 and this is the
+/// plain colour mix.
+static inline void hideUnder(thread float3 &rgb, thread float &alpha, LayerSample hidden,
+                             float cover) {
+    float covered = mix(alpha, hidden.alpha, cover);
+    rgb = mix(rgb * alpha, hidden.rgb * hidden.alpha, cover) / max(covered, 1e-4);
+    alpha = covered;
 }
 
 // MARK: - Tone (spec §11 GR-2)
@@ -1745,6 +1768,8 @@ static inline float4 layerColorPremultiplied(Varyings in,
                     + u.wheelsEnabled + u.curvesEnabled + u.hueCurvesEnabled) > 0.5;
 
     float2 uv = in.uv;
+    // Where the lens reads this fragment's picture from, in `localPx`'s frame.
+    float2 shownPx = localPx;
     float spot = 1.0;
     FilterPlan plan;
     plan.blurRadius = 0.0;
@@ -1786,7 +1811,8 @@ static inline float4 layerColorPremultiplied(Varyings in,
                                  max(halfSize.x, halfSize.y) * (1.0 - 1.0 / zoom));
                 float lens = regionMask(localPx - centre, halfSize, u.spotShape, ramp);
                 float k = mix(1.0, 1.0 / zoom, lens);
-                uv += ((centre + (localPx - centre) * k) - localPx) / srcSize;
+                shownPx = centre + (localPx - centre) * k;
+                uv += (shownPx - localPx) / srcSize;
             }
         }
 
@@ -1850,26 +1876,26 @@ static inline float4 layerColorPremultiplied(Varyings in,
             rgb += plan.sharpen * (sharpCentre - lo);
         }
 
-        // (4b) The obscured regions. COLOUR ONLY, exactly like the spotlight's
-        // dim below and for one more reason besides: this same fragment stage
-        // draws the layer's shadow silhouette with `shadowMask` raised, so an
-        // effect that touched alpha would change the SHAPE of a shadowed
-        // layer's shadow the moment a region was added. Leaving coverage
-        // alone is also what makes "every pixel outside the region is byte
-        // identical" true, which is the claim the whole feature is proved by.
+        // (4b) The obscured regions: colour AND coverage (`hideUnder`, spec
+        // §11 #725). A letter's or a shape's coverage IS its picture, so a
+        // region that only recoloured it left it readable. This same stage
+        // draws the layer's shadow silhouette with `shadowMask` raised, and
+        // that is wanted: a hard shadow of the letters would spell what the
+        // region hides. A pixel no region covers takes neither branch below
+        // and is byte-identical, which is the claim the feature is proved by.
         //
         // The `slate` guard is not optional: on a missing-media layer the
         // bound texture is a 1×1 white placeholder and `base` came from
         // `slateColor`, so re-sampling would paint a white block over the
         // slate's own stripes. The sharpen above guards the same way.
         if (u.obscureEnabled > 0.5 && u.slate < 0.5) {
-            ObscurePlan hide = obscurePlan(u, localPx, cropped);
-            // Sample with `uv`, mask with `localPx`. `uv` has already been
-            // bent by the spotlight's lens and quantized by a global
-            // pixelate, so sampling it keeps the region showing the same
-            // picture the rest of the layer shows; `localPx` is pure geometry
-            // and is what keeps the region sitting where it was put. It is
-            // the same asymmetry the spotlight's dim has.
+            ObscurePlan hide = obscurePlan(u, localPx, shownPx, cropped);
+            // Sample with `uv`, mask with `localPx` and `shownPx`. `uv` has
+            // already been bent by the spotlight's lens and quantized by a
+            // global pixelate, so sampling it keeps the region showing the
+            // same picture the rest of the layer shows; `localPx` is pure
+            // geometry and keeps the region sitting where it was put, and
+            // `shownPx` hides what the lens carried out of it (#724).
             //
             // The block grid is anchored at the TEXTURE origin, not at the
             // region's corner — `filterPlan`'s pixelate is too — so blocks
@@ -1912,12 +1938,13 @@ static inline float4 layerColorPremultiplied(Varyings in,
                 // surroundings would advertise exactly what it was hiding.
                 float r = sqrt(plan.blurRadius * plan.blurRadius
                                + hide.blurRadius * hide.blurRadius);
-                rgb = mix(rgb, gatherBlur(source, samp, uv, srcSize, r, u, cursor).rgb,
+                hideUnder(rgb, alpha, gatherBlur(source, samp, uv, srcSize, r, u, cursor),
                           hide.blurCover);
             } else if (hidePixel > 0.0) {
                 float2 px = uv * srcSize;
                 float2 snapped = ((floor(px / hide.block) + 0.5) * hide.block) / srcSize;
-                rgb = mix(rgb, layerSample(source, samp, snapped, u, cursor).rgb, hide.pixelCover);
+                hideUnder(rgb, alpha, layerSample(source, samp, snapped, u, cursor),
+                          hide.pixelCover);
             }
         }
 

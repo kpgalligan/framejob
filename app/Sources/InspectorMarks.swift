@@ -253,16 +253,18 @@ final class InspectorRowTag: NSTextField, OptionControl {
 /// The handoff's boxed mono 9 "clip" tag after a lone ⊘ button in an
 /// animatable section — Normalize, which writes the clip whatever action is
 /// selected (#102), and the list add and remove buttons of Filters and
-/// Obscure (CI-18). Shown while an action is selected, CI-7's ⊘ condition.
+/// Obscure (CI-18), which write the clip and its actions (`lists`, #723). Shown while an action is selected, CI-7's ⊘ condition.
 /// Its own view: `OptionButtonControl` is shared chrome and is not forked.
 final class InspectorClipTag: NSView, OptionControl {
     static let text = "clip"
     private weak var binding: InspectorBinding?
 
-    init(binding: InspectorBinding) {
+    init(binding: InspectorBinding, lists: Bool = false) {
         self.binding = binding
         super.init(frame: .zero)
-        toolTip = "Actions don't animate this. It changes the clip."
+        toolTip = lists
+            ? "Actions don't animate this. It changes the clip and its actions."
+            : "Actions don't animate this. It changes the clip."
         refresh()
     }
 

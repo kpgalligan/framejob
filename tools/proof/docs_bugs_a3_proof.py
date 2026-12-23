@@ -105,6 +105,23 @@ Red on the base unless marked CONTROL:
   (`img`, 2 s) the Subject popup set to Foreground: no `set_action_end` on the cut, applied,
   "Cutout Subject", no sheet, the base subject foreground, the cut's end cutout still
   {background: keep}, and the background keep at frame 1 and 2 s.
+- #723 (spec §11 #723): the controls that add, remove or reset a list. Fixture `lists`: a clip with
+  a blur at 0 and a region at x −300, amount 0, and an action at 1–3 s whose end holds the blur at 1
+  and the region at x 300, amount 1; `uneven` is the same with TWO of each at the end; `swapped`
+  has filters [blur 0.2, sepia 0.3] and an end of [sepia 0.9, blur 0.8]; `several` is `lists`'s clip
+  after another that holds two regions and no action. Read: the clip's own list and the action's
+  end list as stored, and `clip_state` after the action. K1 the action selected, Add Filter: the
+  clip's blur still 0 with the new one beside it, the end's still 1 with the same new one. K2 Add
+  Region: the clip's region still at −300 and 0, the end's at 300 and 1, two regions after the
+  action. K3 Remove Filter and K4 Remove Region: both lists empty. K5 Place on Canvas, a drag: K2's,
+  the drawn box the same in both. K6 no action selected, Add Region: K2's lists. K7 `uneven` with
+  the action selected: both Removes are drawn off and send nothing, the three that add are on. K8
+  `uneven`, no action, Add Region: on the clip AND third at the action's end. K9 `uneven`, no
+  action, Remove Region: the clip's goes, the end's two stay. K10 `swapped`, the action selected,
+  Remove on row 1, which reads Sepia: Sepia goes from both lists, Blur stays in both. K11 the same
+  with no action, where row 1 is Blur: Blur goes from both. K12 no action, Obscure's Reset: both
+  lists empty, no region after the action. K13 `several`, both selected, Add Region: the first
+  clip's two and the new one on both clips and at the second clip's action's end.
 - Z1 (CONTROL) `grep "Frame Job: "` on the log prints nothing.
 
 `--mutant NAME` breaks one decision in a `tree_copy.py` copy, builds the probe from it and runs only
@@ -156,7 +173,7 @@ CALL_BOUND = 300
 PROBE_ROWS = ([f"D{i}" for i in range(1, 28)] + [f"N{i}" for i in range(1, 14)]
               + [f"P{i}" for i in range(1, 7)] + [f"M{i}" for i in range(1, 6)]
               + [f"S{i}" for i in range(1, 5)] + [f"F{i}" for i in range(1, 15)]
-              + [f"G{i}" for i in range(1, 8)])
+              + [f"G{i}" for i in range(1, 8)] + [f"K{i}" for i in range(1, 14)])
 MCP_ROWS = ["V1"]
 ROWS = PROBE_ROWS + MCP_ROWS + ["Z1"]
 CONTROLS = {"D8", "D9", "D10", "D13", "D17", "D18", "D21", "D22", "D23", "D24", "D25",
@@ -168,6 +185,7 @@ RENDERED = {"D1", "N3", "F1", "F6", "F7", "F8"}
 TARGET = "app/Sources/CanvasEditTarget.swift"
 CUTOUT = "app/Sources/CutoutProps.swift"
 WRITES = "app/Sources/InspectorBinding+Writes.swift"
+LISTS = "app/Sources/InspectorBinding+Lists.swift"
 CANVAS = "app/Sources/PreviewCanvasView.swift"
 BOX = "app/Sources/CanvasLayerBox.swift"
 REGION = "app/Sources/EditorViewController+ZoomRegion.swift"
@@ -270,6 +288,28 @@ MUTANTS = {
                 "            edge: edge == base?.edge ? nil : edge,\n"
                 "            feather: feather == base?.feather ? nil : feather)\n",
         "            background: background, edge: edge, feather: feather)\n")]),
+    # #723: one per decision.
+    "lists-from-shown": (["K1", "K2", "K5"], [(
+        LISTS, "        videoClips.first.map { property.base($0.videoProps) } ?? []\n",
+        "        property.base(videoProps)\n")]),
+    "lists-clip-only": (["K2", "K4", "K5", "K6"], [(
+        LISTS, "            for action in clip.actions {\n",
+        "            for action in clip.actions.prefix(0) {\n")]),
+    "lists-uneven-open": (["K7"], [(
+        LISTS, "        property.base(videoProps).count == ownList(property).count\n",
+        "        true\n")]),
+    "lists-any-count": (["K9"], [(
+        LISTS, "guard shown.indices.contains(index), list.count == shown.count else",
+        "guard shown.indices.contains(index), list.indices.contains(index) else")]),
+    "lists-by-place": (["K10", "K11"], [(
+        LISTS, "        guard let kind else { return index }\n",
+        "        guard let kind, kind.self is Int else { return index }\n")]),
+    "lists-reset-clip-only": (["K12"], [(
+        LISTS, "            case .clear: return []\n",
+        "            case .clear: return list == own ? [] : nil\n")]),
+    "lists-replaced-kept": (["K13"], [(
+        LISTS, "let list = replaced ? next : edited(end)\n",
+        "let list = replaced ? nil : edited(end)\n")]),
     # Batch a5, CI-19: one per decision.
     "held-any-time": (["D8", "D23"], [(
         TARGET, "            .filter { !isCut($0, frame: frame) && $0.endTime <= clipTime }\n",
@@ -444,6 +484,49 @@ def cutout_fixtures(c, out):
     out["img"] = finish(c, a, {"clip": clip, "cut": action})
 
 
+def list_fixtures(c, out):
+    """#723's `lists` and `uneven` (the module doc)."""
+    for name, count in (("lists", 1), ("uneven", 2)):
+        a = fresh(c, name)
+        clip = clip_of(c, a, track0(c, a), imported(c, a, "screen.mov"))
+        c.call_with("set_video", {**a, "clips": [clip], "patch": {
+            "filters": [{"kind": "blur", "amount": 0}],
+            "obscure": [{**REGION, "x": -300, "amount": 0}]}})
+        action = c.call_with("add_action", {**a, "clip": clip, "at": SEC,
+                                            "duration": 2 * SEC})["new_actions"][0]
+        c.call_with("set_action_end", {**a, "clip": clip, "action": action, "patch": {"video": {
+            "filters": [{"kind": "blur", "amount": 1}] * count,
+            "obscure": [{**REGION, "x": 300, "amount": 1}] * count}}})
+        out[name] = finish(c, a, {"clip": clip, "action": action})
+
+    a = fresh(c, "swapped")
+    clip = clip_of(c, a, track0(c, a), imported(c, a, "screen.mov"))
+    c.call_with("set_video", {**a, "clips": [clip], "patch": {"filters": [
+        {"kind": "blur", "amount": 0.2}, {"kind": "sepia", "amount": 0.3}]}})
+    action = c.call_with("add_action", {**a, "clip": clip, "at": SEC,
+                                        "duration": 2 * SEC})["new_actions"][0]
+    c.call_with("set_action_end", {**a, "clip": clip, "action": action, "patch": {"video": {
+        "filters": [{"kind": "sepia", "amount": 0.9}, {"kind": "blur", "amount": 0.8}]}}})
+    out["swapped"] = finish(c, a, {"clip": clip, "action": action})
+
+    a = fresh(c, "several")
+    media = imported(c, a, "screen.mov")
+    first = clip_of(c, a, track0(c, a), media)
+    c.call_with("set_video", {**a, "clips": [first], "patch": {
+        "obscure": [{**REGION, "x": 11}, {**REGION, "x": 22}]}})
+    before = {t["id"] for t in c.call_with("get_project", a)["project"]["tracks"]}
+    c.call_with("add_track", a)
+    clip = clip_of(c, a, next(t["id"] for t in c.call_with("get_project", a)["project"]["tracks"]
+                              if t["id"] not in before), media)
+    c.call_with("set_video", {**a, "clips": [clip], "patch": {
+        "obscure": [{**REGION, "x": -300, "amount": 0}]}})
+    action = c.call_with("add_action", {**a, "clip": clip, "at": SEC,
+                                        "duration": 2 * SEC})["new_actions"][0]
+    c.call_with("set_action_end", {**a, "clip": clip, "action": action, "patch": {"video": {
+        "obscure": [{**REGION, "x": 300, "amount": 1}]}}})
+    out["several"] = finish(c, a, {"clip": clip, "action": action, "first": first})
+
+
 def make_fixtures(c):
     shutil.rmtree(FIXTURES, ignore_errors=True)
     FIXTURES.mkdir(parents=True)
@@ -459,6 +542,7 @@ def make_fixtures(c):
     screen = next(x for x in clips if x["id"] != camera["id"])
     out["cam"] = finish(c, a, {"camera": camera["id"], "screen": screen["id"]})
     cutout_fixtures(c, out)
+    list_fixtures(c, out)
 
     a = fresh(c, "zoom")
     clip = clip_of(c, a, track0(c, a), imported(c, a, "screen.mov"))
@@ -994,6 +1078,43 @@ def score(r):
          and end_cutout(x) == {"background": "keep"}
          and all((x["states_after"][k]["cutout"] or {}).get("background") == "keep"
                  for k in ("f1", "at")))
+
+    def amounts(entries):
+        return [round(e["amount"], 3) for e in entries]
+
+    def places(entries):
+        return [e["x"] for e in entries]
+
+    def grew(x):
+        return (x["sent"] == 1 and amounts(x["clip_obscure"]) == [0, 1]
+                and amounts(x["end_obscure"]) == [1, 1] and x["clip_obscure"][0]["x"] == -300
+                and x["end_obscure"][0]["x"] == 300
+                and x["clip_obscure"][1] == x["end_obscure"][1] and x["regions_after"] == 2)
+
+    told("K1", lambda x: x["sent"] == 1 and x["undo"] == "Add Filter"
+         and amounts(x["clip_filters"]) == [0, 0.5] and amounts(x["end_filters"]) == [1, 0.5])
+    told("K2", lambda x: grew(x) and x["undo"] == "Add Region" and x["clip_obscure"][1]["x"] == 0)
+    told("K3", lambda x: x["sent"] == 1 and x["clip_filters"] == [] and x["end_filters"] == [])
+    told("K4", lambda x: x["sent"] == 1 and x["clip_obscure"] == [] and x["end_obscure"] == [])
+    told("K5", lambda x: x["armed"] and grew(x) and x["undo"] == "Obscure Region")
+    told("K6", lambda x: grew(x) and x["selected_action"] is None)
+    told("K7", lambda x: x["selected_action"] is not None and x["sent"] == 0
+         and x["on"] == {"Add Filter": True, "Remove Filter": False, "Add Region": True,
+                         "Remove Region": False, "Place on Canvas": True}
+         and len(x["clip_obscure"]) == 1 and len(x["end_obscure"]) == 2)
+    told("K8", lambda x: x["sent"] == 1 and places(x["clip_obscure"]) == [-300, 0]
+         and places(x["end_obscure"]) == [300, 300, 0] and x["regions_after"] == 3)
+    told("K9", lambda x: x["sent"] == 1 and x["clip_obscure"] == []
+         and places(x["end_obscure"]) == [300, 300])
+    told("K10", lambda x: x["sent"] == 1 and amounts(x["clip_filters"]) == [0.2]
+         and amounts(x["end_filters"]) == [0.8])
+    told("K11", lambda x: x["sent"] == 1 and amounts(x["clip_filters"]) == [0.3]
+         and amounts(x["end_filters"]) == [0.9])
+    told("K12", lambda x: x["sent"] == 1 and x["clip_obscure"] == [] and x["end_obscure"] == []
+         and x["regions_after"] == 0 and x["undo"] == "Obscure")
+    told("K13", lambda x: x["sent"] == 1 and len(x["clip_obscure"]) == 3
+         and x["clip_obscure"] == x["end_obscure"] == x["first_obscure"]
+         and x["regions_after"] == 3)
 
     nest = FIXTURE_IDS["nest"]["nest"]
     behind = FIXTURE_IDS["nest"]["behind"]

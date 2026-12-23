@@ -31404,7 +31404,7 @@ RC_PROOF_APP=<a base .app> python3 tools/proof/docs_bugs_a2_proof.py --tree <a b
 python3 tools/proof/docs_bugs_a2_proof.py --mutant <name>
 ```
 
-## Docs-bugs batch a3 — canvas selection and the inspector around it (`docs_bugs_a3_proof.py`, `docs_bugs_a3_probe.swift`; thirty-one mutants by `--mutant`; spec §11 CI-17, CI-18, CI-19, #529, #530, #540)
+## Docs-bugs batch a3 — canvas selection and the inspector around it (`docs_bugs_a3_proof.py`, `docs_bugs_a3_probe.swift`; thirty-eight mutants by `--mutant`; spec §11 CI-17, CI-18, CI-19, #529, #530, #540, #723)
 
 #469, #476, #471, #481 and #485, batch a5's CI-19 rows, ai-docs a2's F rows and ai-docs r2b's G rows. **`docs_bugs_a3_proof.py`** has the app under test make twenty
 projects over MCP (a recording with a camera through `land_recording`), then runs every row but Z1
@@ -31460,6 +31460,19 @@ frame 0, frame 1 and the playhead. G1 unticks Remove background, G2 presses the 
 Reset, G3 ticks it on `bgoff`, G7 sets an image's Subject to Foreground; G4 (Add Filter), G5 (Add
 Region) and G6 (the Background popup) are CONTROLs. Its three mutants are `held-whole-cutout`,
 `held-part-dropped` and `held-cutout-undiffed`, and `typed-any-key`'s anchor is the new call line.
+
+**#723** (K1–K13, spec §11 #723): the controls that add, remove or reset a list, pressed with an
+action selected and without, on `lists` (one filter and one region on the clip and at the action's
+end, at different values), `uneven` (two of each at the end), `swapped` (the end's filters in another
+order) and `several` (two clips). Each row reads the clip's own list
+and the end's as stored; the module doc has the claims. Mutants: `lists-from-shown`,
+`lists-clip-only`, `lists-uneven-open`, `lists-any-count`, `lists-by-place`,
+`lists-reset-clip-only`, `lists-replaced-kept`.
+
+Seven drag rows (D1, D4, D5, D6, D12, D21, F1) fail on the always-on Mac this was run on
+(2026-12-22): the camera lands 15 px from where they expect it, with the same numbers on the source
+before #723 (`--tree`). M3 found the 3D Camera section's button by a tooltip prefix the two share;
+it now asks for Place on Canvas's own.
 
 ```sh
 make app-debug && python3 tools/proof/docs_bugs_a3_proof.py [--only D1,N3]
@@ -34565,3 +34578,36 @@ were run again. S2's "direct" half was red on the first form of the change (`med
 empty after the save). `derived_proof.py` 13/13, `cu5_proof.py` 9/9, `save_hold_proof.py` 11/11,
 `docs_bugs_c1_proof.py` 35/35, `remaining_proof.py` 80/80, `phase9_proof.py` 257/257,
 `refusal_proof.py` 187/187 and `vr3_proof.py` 15/15 on Release. `make gate` PASS.
+
+## An Obscure region hides what is under it (`obscure_hides_proof.py`; five mutants; spec §11 #724, #725)
+
+`render_frame` PNGs of a 1280 × 720 project, read by one measure: the number of distinct columns of
+a box where some row steps by more than 60 levels from one pixel to the next. Letters, stripes and
+a curved outline step at 50 to 350; a 64-pixel grid over the same box at 0 to 6. Every hiding row
+has its unhidden CONTROL. L1–L5 are the spotlight's Zoom over a region (#724), T1–T7 a region over
+text, its hard shadow, a shape, a transparent picture and a graphic (#725), and O1 and O2 two
+overlapping regions of one kind. T2 claims only that
+Blur softens: its 13 taps keep a faint sharp copy, so large text can still be read, as
+`effects/obscure` warns. `--base` adds B1: twelve frames of an opaque picture (both kinds,
+feathered, overlapping, with a layer Blur and Sharpen, under a shadow) byte-equal to an app built
+from the commit before the change; run it before committing, since afterwards the base is the change.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `lens-ignored` | L2, L3 | a region masks by the pixel's own position alone |
+| `lens-only` | L5 | a region masks by where the lens reads from alone |
+| `cover-shared` | O1 (O2's blur is too soft to tell) | two regions of one kind give the strongest's strength a share of its cover |
+| `outline-kept` | T1, T4, T5, T6 | a region changes colour and leaves coverage |
+| `shadow-kept` | T3 | the shadow keeps the coverage from before the region |
+
+```sh
+make app-debug && python3 tools/proof/obscure_hides_proof.py [--base]
+python3 tools/proof/obscure_hides_proof.py --mutant lens-ignored
+```
+
+Recorded 2026-12-22: 15/15 on Release and, with `--base`, 16/16 on Debug (12/12 frames byte-equal to
+c82ec04d); the five mutants CAUGHT. On Release `phase3_proof.py` 125/125, `cursor_layer_proof.py`
+30/30 (I5 skipped as before), `matte_proof.py` 46/46, `tone_proof.py` 18/18, `docs_bugs_a3_proof.py`
+84/91, the seven drag rows its section names; its seven new mutants CAUGHT. `make gate` PASS. Run
+`phase3_proof.py` and `cursor_layer_proof.py` alone: beside other proofs the first timed out waiting
+for a waveform and the second's cost row went over its limit.

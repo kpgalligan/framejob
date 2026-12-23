@@ -45,24 +45,16 @@ extension InspectorBinding {
     /// The two writes are the same shape from here and behave nothing alike
     /// three layers down, and every step of the failure is silent.
     ///
-    /// Two residuals, both left deliberately and both smaller than what they
-    /// replace:
-    ///
-    ///  - Changing an entry's DISCRIMINANT (a filter's `kind`, a region's
-    ///    `kind` or `shape`) inside an action still writes the end patch,
-    ///    because unlike a length change that IS a coherent animation —
-    ///    `ENTRY_DISCRIMINANTS` in `actions.rs` holds the entry and switches
-    ///    it at the end, which is what §5.4 says a discrete value does. It
-    ///    reads back as unchanged until then, which is the inspector's
-    ///    standing habit of showing the value AT THE PLAYHEAD while writing
-    ///    the action's end, and not a property of lists.
-    ///  - Adding or removing an entry while an action ALREADY animates that
-    ///    list leaves the end patch at the old length, so that animation
-    ///    degrades to a switch at the end until the end state is written
-    ///    again. There is no way to say "drop this key" from here — a
-    ///    `VideoPatch`'s list keys are single optionals, so nil is absent
-    ///    rather than null — and a visible degradation is worth more than an
-    ///    invisible append.
+    /// Add, Place on Canvas and Remove do not come here: they edit the clip's
+    /// list and its actions' in step (`InspectorBinding+Lists.swift`, spec §11
+    /// #723). One residual is left deliberately: changing an entry's
+    /// DISCRIMINANT (a filter's `kind`, a region's `kind` or `shape`) inside an
+    /// action still writes the end patch, because unlike a length change that
+    /// IS a coherent animation — `ENTRY_DISCRIMINANTS` in `actions.rs` holds
+    /// the entry and switches it at the end, which is what §5.4 says a discrete
+    /// value does. It reads back as unchanged until then, which is the
+    /// inspector's standing habit of showing the value AT THE PLAYHEAD while
+    /// writing the action's end, and not a property of lists.
     private func structural(video patch: VideoPatch, for clip: ClipSnapshot)
         -> (base: VideoPatch?, animatable: VideoPatch?)
     {
