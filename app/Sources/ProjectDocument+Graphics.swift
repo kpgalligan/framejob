@@ -121,10 +121,10 @@ extension ProjectDocument {
     /// `fileURL` is, and leaves the property as it is. At close ONLY, never
     /// at the first save: until then the timeline and any pass in flight
     /// still hold that path, and the save's copy is complete by close
-    /// (G-19 (d)).
+    /// (G-19 (d)). A queued export that reads it keeps it until it ends (#726).
     func removeTemporaryCacheDirectory() {
         guard let directory = temporaryCacheDirectory else { return }
-        try? FileManager.default.removeItem(at: directory)
+        ExportHeldFiles.shared.remove(directory)
     }
 }
 

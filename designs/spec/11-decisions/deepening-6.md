@@ -4,7 +4,7 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 [`README.md`](README.md).
 
 The entries continue [`deepening.md`](deepening.md), so a citation never has to say which file. This
-file holds #601, #654, #685, #743 (with #742), #724, #725 and #723, and a new decision of this kind
+file holds #601, #654, #685, #743 (with #742), #724, #725, #723, #726, #727 and #825, and a new decision of this kind
 is appended here. It is new because [`deepening-5.md`](deepening-5.md) had reached the spec's ~500-line split rule (2026-11-11).
 
 - **#601 — a clip ripple closes up to the neighbour that begins inside a
@@ -397,3 +397,79 @@ is appended here. It is new because [`deepening-5.md`](deepening-5.md) had reach
   (d) Several clips selected still all take the first clip's list, and a clip
   whose own list that replaces has it at its actions' ends too.
   (e) Proof: `docs_bugs_a3_proof.py` K1–K13, seven mutants.
+- **#726 — a queued export keeps the files it was queued with.** (Owner,
+  2026-12-22, the approved export batch; the clauses are the implementer's.
+  Recorded before the code. Amends #743 (f)'s last sentence, #326 and G-19
+  (d).)
+  (a) Held. While a job waits or runs, nothing the app does deletes a file it
+  reads. Two deletions could: a closed document's temporary cache, and the
+  reversed copies a fresh render makes obsolete (`ReverseCache.prune`). Both
+  now ask `ExportHeldFiles`, which deletes at once what no job reads and the
+  rest when the last job reading it ends, however it ends. A reversed copy the
+  project uses again meanwhile (a relink back) is not deleted.
+  (b) An unsaved duplicate's own footage is in its autosaved package, which
+  AppKit deletes at a discard and at the first save. A job from one reads
+  clones of those files, in a folder of its own under the temporary folder,
+  removed when the job ends.
+  (c) A saved package that moves while its project is open takes its jobs with
+  it: each waiting job's movies, pictures, cursor files, reversed copies and
+  cache folder are re-pointed where the document re-points its own. A RUNNING
+  job starts again from the new place when it reads from the package: its
+  movies stay open across a move, but pictures, LUTs and masks are opened as
+  they are drawn, and the file came out with a slate in it and read
+  "Exported" (measured). So does one with a speed ramp, an isolated voice, a
+  voice effect or stems: its rendered sound stays wanted until it ends, and
+  the render queue made it, and the old package's folder, again (measured).
+  A running job that has begun writing and needs nothing in the package goes
+  on. A Save As leaves the first package whole, and so the jobs alone.
+  (d) The net. An export, the queue's or a sheet's, fails instead of writing
+  a gap when a file it plays in its range is gone: read before its waits,
+  again as the composition is built, and at the end for what is opened as it
+  goes: pictures, LUTs and masks, and every movie of a GIF, an APNG or stems,
+  whose composition is built again. Stems are asked about before the first
+  one replaces a file. A reversed clip's picture needs its own
+  movie too, for the rotation its copy does not carry. A file only a silenced
+  track plays is not asked for. "“AV.mov” is no longer where it was when this export was asked
+  for, so nothing was written. Export it again from the project." A file
+  already missing when the export was asked for draws its slate, as before.
+  (e) The reversed copies are read with the project and its files, in one
+  step, for an agent's `export` too: its graphics gate runs between that and
+  the queue, and an edit landing there made the clip play forwards. The
+  gate's, leveler's and de-esser's measured levels are kept with the job as
+  well: the loudness cache is per media id, so a relink changed them. They are
+  kept only when each was measured from the file the job reads, since just
+  after a relink the old one's are still there; otherwise the job measures
+  when it runs, as before.
+  (f) Accepted. A package moved after its project was closed fails its jobs by
+  (d). An Export… sheet's export does not follow a move; (d) stops it, and rendered
+  sound it wants is made again at the old path. A clip
+  with Remove Background whose media is relinked while the job waits has its
+  masks made again, and an edit during that write can take them away. A
+  project closed between an agent's `export` being asked and reaching the
+  queue can fail the job by (d). An export from an unsaved duplicate leaves
+  its 48 kHz copies (SY-23) in the temporary folder for macOS to clear. An
+  export that starts AT ONCE after a relink can still read the old file's
+  level, as it could.
+  (g) Proof: `queued_export_proof.py`.
+- **#727 — an agent's `export` with `in_out` is refused while a nest is
+  open.** (Owner, 2026-12-22, the same batch.) The rule beside
+  `ProjectDocument.inOutRange` already said it; the handler never asked. The
+  sentence is the sheet's tooltip in the tools' terms, given whether or not
+  the nest has a range. Proof: `queued_export_proof.py` N1.
+- **#825 — a blurred backdrop hides what the clip in front hides.** (Owner,
+  2026-12-22, the same batch. Amends §6b's `add_blurred_background` row and,
+  through the same builder, VR-25's backdrop.) The copy drops the crop, and a
+  region is measured from the cropped picture's centre, so each one moves by
+  the centre's shift: x by (l − r) ÷ 2, y by (t − b) ÷ 2. The Spotlight
+  moves the same way, for its place and not for hiding.
+  (a) The copy has no actions, so a region that an action moves, sizes,
+  fades in or re-crops becomes one rectangle over everywhere it goes, at its
+  greatest amount, Pixelate when it or any other region of the clip ever is:
+  the shader draws one kind at a pixel, and a full Blur grown over a light
+  Pixelate would win there and show it. Growing was chosen over
+  carrying the action: a backdrop does not animate, and it hides at every
+  frame whatever the curves do. The cost is a larger hidden patch behind the
+  clip.
+  (b) A region nothing animates keeps its shape, size and feather.
+  (c) Proof: `core/tests/background_regions.rs` and
+  `obscure_hides_proof.py` K1, K2.

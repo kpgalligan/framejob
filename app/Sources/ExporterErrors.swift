@@ -92,6 +92,9 @@ extension Exporter {
         /// the export waits for every mask it draws, a picture's too, and stops
         /// naming the clip rather than writing it uncut.
         case cutoutFailed(clip: UInt32, message: String, foreground: Bool = false)
+        /// A file the export plays was there when it was asked for and has gone since (spec §11
+        /// #726 (d)): `name` is the media's name in quotation marks, or says which made file.
+        case sourceGone(name: String)
 
         var errorDescription: String? {
             switch self {
@@ -136,6 +139,9 @@ extension Exporter {
             case .cutoutFailed(let clip, let message, let foreground):
                 return "Clip \(clip)'s \(foreground ? "foreground" : "person") masks could not be "
                     + "made: \(message)."
+            case .sourceGone(let name):
+                return "\(name) is no longer where it was when this export was asked for, so "
+                    + "nothing was written. Export it again from the project."
             }
         }
     }

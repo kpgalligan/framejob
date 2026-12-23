@@ -100,7 +100,8 @@ extension EditorViewController {
         let id = ExportQueueController.shared.enqueue(
             project: document.project, urls: document.mediaURLs(), settings: settings,
             to: url, options: options,
-            graphics: GraphicRegistry.shared.snapshot(for: document.recipeKey))
+            graphics: GraphicRegistry.shared.snapshot(for: document.recipeKey),
+            draft: document.unsavedPackage)
         TipsDoors.shared.follow(queueJob: id)
         // Adding to a queue shows the queue: the job has no sheet of its own,
         // so this window is the only thing that says it exists.

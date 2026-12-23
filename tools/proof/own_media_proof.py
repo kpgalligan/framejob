@@ -807,6 +807,8 @@ def mutant_app(name):
         return None, reason
     for path, anchor, replacement in MUTANTS[name][1]:
         target = Path(made) / path
+        if not target.resolve().is_relative_to(Path(made).resolve()):
+            return None, f"{path} is the tree's own file, linked into the copy"
         text = target.read_text()
         if text.count(anchor) != 1:
             return None, f"the anchor occurs {text.count(anchor)} times in {path}"

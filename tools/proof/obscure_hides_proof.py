@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An Obscure region hides what is under it (spec §11 #724, #725).
+"""An Obscure region hides what is under it (spec §11 #724, #725, #825).
 
     python3 tools/proof/obscure_hides_proof.py [--only L2,T1] [--base] [--mutant NAME] [--app PATH]
 
@@ -29,6 +29,11 @@ centre, a 560 × 90 Pixelate region over them, and a 1100 × 400 spotlight, undi
 - O1 a Pixelate region at 50 % hides them; a second at 100 %, of which only the outer ramp of a
   200 px feather reaches them, leaves them hidden, in either order. O2 the same with two Blur
   regions, read as contrast (the mean step between neighbours): no more is left than under one.
+
+**The backdrop** (#825): Clip ▸ Add Blurred Background of the stripes, the clip in front then
+transparent. Read as contrast against the same backdrop with its regions taken off:
+- K1 the clip cropped by 400 on its left, its region over the stripes: the backdrop hides them.
+- K2 a region an action moves onto the stripes from above them: hidden before, during and after.
 
 - B1 (`--base` only) opaque pictures under both kinds, feathered, overlapping, blurred and with a
   layer Blur filter are byte-identical to an app built from the commit before the change.
@@ -63,11 +68,17 @@ W, H = 1280, 720
 CALL_BOUND = 120
 BUILD_BOUND = 1500
 STEP = 60
-ROWS = ["L1", "L2", "L3", "L4", "L5", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "O1", "O2", "B1",
-        "Z1"]
+ROWS = ["L1", "L2", "L3", "L4", "L5", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "O1", "O2", "K1",
+        "K2", "B1", "Z1"]
 SHADER = "app/Resources/Shaders/Compositor.metal"
+BACKDROP = "core/src/backdrop_regions.rs"
 # name: (the rows it must fail, [(file, anchor, replacement), ...])
 MUTANTS = {
+    "crop-forgotten": (["K1"], [(
+        BACKDROP, "    ((crop.l - crop.r) / 2.0, (crop.t - crop.b) / 2.0)\n",
+        "    ((crop.l - crop.l) / 2.0, (crop.t - crop.t) / 2.0)\n")]),
+    "actions-forgotten": (["K2"], [(
+        BACKDROP, "            if action.duration > 0 {\n", "            if action.duration < 0 {\n")]),
     "lens-ignored": (["L2", "L3"], [(
         SHADER, "        if (any(shownPx != localPx)) {\n", "        if (false) {\n")]),
     "lens-only": (["L5"], [(
@@ -195,11 +206,11 @@ class Doc:
     def video(self, clip, **patch):
         self.call("set_video", clips=[clip], patch=patch)
 
-    def frame(self):
+    def frame(self, t=SEC):
         self.count += 1
         out = WORK / "frames" / f"{self.path.stem}-{self.count}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
-        self.call("render_frame", t=SEC, path=str(out))
+        self.call("render_frame", t=t, path=str(out))
         return Frame(out)
 
     def close(self):
@@ -322,6 +333,34 @@ GRAPHIC = """export function render(frame, props, ctx) {
 """
 
 
+def backdrop(client):
+    doc = Doc(client, "backdrop")
+    inner = around(W / 2, H / 2, 420, 40)
+
+    def left(name, clip, times, what):
+        """The stripes' contrast in the backdrop of `clip`, with its regions and without."""
+        copy = doc.call("add_blurred_background", clip=clip)["new_clips"][0]
+        doc.video(clip, opacity=0)
+        hidden = [doc.frame(t).contrast(inner) for t in times]
+        doc.video(copy, obscure=[])
+        shown = doc.frame().contrast(inner)
+        check(name, shown > 10 and max(hidden) < shown / 5,
+              f"{what}: contrast {[round(v, 2) for v in hidden]}, {shown:.2f} unhidden")
+        doc.call("delete", clips=[clip, copy])
+
+    media = doc.call("import_media", path=str(WORK / "media" / "secret.png"))["media"]
+    clip = doc.clip("add_clip", media=media)
+    doc.video(clip, crop={"l": 400, "t": 0, "r": 0, "b": 0}, obscure=[region(560, 90, x=-200)])
+    left("K1", clip, (SEC,), "cropped")
+    clip = doc.clip("add_clip", media=media)
+    doc.video(clip, obscure=[region(560, 90, y=-250)])
+    action = doc.call("add_action", clip=clip, at=2 * SEC, duration=SEC)["new_actions"][0]
+    doc.call("set_action_end", clip=clip, action=action,
+             patch={"video": {"obscure": [region(560, 90)]}})
+    left("K2", clip, (SEC, 5 * SEC // 2, 7 * SEC // 2), "moved by an action")
+    doc.close()
+
+
 def opaque(client):
     """The hash of each opaque picture B1 compares."""
     doc = Doc(client, "opaque")
@@ -359,7 +398,8 @@ def instance(binary, tag, body):
 def app_rows(binary):
     def body(client):
         for names, rows in ((("L1", "L2", "L3", "L4", "L5", "O1", "O2"), lens),
-                            (("T1", "T2", "T3", "T4", "T5", "T6", "T7"), outline)):
+                            (("T1", "T2", "T3", "T4", "T5", "T6", "T7"), outline),
+                            (("K1", "K2"), backdrop)):
             if not selected & set(names):
                 continue
             try:
@@ -391,6 +431,12 @@ def mutant_app(name):
         return None, reason
     for path, anchor, replacement in MUTANTS[name][1]:
         target = Path(made) / path
+        linked = Path(made) / "core"
+        if path.startswith("core/") and linked.is_symlink():
+            linked.unlink()  # the link, for a copy of the crate that this mutant may edit
+            shutil.copytree(ROOT / "core", linked, ignore=shutil.ignore_patterns("target"))
+        if not target.resolve().is_relative_to(Path(made).resolve()):
+            return None, f"{path} is the tree's own file, linked into the copy"
         text = target.read_text()
         if text.count(anchor) != 1:
             return None, f"the anchor occurs {text.count(anchor)} times in {path}"

@@ -3372,6 +3372,10 @@ the key map behind it.
   `cancelled()` under the lane's lock — failing `cutoutFailed`; `waitForFrameMasks`,
   `renderFrameReported`'s when `cutoutWait` is positive, `frameCutoutWait` 30 s for
   `render_frame` and Save Frame, answering `RenderedFrame.uncut`; `cutoutSentences`) ·
+  `Exporter+Sources.swift` (spec §11 #726 (d): `ExportSources`, the files an export plays in
+  its range, `require`d before the waits and as the composition is built, and
+  `goneWhileWriting` asked in `finish`, or before stems replace their files, for what is opened
+  as the file is written; a gone one is `ExportError.sourceGone`, never a gap) ·
   `ExportAV1Encoder.swift` · `ExportVideoEncoder.swift` (the `ExportVideoEncoder` protocol,
   `ExportEncodedPacket`, `ExportRateTable`, spec §11 CX-16) · `ExportVP9Encoder.swift`
   (`VP9Encoder`, libvpx through `app/Bridging/FrameJobVPX.h`'s two `static inline` shims for
@@ -4245,7 +4249,8 @@ free.
   takes a link's fetched file (`origin`, shown as `graphicimport.origin`;
   `onRead` is told the read's outcome and then owns showing a refusal, spec
   §11 G-49).
-- `ExportQueueController.swift` · `ExportQueueWindowController.swift` — the
+- `ExportQueueController.swift` (+`Files`) · `ExportHeldFiles.swift` ·
+  `ExportQueueWindowController.swift` — the
   controller has NO AppKit in it so a probe can drive it; one job at a time on
   the MAIN thread with a fresh `Exporter` each (two concurrent ones deadlock);
   `mediaURLs()` AND the document's compiled graphics (`Job.graphics`)
@@ -4259,6 +4264,19 @@ free.
   books BEFORE `exporter.export` (an early refusal finishes inside it) and
   `finished` takes its token, clears it, THEN ends it (the end's post can
   launch and book the next job).
+  A job keeps its FILES too (spec §11 #726). `ExportHeldFiles` (any thread)
+  holds each job's reversed copies and cache folder from `enqueue` to
+  `letGo`: **the app's own deletion of a file a job may read goes through
+  `ExportHeldFiles.shared.remove`**, which waits for the last job reading it
+  (`ReverseCache.prune`, `removeTemporaryCacheDirectory`); `keep` withdraws
+  one the project uses again. `+Files`: `footage(of:urls:draft:)` clones an
+  unsaved package's own files into the job's folder, `levels` keeps the
+  measured levels (`Job.dsp`), and `follow(_:from:to:)`, from
+  `packageHomeDidChange`, re-points every live job when a saved package
+  moves, starting a running one again (`replace`, `restarting`) when it
+  reads from there. It runs BEFORE the document re-points itself, and stops
+  with `cancelForMove`, which withdraws the export's wanted renders: the
+  render queue would make them, and the old folder, again.
 - `ExportEncoderCosts.swift` · `ExportEncoderLedger.swift` — Foundation only
   (spec §11 CX-18). Costs: `ExportEncoderKey` (row, AV1 speed, bit depth),
   the measured resident peak (`memory`) and per-frame time (`time`) at 1080p

@@ -103,7 +103,8 @@ extension Exporter {
     static func pipeline(
         built: BuiltComposition, project: ReelProject, urls: [UInt32: URL],
         settings: ExportSettings, chapters: [ExportChapter], options: RecipeOptions,
-        graphics: GraphicSet?, to url: URL, writing temporary: URL
+        graphics: GraphicSet?, to url: URL, writing temporary: URL,
+        sources: ExportSources? = nil
     ) throws -> any ExportPipeline {
         // A WebM is the core's to write (spec §11 CX-15 (2)): the second writer.
         if settings.container.lowercased() == "webm" {
@@ -125,7 +126,8 @@ extension Exporter {
                 rebuild: {
                     try CompositionBuilder.build(
                         plan: plan, planJSON: planJSON, urls: urls, recipeKey: key)
-                })
+                },
+                requireSources: { if let gone = sources?.goneWhileWriting { throw gone } })
         }
         return try ImageSequenceWriter(
             project: project, urls: urls, settings: settings, options: options,

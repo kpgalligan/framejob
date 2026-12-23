@@ -66,8 +66,10 @@ extension AgentServer {
         // `ExportWriter` at all.
         let options = RecipeOptions(burnInTimecode: try boolArg(a, "burn_in_timecode") ?? false)
         let prepared = try onMain {
-            () throws -> (ProjectDocument, ReelProject, [UInt32: URL], ExportSettings, GraphicSet?)
-            in
+            () throws -> (
+                ProjectDocument, ReelProject, [UInt32: URL], ExportSettings, GraphicSet?,
+                ReverseResolution, URL?
+            ) in
             let document = try self.target(a)
             guard document.project.duration > 0 else {
                 throw ToolError(message: "There is nothing on the timeline to export.")
@@ -76,10 +78,14 @@ extension AgentServer {
                 a, on: document, preset: presetID, range: wholeProject)
             return (
                 document, document.project, document.mediaURLs(), settings,
-                GraphicRegistry.shared.snapshot(for: document.recipeKey)
+                GraphicRegistry.shared.snapshot(for: document.recipeKey),
+                // With the handle it was published for: an edit can land before the queue is
+                // reached below (spec §11 #726 (e)).
+                ReverseSource.shared.resolution(publishedFor: document.project),
+                document.unsavedPackage
             )
         }
-        let (document, project, urls, settings, graphics) = prepared
+        let (document, project, urls, settings, graphics, reverse, draft) = prepared
         let url = try Self.requireFolder(
             of: Self.destinationURL(path, extension: Exporter.fileExtension(for: settings)))
 
@@ -101,7 +107,7 @@ extension AgentServer {
             self.editor(document)?.playback.pause()
             let id = ExportQueueController.shared.enqueue(
                 project: project, urls: urls, settings: settings, to: url, options: options,
-                graphics: graphics)
+                graphics: graphics, reverse: reverse, draft: draft)
             AgentExports.shared.track(
                 id, settings: settings, burnInTimecode: options.burnInTimecode, started: started)
             let doors = tips ?? .shared
@@ -126,6 +132,15 @@ extension AgentServer {
         // it to the frame grid and clamps it to the project.
         var overrides: [String: Any] = [:]
         if range == "in_out" {
+            // A range set inside a nest is in the nest's time, and an export writes the timeline
+            // (`ProjectDocument.inOutRange`, spec §11 #727): the sheet's tooltip, for a tool.
+            guard document.scope == nil else {
+                throw ToolError(
+                    message: "A nest is open, so an in/out range belongs to the nest, and an "
+                        + "export writes the whole timeline and cannot use it. Leave the nest "
+                        + "with set_scope and no clip, then set a range on the timeline with "
+                        + "set_range, or export with range \"project\".")
+            }
             guard let inOut = document.inOutRange, inOut.end > inOut.start else {
                 throw ToolError(
                     message: "This project has no in/out range — set one with set_range "

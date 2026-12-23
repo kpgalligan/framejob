@@ -19,6 +19,10 @@ extension ProjectDocument {
     /// The package this document's own files are in, or nil when it has none on disk.
     var packageHome: URL? { fileURL ?? autosavedContentsFileURL }
 
+    /// That package while the document has never been saved: AppKit deletes it when the document
+    /// is discarded and at its first save. nil once there is a `fileURL`.
+    var unsavedPackage: URL? { fileURL == nil ? autosavedContentsFileURL : nil }
+
     // MARK: - Which files are own
 
     /// `path` as it is compared: AppKit answers `/tmp/…` for a package that moved and
@@ -33,11 +37,16 @@ extension ProjectDocument {
     /// The spellings of `package`'s `media/`: as given, and with the links on the way to it
     /// resolved — its parent's, since a package that has moved is no longer there to resolve.
     static func mediaFolders(of package: URL) -> Set<String> {
+        folders(mediaDirectoryName, of: package)
+    }
+
+    /// `mediaFolders(of:)` for any folder directly inside `package`.
+    static func folders(_ name: String, of package: URL) -> Set<String> {
         let resolved = package.deletingLastPathComponent().resolvingSymlinksInPath()
             .appendingPathComponent(package.lastPathComponent, isDirectory: true)
         return Set(
             [package, resolved, package.resolvingSymlinksInPath()].map {
-                comparable($0.appendingPathComponent(mediaDirectoryName, isDirectory: true).path)
+                comparable($0.appendingPathComponent(name, isDirectory: true).path)
             })
     }
 
@@ -63,7 +72,7 @@ extension ProjectDocument {
     /// `project` with each movie and cursor path sent through `map`, which answers nil for a
     /// path it leaves alone. A path that changes loses its bookmark: one into a package names
     /// a file a later save may replace. Applied purely.
-    private static func mapping(
+    static func mapping(
         _ project: ReelProject, _ map: (String) -> String?
     ) -> ReelProject {
         var ops: [ReelOp] = []
@@ -217,6 +226,10 @@ extension ProjectDocument {
                 formerMedia[folder, default: []].formUnion(carried)
             }
         }
+        // The exports queued from here, or from a project that uses this one's footage (#726).
+        // An unsaved package needs none: a job from one reads clones. Before this document asks
+        // for its renders again, so that a stopped export no longer wants them at the old place.
+        if titled { ExportQueueController.shared.follow(self, from: old, to: home) }
         repointCarriedFiles(always: titled)
     }
 

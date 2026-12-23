@@ -104,6 +104,8 @@ extension Exporter {
         for requests: [RampAudioRequest], wanting: [RampAudioRequest], key: Int,
         cancelled: @escaping () -> Bool
     ) throws {
+        // Asked for nothing once cancelled: `cancelForMove` has just withdrawn the wants.
+        guard !cancelled() else { throw ExportError.cancelled }
         RampAudioRenders.shared.want(wanting, owner: key, settled: nil)
         do {
             try RampAudioRenders.shared.wait(for: requests, owner: key, cancelled: cancelled)

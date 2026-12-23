@@ -164,6 +164,9 @@ final class Exporter {
     /// CU-37 (c)), found by the wait before the build and set on main before
     /// the write; reset in `export`.
     private(set) var cursorWarnings: [ExportCursorWarning] = []
+    /// What this export reads (spec §11 #726 (d)), made with the build and asked again at the
+    /// end; reset in `export`.
+    private var sources: ExportSources?
 
     /// Bytes for the measurement's sample buffers, grown once. Raw and
     /// 16-byte aligned rather than an `[UInt8]`, because the samples are
@@ -214,9 +217,13 @@ final class Exporter {
     /// for** (G-13, `ExporterGraphics.swift`): pinned on this export's key
     /// for its whole life, gated before the build, and the export stopped
     /// on the first frame a graphic fails. nil draws every graphic's slate.
+    ///
+    /// **`dsp`** is the sound settings with their measured levels as a queued job kept them
+    /// (spec §11 #726 (e)); nil measures them here.
     func export(
         project: ReelProject, urls: [UInt32: URL], settings: ExportSettings, to url: URL,
         options: RecipeOptions = .none, graphics: GraphicSet? = nil,
+        dsp: AudioDSPParameters? = nil,
         progress: @escaping (Double) -> Void,
         completion: @escaping (Result<URL, any Error>) -> Void
     ) {
@@ -225,6 +232,7 @@ final class Exporter {
         loudnessReport = nil
         graphicWarnings = []
         cursorWarnings = []
+        sources = nil
         writing = nil
         pendingLoudness = nil
         progressHandler = progress
@@ -247,6 +255,7 @@ final class Exporter {
         let key = RecipeSource.shared.register()
         recipeKey = key
         RecipeSource.shared.set(project, for: key)
+        if let dsp { AudioDSPSource.shared.publish(dsp, for: key) }
         // The options belong to the KEY, not to the handle, which is what
         // makes this enough: `finish` unregisters the key and takes them with
         // it, and nothing else in the process can be reading it.
@@ -266,8 +275,13 @@ final class Exporter {
 
         let planJSON = project.planJSON
         buildQueue.async { [weak self] in
+            let sources = ExportSources(
+                plan: plan, snapshot: project.snapshot, urls: urls,
+                reverse: ReverseSource.shared.resolution(for: key),
+                dsp: AudioDSPSource.shared.parameters(for: key), settings: settings)
             let build = {
-                try CompositionBuilder.build(
+                try sources.require()
+                return try CompositionBuilder.build(
                     plan: plan, planJSON: planJSON, urls: urls, recipeKey: key)
             }
             // A module that does not compile refuses the export here, through
@@ -277,6 +291,7 @@ final class Exporter {
             let result = Exporter.graphicsRefusal(
                 project: project, settings: settings, graphics: graphics
             ).map { Result<BuiltComposition, any Error>.failure($0) } ?? Result {
+                try sources.require()
                 cursorWarnings = try Exporter.waitForCursors(
                     project: project, key: key, at: nil, options: options.delivering(settings),
                     cancelled: { self?.isCancelled ?? true })
@@ -299,6 +314,7 @@ final class Exporter {
             }
             DispatchQueue.main.async { [weak self] in
                 self?.cursorWarnings = cursorWarnings
+                self?.sources = sources
                 self?.startWriting(
                     result, project: project, urls: urls, chapters: chapters,
                     settings: settings, loudness: loudness, graphics: graphics, to: url)
@@ -313,6 +329,13 @@ final class Exporter {
     func cancel() {
         setCancelRequested(true)
         writer?.cancel()
+    }
+
+    /// `cancel()` for an export whose package has moved and that will start again from the new
+    /// place: its rendered sound is no longer wanted at the old one, from this moment.
+    func cancelForMove() {
+        cancel()
+        if let key = recipeKey { RampAudioRenders.shared.forget(owner: key) }
     }
 
     /// Whether this export measures its sound at all. Everything but the two
@@ -372,7 +395,7 @@ final class Exporter {
             writer = try Exporter.pipeline(
                 built: built, project: project, urls: urls, settings: settings,
                 chapters: chapters, options: options, graphics: graphics, to: url,
-                writing: temporary)
+                writing: temporary, sources: sources)
         } catch {
             ExportAside.discard(temporary)
             finish(.failure(error))
@@ -466,6 +489,8 @@ final class Exporter {
     /// the sibling and leaves the path as it was.
     private func finish(_ result: Result<URL, any Error>) {
         var result = Exporter.graphicOutcome(result, key: recipeKey, destination: writing)
+        // Stems have asked already, before the first of them replaced a file.
+        if case .success = result, !(writer is ExportStemsPipeline), let gone = sources?.goneWhileWriting { result = .failure(gone) }
         if case .success = result, let writing = writing, let destination = destination {
             result = Result {
                 try ExportAside.swap(writing, into: destination)
@@ -491,6 +516,7 @@ final class Exporter {
     private func releaseRecipeKey(ramp: (@escaping () -> Void) -> Void = { $0() }) {
         guard let key = recipeKey else { return }
         RecipeSource.shared.unregister(key)
+        AudioDSPSource.shared.unpublish(key)
         GraphicPrefetch.shared.stop(key)
         GraphicRegistry.shared.unpin(key)
         ramp {

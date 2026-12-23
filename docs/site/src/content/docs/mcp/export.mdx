@@ -62,7 +62,7 @@ A job that finishes counts toward [the contribution reminder](/reference/contrib
 
 It returns `{export_id, path, status}`. `path` is the file that will be written, with `~` expanded and the extension corrected. `status` is `running` if the job started at once, or `queued` if it's waiting.
 
-Jobs in the queue run one at a time, behind anything already there. A job writes the project as it stood when `export` was called, so later edits don't reach it. Calling `export` pauses playback in that project's window.
+Jobs in the queue run one at a time, behind anything already there. A job writes the project as it stood when `export` was called, so later edits don't reach it, and neither does closing the project or relinking its media. If the open project's package moves, its jobs follow it, and one that's writing may start again, so `progress` can fall back to 0. Calling `export` pauses playback in that project's window.
 
 `export` takes no `scope`. With a [nest](/mcp/nests/) open it still writes the project's timeline, not the nest's.
 
@@ -131,6 +131,7 @@ A problem Frame Job can see from the request comes back from `export` itself as 
 | An unknown preset | The error lists all the presets. |
 | An unknown `size`, or one it can't read | The error lists the sizes. See [Size](#size). |
 | `range` of `in_out` with no range set | "This project has no in/out range — set one with set_range `{start, end}`, or export with range \"project\"." |
+| `range` of `in_out` while a [nest](/mcp/nests/) is open | "A nest is open, so an in/out range belongs to the nest, and an export writes the whole timeline and cannot use it…". Call `set_scope` with no clip, then `set_range`, or export with `project`. |
 | A number out of range, or a word it doesn't know | The error names the argument and the value. |
 | An option the preset doesn't have | See [Audio bits](#audio-bits), [Stems](#stems), [Dynamic range](#dynamic-range) and [Encoder speed](#encoder-speed). |
 | A graphic clip in the range with no module, or a module that doesn't compile | "The export was not started: the graphic "…" does not compile — …. Fix the module and export again." A clip with no module reads "has no module in graphics/" in place of "does not compile — …". It names each graphic and its first error, and it covers graphics inside nests. An audio-only preset draws no graphics, so it isn't stopped by one. |
@@ -146,6 +147,7 @@ Anything that goes wrong after that comes back from `export_status` as `failed`,
 | A retimed clip's sound, an isolated voice or a voice effect couldn't be rendered | The sentence names the clip and the reason. |
 | A Remove Background clip's masks couldn't be made | "Clip …'s person masks could not be made: …." A picture set to **Foreground** says foreground masks. |
 | A clip's gate, leveler or de-esser needs a loudness that hasn't been measured | "Clip …'s loudness or speech has not been measured yet…". Wait for the clip's analysis, then export again. |
+| A file the job plays was moved, renamed or deleted after `export` was called | "“…” is no longer where it was when this export was asked for, so nothing was written. Export it again from the project." |
 | This Mac has no encoder for the preset | "This Mac cannot export with the “…” preset." |
 
 A graphic's warnings are different: they don't stop the export, and they arrive as `graphic_warnings` in the `done` result.
@@ -222,7 +224,7 @@ An unknown size returns an error with the list, for example "No export size is c
 
 ## Range
 
-`range` is the sheet's **Range** control. `project`, the default, writes the whole timeline. `in_out` writes the range set with [`set_range`](/mcp/tools-view-state/#set_range), and `export` returns an error when there's no range. See [Export a range](/export/range/).
+`range` is the sheet's **Range** control. `project`, the default, writes the whole timeline. `in_out` writes the range set with [`set_range`](/mcp/tools-view-state/#set_range), and `export` returns an error when there's no range. It's also an error while a [nest](/mcp/nests/) is open, because a range set there is in the nest's own time. See [Export a range](/export/range/).
 
 The range is snapped to the export's frame grid and kept inside the project. A range that comes to nothing is an error too.
 

@@ -34579,14 +34579,65 @@ empty after the save). `derived_proof.py` 13/13, `cu5_proof.py` 9/9, `save_hold_
 `docs_bugs_c1_proof.py` 35/35, `remaining_proof.py` 80/80, `phase9_proof.py` 257/257,
 `refusal_proof.py` 187/187 and `vr3_proof.py` 15/15 on Release. `make gate` PASS.
 
-## An Obscure region hides what is under it (`obscure_hides_proof.py`; five mutants; spec §11 #724, #725)
+## A queued export keeps its files (`queued_export_proof.py`; twenty-one mutants; spec §11 #726, #727)
+
+A long export of another project holds the Export Queue while a row closes, relinks, moves, saves or
+deletes under the jobs waiting behind it; then that export is cancelled and the jobs run. "The same
+files" is byte equality of an Animated PNG and a WAV with the same project's undisturbed exports. M2,
+M3, M5, M6, F4, F6 and F7 act while the job itself is being written. The docstring lists the rows. Rows given
+with `--only` run in a folder and an instance of their own, so groups can go side by side; D1 and D2
+go in one group, since D1 counts the jobs' folders in the shared temporary folder.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `nothing-held` | U1, R1 | a deletion waits for no job |
+| `never-let-go` | U1, U3, R1 | a job's end releases nothing |
+| `used-again-forgotten` | R2 | a copy the project uses again still goes |
+| `levels-read-late` | G1 | the levels are measured when the job runs |
+| `old-levels-kept` | G2 | the levels kept may be the file's before the relink |
+| `draft-not-cloned` | D1, D2 | a job reads an unsaved package itself |
+| `left-behind` | M1, M2 | a package that moves takes no job along |
+| `not-started-again` | M2 | a running job goes on after its files moved |
+| `always-started-again` | M3 | any move starts a running job again |
+| `save-as-followed` | M4 | a Save As takes the jobs along |
+| `renders-forgotten` | M6 | an export with rendered sound goes on, and the old package's folder is made again |
+| `renders-still-wanted` | M6, on Release | the export that starts again leaves its rendered sound wanted at the old path until it has stopped |
+| `one-job-at-a-time` | M7 | a move re-points one job's hold, then lets go of what the next one reads |
+| `stems-replaced-first` | F7 | stems replace the files there before the sources are asked about |
+| `gap-written` | F1, F2 | a file gone before the build is not asked about |
+| `range-ignored` | F3 | a file outside the range is asked for |
+| `muted-asked` | F3 | a file on a muted track is asked for |
+| `slate-kept` | F4, F6 | nothing is asked at the end |
+| `opened-once` | F6 | an APNG's movies are not asked for at the end |
+| `rotation-forgotten` | F5 | a reversed picture does not need its own movie |
+| `nest-range-taken` | N1 | `in_out` with a nest open is not refused |
+
+```sh
+make app-debug && python3 tools/proof/queued_export_proof.py
+python3 tools/proof/queued_export_proof.py --mutant left-behind
+```
+
+Recorded 2026-12-22: 26/26 rows on Release and the twenty-one mutants CAUGHT (`renders-still-wanted`
+and `renders-forgotten` on Release, the others on Debug). Three first survived. `save-as-followed`
+changed a path nothing used. A stems mutant showed that the stray folder came from the render queue and
+not from the stems, and is `renders-forgotten` now. `renders-still-wanted` is a race that one move
+seldom showed, so M6 moves six times. M6 itself was red on Release, and only there, until the export
+withdrew its renders before the project asked for its own. Two reviews found the faults F5, F6, F7, G2
+and M7 test. On Release `own_media_proof.py` 23/23, `export_status_proof.py` 9/9,
+`export_cancel_proof.py` 7/7, `export_readers_proof.py` 9/9, `background_render_proof.py` 15/15,
+`sheet_queue_probe.py` 10/10, `tips_proof.py` 40/40, `audio_ap4_proof.py` 30/30,
+`audio_ap10c_proof.py` 13/13, `vr2b_proof.py` 13/13 and `vr3_proof.py` 15/15; `phase7_chrome.py`
+78/79, its cancel precondition out of date (#828). `make gate` PASS.
+
+## An Obscure region hides what is under it (`obscure_hides_proof.py`; seven mutants; spec §11 #724, #725, #825)
 
 `render_frame` PNGs of a 1280 × 720 project, read by one measure: the number of distinct columns of
 a box where some row steps by more than 60 levels from one pixel to the next. Letters, stripes and
 a curved outline step at 50 to 350; a 64-pixel grid over the same box at 0 to 6. Every hiding row
 has its unhidden CONTROL. L1–L5 are the spotlight's Zoom over a region (#724), T1–T7 a region over
 text, its hard shadow, a shape, a transparent picture and a graphic (#725), and O1 and O2 two
-overlapping regions of one kind. T2 claims only that
+overlapping regions of one kind. K1 and K2 are the blurred backdrop's regions (#825), read as
+contrast against the same backdrop without them. T2 claims only that
 Blur softens: its 13 taps keep a faint sharp copy, so large text can still be read, as
 `effects/obscure` warns. `--base` adds B1: twelve frames of an opaque picture (both kinds,
 feathered, overlapping, with a layer Blur and Sharpen, under a shadow) byte-equal to an app built
@@ -34599,6 +34650,8 @@ from the commit before the change; run it before committing, since afterwards th
 | `cover-shared` | O1 (O2's blur is too soft to tell) | two regions of one kind give the strongest's strength a share of its cover |
 | `outline-kept` | T1, T4, T5, T6 | a region changes colour and leaves coverage |
 | `shadow-kept` | T3 | the shadow keeps the coverage from before the region |
+| `crop-forgotten` | K1 | the backdrop's regions stay where the crop had them |
+| `actions-forgotten` | K2 | the backdrop hides where a region starts, not where it goes |
 
 ```sh
 make app-debug && python3 tools/proof/obscure_hides_proof.py [--base]
@@ -34608,6 +34661,8 @@ python3 tools/proof/obscure_hides_proof.py --mutant lens-ignored
 Recorded 2026-12-22: 15/15 on Release and, with `--base`, 16/16 on Debug (12/12 frames byte-equal to
 c82ec04d); the five mutants CAUGHT. On Release `phase3_proof.py` 125/125, `cursor_layer_proof.py`
 30/30 (I5 skipped as before), `matte_proof.py` 46/46, `tone_proof.py` 18/18, `docs_bugs_a3_proof.py`
-84/91, the seven drag rows its section names; its seven new mutants CAUGHT. `make gate` PASS. Run
+84/91, the seven drag rows its section names; its seven new mutants CAUGHT. `make gate` PASS. With
+K1 and K2 (#825) 17/17 on Release and their two mutants CAUGHT. A mutant of `core/` edits a copy of the
+crate: `tree_copy.make_copy` links the tree's own, which the first run of those two edited. Run
 `phase3_proof.py` and `cursor_layer_proof.py` alone: beside other proofs the first timed out waiting
 for a waveform and the second's cost row went over its limit.

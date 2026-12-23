@@ -70,12 +70,15 @@ enum ReverseCache {
         guard let url = destination(media: media, source: source, in: cache),
             FileManager.default.fileExists(atPath: url.path)
         else { return nil }
+        // In use: a queued export's end no longer deletes it (#726 (a)).
+        ExportHeldFiles.shared.keep(url)
         return url
     }
 
     /// Throws away the reversals of `media` that a fresh one has just made
     /// obsolete — the previous digest's file after a relink, and any partial
-    /// left by a render that died.
+    /// left by a render that died. One a queued export reads goes when that
+    /// export ends (`ExportHeldFiles`, spec §11 #726).
     ///
     /// Refuses to delete anything that is not a sibling of `keep` inside a
     /// directory named `reversed`, and refuses to delete `keep` itself. This
@@ -89,7 +92,7 @@ enum ReverseCache {
         else { return }
         let kept = keep.lastPathComponent
         for name in names where name != kept && name.hasPrefix("\(media)-") {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+            ExportHeldFiles.shared.remove(directory.appendingPathComponent(name))
         }
     }
 

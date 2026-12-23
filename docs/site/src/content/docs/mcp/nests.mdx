@@ -133,7 +133,7 @@ Three tools work on the top-level timeline only. With a nest open they stop with
 
 `rename_graphic` won't run with a nest open either, because it renames the module for every clip in the project. Call `set_scope` with no arguments, then rename.
 
-`export` and `save_project` ignore the open nest. `export` writes from the timeline, never the nest, and `save_project` saves the whole project.
+`export` and `save_project` ignore the open nest. `export` writes from the timeline, never the nest, and refuses `range: "in_out"` until you leave it, and `save_project` saves the whole project.
 
 ## `protected_nests` in `detect_silence`
 

@@ -1096,6 +1096,10 @@ governs a module now.
   `with_back_track` and `blurred_copy` (the copy alone, its three `Err`s in
   order) are `pub(crate)`: `reframe_clip`'s backdrop (`reframe_cover.rs`)
   builds through them.
+- `backdrop_regions.rs` — where that copy's `obscure` regions go (spec §11
+  #825): moved by the dropped crop's shift (`uncropped_shift`, the
+  spotlight's too), and one an action moves grown to a rectangle over
+  everywhere it goes, bounded step by step between settled states.
 - `actions.rs` — action evaluation and interpolation, and `clip_state`
   (with a top-level `speed`, `speed_map.rs`'s rate in force, the inspector's
   Rate inside an action, SR-21);

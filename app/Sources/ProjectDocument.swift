@@ -283,8 +283,8 @@ final class ProjectDocument: NSDocument {
     static let projectTypeIdentifier = "com.kgalligan.framejob-project"
     static let projectFileExtension = "framejob"
 
-    private static let projectFileName = "project.json"
-    private static let cacheDirectoryName = "cache"
+    static let projectFileName = "project.json"
+    static let cacheDirectoryName = "cache"
     /// Where File ▸ Consolidate Media… puts the files it copies in (§5.6).
     /// Unlike `cache/` this one is NOT regenerable: it may be the only copy
     /// of the footage, which is why `fileWrapper(ofType:)` carries it across

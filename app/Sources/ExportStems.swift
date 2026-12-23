@@ -46,6 +46,8 @@ final class ExportStemsPipeline: ExportPipeline, ExportAudioNormalizing {
     /// The mix's hidden sibling, which `Exporter.finish` renames over `mixURL`.
     private let mixWriting: URL
     private let rebuild: () throws -> BuiltComposition
+    /// Throws when a file the stems were built from has gone (spec §11 #726 (d)).
+    private let requireSources: () throws -> Void
     /// The stems' builds, one at a time.
     private let queue = DispatchQueue(
         label: "com.kgalligan.framejob.export.stems", qos: .userInitiated)
@@ -67,7 +69,8 @@ final class ExportStemsPipeline: ExportPipeline, ExportAudioNormalizing {
 
     init(
         mix: ExportWriter, stems: [ExportStem], settings: ExportSettings, mixURL: URL,
-        mixWriting: URL, sources: [URL], rebuild: @escaping () throws -> BuiltComposition
+        mixWriting: URL, sources: [URL], rebuild: @escaping () throws -> BuiltComposition,
+        requireSources: @escaping () throws -> Void = {}
     ) throws {
         if let clash = Self.collision(stems: stems, mix: mixURL, sources: sources) {
             throw SourceCollision(url: clash)
@@ -78,6 +81,7 @@ final class ExportStemsPipeline: ExportPipeline, ExportAudioNormalizing {
         self.mixURL = mixURL
         self.mixWriting = mixWriting
         self.rebuild = rebuild
+        self.requireSources = requireSources
         current = mix
     }
 
@@ -216,8 +220,10 @@ final class ExportStemsPipeline: ExportPipeline, ExportAudioNormalizing {
     /// Every write succeeded: each stem's sibling renamed over its path in
     /// order, then the job's success (the mix is `Exporter.finish`'s). A rename
     /// that fails removes its sibling and those not yet renamed, and fails the
-    /// job with its sentence; the stems already renamed stay.
+    /// job with its sentence; the stems already renamed stay. A source that has
+    /// gone fails it before the first rename, so nothing is replaced (#726 (d)).
     private func swapStems() {
+        do { try requireSources() } catch { return fail(error) }
         for (index, file) in stemFiles.enumerated() {
             do {
                 try ExportAside.swap(file.writing, into: file.path)

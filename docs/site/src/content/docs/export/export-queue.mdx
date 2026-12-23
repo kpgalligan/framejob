@@ -78,7 +78,11 @@ A cancelled or failed job's partly written file is removed, and the file you cho
 
 A job holds the timeline as it was when you chose **Save** in the save panel, including its media files, reversed clips, graphics, chapters and any timecode burn-in.
 
-Edits, undos and relinks made afterwards don't change what it writes, and neither does closing the document. You can queue one version, go on cutting, and queue another.
+Edits, undos and relinks made afterwards don't change what it writes, and neither does closing the document, even one you've never saved. You can queue one version, go on cutting, and queue another.
+
+Frame Job keeps the reversed clips and other files it made for a job until the job ends. Your own footage stays where it is, so leave it there until the job is done. If a file the job plays has been moved, renamed or deleted since, the job stops with "“Interview.mov” is no longer where it was when this export was asked for, so nothing was written. Export it again from the project."
+
+If you rename or move the project while it's open, its jobs follow it, along with any footage [consolidated](/projects/consolidate-media/) into it. A job that's already writing may start again from the beginning, so that it doesn't lose a picture part-way.
 
 ## Quit with jobs in the queue
 

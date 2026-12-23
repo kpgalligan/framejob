@@ -34,6 +34,7 @@ pub mod audio_eq;
 pub mod audio_shape;
 pub mod audio_track;
 pub mod av1_mp4;
+mod backdrop_regions;
 pub mod clip_source_time;
 pub mod container;
 mod container_blocks;

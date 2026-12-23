@@ -75,7 +75,14 @@ import Foundation
 /// window, unslated and unreported. It is captured here at enqueue, exactly as
 /// the URLs are, and PINNED to this job's own handle for the length of its
 /// write (`ReverseSource.pin`). Anything else the picture depends on that is
-/// neither in the handle nor derivable from it joins that list.
+/// neither in the handle nor derivable from it joins that list — the measured
+/// levels of the gate, the leveller and the de-esser are the latest.
+///
+/// **A path is not a file, so the files are kept too (spec §11 #726).** Closing
+/// a never-saved project deleted its cache folder, and a relink's fresh render
+/// the reversed copy before it, under a job that named them; the job then wrote
+/// a gap and called it done. `ExportQueueController+Files.swift` holds what a
+/// job reads until it ends, and follows an open project's package that moves.
 ///
 /// **A bundled-encoder job also waits for memory (spec §11 CX-18).** An AV1 or VP9 job
 /// starts only while `ExportEncoderLedger` admits it: nothing else booked, or the running
@@ -125,6 +132,8 @@ final class ExportQueueController {
         /// below address a job by this rather than by index, because a job can
         /// be removed from the middle of the list while a later one runs.
         let id: UInt64
+        /// This job's name in `ExportHeldFiles`, unique across queues.
+        let token = UUID()
         /// The timeline as it was confirmed — immutable, and retained here, so
         /// the document behind it may be edited, undone or closed.
         ///
@@ -135,16 +144,19 @@ final class ExportQueueController {
         /// Dropping the handle at the finish would buy those bytes back and
         /// cost the field its `let` — an immutable job whose contents change
         /// once is a harder thing to reason about than a list somebody tidies.
-        let project: ReelProject
+        ///
+        /// It and the two below change only when the package they name moves
+        /// (`follow`, #726 (c)): the same files at their new paths.
+        var project: ReelProject
         /// The media files as they resolved AT ENQUEUE.
-        let urls: [UInt32: URL]
+        var urls: [UInt32: URL]
         /// Which of this timeline's clips play from a pre-rendered backwards
         /// file, as that resolved AT ENQUEUE — the type doc's third piece of
         /// the snapshot. Read from `ReverseSource` here and published back to
         /// it under this job's own handle while the job runs, because the
         /// document's copy is overwritten by the next edit and dropped when it
         /// closes.
-        let reverse: ReverseResolution
+        var reverse: ReverseResolution
         let settings: ExportSettings
         let destination: URL
         /// What this export asks of the PICTURE besides the timeline — the
@@ -156,6 +168,14 @@ final class ExportQueueController {
         /// in the handle, and the document's set is swapped by that save and
         /// dropped when it closes. `Exporter.export` pins it for the write.
         let graphics: GraphicSet?
+        /// The sound settings with every level they are relative to, measured
+        /// AT ENQUEUE (#726 (e)): the loudness cache is per media id, so a
+        /// relink changes what a later reading answers. nil when nothing asks
+        /// for a level, or one was still pending: the job then measures.
+        let dsp: AudioDSPParameters?
+        /// The job's own folder of clones, for one queued from an unsaved
+        /// duplicate (#726 (b)); removed when the job ends.
+        let folder: URL?
         var state: State = .waiting
         /// 0…1, and only meaningful while `state` is `.running`.
         var progress: Double = 0
@@ -228,6 +248,12 @@ final class ExportQueueController {
     /// or the running job is an AVFoundation one. Taken BEFORE `end` in `finished`: the
     /// ledger's post can launch — and book — the next job inside that call.
     private var ledgerToken: UInt64?
+
+    /// The running job that starts again when its exporter has stopped, because
+    /// the package it reads moved (#726 (c)); nil otherwise.
+    private var restarting: UInt64?
+    /// The running job a person asked to stop, which nothing starts again.
+    private var stopping: UInt64?
 
     private let ledger = ExportEncoderLedger.shared
 
@@ -309,20 +335,33 @@ final class ExportQueueController {
     /// earlier row is marked `superseded` the moment a later job to its path
     /// succeeds, so no row goes on offering a file that another job has
     /// since replaced.
+    ///
+    /// `reverse` is the reverse resolution read with `project`, for a caller
+    /// that lets go of the main thread between the two (the agent's `export`):
+    /// an edit in between publishes another handle, and this one's answer is
+    /// gone. nil reads it here. `draft` is the package of a document that has
+    /// never been saved (`ProjectDocument.unsavedPackage`): what the project
+    /// names in there is cloned for the job.
     @discardableResult
     func enqueue(
         project: ReelProject, urls: [UInt32: URL], settings: ExportSettings, to url: URL,
-        options: RecipeOptions = .none, graphics: GraphicSet? = nil
+        options: RecipeOptions = .none, graphics: GraphicSet? = nil,
+        reverse: ReverseResolution? = nil, draft: URL? = nil
     ) -> UInt64 {
         let id = nextID
         nextID += 1
-        jobs.append(
-            Job(
-                id: id, project: project, urls: urls,
-                // The third piece of the enqueue-time snapshot; the type doc
-                // says why it cannot be left to be asked again at run time.
-                reverse: ReverseSource.shared.resolution(publishedFor: project),
-                settings: settings, destination: url, options: options, graphics: graphics))
+        // The third piece of the enqueue-time snapshot; the type doc
+        // says why it cannot be left to be asked again at run time.
+        let reverse = reverse ?? ReverseSource.shared.resolution(publishedFor: project)
+        let footage = Self.footage(of: project, urls: urls, draft: draft)
+        let job = Job(
+            id: id, project: footage.project, urls: footage.urls, reverse: reverse,
+            settings: settings, destination: url, options: options, graphics: graphics,
+            dsp: Self.levels(
+                of: project, urls: urls, settings: settings, cache: reverse.cache),
+            folder: footage.folder)
+        Self.hold(job)
+        jobs.append(job)
         didChange()
         start()
         return id
@@ -388,7 +427,7 @@ final class ExportQueueController {
         didChange()
         exporter.export(
             project: job.project, urls: job.urls, settings: job.settings, to: job.destination,
-            options: job.options, graphics: job.graphics,
+            options: job.options, graphics: job.graphics, dsp: job.dsp,
             progress: { [weak self] value in self?.progressed(job.id, value) },
             completion: { [weak self] result in self?.finished(job.id, result) })
     }
@@ -431,7 +470,15 @@ final class ExportQueueController {
             ReverseSource.shared.unpin(pinned)
             pinnedProject = nil
         }
-        if let index = jobs.firstIndex(where: { $0.id == id }) {
+        if let index = jobs.firstIndex(where: { $0.id == id }), restarting == id {
+            // Whatever it wrote was from before the move: the next `start()` runs it again.
+            restarting = nil
+            jobs[index].phase = nil
+            jobs[index].state = .waiting
+            jobs[index].progress = 0
+            jobs[index].message = nil
+        } else if let index = jobs.firstIndex(where: { $0.id == id }) {
+            Self.letGo(jobs[index])
             jobs[index].phase = nil
             switch result {
             case .success(let url):
@@ -470,6 +517,7 @@ final class ExportQueueController {
         }
         didChange()
         // Cleared before `end`, whose post may launch and book the next job.
+        stopping = nil
         let token = ledgerToken
         ledgerToken = nil
         ledger.end(token)
@@ -491,14 +539,30 @@ final class ExportQueueController {
         case .waiting:
             jobs[index].state = .cancelled
             jobs[index].message = "Cancelled before it started."
+            Self.letGo(jobs[index])
             didChange()
         case .running:
+            restarting = nil
+            stopping = id
             jobs[index].message = "Stopping…"
             exporter?.cancel()
             didChange()
         case .completed, .cancelled, .failed:
             break
         }
+    }
+
+    /// Takes `job`, whose files are at new paths, in place of the row it was (`follow`). With
+    /// `startingAgain`, or while its exporter is still preparing, a running job is stopped and
+    /// runs again from the new paths, unless a person is stopping it.
+    func replace(_ job: Job, startingAgain: Bool) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        jobs[index] = job
+        guard job.state == .running, stopping != job.id,
+            startingAgain || exporter?.isWriting != true
+        else { return }
+        restarting = job.id
+        exporter?.cancelForMove()
     }
 
     /// Stops everything. The WAITING jobs go first and the running one last,

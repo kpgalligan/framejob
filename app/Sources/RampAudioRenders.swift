@@ -74,6 +74,18 @@ final class RampAudioRenders: @unchecked Sendable {
         condition.unlock()
     }
 
+    /// `release` for an export whose package has just moved (spec §11 #726 (c)), asking for
+    /// nothing in turn: the document's own wants still name the old place, and a render asked
+    /// for now would make that folder again. The document's next `want` sets the queue going.
+    func forget(owner: Int) {
+        condition.lock()
+        wants[owner] = nil
+        settlements[owner] = nil
+        queue.removeAll { !wantedLocked($0.destination) }
+        if let running { runningCancelled = !wantedLocked(running.destination) }
+        condition.unlock()
+    }
+
     /// Blocks until every request's file exists (each landed), one of them has
     /// failed, or `cancelled()` answers true — polled every 0.1 s. Never on
     /// the main thread: a render's landing may wait for a save there.
