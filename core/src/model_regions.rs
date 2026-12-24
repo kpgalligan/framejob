@@ -17,7 +17,7 @@
 //! frame:
 //!
 //! > `x` and `y` are the region's CENTRE, as an offset in SOURCE pixels
-//! > from the centre of the layer's CROPPED rect, y down; `width` and
+//! > from the centre of the layer's WHOLE picture, y down; `width` and
 //! > `height` are its size in those same pixels.
 //!
 //! Nothing here is in canvas pixels, and nothing here is a fraction of
@@ -25,13 +25,13 @@
 //! worth a module of its own: a box in source pixels rides with the layer
 //! it was drawn on, through `scale`, `x`/`y`, `rotation` and a nest's
 //! transform, so the region stays on the face — or the password field, or
-//! the notification — it was put on. A layer's own crop is the only edit
-//! that moves it, which is why the origin is the CROPPED rect's centre and
-//! not the source's: crop trims in place (see [`crate::model::Crop`]), so
-//! measuring from the trimmed centre is what keeps a centred region
-//! centred. `edit_zoom.rs` calls this frame Q and writes out the equation
-//! that turns a length in it into canvas pixels; that module doc is the
-//! canonical derivation and nothing here repeats it.
+//! the notification — it was put on. The crop does not move it either:
+//! crop trims in place (see [`crate::model::Crop`]), and the origin is the
+//! WHOLE picture's centre. Until format version 48 it was the cropped
+//! rect's, and every op that wrote a crop slid a region off what it hid
+//! (spec §11 #827; `format_regions.rs` converts an older file). A point of
+//! this frame, less the crop's `((l − r)/2, (t − b)/2)`, is one of
+//! `edit_zoom.rs`'s Q, whose module doc derives the way to canvas pixels.
 //!
 //! The second half of the seam is [`SpotShape`]. A region needs a distance
 //! field to feather against, both of these need the same two — a rectangle
@@ -70,8 +70,8 @@ use serde::{Deserialize, Serialize};
 /// pixels, so it lives beside chroma key, filters and reflection.
 ///
 /// The centre and the box are SOURCE pixels measured from the centre of the
-/// layer's cropped rect — the same frame `corner_radius` and `crop` use —
-/// so a spotlight stays on the face it was put on when the layer is scaled,
+/// layer's whole picture, whatever its crop (spec §11 #827), so a spotlight
+/// stays on the face it was put on when the layer is scaled,
 /// moved or rotated.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -133,7 +133,7 @@ pub const MAX_OBSCURE: usize = 4;
 ///
 /// The geometry is [`Spotlight`]'s frame, and the paragraph above that type
 /// is its canonical statement: `x`/`y` are the region's CENTRE as an offset
-/// in SOURCE pixels from the centre of the layer's cropped rect, `width`
+/// in SOURCE pixels from the centre of the layer's whole picture, `width`
 /// and `height` its size in the same pixels. So a region rides with its
 /// layer through scale, move and rotation, and stays on the face it was put
 /// on. Nothing here is in canvas pixels, and a nest's transform folds into

@@ -9,8 +9,8 @@ extension VideoPane {
     ///
     /// It is the spotlight's inverse and it is spelled in the spotlight's
     /// frame — `x`/`y` are the region's CENTRE and `width`/`height` its size,
-    /// both in SOURCE pixels from the centre of the cropped rect — so a
-    /// region rides with its layer through scale, move and rotation, and the
+    /// both in SOURCE pixels from the centre of the whole picture — so a
+    /// region rides with its layer through scale, move, rotation and crop, and the
     /// same four numbers typed into Spotlight put a box in the same place.
     /// That is also why the numeric rows are plain px fields rather than
     /// percentages, and why a centre outside the layer is allowed.
@@ -207,11 +207,13 @@ extension VideoPane {
         let add = OptionButtonControl(
             title: "Add Region",
             action: {
-                binding.apply("Add Region", binding.ops(.append(ObscureProps()), in: .obscure))
+                let centre = binding.shownCentre
+                let region = ObscureProps(x: centre.dx, y: centre.dy)
+                binding.apply("Add Region", binding.ops(.append(region), in: .obscure))
             },
             enabled: { binding.canAdd(.obscure) }, onEdit: {})
         add.toolTip =
-            "Add a 480 × 270 pixelated box at the center of the layer, on the clip and on "
+            "Add a 480 × 270 pixelated box at the center of the picture shown, on the clip and on "
             + "its actions"
         let place = commandButton(
             "Place on Canvas", #selector(EditorViewController.placeObscureRegion(_:)),

@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 mod common;
 use common::{array, num, text, Handle};
+use framejob_core::format::RC_FORMAT_VERSION;
 
 const SECOND: i64 = 600_000;
 const W: u32 = 1280;
@@ -19,7 +20,7 @@ const H: u32 = 800;
 /// A 1280 × 800 clip of 10 s with these video props and actions.
 fn project(video: Value, actions: Value) -> Handle {
     Handle::from_value(&json!({
-        "version": 6,
+        "version": RC_FORMAT_VERSION,
         "canvas": {"width": 1920, "height": 1080, "fps": [30, 1], "background": [0, 0, 0, 1],
                    "fit_new_clips": true, "timecode_frames": true},
         "media": [{"id": 1, "path": "/m/screen.mov", "kind": "video", "duration": 36_000_000,
@@ -42,14 +43,10 @@ fn copy_of(project: &Handle) -> Value {
     copy
 }
 
-/// How much `region` hides at `(x, y)` from the centre of the whole picture,
-/// on a layer with `crop`: the shader's mask times the amount.
-fn hidden(region: &Value, crop: &Value, x: f64, y: f64) -> f64 {
-    let shift = |a: &str, b: &str| (num(crop, a) - num(crop, b)) / 2.0;
-    let (px, py) = (
-        x - num(region, "/x") - shift("/l", "/r"),
-        y - num(region, "/y") - shift("/t", "/b"),
-    );
+/// How much `region` hides at `(x, y)` from the centre of the whole picture:
+/// the shader's mask times the amount.
+fn hidden(region: &Value, x: f64, y: f64) -> f64 {
+    let (px, py) = (x - num(region, "/x"), y - num(region, "/y"));
     let (hw, hh) = (num(region, "/width") / 2.0, num(region, "/height") / 2.0);
     let d = if text(region, "/shape") == "ellipse" {
         let (qx, qy) = (px / hw, py / hh);
@@ -79,7 +76,7 @@ fn covers(project: &Handle, copy: &Value) -> usize {
             for i in -32..=32 {
                 for j in -20..=20 {
                     let (x, y) = (f64::from(i) * 20.0, f64::from(j) * 20.0);
-                    let want = hidden(region, &state["video"]["crop"], x, y);
+                    let want = hidden(region, x, y);
                     if want <= 0.0 {
                         continue;
                     }
@@ -89,7 +86,7 @@ fn covers(project: &Handle, copy: &Value) -> usize {
                         .filter(|r| {
                             text(region, "/kind") != "pixelate" || text(r, "/kind") == "pixelate"
                         })
-                        .map(|r| hidden(r, &copy["video"]["crop"], x, y))
+                        .map(|r| hidden(r, x, y))
                         .fold(0.0, f64::max);
                     assert!(
                         got >= want - 1e-9,
@@ -120,16 +117,16 @@ fn an_uncropped_still_region_is_kept_as_it_is() {
 }
 
 #[test]
-fn a_dropped_crop_moves_the_regions_and_the_spotlight_by_its_centre() {
+fn a_dropped_crop_moves_neither_the_regions_nor_the_spotlight() {
     let video = json!({"crop": {"l": 400, "t": 20, "r": 0, "b": 120},
                        "obscure": [region(-200.0, 50.0)],
                        "spotlight": {"x": 10.0, "y": 5.0, "zoom": 2.0}});
     let before = project(video, json!([]));
     let copy = copy_of(&before);
-    // (400 − 0) ÷ 2 and (20 − 120) ÷ 2; nothing else about it changes.
-    assert_eq!(copy["video"]["obscure"], json!([region(0.0, 0.0)]));
-    assert_eq!(num(&copy, "/video/spotlight/x"), 210.0);
-    assert_eq!(num(&copy, "/video/spotlight/y"), -45.0);
+    // Both are places on the whole picture (#827).
+    assert_eq!(copy["video"]["obscure"], json!([region(-200.0, 50.0)]));
+    assert_eq!(num(&copy, "/video/spotlight/x"), 10.0);
+    assert_eq!(num(&copy, "/video/spotlight/y"), 5.0);
     assert_eq!(num(&copy, "/video/spotlight/zoom"), 2.0);
     assert!(covers(&before, &copy) > 0);
 }
@@ -154,30 +151,16 @@ fn a_region_an_action_moves_is_hidden_everywhere_it_goes() {
 }
 
 #[test]
-fn a_crop_an_action_changes_moves_the_region_and_the_copy_covers_both_places() {
-    for curve in ["linear", "smooth"] {
-        let before = project(
-            json!({"obscure": [region(0.0, 0.0)]}),
-            json!([
-                action(
-                    11,
-                    1,
-                    2,
-                    curve,
-                    json!({"crop": {"l": 500, "t": 0, "r": 0, "b": 200}})
-                ),
-                action(
-                    12,
-                    3,
-                    3,
-                    curve,
-                    json!({"crop": {"l": 0, "r": 300},
-                                               "obscure": [region(120.0, 60.0)]})
-                ),
-            ]),
-        );
-        assert!(covers(&before, &copy_of(&before)) > 0);
-    }
+fn a_crop_an_action_changes_does_not_widen_what_the_copy_hides() {
+    let regions = json!([region(31.0, -12.0)]);
+    let crop = json!({"crop": {"l": 500, "t": 0, "r": 0, "b": 200}});
+    let before = project(
+        json!({ "obscure": regions }),
+        json!([action(11, 1, 2, "linear", crop)]),
+    );
+    let copy = copy_of(&before);
+    assert_eq!(copy["video"]["obscure"], regions);
+    assert!(covers(&before, &copy) > 0);
 }
 
 #[test]

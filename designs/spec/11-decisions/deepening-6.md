@@ -458,7 +458,9 @@ is appended here. It is new because [`deepening-5.md`](deepening-5.md) had reach
   the nest has a range. Proof: `queued_export_proof.py` N1.
 - **#825 — a blurred backdrop hides what the clip in front hides.** (Owner,
   2026-12-22, the same batch. Amends §6b's `add_blurred_background` row and,
-  through the same builder, VR-25's backdrop.) The copy drops the crop, and a
+  through the same builder, VR-25's backdrop. Amended by #827 in
+  [`deepening-7.md`](deepening-7.md): the crop no longer places a region, so
+  nothing moves and (a)'s growing is what is left.) The copy drops the crop, and a
   region is measured from the cropped picture's centre, so each one moves by
   the centre's shift: x by (l − r) ÷ 2, y by (t − b) ÷ 2. The Spotlight
   moves the same way, for its place and not for hiding.

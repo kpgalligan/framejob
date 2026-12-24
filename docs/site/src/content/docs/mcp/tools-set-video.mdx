@@ -144,7 +144,7 @@ Each of these is off until you set it. `shadow`, `chroma`, `reflection` and `spo
 | Key | What it does | Range | Default |
 | --- | --- | --- | --- |
 | `shape` | The shape. | `rect`, `ellipse` | `rect` |
-| `x`, `y` | The shape's centre, in source pixels from the centre of the cropped picture, `y` down. It can sit outside the picture. | Any number | 0 |
+| `x`, `y` | The shape's centre, in source pixels from the centre of the whole picture, whatever its crop, `y` down. It can sit outside the picture. | Any number | 0 |
 | `width`, `height` | The shape's size, in source pixels. | Above 0 | 480, 270 |
 | `feather` | How many source pixels the edge blurs over. | 0 or more | 40 |
 | `dim` | How much darker it is outside. 0 changes nothing, and 1 is black. | 0 to 1 | 0.6 |
@@ -159,7 +159,7 @@ Because the box is in source pixels, it stays on the picture when the clip is mo
 | Key | What it does | Range | Default |
 | --- | --- | --- | --- |
 | `shape` | The shape. | `rect`, `ellipse` | `rect` |
-| `x`, `y` | The region's centre, in source pixels from the centre of the cropped picture. | Any number | 0 |
+| `x`, `y` | The region's centre, in source pixels from the centre of the whole picture, whatever its crop. | Any number | 0 |
 | `width`, `height` | The region's size, in source pixels. | Above 0 | 480, 270 |
 | `feather` | How many source pixels the effect ramps in over. | 0 or more | 20 |
 | `kind` | How it hides. `blur` only softens, and large text stays readable through it, so use `pixelate` for anything that must not be read. | `blur`, `pixelate` | `pixelate` |

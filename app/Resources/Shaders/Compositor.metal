@@ -222,8 +222,9 @@ struct LayerUniforms {
     float reflectionGap;        // source px between layer and reflection
     float reflectionFalloff;    // 0 = no fade, 1 = transparent at `height`
     // The spotlight. Centre and box are SOURCE pixels measured from the
-    // centre of the CROPPED rectangle — the same frame `cornerRadius` and
-    // the crop insets use, so a spotlight survives a scale change.
+    // centre of the CROPPED rectangle, the frame the layer is drawn in. The
+    // stored one is the WHOLE picture's (spec §11 #827);
+    // `CompositorEffects.swift` takes the crop's shift off.
     float spotEnabled;
     float spotShape;            // 0 = rect, 1 = ellipse
     float spotX;

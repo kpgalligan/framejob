@@ -92,7 +92,7 @@ extension PreviewCanvasView {
         guard !regions.isEmpty else { return }
         let dash: [CGFloat] = [4, 3]
         for region in regions {
-            let path = polygon(box.canvasQuad(ofSource: region.box))
+            let path = polygon(box.canvasQuad(ofRegion: region.box))
             NSColor.black.withAlphaComponent(0.4).setStroke()
             path.lineWidth = 2
             path.stroke()

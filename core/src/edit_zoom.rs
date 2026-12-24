@@ -22,10 +22,11 @@
 //!
 //! Two coordinate spaces meet here, and confusing them is the whole risk.
 //!
-//! - **Q, the spotlight's frame.** Source pixels measured from the CENTRE
-//!   of the layer's cropped rect, y down. [`crate::model::Spotlight`] and
-//!   (from format version 4) [`crate::model::ObscureRegion`] are in it, and
-//!   so is [`ZoomRegion`]: `x`/`y` are the region's CENTRE, not a corner,
+//! - **Q, the visible picture's frame.** Source pixels measured from the
+//!   CENTRE of the layer's cropped rect, y down. [`ZoomRegion`] is in it,
+//!   because a zoom lands on what is seen; [`crate::model::Spotlight`] and
+//!   [`crate::model::ObscureRegion`] are stored, so theirs is the whole
+//!   picture's centre, `c` below away (spec §11 #827). `x`/`y` are the region's CENTRE, not a corner,
 //!   and `width`/`height` its size. The field names do not say "centre",
 //!   which is why the op table row, the doc comment on [`ZoomRegion`] and
 //!   the MCP tool description all say it out loud. A length in Q costs
@@ -176,16 +177,15 @@ use crate::outcome::Outcome;
 use crate::props_check::{SCALE_MAX, SCALE_MIN};
 use crate::time::Ticks;
 
-/// The rectangle a zoom lands on, in the spotlight's frame Q: `x` and `y`
+/// The rectangle a zoom lands on, in the visible picture's frame Q: `x` and `y`
 /// are its **CENTRE** as an offset in SOURCE pixels from the centre of the
 /// layer's cropped rect, and `width`/`height` are its size in source pixels
 /// (spec §5.3).
 ///
 /// Centre-and-size rather than corner-and-size because that is what
-/// `video.spotlight` and `video.obscure` are, and three region types in one
-/// inspector where one reads its `x` differently from the other two is a
-/// wrong picture discovered months later. Converting a drag's two corners
-/// is one subtraction on the caller's side.
+/// `video.spotlight` and `video.obscure` are; on a cropped clip those two
+/// count from the whole picture's centre instead (the module doc). Converting
+/// a drag's two corners is one subtraction on the caller's side.
 ///
 /// An op argument, not stored state: it never reaches a project file, so it
 /// lives here beside the maths that consumes it rather than in
@@ -382,7 +382,7 @@ impl Project {
     ///
     /// `region`'s `x`/`y` are its CENTRE and `width`/`height` its size,
     /// both in SOURCE pixels measured from the centre of the clip's cropped
-    /// rect — the spotlight's frame. `fit` shows the whole region, `fill`
+    /// rect — the module doc's Q. `fit` shows the whole region, `fill`
     /// covers the whole canvas; both are measured through the clip's
     /// rotation. Rotation and crop are read from the clip evaluated at
     /// `at`, the scale is clamped to the layer's maximum and the offsets

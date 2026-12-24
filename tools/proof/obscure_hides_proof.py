@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An Obscure region hides what is under it (spec §11 #724, #725, #825).
+"""An Obscure region hides what is under it (spec §11 #724, #725, #825, #827).
 
     python3 tools/proof/obscure_hides_proof.py [--only L2,T1] [--base] [--mutant NAME] [--app PATH]
 
@@ -35,6 +35,17 @@ transparent. Read as contrast against the same backdrop with its regions taken o
 - K1 the clip cropped by 400 on its left, its region over the stripes: the backdrop hides them.
 - K2 a region an action moves onto the stripes from above them: hidden before, during and after.
 
+**A camera layout** (#827): the stripes as the camera, 80 × 50 of them read where the layout put
+that part of the picture (`box`), against the same frame with the regions taken off:
+- Y1 `switch_layout {side_by_side, focus: [150, 0]}` at 2 s: hidden before, inside and after the
+  ease. Y2 the same as a cut on the first frame, and on a later clip the layout reaches.
+- Y3 a region set after that switch with `set_video`: hidden before and after it.
+- Y4 the project re-laid on 720 × 1280 with `reframe_clip {follow: layout}`: still hidden.
+- Y5 the clip cropped by hand, 400 off its left and 200 off its top, a spotlight at 100 % Dim over
+  them: they show, and those beside it are black.
+- Y6 a package of format version 47, its numbers from the cropped picture's centre and one crop in
+  its clip's base and another at an action's end: opened, both states hide what they did.
+
 - B1 (`--base` only) opaque pictures under both kinds, feathered, overlapping, blurred and with a
   layer Blur filter are byte-identical to an app built from the commit before the change.
 - Z1 no `Frame Job: ` line in the instance's log.
@@ -46,6 +57,7 @@ the mutant's rows: CAUGHT (exit 0) when one fails, SURVIVED (exit 1) otherwise. 
 
 import argparse
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -69,16 +81,24 @@ CALL_BOUND = 120
 BUILD_BOUND = 1500
 STEP = 60
 ROWS = ["L1", "L2", "L3", "L4", "L5", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "O1", "O2", "K1",
-        "K2", "B1", "Z1"]
+        "K2", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "B1", "Z1"]
 SHADER = "app/Resources/Shaders/Compositor.metal"
 BACKDROP = "core/src/backdrop_regions.rs"
+EFFECTS = "app/Sources/CompositorEffects.swift"
 # name: (the rows it must fail, [(file, anchor, replacement), ...])
 MUTANTS = {
-    "crop-forgotten": (["K1"], [(
-        BACKDROP, "    ((crop.l - crop.r) / 2.0, (crop.t - crop.b) / 2.0)\n",
-        "    ((crop.l - crop.l) / 2.0, (crop.t - crop.t) / 2.0)\n")]),
     "actions-forgotten": (["K2"], [(
         BACKDROP, "            if action.duration > 0 {\n", "            if action.duration < 0 {\n")]),
+    "region-from-the-crop": (["Y1", "Y2", "Y3", "Y4", "Y6"], [(
+        EFFECTS, "            region.x -= crop.regionShift.dx\n", "")]),
+    "region-from-the-crops-top": (["Y6"], [(
+        EFFECTS, "            region.y -= crop.regionShift.dy\n", "")]),
+    "spotlight-from-the-crop": (["Y5"], [(
+        EFFECTS, "spotX = Float(spotlight.x - crop.regionShift.dx)", "spotX = Float(spotlight.x)")]),
+    "spotlight-from-the-crops-top": (["Y5"], [(
+        EFFECTS, "spotY = Float(spotlight.y - crop.regionShift.dy)", "spotY = Float(spotlight.y)")]),
+    "not-converted": (["Y6"], [(
+        "core/src/format.rs", "    if version < 48 {\n", "    if version < 2 {\n")]),
     "lens-ignored": (["L2", "L3"], [(
         SHADER, "        if (any(shownPx != localPx)) {\n", "        if (false) {\n")]),
     "lens-only": (["L5"], [(
@@ -142,10 +162,10 @@ def make_pictures(folder):
 class Frame:
     def __init__(self, path):
         self.hash = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-        _, _, self.data = png_read.rgba8(str(path))
+        self.width, _, self.data = png_read.rgba8(str(path))
 
     def row(self, y, x0, x1):
-        start = (y * W + x0) * 4
+        start = (y * self.width + x0) * 4
         return self.data[start:start + (x1 - x0) * 4]
 
     def columns(self, box):
@@ -350,7 +370,7 @@ def backdrop(client):
 
     media = doc.call("import_media", path=str(WORK / "media" / "secret.png"))["media"]
     clip = doc.clip("add_clip", media=media)
-    doc.video(clip, crop={"l": 400, "t": 0, "r": 0, "b": 0}, obscure=[region(560, 90, x=-200)])
+    doc.video(clip, crop={"l": 400, "t": 0, "r": 0, "b": 0}, obscure=[region(560, 90)])
     left("K1", clip, (SEC,), "cropped")
     clip = doc.clip("add_clip", media=media)
     doc.video(clip, obscure=[region(560, 90, y=-250)])
@@ -358,6 +378,124 @@ def backdrop(client):
     doc.call("set_action_end", clip=clip, action=action,
              patch={"video": {"obscure": [region(560, 90)]}})
     left("K2", clip, (SEC, 5 * SEC // 2, 7 * SEC // 2), "moved by an action")
+    doc.close()
+
+
+def layouts(client):
+    spot = (100, 0, 80, 50)  # on the picture, from its centre, in its pixels
+    patch = [region(100, 90, x=100)]
+
+    class Laid(Doc):
+        """A card on one track and the stripes, in as many clips as asked, on the one in front."""
+
+        def __init__(self, name, clips=1):
+            super().__init__(client, name)
+            self.picture(WORK / "media" / "card.png")
+            media = self.call("import_media", path=str(WORK / "media" / "secret.png"))["media"]
+            track, self.clips = self.track(), []
+            for i in range(clips):
+                at = i * 4 * SEC
+                clip = self.call("add_clip", track=track, media=media, at=at)["new_clips"][0]
+                self.call("trim_end", clip=clip, to=at + 4 * SEC)
+                self.clips.append(clip)
+
+        def lay(self, at):
+            self.call("switch_layout", camera=self.clips[0], layout="side_by_side", at=at,
+                      focus=[150, 0])
+
+        def box(self, clip, t, spot=spot):
+            """`spot` on the canvas at `t`: before the clip's one action, halfway through it (where
+            ease_in_out is at a half) or after it."""
+            project = self.call("get_project")["project"]
+            found = next(c for c in project["clips"] if c["id"] == clip)
+            at, base = t - found["start"], found["video"]
+            x, y, scale = base["x"], base["y"], base["scale"]
+            for action in found.get("actions", []):
+                k = min(max((at - action["start"]) / action["duration"], 0), 1)
+                assert k in (0, 0.5, 1), k
+                end = action["end"]["video"]
+                x, y, scale = (a + k * (end[key] - a)
+                               for a, key in ((x, "x"), (y, "y"), (scale, "scale")))
+            canvas = project["canvas"]
+            return around(canvas["width"] / 2 + x + scale * spot[0],
+                          canvas["height"] / 2 + y + scale * spot[1],
+                          scale * spot[2], scale * spot[3])
+
+        def read(self, name, times, what):
+            """Each (clip, t): hidden with the regions, stripes there once they are taken off."""
+            boxes = [self.box(clip, t) for clip, t in times]
+            hidden = [self.frame(t).columns(box) for (_, t), box in zip(times, boxes)]
+            project = self.call("get_project")["project"]
+            for clip in self.clips:
+                self.video(clip, obscure=[])
+                found = next(c for c in project["clips"] if c["id"] == clip)
+                for action in found.get("actions", []):
+                    self.call("set_action_end", clip=clip, action=action["id"],
+                              patch={"video": {"obscure": []}})
+            bare = [self.frame(t).columns(box) for (_, t), box in zip(times, boxes)]
+            check(name, min(bare) >= 8 and max(hidden) <= 3,
+                  f"{what}: {hidden} columns, {bare} unhidden")
+
+    doc = Laid("switch")
+    camera = doc.clips[0]
+    doc.video(camera, obscure=patch)
+    doc.lay(2 * SEC)
+    times = [(camera, t) for t in (SEC, 9 * SEC // 4, 7 * SEC // 2)]
+    doc.read("Y1", times, "before, halfway into and after the switch")
+    doc.close()
+
+    doc = Laid("cut", clips=2)
+    for clip in doc.clips:
+        doc.video(clip, obscure=patch)
+    doc.lay(0)
+    doc.read("Y2", [(doc.clips[0], SEC), (doc.clips[1], 5 * SEC)], "a cut, and the clip after it")
+    doc.close()
+
+    doc = Laid("later")
+    camera = doc.clips[0]
+    doc.lay(2 * SEC)
+    doc.video(camera, obscure=patch)
+    doc.read("Y3", [(camera, SEC), (camera, 7 * SEC // 2)], "a region set after the switch")
+    doc.close()
+
+    doc = Laid("tall")
+    camera = doc.clips[0]
+    doc.video(camera, obscure=patch)
+    doc.lay(2 * SEC)
+    doc.call("set_canvas", width=H, height=W, rescale_clips=False)
+    doc.call("reframe_clip", clip=camera, follow="layout", from_width=W, from_height=H)
+    doc.read("Y4", [(camera, 7 * SEC // 2)], "laid again on a tall canvas")
+    doc.close()
+
+    doc = Laid("lit")
+    camera = doc.clips[0]
+    doc.video(camera, crop={"l": 400, "t": 200, "r": 0, "b": 0})
+    t = SEC
+    inside, beside = doc.box(camera, t), doc.box(camera, t, (200, 0, 60, 50))
+    doc.video(camera, spotlight={"x": 100, "y": 0, "width": 100, "height": 90, "feather": 0,
+                                 "dim": 1})
+    frame = doc.frame(t)
+    lit, dark = frame.columns(inside), frame.columns(beside)
+    check("Y5", lit >= 8 and dark == 0, f"a spotlight: {lit} columns in it, {dark} beside it")
+    doc.close()
+
+    doc = Laid("older")
+    camera, path = doc.clips[0], doc.path / "project.json"
+    doc.video(camera, crop={"l": 400, "t": 200, "r": 0, "b": 0})
+    action = doc.call("add_action", clip=camera, at=2 * SEC, duration=SEC)["new_actions"][0]
+    doc.call("set_action_end", clip=camera, action=action,
+             patch={"video": {"x": 0, "y": 0, "scale": 1, "crop": {"l": 0, "t": 0, "r": 300, "b": 120}}})
+    doc.call("save_project")
+    doc.close()
+    saved = json.loads(path.read_text())
+    saved["version"] = 47
+    clip = next(c for c in saved["clips"] if c["id"] == camera)
+    # (200, 100) and (−150, −60) are the two crops' shifts.
+    clip["video"]["obscure"] = [region(100, 90, x=100 - 200, y=-100)]
+    clip["actions"][0]["end"]["video"]["obscure"] = [region(100, 90, x=100 + 150, y=60)]
+    path.write_text(json.dumps(saved))
+    client.call("open_project", path=str(doc.path))
+    doc.read("Y6", [(camera, SEC), (camera, 7 * SEC // 2)], "a project of version 47")
     doc.close()
 
 
@@ -399,7 +537,8 @@ def app_rows(binary):
     def body(client):
         for names, rows in ((("L1", "L2", "L3", "L4", "L5", "O1", "O2"), lens),
                             (("T1", "T2", "T3", "T4", "T5", "T6", "T7"), outline),
-                            (("K1", "K2"), backdrop)):
+                            (("K1", "K2"), backdrop),
+                            (("Y1", "Y2", "Y3", "Y4", "Y5", "Y6"), layouts)):
             if not selected & set(names):
                 continue
             try:

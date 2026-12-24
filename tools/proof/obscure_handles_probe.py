@@ -22,7 +22,9 @@ R0 = rect (−150, −60) 300 × 180, feather 20, pixelate, 1; R1 = ellipse
   action   regions plus action 3 at 2–4 s ending {video: {x: 200}}; playhead
            3 s, the action selected
   short    action with the end {video: {obscure: [R0]}} instead
-  cover    one rect region (0, 0) 760 × 420 (the cropped rect itself)
+  cover    one rect region 760 × 420 over the cropped rect itself, whose centre is (20, −15) from
+           the whole picture's, where a region counts from (spec §11 #827; (0, 0) for a baseline
+           from before it)
 A travel of dv view points is `ds = R(−θ)(dv / k) / s` source pixels (θ 30°,
 k the canvas's points per pixel, s 0.6), tolerance 0.01 px. "One step" is the
 undo name, one undo back to the fixture's JSON exactly, then nothing left to
@@ -121,6 +123,12 @@ MUTANTS = {
     "no-count-gate": (["G1"], [
         ("PreviewCanvasView+Obscure.swift",
          "return list.count == box.video.obscure.count ? list : nil", "return list")]),
+    "grips-from-the-crop": (["D1"], [
+        ("CanvasLayerBox.swift",
+         "return canvasPoint(source: CGPoint(x: point.x - shift.dx, y: point.y - shift.dy))",
+         "return canvasPoint(source: point)")]),
+    "outline-from-the-crop": (["D1"], [
+        ("CanvasLayerBox.swift", "box.offsetBy(dx: -shift.dx, dy: -shift.dy)", "box")]),
     "cancel-commits": (["X0", "X1"], [
         ("PreviewCanvasView.swift", "        onLiveCancel?()", "        onLiveEnd?(\"Cancel\")")]),
 }
@@ -160,7 +168,14 @@ def fixture_clip(regions, end=None):
     return clip
 
 
-def packages():
+def region_shift(sources):
+    """The fixture crop's shift, where `sources` measure a region from the whole picture's centre."""
+    whole = "regionShift" in (sources / "ProjectSnapshot.swift").read_text()
+    return [20.0, -15.0] if whole else [0.0, 0.0]
+
+
+def packages(sources):
+    shift = region_shift(sources)
     fixtures = WORK / "fixtures"
     fixtures.mkdir(parents=True, exist_ok=True)
     e2.CHROME = str(fixtures)
@@ -175,7 +190,8 @@ def packages():
         "regions": package("regions", fixture_clip([R0, R1])),
         "action": package("action", fixture_clip([R0, R1], {"video": {"x": 200.0}})),
         "short": package("short", fixture_clip([R0, R1], {"video": {"obscure": [dict(R0)]}})),
-        "cover": package("cover", fixture_clip([COVER])),
+        "cover": package("cover", fixture_clip([{**COVER, "x": shift[0], "y": shift[1]}])),
+        "shift": shift,
     }
 
 
@@ -344,7 +360,7 @@ def main():
         for row in PROBE_ROWS:
             results[row] = (False, "not run: the probe did not build", True)
     else:
-        answer, why = run_probe(binary, here / "probe", packages())
+        answer, why = run_probe(binary, here / "probe", packages(sources))
         for row in PROBE_ROWS:
             if answer is None:
                 results[row] = (False, f"no row: {why}", True)
@@ -354,7 +370,7 @@ def main():
                 results[row] = (*answer[row], False)
     rows = ["B0"] + PROBE_ROWS
     if not args.baseline and not args.mutant:
-        results.update(photographs(packages()["regions"], here))
+        results.update(photographs(packages(sources)["regions"], here))
         rows += ["H1", "H2"]
 
     for row in rows:

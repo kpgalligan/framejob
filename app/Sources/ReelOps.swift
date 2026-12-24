@@ -957,16 +957,16 @@ enum TransitionAlign: String, CaseIterable {
 
 // MARK: - Op factories: actions
 
-/// The rectangle `add_zoom_action` zooms to, in the SPOTLIGHT'S frame:
+/// The rectangle `add_zoom_action` zooms to, in the VISIBLE picture's frame:
 /// `x` and `y` are its **CENTRE** as an offset in source pixels from the
 /// centre of the layer's cropped rect, and `width`/`height` are its size in
 /// source pixels. `ZoomRegion` in `core/src/edit_zoom.rs` is the same four
 /// numbers, and its module doc carries the placement equation.
 ///
 /// Centre-and-size because that is what `SpotlightProps` and `ObscureProps`
-/// already are, and three region types where one reads its `x` differently
-/// from the other two is a wrong picture found months later. A drag gives
-/// two corners; converting them is one subtraction at the call site.
+/// already are; on a cropped clip those two count from the whole picture's
+/// centre instead, `CropInsets.regionShift` away (spec §11 #827). A drag
+/// gives two corners; converting them is one subtraction at the call site.
 ///
 /// An op ARGUMENT, not model state — it never reaches a project file — so it
 /// lives here beside the builder that sends it rather than in

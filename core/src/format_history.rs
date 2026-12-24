@@ -142,4 +142,11 @@
 //! `brightness`, `bloom` (`{strength, threshold}`), `exposure` and `shoulder`
 //! after `dof`; no migration. The bump is so an older build refuses a file
 //! with a look instead of filming it unlit and dropping the keys on save.
-//! Every number from 48 up, 1014 included, is newer than this build.
+//!
+//! Version 48 is where a region is measured from (spec §11 #827):
+//! `video.obscure`'s and `video.spotlight`'s `x` and `y` count from the centre
+//! of the whole picture, where they counted from the cropped one's. No key
+//! changes; `format_regions.rs` rewrites the numbers of an older file. The
+//! bump is so an older build refuses the file instead of drawing a region off
+//! what it hides on a cropped clip.
+//! Every number from 49 up, 1014 included, is newer than this build.

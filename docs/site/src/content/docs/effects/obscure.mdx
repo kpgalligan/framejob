@@ -44,7 +44,7 @@ Only one mode that waits for a click or drag on the preview can be on at a time:
 
 ## Add a region without drawing
 
-**Add Region** puts a 480 × 270 region at the centre of the clip, as one undo step called Add Region. It's a **Rectangle**, set to **Pixelate** at 100 % **Amount** with 20 px **Feather**. A region you draw takes the same settings, apart from its position and size.
+**Add Region** puts a 480 × 270 region at the centre of what the clip shows at the playhead, as one undo step called Add Region. It's a **Rectangle**, set to **Pixelate** at 100 % **Amount** with 20 px **Feather**. A region you draw takes the same settings, apart from its position and size.
 
 The button is greyed at four regions, and the note beside it reads "4 at most". With no regions, the section reads "No obscured regions."
 
@@ -84,7 +84,7 @@ Each region has its own group of rows.
 | **Shape** | The outline of the region. | Rectangle | Rectangle, Ellipse | |
 | **Amount** | How strongly it hides. At 0 % the region is there and hides nothing. | 100 % | 0 to 100 % | 0, 25, 50, 75, 100 |
 | **Feather** | How wide the ramp is over the region's edge. At 0 the edge is hard. | 20 px | 0 to 200 px | 0, 10, 20, 40, 80 |
-| **Center** | Where the region's centre sits, as x and y from the centre of the clip's picture, with y counting down. | 0, 0 | −20,000 to 20,000 px | |
+| **Center** | Where the region's centre sits, as x and y from the centre of the clip's whole picture, whatever its crop, with y counting down. | 0, 0 | −20,000 to 20,000 px | |
 | **Size** | The region's width and height. | 480 × 270 | 1 to 20,000 px | Width 120, 240, 480, 960. Height 68, 135, 270, 540 |
 
 **Center** and **Size** are in the clip's own pixels, not the canvas's, so 480 × 270 covers less of a 4K recording than of a 1080p one. A region can sit partly or wholly off the clip.
@@ -133,9 +133,9 @@ See [Set what an action animates to](/motion/edit-an-action/).
 
 ## Good to know
 
-- **Regions ride with the clip.** They stay on the same part of the picture through a move, a scale, a rotation and a [zoom](/motion/zoom-to-region/). A region drawn on a rotated clip is the box around your drag in the clip's own axes, so it turns with the clip and comes out larger than the rectangle you dragged.
+- **Regions ride with the clip.** They stay on the same part of the picture through a move, a scale, a rotation, a crop and a [zoom](/motion/zoom-to-region/). A region drawn on a rotated clip is the box around your drag in the clip's own axes, so it turns with the clip and comes out larger than the rectangle you dragged.
 - **A Spotlight's Zoom can't uncover anything.** On a clip with both, whatever a region hides stays hidden where [Zoom](/effects/spotlight/#magnify-the-region) enlarges it, so the hidden area looks larger there. The region itself stays where you put it.
-- **Cropping can shift a region.** A region is measured from the centre of the cropped picture, so cropping more off one side than the other moves the region across the picture by half the difference. Check your regions after a [crop](/canvas/crop/).
+- **A crop doesn't move a region.** A region belongs to a place on the whole picture, so what you've hidden stays hidden after a [crop](/canvas/crop/) or a [camera layout](/framing/camera-layouts/), and all through a layout's switch. In 0.3.31 and earlier a crop could shift one. A project you made then opens looking as it did, so check its regions where a crop or a layout changes, and move any that are off.
 - **A blurred background hides the same things.** [Add Blurred Background](/canvas/backgrounds/#blurred-background) keeps each region over what it hides, and covers everywhere an action moves it. It's worked out when you add the background, so add it again after you change a region.
 - **Overlapping regions.** Where two overlap, whichever hides more wins, and two overlapping blurs add up. So the order of the regions doesn't matter, and there's no way to reorder them.
 - **Filters and the grade.** A region's colour is graded and filtered like the picture around it. A [Sharpen filter](/effects/filters/) can't bring the hidden detail back. On a clip with a Blur filter, a pixelated region's blocks aren't blurred.

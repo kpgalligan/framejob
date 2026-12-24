@@ -79,9 +79,9 @@ extension MetalRenderer {
         // `CompositorEffects.swift`.
         u.apply(filters: layer.filters)
         u.apply(reflection: layer.reflection)
-        u.apply(spotlight: layer.spotlight)
+        u.apply(spotlight: layer.spotlight, crop: layer.crop)
         u.apply(clipRect: layer.clipRect)
-        u.apply(obscure: layer.obscure)
+        u.apply(obscure: layer.obscure, crop: layer.crop)
         // An HLG project's grade, key and Fade Through White (spec §11 HD-2,
         // HD-13); 0 in an SDR project, so its block is what it was.
         if canvas.output == .hlg {

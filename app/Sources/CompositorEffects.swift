@@ -76,16 +76,16 @@ extension LayerUniforms {
         reflectionFalloff = unit(reflection.falloff)
     }
 
-    /// The spotlight region. Its centre and box are SOURCE pixels measured
-    /// from the centre of the CROPPED rectangle, which is the frame the
-    /// corner radius and the crop already use — so a spotlight stays over the
-    /// same part of the picture when the layer is scaled, moved or rotated.
-    mutating func apply(spotlight: SpotlightProps?) {
+    /// The spotlight region. Its centre is measured from the centre of the
+    /// WHOLE picture (spec §11 #827) and the shader's from the centre of the
+    /// CROPPED rectangle, the frame it draws the layer in, so the crop's
+    /// `regionShift` comes off here and nowhere else.
+    mutating func apply(spotlight: SpotlightProps?, crop: CropInsets) {
         guard let spotlight = spotlight else { return }
         spotEnabled = 1
         spotShape = spotlight.shape == .ellipse ? 1 : 0
-        spotX = Float(spotlight.x)
-        spotY = Float(spotlight.y)
+        spotX = Float(spotlight.x - crop.regionShift.dx)
+        spotY = Float(spotlight.y - crop.regionShift.dy)
         // The box is `above` zero in the core; the floor here keeps a
         // degenerate one from dividing by nothing in the ellipse's distance.
         spotW = Float(max(spotlight.width, 0.001))
@@ -101,21 +101,23 @@ extension LayerUniforms {
     /// The obscured regions: up to four boxes on the layer whose contents are
     /// blurred or pixelated (phase 3c).
     ///
-    /// The geometry is the spotlight's, field for field — SOURCE pixels
-    /// measured from the centre of the CROPPED rectangle — so a region rides
-    /// with its layer through scale, move and rotation and stays on the face
-    /// it was put on. `apply(spotlight:)` above argues that frame; this is the
-    /// same one, which is why the two share `SpotShape` and the shader shares
+    /// The geometry is the spotlight's, field for field, so a region rides
+    /// with its layer through scale, move, rotation and crop and stays on the
+    /// face it was put on. `apply(spotlight:crop:)` above argues that frame and
+    /// the shader's; these are the same ones, which is why the two share `SpotShape` and the shader shares
     /// one `regionMask`.
     ///
     /// Anything past the fourth is dropped, as a fifth filter is: the uniform
     /// block carries four region slots and `MAX_OBSCURE` is four for exactly
     /// that reason, so the core refuses a fifth by name and `clamp_video`
     /// truncates the evaluated path before this is ever reached.
-    mutating func apply(obscure: [ObscureProps]) {
+    mutating func apply(obscure: [ObscureProps], crop: CropInsets) {
         guard !obscure.isEmpty else { return }
         obscureEnabled = 1
         for (index, region) in obscure.prefix(ObscureProps.max).enumerated() {
+            var region = region
+            region.x -= crop.regionShift.dx
+            region.y -= crop.regionShift.dy
             setObscure(index, region)
         }
     }

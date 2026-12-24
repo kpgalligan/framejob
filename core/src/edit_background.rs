@@ -100,11 +100,10 @@
 //! the way `edit_zoom.rs` does would make the common case (no rotation)
 //! magnify for a corner that is not there.
 //!
-//! The hidden REGIONS and the spotlight are kept where they are ON THE
-//! PICTURE, which is not the numbers they had: both are measured from the
-//! centre of the cropped picture. `backdrop_regions.rs` moves them, and
-//! grows a region that an action moves over everywhere it goes (spec §11
-//! #825). A full-strength blur over the layer hides nothing by itself:
+//! The hidden REGIONS and the spotlight keep their numbers, which are places
+//! on the whole picture whatever the crop (spec §11 #827);
+//! `backdrop_regions.rs` grows a region that an action moves over everywhere
+//! it goes (#825). A full-strength blur over the layer hides nothing by itself:
 //! large text reads through it.
 //!
 //! `video.cutout` is NOT kept, as `motion` is not (spec §11 CO-20): a
@@ -162,10 +161,9 @@
 //! `multiply`, which is the blend mode a person tries first and the one
 //! that renders black over the default canvas with nothing behind it.
 
-use crate::backdrop_regions::uncropped_shift;
 use crate::model::{
     AudioProps, BlendMode, Clip, Color, Crop, Enabled, Filter, FilterKind, MediaKind, Project,
-    ShapeKind, ShapeProps, Source, Spotlight, VideoProps,
+    ShapeKind, ShapeProps, Source, VideoProps,
 };
 use crate::outcome::Outcome;
 use crate::props_check::check_shape;
@@ -451,16 +449,9 @@ impl Project {
         copy.actions = Vec::new();
         copy.name = Some(BLURRED_BACKGROUND_NAME.to_string());
         copy.label = None;
-        // Both are placed from the centre of the CROPPED picture, and the
-        // copy has no crop; a region an action moves is grown over its whole
-        // way, since the copy has no actions either (spec §11 #825).
+        // A region an action moves is grown over its whole way, since the
+        // copy has no actions (spec §11 #825).
         let obscure = self.backdrop_regions(target, &video);
-        let (dx, dy) = uncropped_shift(&video.crop);
-        let spotlight = video.spotlight.map(|spot| Spotlight {
-            x: spot.x + dx,
-            y: spot.y + dy,
-            ..spot
-        });
         copy.video = Some(VideoProps {
             scale: self.fill_scale(source_width, source_height),
             x: 0.0,
@@ -489,7 +480,6 @@ impl Project {
             // Drawn behind and sharp, so it drops the blur (CU-113).
             motion_blur: 0.0,
             obscure,
-            spotlight,
             ..video
         });
         Ok(copy)

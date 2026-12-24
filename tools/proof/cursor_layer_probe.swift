@@ -796,7 +796,7 @@ do {
         var job = ExportQueueController.Job(
             id: 1, project: project, urls: [:], reverse: .none, settings: settings,
             destination: URL(fileURLWithPath: "/proof/cu3b/out.mp4"), options: .none,
-            graphics: nil)
+            graphics: nil, dsp: nil, folder: nil)
         job.state = .completed
         job.cursorWarnings = one
         tip = ExportQueueRowView.toolTip(for: job)

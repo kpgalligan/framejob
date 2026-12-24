@@ -26,7 +26,7 @@ A spotlight dims a clip everywhere outside a rectangle or ellipse, so the eye go
 
 There's no handle for a spotlight on the canvas, so the rows are the only way to place it. It's easier to see the region while you do if you raise **Dim** and lower **Feather** for a moment.
 
-Untick the box, or choose **Reset** in the section's header, to take the spotlight off. Doing that forgets its settings, so ticking the box again starts from the defaults.
+Untick the box, or choose **Reset** in the section's header, to take the spotlight off. Doing that forgets its settings, so ticking the box again starts from the defaults, at the centre of what the clip shows at the playhead.
 
 While the section is closed, its header shows `off`, `rectangle` or `ellipse`.
 
@@ -37,7 +37,7 @@ The rows are greyed out until the box is ticked.
 | Row | What it does | Default | Range | Quick picks |
 | --- | --- | --- | --- | --- |
 | **Shape** | **Rectangle** or **Ellipse**. | Rectangle | | |
-| **Center X**, **Center Y** | Where the middle of the region sits, measured from the centre of the clip's picture. | 0 px, 0 px | −20,000 to 20,000 px | |
+| **Center X**, **Center Y** | Where the middle of the region sits, measured from the centre of the clip's whole picture. | The centre of what the clip shows: 0 px, 0 px unless it's cropped off centre | −20,000 to 20,000 px | |
 | **Width**, **Height** | The size of the region. | 480 × 270 px | 1 to 20,000 px | **Width** 240, 480, 720, 960. **Height** 135, 270, 405, 540 |
 | **Feather** | How many pixels the edge softens over. 0 is a hard edge. | 40 px | 0–200 px | 0, 10, 20, 40, 80 |
 | **Dim** | How much darker everything outside the region goes. 0 % changes nothing and 100 % is black. | 60 % | 0–100 % | 0, 30, 60, 80, 100 |
@@ -45,9 +45,9 @@ The rows are greyed out until the box is ticked.
 
 ## Place the spotlight
 
-The centre and size are in the clip's own pixels, measured from the centre of its cropped picture. A positive **Center X** moves the region right and a positive **Center Y** moves it down.
+The centre and size are in the clip's own pixels, measured from the centre of its whole picture, whatever its [crop](/canvas/crop/). A positive **Center X** moves the region right and a positive **Center Y** moves it down.
 
-Because they belong to the picture, the spotlight stays on the same part of it when you move, scale or rotate the clip. They also don't depend on the canvas, so the default 480 × 270 covers less of a 4K clip than of a 1080p one.
+Because they belong to the picture, the spotlight stays on the same part of it when you move, scale, rotate or crop the clip. They also don't depend on the canvas, so the default 480 × 270 covers less of a 4K clip than of a 1080p one.
 
 The region can sit partly or wholly off the clip.
 

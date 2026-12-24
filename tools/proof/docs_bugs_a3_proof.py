@@ -122,6 +122,11 @@ Red on the base unless marked CONTROL:
   with no action, where row 1 is Blur: Blur goes from both. K12 no action, Obscure's Reset: both
   lists empty, no region after the action. K13 `several`, both selected, Add Region: the first
   clip's two and the new one on both clips and at the second clip's action's end.
+- #827 (spec §11 #827 (d)): `cropped`, a clip with no region and an action at 1–3 s whose end crops
+  300 off its left and 100 off its top, so what shows from there on is centred 150, 50 from the
+  picture's centre. At 4 s, no action selected: K14 Place on Canvas, a drag centred 140, 35 from the
+  canvas's centre, puts 140, 35 on the clip, the picture's own frame, and nothing at the end. K15 Add
+  Region puts 150, 50. K16 the Spotlight checkbox puts 150, 50.
 - Z1 (CONTROL) `grep "Frame Job: "` on the log prints nothing.
 
 `--mutant NAME` breaks one decision in a `tree_copy.py` copy, builds the probe from it and runs only
@@ -173,7 +178,7 @@ CALL_BOUND = 300
 PROBE_ROWS = ([f"D{i}" for i in range(1, 28)] + [f"N{i}" for i in range(1, 14)]
               + [f"P{i}" for i in range(1, 7)] + [f"M{i}" for i in range(1, 6)]
               + [f"S{i}" for i in range(1, 5)] + [f"F{i}" for i in range(1, 15)]
-              + [f"G{i}" for i in range(1, 8)] + [f"K{i}" for i in range(1, 14)])
+              + [f"G{i}" for i in range(1, 8)] + [f"K{i}" for i in range(1, 17)])
 MCP_ROWS = ["V1"]
 ROWS = PROBE_ROWS + MCP_ROWS + ["Z1"]
 CONTROLS = {"D8", "D9", "D10", "D13", "D17", "D18", "D21", "D22", "D23", "D24", "D25",
@@ -310,6 +315,15 @@ MUTANTS = {
     "lists-replaced-kept": (["K13"], [(
         LISTS, "let list = replaced ? next : edited(end)\n",
         "let list = replaced ? nil : edited(end)\n")]),
+    # #827: a new one goes where the picture shows it.
+    "place-from-the-crop": (["K14"], [(
+        REGION, "            x: canvasRound(region.x + crop.regionShift.dx),\n",
+        "            x: canvasRound(region.x),\n")]),
+    "place-from-the-crops-top": (["K14"], [(
+        REGION, "            y: canvasRound(region.y + crop.regionShift.dy),\n",
+        "            y: canvasRound(region.y),\n")]),
+    "add-at-the-middle": (["K15", "K16"], [(
+        LISTS, "at(.playhead) { videoProps.crop.regionShift }", "at(.defaults) { videoProps.crop.regionShift }")]),
     # Batch a5, CI-19: one per decision.
     "held-any-time": (["D8", "D23"], [(
         TARGET, "            .filter { !isCut($0, frame: frame) && $0.endTime <= clipTime }\n",
@@ -508,6 +522,14 @@ def list_fixtures(c, out):
     c.call_with("set_action_end", {**a, "clip": clip, "action": action, "patch": {"video": {
         "filters": [{"kind": "sepia", "amount": 0.9}, {"kind": "blur", "amount": 0.8}]}}})
     out["swapped"] = finish(c, a, {"clip": clip, "action": action})
+
+    a = fresh(c, "cropped")
+    clip = clip_of(c, a, track0(c, a), imported(c, a, "screen.mov"))
+    action = c.call_with("add_action", {**a, "clip": clip, "at": SEC,
+                                        "duration": 2 * SEC})["new_actions"][0]
+    c.call_with("set_action_end", {**a, "clip": clip, "action": action, "patch": {"video": {
+        "crop": {"l": 300, "t": 100, "r": 0, "b": 0}}}})
+    out["cropped"] = finish(c, a, {"clip": clip, "action": action})
 
     a = fresh(c, "several")
     media = imported(c, a, "screen.mov")
@@ -1115,6 +1137,14 @@ def score(r):
     told("K13", lambda x: x["sent"] == 1 and len(x["clip_obscure"]) == 3
          and x["clip_obscure"] == x["end_obscure"] == x["first_obscure"]
          and x["regions_after"] == 3)
+    told("K14", lambda x: x["armed"] and x["sent"] == 1 and len(x["clip_obscure"]) == 1
+         and near(x["clip_obscure"][0]["x"], 140, 3) and near(x["clip_obscure"][0]["y"], 35, 3)
+         and x["end_obscure"] == []
+         and near(x["clip_obscure"][0]["width"], 400, 3))
+    told("K15", lambda x: x["sent"] == 1 and places(x["clip_obscure"]) == [150]
+         and x["clip_obscure"][0]["y"] == 50
+         and x["end_obscure"] == [])
+    told("K16", lambda x: x["sent"] == 1 and x["spotlight"] == [150, 50])
 
     nest = FIXTURE_IDS["nest"]["nest"]
     behind = FIXTURE_IDS["nest"]["behind"]

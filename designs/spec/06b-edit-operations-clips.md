@@ -66,8 +66,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   copy is muted (`enabled` becomes `{video: true, audio: false}`, `detach_audio`'s pair read the
   other way) and drops its `audio.duck` — the one field of that group that lowers OTHER material, so
   a copy keeping it would duck the mix including the clip it came from — along with its transition,
-  its actions, its label (its `video.obscure` regions and `video.spotlight` moved by the dropped
-  crop's centre shift, and a region an action moves grown over everywhere it goes, #825), its
+  its actions, its label (a `video.obscure` region an action moves is grown over everywhere
+  it goes, #825), its
   `video.cutout` (CO-20), its `video.behind_subject` (CO-52), its `video.motion_blur` (CU-113) and its `video.motion` (format version 8 — a backdrop that slid in or
   pulsed behind the clip it copies would be two pictures of one recording disagreeing about where
   they are, and a slide would leave the canvas showing down one side, which is the one thing a

@@ -8,7 +8,8 @@ import AppKit
 ///
 /// **Why one mode and not two.** Both are the same rectangle in the same
 /// frame — spec §5.3's Q, source pixels from the centre of the layer's
-/// cropped rect — dragged with the same gesture over the same picture. A
+/// cropped rect, which the commit takes to a stored region's frame —
+/// dragged with the same gesture over the same picture. A
 /// second overlay with a second copy of the conversion is exactly the drift
 /// `CanvasSessions.swift` exists to prevent, so `ZoomRegionSession` carries a
 /// `CanvasRegionPurpose` and this file branches on it in one place: the
@@ -215,7 +216,7 @@ extension EditorViewController {
         case .zoom:
             commitZoom(session, region: region)
         case .obscure:
-            commitObscure(session, region: region)
+            commitObscure(session, region: region, crop: box.video.crop)
         }
     }
 
@@ -244,7 +245,12 @@ extension EditorViewController {
     /// It goes through the INSPECTOR BINDING, Add Region's own write
     /// (`InspectorBinding+Lists.swift`, spec §11 #723): the clip's list and
     /// every action end that pairs with it.
-    private func commitObscure(_ session: ZoomRegionSession, region: ZoomRegion) {
+    ///
+    /// The band is measured on what is seen, from the centre of the picture the crop leaves; the
+    /// region is stored from the whole picture's (spec §11 #827).
+    private func commitObscure(
+        _ session: ZoomRegionSession, region: ZoomRegion, crop: CropInsets
+    ) {
         guard let inspector = inspector, inspector.binding.ids == [session.clip] else {
             // The selection moved out from under the drag.
             NSSound.beep()
@@ -256,7 +262,9 @@ extension EditorViewController {
             return
         }
         let placed = ObscureProps(
-            x: region.x, y: region.y, width: region.width, height: region.height)
+            x: canvasRound(region.x + crop.regionShift.dx),
+            y: canvasRound(region.y + crop.regionShift.dy),
+            width: region.width, height: region.height)
         endRegionMode()
         binding.apply("Obscure Region", binding.ops(.append(placed), in: .obscure))
     }

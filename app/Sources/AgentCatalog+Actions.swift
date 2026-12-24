@@ -28,8 +28,10 @@ extension AgentServer {
         // region's members are part of a VALUE, not arguments of the op.
         let zoomRegionDescription =
             "The rectangle to zoom to, in SOURCE pixels: x and y are its "
-            + "CENTER measured from the center of the clip's cropped rect — the frame "
-            + "video.spotlight and video.obscure use — and width and height its size. "
+            + "CENTER measured from the center of the clip's cropped rect — on a cropped clip "
+            + "not the frame video.spotlight and video.obscure use, which is the whole "
+            + "picture's: subtract ((l - r) / 2, (t - b) / 2) of the crop to go from theirs to "
+            + "this one — and width and height its size. "
             + "null is a zoom BACK to the clip's own scale and position; the key is "
             + "required so a forgotten rectangle cannot become that by accident."
         return [

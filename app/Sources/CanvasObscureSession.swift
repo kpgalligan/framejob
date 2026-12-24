@@ -4,12 +4,11 @@ import AppKit
 /// resizes it (spec §4.2, §11 CI-16). Pure values: the drawing, the hit test
 /// and the wiring are `PreviewCanvasView+Obscure.swift`'s.
 ///
-/// A region lives in the layer's own SOURCE-pixel frame, measured from the
-/// centre of its cropped rect (`CanvasLayerBox.sourcePoint`, spec §5.3's Q),
-/// so a grip is a point in that frame taken to the canvas through
-/// `canvasPoint(source:)`, and a drag's travel is the pointer taken back
-/// through `sourcePoint` — the same reading the region band makes, which is
-/// what keeps a turned, scaled or cropped clip free of special cases here.
+/// A region lives in the layer's own SOURCE pixels, measured from the centre
+/// of its whole picture (spec §11 #827), so a grip is a point in that frame
+/// taken to the canvas through `canvasPoint(region:)`. A drag's TRAVEL is the
+/// pointer taken back through `sourcePoint`: that frame's origin is the
+/// cropped rect's centre, which a difference of two points does not see.
 
 // MARK: - Grips
 
@@ -52,11 +51,11 @@ extension CanvasHit {
 
 extension CanvasLayerBox {
     /// `grip` of `region`, in canvas space: the region's centre, or one of
-    /// its box's handles, taken through `canvasPoint(source:)`.
+    /// its box's handles, taken through `canvasPoint(region:)`.
     func obscureGripPoint(_ grip: ObscureGrip, of region: ObscureProps) -> CGPoint {
         switch grip {
-        case .move: return canvasPoint(source: CGPoint(x: region.x, y: region.y))
-        case .resize(let handle): return canvasPoint(source: handle.point(in: region.box))
+        case .move: return canvasPoint(region: CGPoint(x: region.x, y: region.y))
+        case .resize(let handle): return canvasPoint(region: handle.point(in: region.box))
         }
     }
 }

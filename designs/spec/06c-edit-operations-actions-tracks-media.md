@@ -9,8 +9,8 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
 - **`add_zoom_action {clip, at, duration=1 s, region: {x, y, width, height} | null, fit="fit",
   curve="ease_in_out"}`** — An `add_action` whose end patch is the `scale`, `x` and `y` that bring
   `region` to the canvas — the screencast zoom. **`region`'s `x` and `y` are its CENTRE** and
-  `width`/`height` its size, both source pixels from the centre of the cropped rect (§5.3's one
-  region frame); the field names say neither, so the tool description and the core's doc say it too.
+  `width`/`height` its size, both source pixels from the centre of the cropped rect (§5.3; a stored
+  region counts from the whole picture's); the field names say neither, so the tool description and the core's doc say it too.
   `fit` shows the whole region, `fill` covers the whole canvas, both measured THROUGH the clip's
   rotation — a rectangle contains a rotated rectangle exactly when it contains its four corners, and
   the test collapses to the naive form at 0°. Rotation and crop — and nothing else — are read from
@@ -61,7 +61,8 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   layout action ending there. One starting at `at` is replaced, one running at `at` is shortened
   to end there. The REACH runs to the first later layout action on the role's track, `through`,
   or the track's end; every picture clip starting inside it takes the layout as its base and keeps
-  its actions. `screen` absent is the clip playing at `at` on the front-most shown, non-matte
+  its actions. A crop it writes moves no `obscure` region and no `spotlight` (§11 #827).
+  `screen` absent is the clip playing at `at` on the front-most shown, non-matte
   track behind the camera's with a drawn picture; none lays out the camera alone. `focus` is the
   camera crop's centre in source pixels from the uncropped centre, y down. **Errors**: a negative
   `at`, a non-positive `duration`, `through` not after `at`, a non-finite `focus`. **Refused**, in

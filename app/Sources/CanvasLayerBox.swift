@@ -168,10 +168,12 @@ struct CanvasLayerBox {
     // MARK: The region frame
 
     /// A canvas point as SOURCE pixels measured from the centre of the
-    /// layer's CROPPED rect — the frame `video.spotlight`, `video.obscure`
-    /// and `add_zoom_action`'s region all speak (`model_regions.rs`'s
-    /// `Spotlight`, and `Compositor.metal`'s
+    /// layer's CROPPED rect — the frame `add_zoom_action`'s region speaks,
+    /// and the shader (`Compositor.metal`'s
     /// `centre = cropped * 0.5 + float2(spotX, spotY)`). Spec §5.3 calls it Q.
+    /// `video.spotlight` and `video.obscure` are measured from the WHOLE
+    /// picture's centre (spec §11 #827), `CropInsets.regionShift` away:
+    /// `canvasPoint(region:)` and `canvasQuad(ofRegion:)` are theirs.
     ///
     /// **It reads the EVALUATED props, and that is the opposite of every
     /// gesture session in this file.** Move, Scale, Rotate and Crop all
@@ -200,6 +202,18 @@ struct CanvasLayerBox {
         let box = rect
         let s = video.scale > 0 ? video.scale : 1
         return rotated(CGPoint(x: box.midX + point.x * s, y: box.midY + point.y * s))
+    }
+
+    /// A point in a stored region's frame, the whole picture's, on the canvas.
+    func canvasPoint(region point: CGPoint) -> CGPoint {
+        let shift = video.crop.regionShift
+        return canvasPoint(source: CGPoint(x: point.x - shift.dx, y: point.y - shift.dy))
+    }
+
+    /// `canvasQuad(ofSource:)` of a rectangle in a stored region's frame.
+    func canvasQuad(ofRegion box: CGRect) -> [CGPoint] {
+        let shift = video.crop.regionShift
+        return canvasQuad(ofSource: box.offsetBy(dx: -shift.dx, dy: -shift.dy))
     }
 
     /// A rectangle in the source-pixel frame as its four canvas-space

@@ -68,7 +68,7 @@ Adds an action that zooms the picture to a rectangle, the screencast zoom, or ba
 { "clip": 12, "at": 0, "region": { "x": -320, "y": 180, "width": 640, "height": 360 } }
 ```
 
-`region` is in source pixels. `x` and `y` are its centre, measured from the centre of the clip's cropped picture, and `width` and `height` are its size. All four are required, and the key itself is required, so a forgotten rectangle can't turn into a zoom back.
+`region` is in source pixels. `x` and `y` are its centre, measured from the centre of the clip's cropped picture, and `width` and `height` are its size. All four are required, and the key itself is required, so a forgotten rectangle can't turn into a zoom back. On a cropped clip this isn't the frame `obscure` and `spotlight` use, which count from the centre of the whole picture: take half of the crop's `l` − `r` off their `x` and half of `t` − `b` off their `y` to zoom to one.
 
 Over the action, the clip's `scale`, `x` and `y` ease to the values that bring the region to the canvas, measured through the clip's rotation. Rotation and crop are read as they are at `at`. The scale is held to the largest a clip can take, with the position worked out from that, so a region too small to fill the canvas still lands centred.
 

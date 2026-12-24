@@ -271,8 +271,13 @@ extern "C" {
  *
  * Version 47 is the 3D look (spec §11 ST-5): `video.stage` gains `light`,
  * `brightness`, `bloom`, `exposure` and `shoulder` after `dof`; no migration
- * step. 48 and above, 1014 included, are newer. */
-#define RC_FORMAT_VERSION 47
+ * step.
+ *
+ * Version 48 measures `video.obscure` and `video.spotlight` from the centre of
+ * the whole picture, not the cropped one (spec §11 #827); no key changes, and
+ * an older file's numbers are converted on read. 49 and above, 1014 included,
+ * are newer. */
+#define RC_FORMAT_VERSION 48
 
 /* Reader caps enforced by the writer, so every file this build produces can
  * be read back (the `MAX_*` constants in core/src/format.rs). A nest's tracks and clips

@@ -88,8 +88,9 @@ governs a module now.
   DESCRIBES and the platform draws and measures: nothing in either file is
   ever a measured size. Regions (`Spotlight`, `ObscureRegion`, `SpotShape`,
   `MAX_OBSCURE`) share one coordinate frame — the centre as an offset in
-  SOURCE pixels from the centre of the layer's cropped rect — which
-  `edit_zoom.rs` writes out as an equation and nothing else restates. The
+  SOURCE pixels from the centre of the layer's WHOLE picture (format 48,
+  spec §11 #827), so no crop moves one; the recipe carries it as stored and
+  Swift's `LayerUniforms` takes the crop's shift off for the shader. The
   one load-bearing declaration order in these four is `ObscureKind`'s
   (`model_regions.rs`), a shader discriminant like `BlendMode`'s above;
   elsewhere only the JSON spelling of every variant is, so a rename needs a migration step. The enums are closed:
@@ -1097,8 +1098,7 @@ governs a module now.
   order) are `pub(crate)`: `reframe_clip`'s backdrop (`reframe_cover.rs`)
   builds through them.
 - `backdrop_regions.rs` — where that copy's `obscure` regions go (spec §11
-  #825): moved by the dropped crop's shift (`uncropped_shift`, the
-  spotlight's too), and one an action moves grown to a rectangle over
+  #825): as they are, and one an action moves grown to a rectangle over
   everywhere it goes, bounded step by step between settled states.
 - `actions.rs` — action evaluation and interpolation, and `clip_state`
   (with a top-level `speed`, `speed_map.rs`'s rate in force, the inspector's
@@ -1560,6 +1560,10 @@ governs a module now.
   its `//!` doc, moved verbatim from `RC_FORMAT_VERSION`'s doc (AP10's toll
   T2); no items. A bump adds its paragraph here and only the number in
   `format.rs`.
+- `format_regions.rs` — version 47 → 48 (spec §11 #827): regions and the
+  spotlight taken from the cropped picture's centre to the whole one's, on
+  every base and action end, nests too; run by `read` on the checked project,
+  since it evaluates the actions.
 - `format_history_early.rs` — versions 2 to 24's paragraphs, a pure move out
   of `format_history.rs` (road map "stage-3d" ST1's toll T2); no items.
 - `export.rs` · `export_overrides.rs` · `export_size.rs` · `export_table.rs` ·

@@ -317,8 +317,8 @@ final class VideoPane: InspectorPaneView {
     /// it, because the zoom half can only be drawn by the layer that owns the
     /// pixels: a separate darkening shape could dim the frame but could never
     /// magnify it. The centre and the box are SOURCE pixels measured from the
-    /// centre of the cropped rect — the same frame Crop and Corner Radius use
-    /// — so they are plain px fields rather than percentages, and the centre
+    /// centre of the whole picture, whatever the crop (spec §11 #827), so
+    /// they are plain px fields rather than percentages, and the centre
     /// is allowed outside the layer (the core only asks that x and y be
     /// finite): half a spotlight running off the edge of the frame is a
     /// legitimate picture.
@@ -330,7 +330,12 @@ final class VideoPane: InspectorPaneView {
     func spotlightSection() -> InspectorSection {
         let binding = self.binding
         let shapes = SpotShape.allCases
-        func current() -> SpotlightProps { binding.videoProps.spotlight ?? SpotlightProps() }
+        /// A new one, and what a row resets to: at the centre of what the clip shows (§11 #827).
+        func fresh() -> SpotlightProps {
+            let centre = binding.shownCentre
+            return SpotlightProps(x: centre.dx, y: centre.dy)
+        }
+        func current() -> SpotlightProps { binding.videoProps.spotlight ?? fresh() }
         func on() -> Bool { binding.videoProps.spotlight != nil }
         func edited(_ change: (inout SpotlightProps) -> Void) -> [ReelOp] {
             var s = current()
@@ -348,8 +353,7 @@ final class VideoPane: InspectorPaneView {
                     read: on,
                     ops: { value in
                         binding.ops(
-                            video: VideoPatch(
-                                spotlight: value ? .some(SpotlightProps()) : .some(nil)))
+                            video: VideoPatch(spotlight: value ? .some(fresh()) : .some(nil)))
                     },
                     mixed: { binding.mixedVideo { $0.spotlight != nil } }),
                 inspectorPopupRow(

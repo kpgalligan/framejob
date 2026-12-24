@@ -20,7 +20,8 @@ extension AgentServer {
         + "amount} that HIDES what is under each one, at most \(ObscureProps.max) — kind is "
         + "\(obscureNames.joined(separator: "|")) and amount is 0–1, feather is the source "
         + "px the effect ramps in over, and the center and the box are SOURCE px from the "
-        + "cropped rect's center, the same frame the spotlight uses. Like filters it is "
+        + "center of the WHOLE picture whatever its crop, the same frame the spotlight uses, "
+        + "so a crop or a camera layout never moves a region off what it hides. Like filters it is "
         + "replaced whole rather than merged, so send the whole array and [] to clear it)"
     // `video.blend`'s clause, its own explicitly-typed local for the
     // reason `obscureClause` is: the mode names are a non-literal operand
@@ -302,8 +303,8 @@ extension AgentServer {
         + "cropped height, falloff how far it fades across that height (0 not at all, 1 "
         + "transparent at its end), gap is source px), spotlight (null or "
         + "{shape: rect|ellipse, x, y, width, height, feather, dim, zoom} — the center and "
-        + "the box are SOURCE px from the cropped rect's center, dim is how much darker it "
-        + "is OUTSIDE and zoom 1–2 magnifies what is inside)"
+        + "the box are SOURCE px from the center of the WHOLE picture whatever its crop, "
+        + "dim is how much darker it is OUTSIDE and zoom 1–2 magnifies what is inside)"
         + obscureClause
         + blendClause
         + motionClause

@@ -125,6 +125,7 @@ pub mod ffi_webm;
 pub mod format;
 pub mod format_history;
 pub mod format_history_early;
+mod format_regions;
 pub mod frame_grid;
 mod grade_check;
 mod graphic_package;

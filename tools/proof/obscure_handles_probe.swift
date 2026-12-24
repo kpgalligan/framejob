@@ -20,7 +20,7 @@
 //   action   the same, plus action 3 at 2–4 s ending `{video: {x: 200}}`;
 //            played at 3 s with the action selected
 //   short    `action` with the end `{video: {obscure: [R0]}}` instead
-//   cover    one rect region (0, 0) 760 × 420 — the cropped rect itself
+//   cover    one rect region 760 × 420 — the cropped rect itself
 // Every row opens its own editor in the app's window (content 1600 × 1000)
 // and closes it. The split is pinned before `AppDelegate()` (B32, #188 item
 // 1): an argument-domain `FrameJobInspectorWidth` 304, `FrameJobTimelineHeight`
@@ -135,9 +135,17 @@ func region(_ box: CanvasLayerBox, _ i: Int) -> ObscureProps {
     return regions.indices.contains(i) ? regions[i] : ObscureProps(x: 1e6, y: 1e6)
 }
 
-func centre(_ region: ObscureProps) -> CGPoint { CGPoint(x: region.x, y: region.y) }
+/// A region's box in `canvasPoint(source:)`'s frame, the cropped picture's: a region counts from
+/// the whole picture's centre since spec §11 #827, `shift` (the crop's, from the request) away, and
+/// a baseline from before it has none.
+func drawn(_ region: ObscureProps) -> CGRect {
+    let shift = request["shift"] as? [Double] ?? [0, 0]
+    return region.box.offsetBy(dx: -shift[0], dy: -shift[1])
+}
 
-func handle(_ h: CanvasHandle, _ region: ObscureProps) -> CGPoint { h.point(in: region.box) }
+func centre(_ region: ObscureProps) -> CGPoint { CGPoint(x: drawn(region).midX, y: drawn(region).midY) }
+
+func handle(_ h: CanvasHandle, _ region: ObscureProps) -> CGPoint { h.point(in: drawn(region)) }
 
 func offset(_ p: CGPoint, _ d: CGVector, _ fraction: CGFloat = 1) -> CGPoint {
     CGPoint(x: p.x + d.dx * fraction, y: p.y + d.dy * fraction)
@@ -297,7 +305,7 @@ func alpha(_ rep: NSBitmapImageRep, _ bounds: CGRect, _ point: CGPoint) -> CGFlo
 
 /// Each edge's ¼ and ¾ points of `region`, in view space.
 func edgePoints(_ editor: Editor, _ box: CanvasLayerBox, _ region: ObscureProps) -> [CGPoint] {
-    let quad = box.canvasQuad(ofSource: region.box).map { editor.canvas.canvasToView($0) }
+    let quad = box.canvasQuad(ofSource: drawn(region)).map { editor.canvas.canvasToView($0) }
     var points: [CGPoint] = []
     for i in 0..<quad.count {
         let a = quad[i]
@@ -334,7 +342,7 @@ do {
         }
         let regions = box.video.obscure
         let lengths = regions.flatMap { region -> [CGFloat] in
-            let quad = box.canvasQuad(ofSource: region.box).map { editor.canvas.canvasToView($0) }
+            let quad = box.canvasQuad(ofSource: drawn(region)).map { editor.canvas.canvasToView($0) }
             return (0..<quad.count).map { i in
                 let a = quad[i]
                 let b = quad[(i + 1) % quad.count]

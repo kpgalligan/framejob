@@ -1920,6 +1920,11 @@ the key map behind it.
   `intendedCacheDirectory`, memoised per kind on CO-25's key (marker inode,
   size, mtime; the media, its URL, its LUT's URL), and drops the memo on an
   `.analysisDidPublish` of `faces` or `subjects` in its document's folder.
+- **Two source-pixel frames** (spec §11 #827): a STORED region or spotlight
+  counts from the whole picture's centre, the zoom band, `sourcePoint` and the
+  shader from the cropped one's. `CropInsets.regionShift` is the one
+  difference: `CanvasLayerBox.canvasPoint(region:)` and `CompositorEffects`
+  take it off, Place on Canvas puts it on.
 - `CanvasObscureSession.swift` — the region-grip drag (spec §11 CI-16): the
   whole `video.obscure` list with one entry replaced, through
   `CanvasEditTarget.op(video:clip:)`, travel read through the box on screen
@@ -2064,7 +2069,8 @@ the key map behind it.
   Add Region, Place on Canvas and both Removes, as a `ListEdit` made on the
   clip's OWN list and on its action ends' in one undo step, with both Resets;
   `canAdd` asks for room at every end, `canRemove` that the list shown has the
-  clip's count. **An add or a remove never goes through `ops(video:)`**,
+  clip's count; `shownCentre` is where Add Region and the Spotlight checkbox
+  put a new one, spec §11 #827. **An add or a remove never goes through `ops(video:)`**,
   which routes a whole list) · `InspectorBinding+Writes.swift` (a pure move: a write with
   an action selected goes to `set_action_end`, with `structural(video:for:)` the
   exception that sends a `filters` or `obscure` list of a different LENGTH, or

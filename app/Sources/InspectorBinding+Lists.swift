@@ -53,6 +53,11 @@ extension ListProperty where Entry == ObscureProps {
 /// entry the user did not touch changes its value, and no action is left naming a list without
 /// the entry.
 extension InspectorBinding {
+    /// The centre of what the first video clip SHOWS at the playhead, in the whole picture's
+    /// frame: where a new region or spotlight goes (spec §11 #827). (0, 0) on a clip whose crop
+    /// takes the same off each side; the clip's own crop with the playhead off it.
+    var shownCentre: CGVector { at(.playhead) { videoProps.crop.regionShift } }
+
     /// What the Remove buttons' tooltips add for `canRemove` answering false.
     static let listsDisagree =
         "Off while the selected action holds a different number of them from the clip: press Esc "

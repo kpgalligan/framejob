@@ -34629,7 +34629,7 @@ and M7 test. On Release `own_media_proof.py` 23/23, `export_status_proof.py` 9/9
 `audio_ap10c_proof.py` 13/13, `vr2b_proof.py` 13/13 and `vr3_proof.py` 15/15; `phase7_chrome.py`
 78/79, its cancel precondition out of date (#828). `make gate` PASS.
 
-## An Obscure region hides what is under it (`obscure_hides_proof.py`; seven mutants; spec §11 #724, #725, #825)
+## An Obscure region hides what is under it (`obscure_hides_proof.py`; eleven mutants; spec §11 #724, #725, #825, #827)
 
 `render_frame` PNGs of a 1280 × 720 project, read by one measure: the number of distinct columns of
 a box where some row steps by more than 60 levels from one pixel to the next. Letters, stripes and
@@ -34637,7 +34637,11 @@ a curved outline step at 50 to 350; a 64-pixel grid over the same box at 0 to 6.
 has its unhidden CONTROL. L1–L5 are the spotlight's Zoom over a region (#724), T1–T7 a region over
 text, its hard shadow, a shape, a transparent picture and a graphic (#725), and O1 and O2 two
 overlapping regions of one kind. K1 and K2 are the blurred backdrop's regions (#825), read as
-contrast against the same backdrop without them. T2 claims only that
+contrast against the same backdrop without them. Y1–Y6 are a crop (#827): 80 × 50 of the stripes
+read where the clip's own state puts that part of the picture, before, halfway into and after a
+Side by Side switch, through a cut and on the clip after it, with the region set after the switch,
+and re-laid on a tall canvas; Y5 a spotlight on a clip cropped by hand; Y6 a package of format 47
+opened. T2 claims only that
 Blur softens: its 13 taps keep a faint sharp copy, so large text can still be read, as
 `effects/obscure` warns. `--base` adds B1: twelve frames of an opaque picture (both kinds,
 feathered, overlapping, with a layer Blur and Sharpen, under a shadow) byte-equal to an app built
@@ -34650,8 +34654,18 @@ from the commit before the change; run it before committing, since afterwards th
 | `cover-shared` | O1 (O2's blur is too soft to tell) | two regions of one kind give the strongest's strength a share of its cover |
 | `outline-kept` | T1, T4, T5, T6 | a region changes colour and leaves coverage |
 | `shadow-kept` | T3 | the shadow keeps the coverage from before the region |
-| `crop-forgotten` | K1 | the backdrop's regions stay where the crop had them |
 | `actions-forgotten` | K2 | the backdrop hides where a region starts, not where it goes |
+| `region-from-the-crop`, `region-from-the-crops-top` | Y1–Y4, Y6; Y6 | the compositor reads a region's x, then its y, from the cropped picture's centre |
+| `spotlight-from-the-crop`, `spotlight-from-the-crops-top` | Y5 | the same for the spotlight |
+| `not-converted` | Y6 | a file of format 47 keeps its numbers |
+
+The core's halves are `core/tests/kept_regions.rs` (no op that writes a crop moves a region) and
+`core/tests/schema_v48.rs` (the conversion). The canvas's are `obscure_handles_probe.py` D1 with
+`grips-from-the-crop` and `outline-from-the-crop`, whose fixture's crop is off centre, and
+`docs_bugs_a3_proof.py` K14–K16 with `place-from-the-crop`, `place-from-the-crops-top` and
+`add-at-the-middle`. #827's first build moved the regions with every crop; its review found ten ways
+back to the leak, and the frame was changed instead. A second review found no region out of place in
+ordinary use, and four odd files the conversion now reads right.
 
 ```sh
 make app-debug && python3 tools/proof/obscure_hides_proof.py [--base]

@@ -426,6 +426,11 @@ struct CropInsets: Codable, Equatable {
         self.b = b
     }
 
+    /// The centre of the picture left, from the whole picture's centre, in source pixels: what a
+    /// place in the whole picture's frame (`video.obscure`, `video.spotlight`; spec §11 #827)
+    /// loses in the cropped one's (`CanvasLayerBox.sourcePoint`, the shader's).
+    var regionShift: CGVector { CGVector(dx: (l - r) / 2, dy: (t - b) / 2) }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         l = c.lenient(.l, 0)
@@ -554,8 +559,8 @@ struct ReflectionProps: Codable, Equatable {
 ///
 /// A VIDEO prop even though spec §4.2 first listed it under Shape: the zoom
 /// half can only be drawn by the layer that owns the pixels. The centre and
-/// the box are SOURCE pixels from the centre of the cropped rect, the same
-/// frame `cornerRadius` and `crop` use.
+/// the box are SOURCE pixels from the centre of the whole picture, whatever
+/// its crop (spec §11 #827).
 struct SpotlightProps: Codable, Equatable {
     var shape: SpotShape
     var x: Double
@@ -608,8 +613,8 @@ struct SpotlightProps: Codable, Equatable {
 ///
 /// **The geometry is the spotlight's frame, exactly** — `x`/`y` are the
 /// region's CENTRE as an offset in SOURCE pixels from the centre of the
-/// cropped rect, `width` and `height` its size in the same pixels. So a
-/// region rides with its layer through scale, move and rotation and stays on
+/// whole picture, `width` and `height` its size in the same pixels. So a
+/// region rides with its layer through scale, move, rotation and crop and stays on
 /// the face it was put on; nothing here is in canvas pixels. `shape` is
 /// `SpotShape` rather than a second rect/ellipse enum, for the reason
 /// `ObscureRegion` in `model_regions.rs` gives: shared vocabulary has one home.

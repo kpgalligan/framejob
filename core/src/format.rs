@@ -10,12 +10,13 @@
 
 use serde_json::{json, Value};
 
+use crate::format_regions::measure_from_the_picture;
 use crate::model::{Canvas, Project};
 
 /// Bumped by any change to the persisted project schema. Mirrored by
 /// `RC_FORMAT_VERSION` in the C header.
 /// What each version added is [`crate::format_history`].
-pub const RC_FORMAT_VERSION: u32 = 47;
+pub const RC_FORMAT_VERSION: u32 = 48;
 
 /// The number the grading branch's builds wrote (spec §11 GR-9); read as version 15.
 pub const GRADING_BRANCH_VERSION: u32 = 1015;
@@ -216,7 +217,9 @@ pub fn read(json: &str) -> Result<Project, String> {
     // field any of them added carries a serde default — so none has a line
     // (15's one step, `migrate_1015_to_15` above, renumbers the version
     // alone, before the gate); the next version that changes a field's
-    // SHAPE adds its own below.
+    // SHAPE adds its own below. 48's (`format_regions.rs`) moves numbers
+    // rather than keys and has to evaluate the actions, so it runs on the
+    // project once that is read and checked.
     if version < 2 {
         migrate_1_to_2(&mut value);
     }
@@ -226,6 +229,9 @@ pub fn read(json: &str) -> Result<Project, String> {
     // A migrated project is now a current-version project.
     project.version = RC_FORMAT_VERSION;
     project.validate()?;
+    if version < 48 {
+        measure_from_the_picture(&mut project);
+    }
     Ok(project)
 }
 

@@ -1520,7 +1520,7 @@ func storedLists(_ e: Editor, _ name: String) -> [String: Any] {
     guard let c = clip(e, clipID), let action = c.actions.first(where: { $0.id == actionID })
     else { return ["failed": "no clip or action"] }
     func regions(_ list: [ObscureProps]) -> [[String: Any]] {
-        list.map { ["x": $0.x, "width": $0.width, "amount": $0.amount] }
+        list.map { ["x": $0.x, "y": $0.y, "width": $0.width, "amount": $0.amount] }
     }
     func filters(_ list: [FilterProps]) -> [[String: Any]] { list.map { ["amount": $0.amount] } }
     let after = e.document.editedProject.clipState(clipID, at: T(4))?["video"] as? [String: Any]
@@ -1536,10 +1536,10 @@ func storedLists(_ e: Editor, _ name: String) -> [String: Any] {
 /// `press` with the clip selected, and its action when `inAction`: how many edits were sent, the
 /// lists as stored after them, and the undo step.
 func listRow(
-    _ name: String, _ fixture: String, inAction: Bool = true,
+    _ name: String, _ fixture: String, inAction: Bool = true, at seconds: Double? = nil,
     _ press: @escaping (Editor) -> [String: Any]
 ) {
-    row(name, fixture, at: inAction ? 3 : 0) { e in
+    row(name, fixture, at: seconds ?? (inAction ? 3 : 0)) { e in
         select(e, [id(fixture, "clip")])
         if inAction {
             e.controller.selectAction(id(fixture, "action"))
@@ -1574,13 +1574,14 @@ listRow("K1", "lists") { pressed($0, "video.filters", "Add Filter") }
 listRow("K2", "lists") { pressed($0, "video.obscure", "Add Region") }
 listRow("K3", "lists") { pressed($0, "video.filters", "Remove") }
 listRow("K4", "lists") { pressed($0, "video.obscure", "Remove") }
-listRow("K5", "lists") { e in
+func placed(_ e: Editor) -> [String: Any] {
     e.controller.placeObscureRegion(nil)
     spin(0.1)
     let armed = e.controller.canvasRegion != nil
     drag(e, from: view(e, CGPoint(x: 900, y: 460)), to: view(e, CGPoint(x: 1300, y: 690)))
     return ["armed": armed]
 }
+listRow("K5", "lists") { placed($0) }
 listRow("K6", "lists", inAction: false) { pressed($0, "video.obscure", "Add Region") }
 listRow("K7", "uneven") { e in
     var on: [String: Bool] = [:]
@@ -1611,8 +1612,23 @@ listRow("K13", "several", inAction: false) { e in
     var out = pressed(e, "video.obscure", "Add Region")
     spin(0.4)
     out["first_obscure"] = (clip(e, first)?.videoProps.obscure ?? []).map {
-        ["x": $0.x, "width": $0.width, "amount": $0.amount]
+        ["x": $0.x, "y": $0.y, "width": $0.width, "amount": $0.amount]
     }
+    return out
+}
+
+// #827: where a new one goes on a clip an action crops.
+listRow("K14", "cropped", inAction: false, at: 4) { placed($0) }
+listRow("K15", "cropped", inAction: false, at: 4) { pressed($0, "video.obscure", "Add Region") }
+listRow("K16", "cropped", inAction: false, at: 4) { e in
+    guard let s = pictureSection(e, "video.spotlight"),
+          let box = walk(s).compactMap({ $0 as? OptionCheckboxControl }).first
+    else { return ["failed": "no Spotlight checkbox"] }
+    box.mouseDown(with: mouseEvent(e))
+    spin(0.4)
+    var out: [String: Any] = [:]
+    let spot = clip(e, id("cropped", "clip"))?.videoProps.spotlight
+    out["spotlight"] = spot.map { [$0.x, $0.y] } ?? []
     return out
 }
 
