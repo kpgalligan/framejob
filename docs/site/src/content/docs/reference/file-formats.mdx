@@ -100,7 +100,7 @@ Only a GIF's first image is read, so an animated GIF imports as a still.
 | The still is | What Frame Job does |
 | --- | --- |
 | Deeper than 8 bits a component, such as a 16-bit PNG or TIFF or a 10-bit HEIC | Draws it at 16-bit float, so its levels reach the picture. See [Precision and bit depth](/hdr/precision/). |
-| Labelled HLG or PQ | Reads it as HDR, the way a video of the same kind is, not as SDR. PNG and HEIC keep their colour space and depth. Display P3, BT.709 and BT.2020 primaries are recognised. See [How sources are read](/hdr/how-sources-are-read/#hdr-stills). |
+| Labelled HLG or PQ | Reads it as HDR, the way a video of the same kind is, not as SDR. PNG, HEIC and AVIF keep their colour space and depth. Display P3, BT.709 and BT.2020 primaries are recognised. See [How sources are read](/hdr/how-sources-are-read/#hdr-stills). |
 | Carrying an HDR gain map (ISO 21496-1 or Apple's), as an iPhone HDR photo does | Shows its full HDR in an HLG project. An SDR project and every thumbnail draw the base picture. |
 
 A frame showing a deep still is saved deep as PNG or HEIC, never as JPEG. See [Save Frame](/export/save-frame/). Animated GIF and Animated PNG exports stay 8-bit.

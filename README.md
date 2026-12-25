@@ -180,7 +180,7 @@ Also: [Settings](docs/site/src/content/docs/reference/settings.mdx),
 The newest signed and notarized build is always at
 <https://github.com/kpgalligan/framejob/releases/latest/download/FrameJob.dmg>.
 Open the DMG and drag Frame Job to Applications. An installed copy
-updates itself (Frame Job ▸ Check for Updates…, [Settings](docs/site/src/content/docs/getting-started/updates.mdx)).
+updates itself (Frame Job ▸ Check for Updates…, [Updates](docs/site/src/content/docs/getting-started/updates.mdx)).
 
 To build it yourself, see [Developing Frame Job](docs/developing.md).
 

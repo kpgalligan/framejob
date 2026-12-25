@@ -207,8 +207,10 @@ The call stays open while these run, and `project` in the answer is read after t
 
 - `enhance` waits for the microphone's loudness and speech to be analysed, up to 5 minutes.
 - `speed_up_typing` waits for the clips' speech to be detected, up to 5 minutes.
-- `enhance`, `auto_zoom`, `shortcut_overlays` and `speed_up_typing` also wait while the project is busy, up to 5 minutes: a drag is under way, or a different nest is open from the one the recording landed in.
+- `enhance`, `auto_zoom`, `shortcut_overlays` and `speed_up_typing` also wait, up to 5 minutes, while a different nest is open from the one the recording landed in.
 - `camera_cutout` waits for nothing, and runs straight after the landing.
+
+A drag in any open project holds these steps up too, for [as long as the mouse is held](/mcp/tool-calls/#calls-wait-for-your-drag).
 
 ### The values they use
 
@@ -281,13 +283,13 @@ After those, a call with a microphone needs a default microphone, or it stops wi
 | Stage | How long |
 | --- | --- |
 | Starting | Up to 20 seconds, then "The recording did not start within 20 s." |
-| Recording | `seconds`, plus about a second to start and finish. |
+| Recording | `seconds`, plus about a second to start and finish. If someone is dragging in any open project when you call, recording starts once they let go. If they're dragging when the time is up, it records on until they let go. |
 | Finishing | Up to about 75 s more if the files are slow to close, and 60 s more for each further stretch of a paused recording. |
 | Finishing, with a camera beside the screen | Up to about 105 s more, and 90 s more for each further stretch, because each camera file is read too. |
-| Landing | Up to 20 seconds, while a drag in the target project ends. |
-| [Steps after landing](#what-they-wait-for) | Up to 5 minutes for each wait. |
+| Landing | Straight away, or once a drag in any open project ends. There's no time limit on that wait. |
+| [Steps after landing](#what-they-wait-for) | Up to 5 minutes for each wait, and longer if a drag is held. |
 
-A finish that times out lists every movie it still holds, then the camera files, because they may yet finish on their own. If a drag outlasts its wait, the message names the files too, which are on disk either way:
+A finish that times out lists every movie it still holds, then the camera files, because they may yet finish on their own. If the recording can't be added to the project, for example because it needs a new track and the project is at its [track limit](/reference/limits/), the message names the files too, which are on disk either way:
 
 "The recording was saved at `<path>` but could not be added: …"
 

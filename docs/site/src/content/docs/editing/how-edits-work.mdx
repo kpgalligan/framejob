@@ -31,7 +31,15 @@ A selected clip's linked partner, such as its [detached sound](/audio/detach-and
 
 A clip you drag never shoves its neighbours out of the way. A place that would need a neighbour to move isn't available, so the clip [stops short of it](/editing/move-clips/#when-a-drop-wont-go-where-you-let-go).
 
-Only the edits that are there to move other clips do so: [Ripple Delete](/editing/delete-clips/), [Close Gap](/editing/close-gaps/), [Insert](/editing/insert-and-overwrite/#insert-a-file), [inserting time](/editing/close-gaps/#insert-time), [Freeze Frame](/speed/freeze-frame/) and [Retime Range](/speed/retime-range/). They open or close time across every unlocked track. A [locked track](/timeline/hide-and-lock-tracks/) stays where it is.
+Some edits are there to move other clips, because they open or close time across every unlocked track:
+
+- [Ripple Delete](/editing/delete-clips/), [Close Gap](/editing/close-gaps/), [Insert](/editing/insert-and-overwrite/#insert-a-file) and [inserting time](/editing/close-gaps/#insert-time)
+- [Freeze Frame](/speed/freeze-frame/), [Retime Range](/speed/retime-range/) and [Speed Up Typing](/recording/speed-up-typing/)
+- [Shift Clips Left](/motion/add-a-transition/#shift-clips-left), when you add a transition
+- [Remove Silences](/cleanup/remove-silences/) and [Remove Filler Words](/cleanup/remove-filler-words/)
+- deleting [words](/captions/delete-words/) or a [pause](/captions/shorten-pauses/) in the Transcript tab
+
+A [locked track](/timeline/hide-and-lock-tracks/) stays where it is.
 
 ## The overlap rule
 
@@ -71,7 +79,7 @@ Clips and tracks inside nests count towards the same totals as the ones on the t
 
 ## When an edit doesn't go through
 
-Frame Job beeps, changes nothing and adds no undo step. When a rule stopped the edit, the reason appears at the foot of the inspector. An edit that would change nothing beeps too, with no reason given. An edit Frame Job can't carry out at all, such as placing a file shorter than one frame or passing a project limit, shows an alert instead of a beep.
+Frame Job beeps, changes nothing and adds no undo step. When a rule stopped the edit, the reason appears at the foot of the inspector. An edit that would change nothing beeps too, with no reason given. An edit Frame Job can't carry out at all, such as placing a file shorter than one frame, shows an alert instead of a beep. So do most edits that would pass a project limit. [Limits](/reference/limits/#project-size) has the exceptions.
 
 A drag is quieter. It stays at the last position the project allows, with no beep. See [When an edit is refused](/getting-started/refused-edits/).
 

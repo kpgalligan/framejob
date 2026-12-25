@@ -126,7 +126,7 @@ TOOLS = {
     "T9": [("import_graphic_asset", "any of / : \" ' < > &", "any of : \" ' < > &"),
            ("import_graphic_asset", None, "A name holding / is refused.")],
     "T10": [("add_text_clip", "5 s of the Title preset, centred",
-             "5 s of white, centred text in Source Sans 3 Bold at 72 px"),
+             "5 s of white, centered text in Source Sans 3 Bold at 72 px"),
             ("add_text_clip", "merged over the Title preset", "merged over that default"),
             ("add_text_clip", "Default: the Title preset's placeholder.",
              'Default: the placeholder "Title".'),
@@ -170,8 +170,8 @@ TOOLS = {
              "a nest clip, then a still or image clip, with a following kind, cursor or speaker")],
     "T16": [("switch_by_speaker", "when an angle track holds clips outside the range, its clips "
                                   "split",
-             "when an angle track holds clips outside the range or a clip without a picture, its "
-             "clips split")],
+             "when an angle track holds clips outside the range or anything but clips of video "
+             "files, its video clips split")],
     "T17": [("make_vertical_version",
              "each a clip of a sound file on its own track standing for that track as one "
              "person's microphone.",

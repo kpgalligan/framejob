@@ -24,7 +24,7 @@ broken or wrong app in a DMG that notarizes cleanly:
   missing or signed by another team than the app (library validation refuses
   it), a helper inside it without the hardened runtime, the feed not the one
   `project.yml` sets for Distribution, the EdDSA public key not 32 bytes of
-  base64 (empty until the owner's key lands, PUB-8), or the updater's code
+  base64 (the owner's, set in `project.yml`, PUB-8), or the updater's code
   not compiled in;
 * the bundled encoders (spec §11 CX-4, CX-5, PUB-11) not linked in, a
   non-system library loaded, or their licence texts missing or changed;

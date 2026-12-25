@@ -59,16 +59,19 @@ Some clips can't be read:
 | Its file is missing | It has no words to read. The sheet says so: "“Interview.mov” is missing, so its fillers cannot be found. Relink it, then open this sheet again." |
 | It's a [nest](/editing/nests/) | The words inside a nest aren't read from outside it. Open the nest with <kbd>⌘↓</kbd> and run the command there, where it works on the nest's own timeline. |
 
+A clip you can't hear is still read: one that's muted, on a muted track, silenced by another track's solo, or at a volume of 0. Its fillers are cut from the timeline, and its file is listed for paid transcription if it has no filler transcript. Remove Silences [leaves such clips out](/cleanup/voice-or-level/#muted-clips-are-left-out), but here you need to select only the clips you want read, or [switch the clip's sound off](/editing/enable-picture-and-sound/).
+
 When none of those clips has words to read and no file is missing, the sheet says "Nothing in scope plays speech from a media file, so nothing was read."
 
 ## What gets cut
 
 Each run of consecutive fillers becomes one cut. A run ends at the next real word, so two fillers with a pause between them and no word go together, pause included. The pauses before and after a run stay. [Remove Silences](/cleanup/remove-silences/) takes those out.
 
-The cut is placed to take the whole filler and nothing else:
+The cut is placed to take as much of the filler as it can and none of the words beside it:
 
-- It widens outward to the speech grid, the 32 ms steps Frame Job measures speech in, so all of the filler goes. It never reaches into the words on either side.
+- It widens outward to the speech grid, the 32 ms steps Frame Job measures speech in, but never into the words on either side.
 - Its edges then snap inward to whole frames, as Remove Silences' do. Up to a frame of the filler can remain at each end.
+- Where a word touches the filler, or sits within 32 ms of it, the cut keeps to the nearest 32 ms step clear of that word. Up to 32 ms more of the filler can remain at that end. Together with the frame above, that's almost two frames at that end, on a clip at normal speed at 30 fps.
 
 Cuts that touch or overlap join into one, and the count in the sheet is of the joined cuts.
 

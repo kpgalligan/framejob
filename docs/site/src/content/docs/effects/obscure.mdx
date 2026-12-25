@@ -31,7 +31,7 @@ The region lands pixelated at full strength, and it's one undo step, called Obsc
 
 A region lasts the whole clip and keeps its place on the clip's picture. It doesn't track anything that moves in the footage. To hide something for part of a clip, [split](/editing/splitting/) the clip first and put the region on the piece that needs it. To follow something across the shot, [animate the region](#animate-a-region).
 
-Place on Canvas draws one region and then ends. It needs exactly one selected clip, drawing at the playhead and not on a locked track, with fewer than four regions. It beeps on a nest clip, which has no pixels of its own to cover, and otherwise when one of those fails, and at four regions the button is greyed.
+Place on Canvas draws one region and then ends. It needs exactly one selected clip, drawing at the playhead and not on a locked track, with fewer than four regions. It beeps on a nest clip, which has no pixels of its own to cover, and otherwise when one of those fails, and at four regions the button is greyed. It also beeps on a clip that's [filmed in 3D](/canvas/film-in-3d/#good-to-know) at the playhead, because a rectangle drawn there wouldn't land on its picture. Set the region's numbers in the section instead. If the playhead moves onto a filmed part of the clip while the mode is on, the mode ends.
 
 While you're drawing:
 
@@ -40,7 +40,7 @@ While you're drawing:
 - <kbd>Esc</kbd> or a second press of **Place on Canvas** stops without adding anything. Once focus has moved to a field in the inspector, <kbd>Esc</kbd> no longer reaches the preview, so use the button.
 - Changing the selection, or moving the playhead off the clip, also stops it.
 
-Only one mode that waits for a click or drag on the preview can be on at a time: Place on Canvas, [Zoom to Region](/motion/zoom-to-region/), [Chroma Key's Pick from Canvas](/effects/chroma-key/) and the [qualifier's Pick from Canvas](/color/pick-from-canvas/). Turning one on ends the other.
+Only one mode that waits for a click or drag on the preview can be on at a time: Place on Canvas, [Zoom to Region](/motion/zoom-to-region/), [Chroma Key's Pick from Canvas](/effects/chroma-key/), the [qualifier's Pick from Canvas](/color/pick-from-canvas/) and [Aim 3D Camera](/canvas/film-in-3d/#aim-the-camera-on-the-canvas). Turning one on ends any other.
 
 ## Add a region without drawing
 

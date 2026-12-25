@@ -16,7 +16,7 @@ Frame Job serves its whole editor as MCP tools, so an AI agent such as Claude Co
 
 A shipped Frame Job publishes 126 tools. Every edit you can make in the window has one, and the rest cover what sits around an edit: opening and saving projects, moving the playhead, reading the project, rendering a frame, exporting. [All tools](/mcp/tools/) lists them.
 
-An agent's edit goes through the same place your own clicks go. It shows in the window at once, marks the project as edited, and is one undo step you can take back with <kbd>⌘Z</kbd>.
+An agent's edit goes through the same place your own clicks go. It shows in the window at once, marks the project as edited, and is one undo step you can take back with <kbd>⌘Z</kbd>. Only a recording can make [more than one](/mcp/tool-calls/#one-call-one-undo-step).
 
 A tool checks what it's given before it does anything. If it gets an argument it doesn't take, it stops, names that argument and lists what it does take, so a model can read the reply and correct itself. [How tool calls behave](/mcp/tool-calls/) has the rest.
 

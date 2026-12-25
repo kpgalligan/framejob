@@ -60,6 +60,8 @@ When a request sends more than 200,000 tokens, the model's higher rates apply if
 
 A response cut short by [Stop](/assistant/stop-a-turn/) or an error is priced from what had arrived. It shows as "at least $… (a response was cut short)".
 
+A response still arriving when you click **Clear**, close the window, quit Frame Job, or change the key or model isn't recorded, so it's missing from the month's total. Responses that had already finished in that turn are counted. To have the last one counted too, click **Stop** first and wait for the `Cost:` line.
+
 ## Per conversation
 
 The **Spend** row, under **Context** in the Assistant tab, adds up the conversation's turns since the last **Clear**, or since a key or model change ended the conversation.
@@ -80,7 +82,7 @@ The figure is held in memory. If the helper, the small program that talks to Ant
 
 In **Frame Job ▸ Settings… ▸ Assistant**, a line under **Save** and **Remove** totals what the Assistant has cost in the current calendar month. The month runs in UTC, so it can turn over before or after midnight where you are.
 
-A response here is one reply from Anthropic, so one turn can count as several, and a compaction summary counts as one.
+A response here is one reply from Anthropic, so one turn can count as several, and a compaction summary counts as one. A response cut off by **Clear**, by closing the window, by quitting or by a key or model change [isn't in the total](#responses-cut-short).
 
 | The line reads | When |
 | --- | --- |
@@ -110,7 +112,7 @@ If it fails, Frame Job prices from the cached copy or the built-in table, and th
 
 The figures in Settings come from a ledger, `spend.jsonl` in `~/Library/Application Support/Frame Job/`. It's on your Mac, and only your account can read it.
 
-Each response is one line, with its time, the service, the model, the token counts, its speed and service tier, the prices used, and the dollars or why they're unknown. It never records your key or the conversation's content.
+Each response is one line, apart from one [cut off when the conversation ends](#responses-cut-short), which has none. The line holds its time, the service, the model, the token counts, its speed and service tier, the prices used, and the dollars or why they're unknown. It never records your key or the conversation's content.
 
 If a response's cost can't be written, the transcript notes it once per conversation: "The spend ledger *path* could not be written: *reason*." That response is then missing from the month's total in Settings.
 

@@ -92,8 +92,8 @@ extension AgentServer {
                     + "new track \"Program\" directly in front of the front-most angle (or, with "
                     + "track, that track cleared over the range), one copy_pieces per angle clip "
                     + "a shot crosses (picture on, sound off), the angle tracks hidden — or, "
-                    + "when an angle track holds clips outside the range or a clip without a "
-                    + "picture, its clips split at the "
+                    + "when an angle track holds clips outside the range or anything but clips "
+                    + "of video files, its video clips split at the "
                     + "range's ends with their pictures off inside — and, with mute_cameras, the "
                     + "cameras' own sound off inside the range (never on a microphone's track). "
                     + "Nothing outside the range changes and the microphones are never edited. "
@@ -137,7 +137,8 @@ extension AgentServer {
                             "additionalProperties": false,
                         ],
                         "description": "Who is who: one {mic, angle} per person, track ids. A "
-                            + "camera's detached sound may be named as a mic; one mic named for "
+                            + "camera's detached sound may be named as a mic when the camera clip "
+                            + "it is linked to is no angle clip in the range; one mic named for "
                             + "two or more angles is the faces mode. Default: the pairing the "
                             + "selection implies (with exactly one microphone, every angle with "
                             + "it).",

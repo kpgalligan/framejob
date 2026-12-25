@@ -59,7 +59,7 @@ A caption page is a text clip with a time on each word. `set_text` edits these l
 `words` is one `{start, end}` per whitespace-separated word of `content`, in ticks from the clip's start, or `[]` for an untimed page.
 
 - When the list isn't empty, it must hold exactly one timing for each word. If not, the call answers "this text is timed word by word: 5 timings for 6 words".
-- A change to `content` that alters the word count must send `words: []` in the same patch.
+- On a timed page, a change to `content` that alters the word count must send `words` in the same patch: one timing for every word of the new text to keep the page timed, or `[]` to leave it untimed.
 - A word's `end` can't come before its `start`, and each `start` can't come before the one before it. Two words can start together.
 - A negative `start` is allowed. It means the word was already being said when the clip began.
 - The times snap to the frame grid, so two words can land on one frame.

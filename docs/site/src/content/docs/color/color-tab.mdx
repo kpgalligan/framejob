@@ -101,6 +101,11 @@ With an action selected, a section doesn't offer **Reset**. It shows **Clear** i
 
 Select the clips and use the tab as you would for one. A control changes only its own value on each clip and keeps their other values, so dragging **Exposure** across three clips changes their exposure and nothing else.
 
+Two sections send more than the one value:
+
+- **Curves:** an edit gives every clip the first clip's whole curve for that channel. Their other channels stay.
+- **Qualifier:** a strip, or a **Center**, **Width**, **Soft**, **Low** or **High** field, gives every clip the first clip's whole range. So a new **Soft** on **Hue** also brings the first clip's **Center** and **Width**. Their other ranges stay. [**Pick from Canvas**](/color/pick-from-canvas/) gives every clip the same picked ranges.
+
 The value you set is the same on every clip. It isn't an offset from what each clip had.
 
 When the selected clips hold different values for a control, its row shows a **mixed** badge.

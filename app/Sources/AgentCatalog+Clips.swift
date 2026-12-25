@@ -186,7 +186,9 @@ extension AgentServer {
                 "add_blurred_background",
                 "The screencast backdrop — Clip ▸ Add Blurred Background. `clip` is copied "
                     + "onto a NEW back-most track at the same start, duration, speed and "
-                    + "source window, so the two play exactly the same frames, and the copy is "
+                    + "source window, so the two play the same frames unless the clip has a speed "
+                    + "ramp (an action, which the copy drops: it plays at the clip's steady "
+                    + "speed and drifts), and the copy is "
                     + "scaled to FILL the canvas, centered, uncropped, blended normal and "
                     + "blurred at full strength. It is MUTED — its enabled becomes {video: "
                     + "true, audio: false}, or the mix would play one recording twice — and it "
@@ -223,7 +225,8 @@ extension AgentServer {
                     + "removed — and nothing shifts, so the cut's length and every other track "
                     + "are untouched, but for a cut clip's linked partner on an unlocked track, "
                     + "which is cut at the same bounds and paired; the partner's middle piece "
-                    + "stays, unlinked. One undo step.",
+                    + "stays, unlinked. Refused when a cut would leave a piece that a transition "
+                    + "covers more than half of. One undo step.",
                 [
                     "track": trackDescription,
                     "media": "Media id — import_media returns one.",

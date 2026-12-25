@@ -91,7 +91,7 @@ To mute the reds:
 
 ## With an agent
 
-An agent writes `hue_hue` and `hue_sat` whole, each as a list of 2 to 16 hue and value pairs, and that list replaces the channel. It can place a point anywhere from 0 up to, but not including, 360. A value outside the limits gets an error and the curve stays as it was. An action's end is the exception: the value is kept, and it's moved to the nearest limit as the action plays. See [Tools: picture and grade](/mcp/tools-set-video/#curves).
+An agent writes `hue_hue` and `hue_sat` whole, each as a list of 2 to 16 hue and value pairs, and that list replaces the channel. It can place a point anywhere from 0 up to, but not including, 360. A value outside the limits gets an error and the curve stays as it was. An action's end is the exception: a value outside the limits is no error there, and it's moved to the nearest limit as the action plays. A list that still can't make a curve is dropped, so the action ends with that curve straight. That's a list with fewer than 2 or more than 16 points, one whose last point is at 360 or beyond, or one whose hues don't rise from left to right. See [Tools: picture and grade](/mcp/tools-set-video/#curves).
 
 ## Related
 

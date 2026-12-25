@@ -201,7 +201,7 @@ The gate, leveler and de-esser act only once the clip's loudness is measured. Un
 | `voice` key | Range | Default | What it does |
 | --- | --- | --- | --- |
 | `kind` | See below | None | Which effect. Needed when the clip has no voice effect yet. |
-| `amount` | 0 to 1 | 1 | How much of the effect. 0 plays the clip dry. |
+| `amount` | 0 to 1 | 1 on a clip with no voice effect yet | How much of the effect. 0 plays the clip dry. |
 | `pitch` | −12 to 12 semitones | The kind's own: 0 for `pitch`, +5 for `high`, −5 for `deep` | Read only by `pitch`, `high` and `deep`. |
 
 | Group | Kinds |
@@ -211,7 +211,7 @@ The gate, leveler and de-esser act only once the clip's loudness is measured. Un
 | Character | `lofi`, `distorted` |
 | Space | `echo`, `room`, `hall`, `plate`, `cathedral` |
 
-A new `kind` keeps a stored `pitch` unless you send `pitch: null` with it. `{"voice": null}` clears the effect.
+A new `kind` keeps the clip's stored `amount`, and a stored `pitch` unless you send `pitch: null` with it. `{"voice": null}` clears the effect.
 
 The clip plays without the effect until its render finishes, and an export waits for it. On a clip at another speed, or with a speed ramp, the effect changes speed with the clip. Reverb and echo tails end with the clip. See [Voice effects](/audio/voice-effects/).
 
@@ -219,7 +219,7 @@ The clip plays without the effect until its render finishes, and an export waits
 
 `set_audio` sets the clip's base values. To change one over time, use an action's `set_action_end`. See [Tools: animation](/mcp/tools-animation/) and [Animate sound with actions](/audio/animate-sound/).
 
-Volume, mute, the fades, `pan`, `mono`, `channels`, `eq`, `hum`, `noise_reduction`, `gate`, `leveller`, `de_esser`, `compressor`, `limiter` and `isolation` can all animate. `duck`, `keep_pitch`, the fade shapes and `voice` can't, and only `set_audio` sets them.
+Volume, mute, the fades, `pan`, `mono`, `channels`, `eq`, `hum`, `noise_reduction`, `gate`, `leveller`, `de_esser`, `compressor`, `limiter` and `isolation` can all animate. `duck`, `keep_pitch` and `voice` can't, and only `set_audio` sets them. The fade shapes don't ramp either, but one in an action's end replaces the clip's own once the action has ended.
 
 ## Related
 

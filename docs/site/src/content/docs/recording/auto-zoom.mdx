@@ -82,9 +82,14 @@ With any of the last five, **Zoom** stays dimmed.
 
 ### A clip placed smaller than the canvas
 
-Auto Zoom won't plan a clip that sits smaller than the canvas, such as a screen beside a camera or a picture in picture, because a zoom would fill the canvas. The sheet says "Clip 12 is placed smaller than the canvas; a zoom would fill the canvas. Nest it (Clip ▸ Nest) and run Auto Zoom inside the nest."
+Auto Zoom won't plan a clip scaled below the size a new clip of its file starts at, such as a screen beside a camera or a picture in picture, because a zoom would fill the canvas. That starting size is 100 %, or the scale that fits when the file is bigger than the canvas and [**Fit new clips to canvas**](/projects/background-and-timecode/#fit-new-clips-to-canvas) is on.
 
-The way round this is to zoom inside a [nest](/editing/nests/), then place the nest:
+- A recording smaller than the canvas is fine at 100 %, even though it doesn't fill the canvas.
+- With **Fit new clips to canvas** off, a recording bigger than the canvas is turned away at any scale below 100 %, even one that fills the canvas, such as a 4K recording at 50 % in a 1920 × 1080 project. Turn the option on, then run Auto Zoom.
+
+The sheet says "Clip 12 is placed smaller than the canvas; a zoom would fill the canvas. Nest it (Clip ▸ Nest) and run Auto Zoom inside the nest."
+
+For a clip you do want small, zoom inside a [nest](/editing/nests/), then place the nest:
 
 <Steps>
 
@@ -107,11 +112,13 @@ Auto Zoom groups the recording's activity into visits, and each visit becomes a 
 - **A visit starts** at a click with any button, or at a stretch of typing when **Zoom on typing** is on.
 - **The zoom in** ends on that first click or key, and starts **Arrive:** seconds before it.
 - **A later click or stretch of typing** within **Stay:** of the last activity joins the visit. If it falls outside the middle 60 % of the view, the view pans to it, arriving on the click or first key.
-- **The zoom back out** starts **Stay:** seconds after the last click or the last key of a typing stretch, and takes 0.8 s.
+- **The zoom back out** starts **Stay:** seconds after the last click or the last key of a typing stretch, and takes 0.8 s. It starts sooner [near the end of the clip](#good-to-know).
 - **Scrolling ends a visit.** Three or more wheel events under a second apart count as scrolling, and the zoom back out starts where they start. A click after that begins a new visit.
 - **Visits close together run on.** When one visit would finish zooming out less than a second before the next starts zooming in, the view pans across instead.
 
-The view keeps the canvas's shape and never shows past the edge of the picture, or of a crop on the clip. Near a corner it stops at the corner, so the click sits off centre.
+The view keeps the canvas's shape and stops at the edge of the picture, or of a crop on the clip. Near a corner it stops at the corner, so the click sits off centre.
+
+Where the picture is narrower or shorter than the zoomed view, the view centres on the picture in that direction and the canvas shows on both sides. This happens with a small window recorded at its own size, or a tall window fitted to the canvas. Scale the clip up first, or raise **Zoom:**, to avoid it.
 
 Only what plays counts. A click in a part you've trimmed away is ignored, and everything is placed through the clip's speed and any speed ramp.
 
@@ -147,6 +154,7 @@ Frame Job remembers **Zoom:**, **Arrive:**, **Stay:**, **Follow the cursor while
 ## Good to know
 
 - A click right at the start of a clip has no room before it. The zoom in starts on the clip's first frame and takes its full **Arrive:** time, so it finishes after the click.
+- Near the end of a clip, the zoom back out starts early enough to finish by the clip's end, whatever **Stay:** says. After a zoom in or pan that arrives less than 0.8 s from the end, it starts at once and is shorter than 0.8 s. For the halves of a split clip, the end is the last half's.
 - **Zoom:** multiplies the size the clip is placed at, so a clip already scaled up goes further in than the number suggests.
 - If the menu item is dimmed, check the selection. Recordings of a display or a window made in Frame Job have a cursor file. A camera's clip, a voice-over, a title and a movie from elsewhere don't, and one such clip in the selection is enough to dim it.
 

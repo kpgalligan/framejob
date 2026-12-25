@@ -1,9 +1,10 @@
 ```json screen
 {
   "title": "Transcript tab",
-  "project": "demo",
+  "project": "fillers",
   "steps": [
-    {"call": "select_inspector_tab", "args": {"tab": "transcript"}}
+    {"call": "select_inspector_tab", "args": {"tab": "transcript"}},
+    {"call": "transcript_view", "args": {"wait": 60}}
   ],
   "captures": [
     {"name": "window", "window": "editor"},
@@ -11,7 +12,8 @@
   ],
   "after": [{"call": "select_inspector_tab", "args": {"tab": "clip"}}],
   "expect": [{"capture": "inspector", "visible_text": "Words from"},
-             {"capture": "inspector", "visible_text": "Language"}]
+             {"capture": "inspector", "visible_text": "Language"},
+             {"capture": "inspector", "no_visible_text": "Stop"}]
 }
 ```
 

@@ -59,6 +59,8 @@ Frame Job detects speech in every file with sound when it's imported, on your Ma
 
 Choosing **Speech** saves where that file's speech is in the project, in the same undo step. The preview, every export and an agent then all follow the same stretches. A file keeps the speech it was given and isn't detected again, so another clip of the same file uses the same stretches.
 
+[Paste Attributes](/editing/paste-attributes/) copies the ducking but doesn't save the target file's speech. If that file has none saved, the clip reads **Speech** and ducks nothing, with no warning. Choose **Speech** again on that clip to save it.
+
 **Duck by** is greyed out, so you can't choose **Speech**, in two cases:
 
 - A selected file's speech is still being detected. Try again in a moment.

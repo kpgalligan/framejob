@@ -146,8 +146,8 @@ targets:
           # AppDelegate+Updates.swift compiles only under FRAMEJOB_UPDATER, and
           # Info.plist reads the feed and the EdDSA public key through
           # `:default=` (V-5's pattern), so Debug and Release hold neither.
-          # The public key is the owner's (PUB-8); until it lands it is empty
-          # and dist_check.py's D31 and published_check.py's P20 refuse it.
+          # The public key is the owner's (PUB-8); dist_check.py's D31 and
+          # published_check.py's P20 refuse a build without one.
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FRAMEJOB_UPDATER"
           RC_SPARKLE_FEED_URL: https://github.com/kpgalligan/framejob/releases/latest/download/appcast.xml
           RC_SPARKLE_PUBLIC_KEY: "v0qZeH0YUq+E1zznO2RjbaKZcIMuKSWM1hfEAuz7otI="

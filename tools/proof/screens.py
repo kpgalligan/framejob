@@ -122,6 +122,13 @@ ANALYSIS_HOLD = ("RCDevAnalysisHold", "600")
 # sizes as a Retina one with no window moved; a capture whose answered `scale`
 # is not 2 fails its screen. P2 counts it pinned.
 CAPTURE_SCALE = ("RCDevCaptureScale", "2")
+# The app opens a window no taller than 85 % of its screen, so on a short display
+# the inspector's captures lost the rows their pages are about. `demo_prepare`,
+# which this switch unlocks and nothing else reads, gives every project's window
+# the size the 960 × 540 fixtures open at on a tall one: 960 + the inspector's
+# 304, and 540 + the toolbar's 44 + the timeline's 300.
+WINDOW_DRIVER = ("RCDevDemoDriver", "YES")
+WINDOW_SIZE = {"width": 1264, "height": 884}
 WINDOWS = ("welcome", "settings", "editor", "sheet", "recorder")
 REGIONS = ("toolbar", "preview", "inspector", "timeline")
 NEW_RECORDING = ["File", "New Recording…"]
@@ -274,9 +281,6 @@ NOT_SHOWN = {
     "RCDevTipsSuite": "a dev launch default that moves the contribution reminder's counting "
                       "keys into a named `framejob.` suite and counts the instance, for "
                       "`tips_proof.py` L4 and L5 (TIP-7); no screen launches with it",
-    "RCDevDemoDriver": "a dev launch default that turns on the demo driver's three tools "
-                       "(DemoDriver.swift, spec §11 FV-1), read from the argument domain only; "
-                       "no screen launches with it",
     "FrameJobCompositorTiming": "a diagnostic switch for the compositor's timing log; nothing "
                                "on screen reads it",
     "RCFFmpegImport": "the opt-in ffmpeg rewrap policy, read at import; the fixtures import "
@@ -392,6 +396,10 @@ KNOWN = {
     # prose names the three per capture.
     "deliberate: MediaPane.bar's 10 pt overhang": {
         "kind": "outside_superview", "class": "BarView", "overhang": [10, 0, 10, 0]},
+    # AppKit's own caret, there while a field has the keys: `demo_prepare` makes
+    # the window key, so 11d's find field shows one.
+    "AppKit's caret, not the app's layout": {
+        "kind": "ambiguous", "class": "NSTextInsertionIndicator"},
 }
 
 FIXTURES = {
@@ -508,6 +516,7 @@ def launch(app, out, look=None):
         argv += [f"-{APPEARANCE_KEY}", look]
     argv += [f"-{ANALYSIS_HOLD[0]}", ANALYSIS_HOLD[1]]
     argv += [f"-{CAPTURE_SCALE[0]}", CAPTURE_SCALE[1]]
+    argv += [f"-{WINDOW_DRIVER[0]}", WINDOW_DRIVER[1]]
     socket_path = scratch_socket()
     env = bounded.child_env({"RC_AGENT_SOCKET": socket_path})
     env.pop("ANTHROPIC_API_KEY", None)
@@ -1377,7 +1386,7 @@ class Run:
             declared |= set(re.findall(r'id: "([a-z]+\.[a-zA-Z._]+)", title:', text))
             literals |= set(re.findall(r'static let \w*Key = "((?:FrameJob|RC)[^"]*)"', text))
         pinned = {key for key, _ in PINS} | {APPEARANCE_KEY, ANALYSIS_HOLD[0],
-                                               CAPTURE_SCALE[0]}
+                                               CAPTURE_SCALE[0], WINDOW_DRIVER[0]}
         problems = []
         if declared != set(SECTIONS):
             problems.append(f"sections in app/Sources but not SECTIONS "
@@ -1458,6 +1467,7 @@ class Run:
         if project:
             path, ids = self.fixture(project)
             self.call("open_project", {"path": path})
+            self.call("demo_prepare", dict(WINDOW_SIZE, project=path))
         if any(isinstance(s, dict) and s.get("call") == "perform_menu_item"
                and (s.get("args") or {}).get("path") == NEW_RECORDING
                for s in front.get("steps", []) or []):

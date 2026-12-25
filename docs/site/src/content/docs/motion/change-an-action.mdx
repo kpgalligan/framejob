@@ -57,11 +57,10 @@ On the timeline the readout floats above the clip and gives timeline times. In t
 
 ## Drag in the Clip tab's lane
 
-The lane moves and resizes bands as the timeline does, with the same limits. It differs in three ways:
+The lane moves and resizes bands as the timeline does, with the same limits. It differs in two ways:
 
 - It selects the action when you let go, where the timeline selects when you press. A click and a drop both select, and both move the playhead to the action's end.
 - A locked track doesn't stop a click or a drag here.
-- It shows a zero-length action, which the timeline doesn't draw.
 
 ## Type a start, length or curve
 
@@ -113,7 +112,6 @@ A Speed action can't be removed if the clip would then run out of media. The mes
 
 - Moving, resizing or removing a Speed action re-times the captions on a Captions track that sit wholly inside a clip with sound, in the same undo step. The step's name gains "and Re-time Captions". A caption whose speech the clip no longer plays is removed. See [Captions follow a speed change](/speed/captions-and-speed/).
 - With words selected in the [Transcript tab](/captions/transcript-tab/), <kbd>⌫</kbd> removes those words, not the action.
-- In the Clip tab's lane, a zero-length action draws as a band 2 pt wide. You can click it to select it, but it doesn't drag. The timeline doesn't draw it at all.
 - Clicking a band on a clip in a multi-clip selection selects that clip alone.
 
 ## With an agent

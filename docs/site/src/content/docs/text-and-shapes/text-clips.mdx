@@ -25,7 +25,7 @@ Press <kbd>T</kbd>, or click **Add Text** in the timeline bar, the **Aa** button
 
 The new clip reads "Title" in Source Sans 3 Bold at 72 px, in white, centred on the canvas, and it lasts 5 seconds. For a look sized to your canvas, use a [preset](/text-and-shapes/text-presets/).
 
-It lands at the playhead on the front-most track if it fits there, and on a new track in front of everything if it doesn't. Either way it's one undo step, **Add Text**. With a [nest](/editing/nests/) open, the front-most track is the nest's own.
+It lands at the playhead on the front-most track if the [overlap rule](/editing/how-edits-work/#the-overlap-rule) allows it there, and on a new track in front of everything if it doesn't. A small overlap is allowed, so near the end of a movie on the front-most track, the title goes on the movie's own track and the movie dissolves into it. Either way it's one undo step, **Add Text**. With a [nest](/editing/nests/) open, the front-most track is the nest's own.
 
 The clip comes in selected, so the canvas shows its handles and the **Clip** tab opens on its **Text** sub-tab. If the inspector is showing **Transcript** or **Assistant**, it stays there.
 
@@ -71,6 +71,8 @@ The sub-tab shows only when every selected clip is a text clip. With several sel
 A text clip also has a **Picture** sub-tab, with these sections in this order:
 
 - [Transform](/canvas/transform/), for position, scale, rotation and opacity
+- [3D Camera](/canvas/film-in-3d/)
+- [3D Look](/canvas/film-in-3d/#light-and-finish)
 - [Behind Subject](/effects/text-behind-subject/), which isn't shown while a nest is open
 - [Hide While Silent](/effects/hide-while-silent/)
 - [Shadow](/effects/shadow/)
@@ -83,7 +85,7 @@ Crop, Corner Radius, Chroma Key and Background aren't offered, because they work
 
 ## With an agent
 
-`add_text_clip` needs a track and a time. It can also set the length, 5 seconds if left out, and the words and the whole look in the same call. Unlike <kbd>T</kbd>, it doesn't fall back to a new track: if the clip would overlap another, Frame Job won't add it.
+`add_text_clip` needs a track and a time. It can also set the length, 5 seconds if left out, and the words and the whole look in the same call. Unlike <kbd>T</kbd>, it doesn't fall back to a new track: if the clip would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule), Frame Job won't add it. A smaller overlap is accepted and gets a Cross Dissolve.
 
 `set_text` changes any mix of a clip's words and typography in one undo step. An agent isn't held to the ranges of the inspector's fields, so a size above 800 px is fine, for example. Position and scale go through `set_video`. Word timings sent for a caption must match its number of words, or the call fails and gives both numbers. See [Tools: adding clips](/mcp/tools-adding-clips/#add_text_clip) and [Tools: text, shapes and clip names](/mcp/tools-clip-properties/#set_text).
 

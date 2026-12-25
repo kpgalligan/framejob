@@ -107,7 +107,7 @@ means this file. The rules every op shares are §6a.
   (`active_scale` 1.0–1.5, colours 0–1, a negative pill padding or radius, `pause_dim` 0–1 — format
   version 12, §11 W-12: `text.word_style.pause_dim must be between 0 and 1, not 2`). The check runs on what
   the caller sent; the word times are then snapped to the grid, nearest, a negative one staying
-  negative. A content edit that changes the count sends `words: []` in the same patch.
+  negative. A content edit that changes the count sends `words` in the same patch: `[]`, or one timing per word of the new content.
 - **`set_graphic {clips, patch, schema?}`** — Patches each graphic clip's `name`, `width`, `height`,
   `length` (`null`: it ends with the clip, `in` + the clip's duration — G-9·c; else snapped nearest,
   at least one frame) and `props`, which merges key by key: a value is stored in the key's own slot

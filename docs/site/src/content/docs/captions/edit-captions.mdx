@@ -63,7 +63,7 @@ When a speed-up or a ramp makes a clip play further into its file, the new part 
 
 ## Word timings for agents
 
-An agent can do two things here that the inspector can't: rewrite a page's word timings, and change its word style, both with `set_text`. Frame Job won't take a set of timings that doesn't have exactly one timing for each word of the page, so a change to the number of words has to clear the timings in the same call. Word timings can't be animated with an action. See [Word timings and word style](/mcp/tools-clip-properties/#word-timings-and-word-style).
+An agent can do two things here that the inspector can't: rewrite a page's word timings, and change its word style, both with `set_text`. Frame Job won't take a set of timings that doesn't have exactly one timing for each word of the page. So a call that changes the number of words must also send a timing for every word of the new text, or clear the timings. Word timings can't be animated with an action. See [Word timings and word style](/mcp/tools-clip-properties/#word-timings-and-word-style).
 
 ## Good to know
 

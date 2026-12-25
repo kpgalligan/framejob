@@ -72,9 +72,9 @@ copy, a `codesign`, the offset not found) is a scored FAIL naming it. Each
 case's directory is removed after scoring. The last line is
 `dist_check_mutants: <passed>/39`; the exit is 0 only at 39/39.
 
-The control needs a Distribution build whose `SUPublicEDKey` passes D31: until
-the owner's key lands, build Distribution with a stand-in 32-byte key on the
-command line (`RC_SPARKLE_PUBLIC_KEY=AAAA…AAA=`, `tools/proof/README.md`).
+The control needs a Distribution build whose `SUPublicEDKey` passes D31, as the
+owner's key in `project.yml` does. In a tree without one, build Distribution
+with a stand-in 32-byte key on the command line (`RC_SPARKLE_PUBLIC_KEY=AAAA…AAA=`, `tools/proof/README.md`).
 """
 
 import argparse

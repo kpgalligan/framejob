@@ -12,7 +12,7 @@ The Volume section sets a clip's level and tells you how loud the clip is before
 
 <Shot
   name="09-clip-sound.inspector"
-  alt="The Volume section open on the Sound tab: the Volume slider and a field at 100%, Gain +0.0 dB, Loudness and At volume both −21.8 LUFS · −20.8 dBTP, an unticked Mute box, the Normalize row, and the Normalize and Enhance Voice buttons."
+  alt="The Volume section open on the Sound tab: the Volume slider and a field at 100%, Gain +0.0 dB, and Loudness and At volume rows with matching LUFS and dBTP figures. Below them are an unticked Mute box, the Normalize row, and the Normalize and Enhance Voice buttons."
 />
 
 ## Set the volume
@@ -59,12 +59,14 @@ A clip at another speed, or a ramped one, reads within about 0.5 LU of what play
 
 The fast reading can't hear EQ, Hum, Voice Isolation, Noise Reduction, the Gate, the Leveler, the De-esser, the Compressor or a Voice Effect. On a clip using any of them, from its start or switched on by an action part-way through:
 
-- If [Normalize](/audio/normalize/) in Loudness mode or [Enhance Voice](/audio/enhance-voice/) has measured the clip as it is now, the row reads that measurement.
+- If [Normalize](/audio/normalize/) in Loudness mode, [Enhance Voice](/audio/enhance-voice/), or [Match Audio](/audio/match-audio/) with **Loudness** on has measured the clip as it is now, the row reads that measurement. Match Audio measures the clips it matches this way, not the reference.
 - Otherwise the figure is the one before the processing and starts with "≈". Its tooltip says so.
 
 On a clip where an action switches a [limiter](/audio/limiter/) on or off, that measurement only holds at the **Volume** and **Limiter** it was made at, because how hard an action's limiter works depends on the clip's volume. Change either, and the row shows "≈" again, its tooltip saying the action's limiter hasn't been measured at this volume.
 
-**At volume** doesn't measure on its own, so "≈" stays until you press one of those two.
+**At volume** doesn't measure on its own, so "≈" stays until you use one of those three.
+
+The measurement isn't saved with the project. Frame Job also drops it when it finishes measuring another file, such as one you've just imported, or finishes rendering a clip's sound in the background. So "≈" can come back on a clip you haven't changed. The clip still plays the same. Pressing **Normalize** in Loudness mode measures it again, and sets its volume for the target as usual.
 
 ### What the readouts can show instead
 

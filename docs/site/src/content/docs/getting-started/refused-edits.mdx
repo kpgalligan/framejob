@@ -15,7 +15,7 @@ Frame Job has rules that keep a project sound, such as how far two clips may ove
 | --- | --- |
 | A beep and a **Refused:** line at the foot of the inspector | A rule wouldn't allow the edit |
 | A clip animates back to the last place it was allowed | The rules wouldn't allow the drop |
-| A beep and no message | The edit would have changed nothing |
+| A beep and no message | The edit would have changed nothing, or a rule stopped it while the [inspector was hidden](#a-beep-with-no-message) |
 | An error alert | Frame Job couldn't use the request at all |
 
 Only a drop can still move the clip, to the last allowed place on its way. None of the others changes the project or makes an undo step.
@@ -43,6 +43,8 @@ While you drag, positions the rules don't allow are skipped and the clip waits a
 ## A beep with no message
 
 An edit that would change nothing beeps but shows no message, because no rule was broken. A slip does this when the clip is already at the end of its footage, and **Edit ▸ Paste Attributes** does it on clips that already have the copied look.
+
+With the inspector hidden, a refused edit is only a beep too, because the **Refused:** line is inside the inspector. Choose **View ▸ Show Inspector** (<kbd>⌥⌘I</kbd>) before you change anything else, and the line is there to read.
 
 ## An error alert
 

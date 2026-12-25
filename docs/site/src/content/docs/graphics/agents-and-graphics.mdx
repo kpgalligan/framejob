@@ -130,7 +130,7 @@ Frame Job won't place the clip when:
 - The module doesn't compile. The error gives its first problem.
 - A `meta` value it would use isn't a whole number in range. The error names the key.
 - The canvas is wider or taller than 8192 pixels and no size was given. The error names the canvas.
-- The clip would overlap another one on the track, as for any clip.
+- The clip would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) on the track, as for any clip. A smaller overlap is accepted and gets a Cross Dissolve.
 
 ## Change a clip
 

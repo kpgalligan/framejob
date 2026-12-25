@@ -209,7 +209,7 @@ It won't place the clip when:
 - The module isn't in the folder, or doesn't compile. The error lists what the folder holds, or gives the first compile error.
 - A `meta` value it would use isn't a whole number in range.
 - The canvas is wider or taller than 8192 pixels and no size was given.
-- The clip would overlap another one on the track, as for any clip.
+- The clip would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) on the track, as for any clip. A smaller overlap is accepted and gets a Cross Dissolve.
 
 ## `set_graphic`
 

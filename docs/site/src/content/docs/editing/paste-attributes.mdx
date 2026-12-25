@@ -38,7 +38,7 @@ Each group replaces the target's whole group, so it isn't a merge. A shadow on t
 
 | Group | What travels | What the target keeps |
 | --- | --- | --- |
-| **Video** | Everything about the picture: position, scale, rotation, opacity, crop, corner radius, blend mode, shadow, reflection, filters, spotlight, obscure regions, chroma key, Remove Background, Text Behind Subject, Hide While Silent, motion presets, motion blur, the grade and its look, and the [drawn cursor's](/recording/cursor-settings/) settings | Nothing, apart from an adjustment clip's [qualifier](#adjustment-clips-and-qualifiers), a text, shape, graphic or adjustment clip's own crop, corner radius and chroma key, and a nest clip's own corner radius and chroma key, which it has no section for. A nest clip takes the crop. |
+| **Video** | Everything about the picture: position, scale, rotation, opacity, crop, corner radius, blend mode, shadow, reflection, filters, spotlight, obscure regions, chroma key, Remove Background, Text Behind Subject, Hide While Silent, motion presets, motion blur, [Film in 3D](/canvas/film-in-3d/) with its camera and look, the grade and its look, and the [drawn cursor's](/recording/cursor-settings/) settings | Nothing, apart from an adjustment clip's [qualifier](#adjustment-clips-and-qualifiers), a text, shape, graphic or adjustment clip's own crop, corner radius and chroma key, and a nest clip's own corner radius and chroma key, which it has no section for. A nest clip takes the crop. |
 | **Audio** | Everything about the sound: volume, Mute, fades and their shapes, pan, Mix to mono, channels, Keep pitch, ducking, noise reduction, voice isolation, EQ, hum removal, gate, de-esser, leveler, compressor, limiter and voice effects | Nothing |
 | **Text** | Font, size, colours, alignment, spacing, case, outline, backdrop, text box width, reveal animation and word caption style | Its own words and their timings |
 | **Shape** | Fill, stroke, gradient, corner radius and arrowheads | Its kind, its size and the end points of a line |
@@ -48,6 +48,8 @@ The Video group includes position and scale. Pasting onto a clip you've already 
 :::
 
 A look's `.cube` file comes along too, so a grade pasted from another project keeps its LUT.
+
+[Duck by Speech](/audio/duck-by-speech/) copies its settings, not the speech. If the target's file has no saved speech, the clip reads **Speech** in **Duck by** but ducks nothing, with no warning. Choose **Speech** again on that clip to save its file's speech.
 
 ## What stays on the target
 
@@ -80,11 +82,11 @@ Some picture settings can't land on some kinds of clip. When one can't, Frame Jo
 
 | The target | Can't take |
 | --- | --- |
-| An adjustment clip | Blur, sharpen or pixelate filters, a blend mode, Remove Background, Text Behind Subject, motion blur |
+| An adjustment clip | Blur, sharpen or pixelate filters, a blend mode, Remove Background, Text Behind Subject, motion blur, Film in 3D |
 | A nest clip | A blend mode, Remove Background, Text Behind Subject, Hide While Silent, motion blur unless the pasted settings film it in 3D |
 | A text, shape or graphic clip | Remove Background |
 | A movie clip or freeze frame | Remove Background with its subject set to Foreground, which only an image clip can take |
-| Any clip except a text or adjustment clip | A crop that would leave nothing of it, such as one copied from a much larger source |
+| A movie clip, freeze frame, image clip or nest clip | A crop that would leave nothing of it, such as one copied from a much larger source |
 
 To get past one, take the setting off the copied clip, copy it again and paste, or select only the clips that can take it.
 

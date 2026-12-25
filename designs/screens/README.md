@@ -61,7 +61,9 @@ screens run in name order.
   step runs once per look; a capture that answers any other appearance fails the
   screen. Both instances are launched with `-RCDevCaptureScale 2` (spec §11
   #539), so every capture is drawn at 2× whatever display its window opened on;
-  a capture that answers any other `scale` fails the screen.
+  a capture that answers any other `scale` fails the screen. An editor window is
+  sized to 1264 × 884 pt by `demo_prepare` (`-RCDevDemoDriver YES`) as each
+  project opens, because the app opens one no taller than 85 % of its screen.
 - `after`: steps run after the captures, to put the app back — `cancel_sheet`
   for a screen that opened a sheet. A screen that leaves a sheet attached fails.
 - `expect`: `{"capture", "visible_text" | "no_visible_text"}`, checked on every

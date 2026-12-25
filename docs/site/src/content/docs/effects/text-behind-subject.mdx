@@ -44,7 +44,7 @@ The item is greyed while a [nest](/editing/nests/) is open, and when no such cli
 
 ## Behind subject by hand
 
-Any clip that draws can go behind a subject, except an adjustment clip or a nest clip.
+Any clip that draws can go behind a subject, except an adjustment clip, a nest clip or a clip with [Film in 3D](/canvas/film-in-3d/) on.
 
 <Steps>
 
@@ -56,7 +56,7 @@ Any clip that draws can go behind a subject, except an adjustment clip or a nest
 
 </Steps>
 
-The section comes right after **Transform** and is closed by default, and its header reads "on" or "off". The box is off by default and shows as mixed over a selection that disagrees. Changing it is one undo step, **Behind Subject**, and **Reset** turns it off.
+The section comes after **Transform**, **3D Camera** and **3D Look** and is closed by default, and its header reads "on" or "off". The box is off by default and shows as mixed over a selection that disagrees. Changing it is one undo step, **Behind Subject**, and **Reset** turns it off.
 
 With one clip selected and the box on, the section says "No cut-out clip is behind it at the playhead." when nothing cuts the clip there.
 
@@ -69,6 +69,8 @@ The section isn't offered while a nest is open.
 A clip with **Behind subject** on is cut, at every moment, by the subject of every cutout clip on a track behind it. Any clip with Remove Background on counts, with **Background** set to **Remove** or **Keep**.
 
 Track order decides it. A cutout clip on a track in front of the clip doesn't cut it.
+
+A cutout clip [filmed in 3D](/canvas/film-in-3d/#good-to-know), or inside a nest that is, doesn't cut a title in front of that card, and the title draws whole. Turning on Film in 3D changes nothing until the camera, **Brightness**, **Bloom**, **Exposure (EV)** or **Shoulder** leaves its default. To film the two together, [nest them and film the nest](/canvas/film-in-3d/#film-a-nest-as-one-card): on one card, the person still cuts the title.
 
 Where no mask is drawn yet, or no subject is found, the clip draws whole. See [How the masks are made](/effects/remove-background/#how-the-masks-are-made).
 

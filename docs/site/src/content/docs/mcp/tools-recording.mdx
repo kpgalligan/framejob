@@ -129,7 +129,7 @@ Plans screencast zooms from the clicks and typing in a recording's cursor file, 
 | `from` | integer | No | Plans only clicks and typing at or after this time, in ticks. With `replace`, removes only zooms that meet the `from` to `to` window. |
 | `to` | integer | No | Plans only before this time, in ticks. |
 
-Each zoom is an ordinary action, the shape `add_zoom_action` makes, so it can be edited like any other. A visit starts at a click, or at a stretch of typing aimed at the last click before it. It zooms in `lead` seconds before that and back out over 0.8 seconds, `stay` seconds after the last activity. [How a visit is planned](/recording/auto-zoom/#how-a-visit-is-planned) has the rest.
+Each zoom is an ordinary action, the shape `add_zoom_action` makes, so it can be edited like any other. A visit starts at a click, or at a stretch of typing aimed at the last click before it. It zooms in `lead` seconds before that and back out over 0.8 seconds, `stay` seconds after the last activity, or sooner so that it finishes by the clip's end. [How a visit is planned](/recording/auto-zoom/#how-a-visit-is-planned) has the rest.
 
 Halves of a split are planned as one, and nothing straddles a cut. See [Across a split](/recording/auto-zoom/#across-a-split). A planned zoom that meets an action already on the clip is dropped. `replace` removes only zooms, never any other action. A clip that already has a shutter keeps it.
 
@@ -144,7 +144,7 @@ It returns what any edit returns, and adds:
 | `blurred` | How many clips were given `motion_blur`. |
 | `actions` | A list of `{clip, at, duration, kind}`, with `at` in clip ticks and `kind` one of `in`, `pan`, `follow` or `back`. |
 
-Besides [the shared rules](#the-tools-that-work-from-a-cursor-file), it won't run when a number is out of range, a clip has no picture, or a clip is placed smaller than the canvas. For that last one, nest the clip, open the nest with `set_scope` and call `auto_zoom` inside it.
+Besides [the shared rules](#the-tools-that-work-from-a-cursor-file), it won't run when a number is out of range, a clip has no picture, or a clip is [scaled below the size a new clip of its file starts at](/recording/auto-zoom/#a-clip-placed-smaller-than-the-canvas). For that last one, nest the clip, open the nest with `set_scope`, scale the clip back up with `set_video` and call `auto_zoom` inside it. If the clip already fills the canvas and is turned away only because **Fit new clips to canvas** is off, call `set_canvas` with `fit_new_clips: true` instead.
 
 ## `add_shortcut_overlays`
 

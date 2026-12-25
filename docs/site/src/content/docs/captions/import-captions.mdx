@@ -91,7 +91,7 @@ A file in an older encoding other than Windows-1252 or Latin-1 comes out with th
 
 ## With an agent
 
-`import_captions` can put the captions on a track that already exists, which the menu can't. Captions that would overlap something on that track are dropped, so leaving it to make a new track is the safer choice. It reports what landed and each malformed entry by line. See [`import_captions`](/mcp/tools-captions/#import_captions).
+`import_captions` can put the captions on a track that already exists, which the menu can't. Captions that would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) there are dropped. One that overlaps a neighbour by up to half of the shorter clip is placed, and the later of the two gets a Cross Dissolve. Leaving it to make a new track is the safer choice. It reports what landed and each malformed entry by line. See [`import_captions`](/mcp/tools-captions/#import_captions).
 
 ## Related
 

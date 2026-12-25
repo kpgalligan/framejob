@@ -16,7 +16,7 @@ Curves change the picture's tones with points on a line. Use **Master** for cont
 
 <Shot
   name="05g-clip-curves.inspector"
-  alt="The Curves section open on the Color tab. Six cells read Master, Red, Green, Blue, Hue and Sat, with Master chosen and a dot under Master and Red. Below them a square plot shows a gentle S-curve in black through four points, with the changed Red curve as a faint line behind it. Under the plot are empty In and Out fields and a greyed Delete button."
+  alt="The Curves section open on the Color tab. Six cells read Master, Red, Green, Blue, Hue and Sat, with Master chosen and a dot under Master and Red, above a square plot with a gentle S-curve through four points, the changed Red curve as a faint line behind it, and empty In and Out fields beside a greyed Delete button."
 />
 
 ## The Curves section
@@ -178,7 +178,7 @@ Selecting another clip deselects the point.
 
 An agent writes a whole channel at once as a list of 2 to 16 points, and that list replaces the channel. Sending `null` for a channel removes its curve, and a list that changes nothing is stored as no curve.
 
-A drag stops at a limit, but an agent's value outside the limits gets an error and the curve stays as it was. An action's end is the exception: the value is kept, and it's moved to the nearest limit as the action plays. See [Tools: picture and grade](/mcp/tools-set-video/#curves).
+A drag stops at a limit, but an agent's value outside the limits gets an error and the curve stays as it was. An action's end is the exception: a value outside the limits is no error there, and it's moved to the nearest limit as the action plays. A list that still can't make a curve is dropped, so the action ends with that curve straight. That's a list with fewer than 2 or more than 16 points, or one whose points don't rise from left to right after the move, such as two points past the right edge. [Hue curves](/color/hue-curves/#with-an-agent) have one more case. See [Tools: picture and grade](/mcp/tools-set-video/#curves).
 
 ## Related
 

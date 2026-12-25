@@ -122,7 +122,7 @@ It measures the clip before any of its settings, then writes ordinary settings y
 | Setting | When | What it sets |
 | --- | --- | --- |
 | EQ | Always | The **Rumble Cut** high-pass, 80 Hz at 24 dB/octave. The EQ's other slots stay. |
-| Voice isolation and gate | When the pauses' floor is less than 45 dB under the clip's loudness | Isolation at 0.8, or noise reduction at 0.5 where isolation can't serve the clip (a speed other than 1, a ramp or a freeze). The gate opens 10 dB above the pauses' median true peak, held to −40 to −6 relative to the loudness. With quiet pauses all three are off, and with under 0.5 s of pause they're left as they are. |
+| Voice isolation and gate | When the pauses' floor is less than 45 dB under the clip's loudness | Isolation at 0.8 with noise reduction off, at any speed. The gate opens 10 dB above the pauses' median true peak, held to −40 to −6 relative to the loudness. With quiet pauses all three are off, and with under 0.5 s of pause they're left as they are. |
 | Leveler | When the speech's short-term loudness range is over 6 LU | The leveler at its defaults, otherwise off. With under 3 s of speech it's left as it is. |
 | De-esser | When at least 5% of the speech has its 6 kHz band within 10 dB of the loudness | The de-esser at its defaults, otherwise off. |
 | Compressor | Always | 3:1 at the speech's median true peak, with makeup that gives back what it takes. |

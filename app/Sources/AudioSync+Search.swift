@@ -168,7 +168,7 @@ extension AudioSync {
     }
 
     /// "no matching sound found between clip A and clip N: in the played
-    /// windows, moving clip N by +0.77 s (confidence 4.31) or −12.40 s (3.90);
+    /// windows, moving clip N by −12.40 s (confidence 4.31) or +0.77 s (3.10);
     /// in the whole files, …. A match applies on its own at …. Either counts
     /// only when the two waveforms line up there (…)." — every search that ran
     /// with its candidates, and the rule printed from its constants; "…: too

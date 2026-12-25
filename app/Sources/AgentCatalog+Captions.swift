@@ -31,8 +31,9 @@ extension AgentServer {
     static let textWordsClause: String =
         ", case (as_written|upper — applied before layout; it never changes the word count), "
         + "words (one {start, end} per whitespace token of content, in clip ticks, or [] for "
-        + "an untimed page — a content change that alters the count must send words: [] in "
-        + "the same patch), word_style (null or {mode: highlight|build, active_color, "
+        + "an untimed page — on a timed page a content change that alters the count must send "
+        + "words in the same patch: one per token of the new content, or []), "
+        + "word_style (null or {mode: highlight|build, active_color, "
         + "active_scale 1–1.5, active_pill {color, padding, radius, glide}, spoken_color, "
         + "upcoming_color, active_fill, pause_dim 0–1} — how the word being said is drawn; it "
         + "replaces animation. Three looks, each off by default: active_pill.glide (true|false) "

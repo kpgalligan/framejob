@@ -49,8 +49,8 @@ until two to four microphones are ticked and each has a face of its own.
 
 Under the grid, one muted summary says what Make would do. The fixture's movie does not fill
 the frame on either side, so no clip is a full-frame picture and nothing is to be analysed: here
-it reads "Makes a 540 × 960 version. Keeps 4 clips as placed." (the movie, the title, the
-graphic and the shape). With a full-frame movie whose analysis is still to be made it reads
+it reads "Makes a 540 × 960 version. Keeps 3 clips as placed. Re-sizes 1 graphic to the new canvas."
+(the movie, the title and the shape are kept; the graphic fills the old canvas). With a full-frame movie whose analysis is still to be made it reads
 "Finds the faces, people and shot changes in 1 file on this Mac first, then makes a 540 × 960
 version."; with the analysis cached, "Reading the analysis…" for a moment and then, for example,
 "Makes a 540 × 960 version. Follows 1 clip. Adds a Backgrounds track for the blurred copy.",

@@ -14,7 +14,8 @@
 //
 // `render` is required and must return a string starting with `<svg`;
 // `meta` and `schema` are optional (`{}` when absent). `frame` is an integer
-// counted from the clip's first frame.
+// counted from the graphic's first frame: a new clip starts at 0, and a clip
+// trimmed at the front, or split off, starts at a later one.
 
 /** What a render is drawing into. */
 interface Ctx {
@@ -22,7 +23,10 @@ interface Ctx {
   readonly fps: number;
   /** `frame / fps`, in seconds. */
   readonly time: number;
-  /** The clip's length in frames. */
+  /**
+   * The graphic's length in frames: the clip's length plus anything trimmed
+   * from its front, unless the clip sets a `length` for it.
+   */
   readonly durationInFrames: number;
   /** `frame / max(1, durationInFrames - 1)`, clamped to 0–1. */
   readonly progress: number;
@@ -40,6 +44,10 @@ interface Meta {
   name?: string;
   /** The default length of a new clip, in frames. */
   durationInFrames?: number;
+  /** The width a new clip draws at, a whole number 1–8192; else the canvas's. */
+  width?: number;
+  /** The height a new clip draws at, a whole number 1–8192; else the canvas's. */
+  height?: number;
   /** The Insert ▸ Graphic… dialog's category for it; else "Other". */
   category?: string;
   /** One line shown under the dialog's preview. */

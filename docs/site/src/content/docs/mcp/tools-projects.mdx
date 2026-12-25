@@ -124,7 +124,7 @@ While a nest is open, `project` is that nest seen as a project. See [Editing ins
 
 ## `undo`
 
-Undoes one step, as [**Edit ▸ Undo**](/getting-started/undo-and-saving/#undo-and-redo) (<kbd>⌘Z</kbd>) does. Every tool that edits makes exactly one step, so one `undo` walks back exactly one call. The history is the project's, so a step you made by hand counts as well.
+Undoes one step, as [**Edit ▸ Undo**](/getting-started/undo-and-saving/#undo-and-redo) (<kbd>⌘Z</kbd>) does. Every tool that edits makes exactly one step, so one `undo` walks back exactly one call. The exception is `record_screen`, which can make [several](/mcp/tool-calls/#one-call-one-undo-step). The history is the project's, so a step you made by hand counts as well.
 
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |

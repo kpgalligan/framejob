@@ -107,8 +107,8 @@ because this file had passed the spec's ~500-line split rule (#548).
   choice:** the best candidate when its z ≥ 6 and it stands at least 1.5 above the second (or
   there is no second), chosen "by confidence"; otherwise the near placement when its z ≥ 4,
   chosen "by placement"; otherwise nothing. **The refusal**, when no search chooses: "no matching
-  sound found between clip A and clip N: in the played windows, moving clip N by +0.77 s
-  (confidence 4.31) or −12.40 s (3.90); in the whole files, …. A match needs confidence ≥ 6 and
+  sound found between clip A and clip N: in the played windows, moving clip N by −12.40 s
+  (confidence 4.31) or +0.77 s (3.10); in the whole files, …. A match needs confidence ≥ 6 and
   1.5 above the next candidate, or ≥ 4 within 3 s of where clip N sits now." — each search that
   ran, with its candidates as the frame-snapped move each would make, and the rule printed from
   the constants; with no candidate in any search, "…: too little room to compare their sound."

@@ -222,8 +222,8 @@ extension AgentServer {
                     + "use an action's set_action_end: volume, mute, the fades and every key the "
                     + "sound's effects read animate there (pan, mono, channels, eq, hum, "
                     + "noise_reduction, gate, leveller, de_esser, compressor, limiter, "
-                    + "isolation); duck, "
-                    + "keep_pitch, the fade shapes and voice are this tool's alone.",
+                    + "isolation); a fade shape in an end replaces the clip's once the action "
+                    + "ends; duck, keep_pitch and voice are this tool's alone.",
                 ["clips": clipsDescription, "patch": audioPatchDescription]),
             opTool(
                 "set_text",

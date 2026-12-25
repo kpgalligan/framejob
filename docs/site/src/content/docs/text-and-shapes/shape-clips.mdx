@@ -33,7 +33,7 @@ A shape clip draws a rectangle, an ellipse, a line or an arrow over your video. 
 
 **Add Shape** has no menu item and no key. **Clip ▸ Add Background ▸ Solid Color** also makes a shape clip, a white rectangle the canvas's size on a new track at the back. See [Backgrounds](/canvas/backgrounds/).
 
-The shape goes on the front-most track if there's room at the playhead, and otherwise on a new track in front of everything. With a [nest](/editing/nests/) open, it goes in the nest. Adding it is one undo step, named after the kind, such as "Add Rectangle".
+The shape goes on the front-most track at the playhead if the [overlap rule](/editing/how-edits-work/#the-overlap-rule) allows it there, and otherwise on a new track in front of everything. A small overlap is allowed, so near the end of a movie on the front-most track, the shape goes on the movie's own track and the movie dissolves into it. With a [nest](/editing/nests/) open, it goes in the nest. Adding it is one undo step, named after the kind, such as "Add Rectangle".
 
 A new shape:
 
@@ -85,6 +85,8 @@ A box resize always changes the clip itself, even with an [action](/motion/actio
 A shape clip has three sub-tabs: **Shape**, **Picture** and **Clip**. Its **Picture** sub-tab has these sections, in this order:
 
 - [Transform](/canvas/transform/)
+- [3D Camera](/canvas/film-in-3d/)
+- [3D Look](/canvas/film-in-3d/#light-and-finish)
 - [Behind Subject](/effects/text-behind-subject/), on the top-level timeline only, so not while a nest is open
 - [Hide While Silent](/effects/hide-while-silent/)
 - [Shadow](/effects/shadow/)

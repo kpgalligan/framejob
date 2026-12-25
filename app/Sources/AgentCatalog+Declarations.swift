@@ -140,11 +140,12 @@ extension AgentServer {
     /// bound the APP enforces and the core's kind does not, because a schema
     /// wider than what is accepted is the one direction that costs a caller
     /// a call it cannot make. What is NOT here is the "at least one of"
-    /// guard four tools carry (`set_track`, `set_marker`, `set_canvas`,
-    /// `set_transition_style` each refuse a call that names none of their
-    /// optional keys): it is a rule about the CALL rather than about an
-    /// argument, no shape in `Subject` addresses it, and every tool that has
-    /// one says so in its own prose.
+    /// guard some tools carry (`set_track`, `set_marker`, `set_canvas`,
+    /// `set_transition_style`, `set_enabled`, `set_action` and `set_speed`
+    /// each refuse a call that names none of those optional keys): it is a
+    /// rule about the CALL rather than about an argument, no shape in
+    /// `Subject` addresses it, and the refusal names the keys the call
+    /// could have sent.
     ///
     /// **What is deliberately NOT here.** The argument vocabulary is lenient
     /// in ways no tool has ever declared — a lone id read as a one-element

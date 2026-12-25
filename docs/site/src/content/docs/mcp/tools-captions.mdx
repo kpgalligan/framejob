@@ -193,7 +193,7 @@ They're ordinary text clips in the Caption preset, so they burn in on export wit
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `path` | string | Yes | The absolute or `~` path to the `.srt` or `.vtt` file. |
-| `track` | integer | No | Put the captions on this existing track instead of a new one, which the menu can't do. Cues that would overlap something there are dropped, so it's safer to leave this out. |
+| `track` | integer | No | Put the captions on this existing track instead of a new one, which the menu can't do. Cues that would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) there are dropped. A cue with a smaller overlap is placed, and the later of the two clips gets a Cross Dissolve. It's safer to leave this out. |
 | `project` | string | No | The path of the open project to act on, as `get_project` reports it. The frontmost project when left out. |
 
 **What it answers**

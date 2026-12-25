@@ -29,7 +29,7 @@ import Shot from '@components/Shot.astro';
 
 <Shot
   name="13b-speed-ramp-sheet.sheet"
-  alt="The Speed Ramp sheet, with Shape set to Speed Dip, Rate 0.5 beside a Presets menu, Curve set to Ease In Out and Hold set to 50%. The readout below says Speed Dip, the whole clip, from 00:00:00:00 to 00:00:05:07, then ×1 to ×0.5, held 2.63 s, back to ×1. Cancel and Apply sit at the foot, with the range ×0.1 to ×1000 to their left."
+  alt="The Speed Ramp sheet, with Shape set to Speed Dip, Rate 0.5 beside a Presets menu, Curve set to Ease In Out and Hold set to 50%. The readout below names Speed Dip and the whole clip with its start and end times, then ×1 to ×0.5, how long that rate is held, and back to ×1. Cancel and Apply sit at the foot, with the range ×0.1 to ×1000 to their left."
 />
 
 **Apply** adds the actions as one undo step named after the shape, such as **Speed Dip**. When captions move with it, the step's name adds "and Re-time Captions".
@@ -97,7 +97,7 @@ Nothing changes in any of these cases. The readout gives the reason. It can quot
 
 `add_speed_ramp` takes `clip`, `rate` and a `shape`: `ramp_up`, `ramp_down`, `speed_dip` or `speed_burst`. It isn't tied to the in/out range. Give `from` and `to` together, measured from the clip's start, to set the span, or neither for the whole clip. A span running past the clip's end isn't accepted, which can't happen from the sheet.
 
-It can also use any action curve and any `hold` from 0 to 0.9, and a larger hold comes down to 0.9. A `hold` on `ramp_up` or `ramp_down` is an error. So is a rate of zero or less, and any other rate outside ×0.1 to ×1000 is brought inside that range.
+It can also use any action curve except `smooth`, and any `hold` from 0 to 0.9. A larger hold comes down to 0.9. A `hold` on `ramp_up` or `ramp_down` is an error. So is a rate of zero or less, and any other rate outside ×0.1 to ×1000 is brought inside that range.
 
 The result gives the new actions' ids in `new_actions`, adds `audio_left_out` and `audio_note` when a clip goes past ×12, and adds `captions_retimed` and `captions_removed` when captions moved. See [`add_speed_ramp`](/mcp/tools-speed/#add_speed_ramp).
 

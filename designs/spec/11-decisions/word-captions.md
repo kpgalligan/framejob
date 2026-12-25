@@ -16,8 +16,8 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
   whose length differs is an **error** (§5.5's fourth answer, no undo step)
   in the rule's own words — `this text is timed word by word: 4 timings for
   5 words` — and the core never pads or drops a timing. An empty `words` is
-  untimed. A content edit that changes the count sends `words: []` in the
-  same patch.
+  untimed. A content edit that changes the count sends `words` in the same
+  patch: one timing per word of the new content, or `[]`.
 - **W-3 — Word times are clip time, and they move with the content, not
   with the clip's length.** `split` gives the second half every word,
   rebased by the cut — a negative start is legal and means "already said",

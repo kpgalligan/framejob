@@ -35,7 +35,7 @@ Make Vertical Version makes a tall or square version of a landscape edit, for Ti
 
 <Shot
   name="15j-make-vertical-sheet.sheet"
-  alt="The Make Vertical Version sheet, with Shape on 9:16 (540 × 960), Follow on Subject, Zoom at 100 %, Where Empty on Show Whole and Make a copy ticked. The summary under them reads: Makes a 540 × 960 version. Keeps 4 clips as placed."
+  alt="The Make Vertical Version sheet, with Shape on 9:16 (540 × 960), Follow on Subject, Zoom at 100 %, Where Empty on Show Whole and Make a copy ticked. The summary under them reads: Makes a 540 × 960 version. Keeps 3 clips as placed. Re-sizes 1 graphic to the new canvas."
 />
 
 Each clip is treated by what it is: full-frame movies follow their subject, screen recordings follow the pointer, camera layouts are laid out again, and so on. [What Make Vertical changes](/framing/vertical-what-changes/) goes through it clip by clip.
@@ -102,7 +102,7 @@ Under the controls, the sheet says what **Make** will do, and it changes as you 
 
 | The summary says | What it means |
 | --- | --- |
-| "Follows 3 clips." | Every clip that's followed, so it includes the clips the next two rows count. |
+| "Follows 3 clips." | Every clip that's followed, so it includes the clips the next two rows count. With **Follow** on **Center**, movie clips held on their centre are counted here too. |
 | "Follows the cursor in 2 clips, their own zooms and pans replaced." | Screen recordings that follow the pointer. |
 | "Follows whoever is talking in 1 clip." | Wide shots framed on the speaker. |
 | "Re-lays 2 camera layouts for the new canvas." | Camera layout switches made again. |
@@ -126,7 +126,7 @@ After those come single lines for what needs your attention:
 
 If the movies have already been analysed, the summary reads "Reading the analysis…" for a moment, and **Make** is dimmed until it's done.
 
-If Frame Job can't make the new version, the summary says why and **Make** stays dimmed. When an analysis has to run first, Frame Job beeps after it instead and says why at the foot of the inspector. A project at its limit of 64 tracks, nests included, is one such case, because Make Vertical needs a track for the blurred copies.
+If Frame Job can't make the new version, the summary says why and **Make** stays dimmed. When an analysis has to run first, Frame Job beeps after it instead and says why at the foot of the inspector. With **Speaker**, the sheet comes back and says it. A project at its limit of 64 tracks, nests included, is one such case, because Make Vertical needs a track for the blurred copies.
 
 ## When the movies need analysing
 
@@ -153,7 +153,7 @@ A vertical canvas shows part of a landscape picture enlarged. A 1080p source fra
 ## Good to know
 
 - Make Vertical works on the top-level timeline. A [nest](/editing/nests/) is treated as one clip, and what's inside it isn't reframed.
-- If the project changes while the sheet is open or the analysis runs, nothing is made. Frame Job beeps and the foot of the inspector says "the project changed while the Make Vertical Version sheet was open, so nothing was made. Choose Make Vertical Version again." or "the project changed while Make Vertical was analyzing, so nothing was made. Choose Make Vertical Version again."
+- If the project changes while the sheet is open or the analysis runs, nothing is made. Frame Job beeps and the foot of the inspector says "Refused: the project changed while the Make Vertical Version sheet was open, so nothing was made. Choose Make Vertical Version again." or "Refused: the project changed while Make Vertical was analyzing, so nothing was made. Choose Make Vertical Version again."
 - If the step wouldn't change the copy, the copy is closed and nothing is made: "Make Vertical did not apply to the copy, so nothing was made."
 
 ## With an agent

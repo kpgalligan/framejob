@@ -473,8 +473,8 @@ builds them, and which bind once it has.
   its shadow and reflection are (MT-4); a matte cutting a filmed clip's track cuts the filmed
   picture; mattes inside a filmed nest cut inside the card. `set_video` refuses `stage` on an
   adjustment clip and on a clip with `behind_subject`, and `behind_subject` on a clip filmed in
-  3D; a filmed cut-out layer is no subject for Text Behind Subject (amends CO-50). An adjustment
-  clip inside a filmed nest grades the card below it. Text, shape, image, still, media and
+  3D; a filmed cut-out layer is no subject for Text Behind Subject (amends CO-50). No adjustment
+  clip is ever on a nest's card: none goes inside a nest (GR-6). Text, shape, image, still, media and
   graphic clips all take it; an audio-only clip has no picture to film. Opacity and Hide While
   Silent apply at the composite.
   **Amended at ST2** (what lands now): a layer drawn into a matte publishes no level; a filmed

@@ -53,7 +53,7 @@ An export is handed to the [Export Queue](/export/export-queue/) as soon as it s
 
 ## The 30-round limit
 
-One turn stops after 30 requests to Anthropic, which usually means 30 rounds of tool calls. No error appears at the limit. The turn ends with its `Cost:` line, whatever work was left. Send another message to carry on.
+One turn stops after 30 requests to Anthropic, which usually means 30 rounds of tool calls. No error appears at the limit. The turn ends with its `Cost:` line, whatever work was left. It doesn't [compact](/assistant/context-and-compaction/#compaction) the conversation, even past the threshold. Send another message to carry on.
 
 ## While you are dragging
 

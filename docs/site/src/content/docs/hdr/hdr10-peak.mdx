@@ -21,7 +21,7 @@ Import reads the peak by itself, so most files need nothing from you. It takes M
 | --- | --- |
 | A video | The description stored with the video track. When that carries no HDR10 metadata at all, the video stream's own (HEVC SEI or AV1 metadata), so files from ffmpeg, HandBrake or x265 are read too. |
 | A PNG still | Its `cLLI` and `mDCV` chunks. |
-| A HEIF or HEIC still | The `clli` and `mdcv` boxes of its main image. |
+| A HEIF, HEIC or AVIF still | The `clli` and `mdcv` boxes of its main image. |
 
 A file that names no peak is still read as PQ, and it's treated as 1,000 cd/m².
 

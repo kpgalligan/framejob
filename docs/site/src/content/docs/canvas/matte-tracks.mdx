@@ -17,7 +17,7 @@ A matte track cuts the track directly behind it. Its own clips are never drawn. 
 
 <Shot
   name="10c-matte-track.window"
-  alt="The editor with three tracks. The Window track carries a Matte · Alpha tag and its rectangle clip is drawn pale with a bracket joining it to the Video track below, so the preview shows the video only inside the rectangle, on a black canvas. The Stray track in front reads Matte · nothing behind. The inspector's Picture sub-tab opens with the note: Matte for the track below (Alpha). Not drawn: its blend mode, drop shadow and reflection have no effect."
+  alt="The editor with three tracks. The Window track carries a Matte · Alpha tag and its rectangle clip is drawn faded, with a bracket joining it to the Video track below, so the preview shows the video only inside the rectangle, on a black canvas. The Stray track in front reads Matte · nothing behind. The inspector's Picture sub-tab opens with the note: Matte for the track below (Alpha). Not drawn: its blend mode, drop shadow and reflection have no effect."
 />
 
 ## What a matte does
@@ -91,7 +91,7 @@ Animate the clip and the cut moves with it, so a moving title can wipe footage o
 
 A matte clip's blend mode, drop shadow and reflection have no effect. They're kept, and apply again when the track stops being a matte.
 
-**Motion Blur** has no effect either, on a matte clip or on a clip a matte is cutting. Both draw sharp.
+**Motion Blur** has no effect either, on a matte clip or on a clip a matte is cutting. Both draw sharp. The one blur that stays is a [3D camera's move](/canvas/film-in-3d/#camera-motion-blur), on a filmed clip that a matte cuts.
 
 A matte clip isn't drawn, but it's still there on the canvas. Click inside its box to select it, and drag it like any clip.
 

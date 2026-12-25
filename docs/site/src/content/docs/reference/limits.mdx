@@ -17,7 +17,13 @@ The hard numbers, in one place. Each section gives an area's ceilings and links 
 
 Clips and tracks inside [nests](/editing/nests/) count towards the same totals.
 
-An edit that would go past one of these isn't made, and an alert names the limit, for example "too many clips: 4097 (max 4096)". A project file already past a limit won't open, the message names the limit, and the package isn't rewritten.
+An edit that would go past one of these isn't made. For most edits an alert names the limit, for example "too many clips: 4097 (max 4096)". Some tell you another way:
+
+- [Split at Shot Changes](/editing/split-at-shot-changes/), and deleting [words](/captions/delete-words/#when-the-tab-wont-cut) or a [pause](/captions/shorten-pauses/) in the Transcript tab, beep and give the reason at the foot of the inspector.
+- [Switch by Speaker](/multicam/switch-by-speaker/), [Speed Up Typing](/recording/speed-up-typing/) and [Make Vertical Version](/framing/make-vertical-version/) give it in their sheets, and [captions](/captions/what-can-be-transcribed/#the-10-hour-and-4096-clip-limits) on the transcription's card. When Make Vertical Version has to analyse the movies first, it beeps afterwards and gives the reason at the foot of the inspector, except with **Speaker**, where the sheet comes back and says it.
+- [Switch Angle](/multicam/switch-angle/) only beeps.
+
+A project file already past a limit won't open, the message names the limit, and the package isn't rewritten.
 
 A [recording](/recording/where-it-lands/) that needs a new track can't be added to a project at its track limit. Its files stay on disk and the note names them.
 
@@ -49,7 +55,7 @@ The Crop, Corner Radius and Chroma Key sections show only for video, image and s
 | [Timeline zoom](/timeline/zoom-and-scroll/) | 0.35 to 4,000 points per second, 42 by default |
 | [Snapping](/timeline/snapping/) radius | 8 points, on the timeline and on the [canvas](/canvas/canvas-snapping/) |
 
-A media clip can't be trimmed, rolled or slipped past either end of its file. Every time you set lands on the project's frame grid. See [How edits work](/editing/how-edits-work/).
+A media clip can't be trimmed, rolled or slipped past either end of its file. Every edit to a clip's position or length lands on the project's frame grid. See [How edits work](/editing/how-edits-work/).
 
 [Markers](/timeline/markers/) live on the main timeline only. Inside a nest you can't add one, step to one or jump to one, though the Document tab can still rename, chapter and delete them. Only an agent can change a marker's colour.
 

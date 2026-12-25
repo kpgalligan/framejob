@@ -17,7 +17,7 @@ Normalize sets each selected clip's volume from a measurement of the clip, so yo
 
 <Shot
   name="09-clip-sound.inspector"
-  alt="The Sound sub-tab's Volume section for an audio clip: Volume at 100%, a Gain of +0.0 dB, Loudness and At volume both reading −21.8 LUFS and −20.8 dBTP, a Mute checkbox, a Normalize row set to Loudness at −16.0 LUFS, and the Normalize and Enhance Voice buttons."
+  alt="The Sound sub-tab's Volume section for an audio clip: Volume at 100%, a Gain of +0.0 dB, Loudness and At volume rows with matching LUFS and dBTP figures, and an unticked Mute box. Below them are a Normalize row set to Loudness with a target of −16.0, and the Normalize and Enhance Voice buttons."
 />
 
 ## Normalize a clip
@@ -105,7 +105,7 @@ A limiter that an action switches on can also hold a clip down so hard that Norm
 
 This takes a moment per clip, seconds on a long one, and the first press waits for the clip's voice isolation or voice effect to render. A clip with none of this processing is measured from the analysis at once.
 
-Until Normalize or Enhance Voice has measured such a clip, the **At volume** readout shows "≈" in front of its figures, because they're from before the processing. See [Clip volume](/audio/volume/).
+Until Normalize, Enhance Voice, or Match Audio with **Loudness** on has measured such a clip, the **At volume** readout shows "≈" in front of its figures, because they're from before the processing. It can come back later on a clip you haven't changed. See [At volume](/audio/volume/#at-volume).
 
 ## The Measuring Sound sheet
 

@@ -7,8 +7,9 @@
 //!   carries no video, audio, alpha or duration ([`check_lut_fields`], which
 //!   `edit_track.rs`'s `check_media_fields` calls for `add_media`, a
 //!   relink's probe and a pasted media row), and it is never placed as a clip — `add_clip`,
-//!   `insert_clip`, `overwrite_clip` and `add_background` answer
-//!   [`lut_not_placeable`].
+//!   `insert_clip` and `overwrite_clip` answer [`lut_not_placeable`], and
+//!   `add_background` answers that the media has no pixel size, its own check
+//!   of that coming first.
 //! - **The look.** `media` is required with `lut` and goes with nothing
 //!   else, and must name a `lut` media of the project
 //!   ([`Project::check_look_media`], beside `check_adjustment_video` on the

@@ -134,7 +134,7 @@ The effect comes right after Voice Isolation and before everything else in the [
 
 ## With an agent
 
-An agent sets the effect with `set_audio`'s `voice`: a `kind`, an `amount` from 0 to 1 (1 if left out) and, for `pitch`, `high` and `deep`, a `pitch` from −12 to 12. The kinds are the effects' names in lower case, with `lofi` for Lo-Fi. `{"voice": null}` takes the effect off.
+An agent sets the effect with `set_audio`'s `voice`: a `kind`, an `amount` from 0 to 1 and, for `pitch`, `high` and `deep`, a `pitch` from −12 to 12. The kinds are the effects' names in lower case, with `lofi` for Lo-Fi. `{"voice": null}` takes the effect off. An `amount` left out is 1 on a clip with no effect yet. Otherwise the clip keeps its own.
 
 Changing the `kind` keeps a stored `pitch` unless the agent sends `pitch: null` with it, where choosing from the list always goes back to the effect's own. An agent can't read Status, though an export still waits for the render. See [Tools: clip sound](/mcp/tools-set-audio/#voice-effects).
 

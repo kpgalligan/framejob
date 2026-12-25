@@ -38,7 +38,7 @@ this page points to them rather than repeating them.
   `build/codecs/` in about a minute; later builds reuse them by their stamp.
   The first `make test` (through `make agent-test`) likewise fetches
   [Slaude](https://github.com/kpgalligan/Slaude), the Swift client for the
-  Claude API that the coming Swift assistant helper is built on, at the
+  Claude API that the assistant helper is built on, at the
   revision `agent/Package.swift` pins, and builds it in debug into
   `build/agent-swift-test/` in about two minutes; later runs reuse it.
 
@@ -56,7 +56,7 @@ this page points to them rather than repeating them.
 | `make lint` | `cargo clippy --all-targets -- -D warnings` in `core/`, `graphic/` and `mcp-proxy/`. |
 | `make fmt` | `cargo fmt` in the same three crates. |
 | `make gate` | The one full verification: the name residue check, typecheck (held to exactly its known warnings), `cargo fmt --check`, lint, test, then `make app` with the Release app's entitlements and signature checked. Serial, stops at the first failure, and skips a step whose inputs and tools are byte-identical to its last pass (its state is in `build/gate/`). `make gate GATE_ARGS=--force` runs every step. |
-| `make dist` | `make app`, then the Distribution configuration — Release without the dev tools — into `build/Build/Products/Distribution/Frame Job.app`, then the binary and signature checks (`tools/proof/dist_check.py`) and the check the publish workflow runs on what it ships (`tools/proof/published_check.py`); both run, and it fails if either does. Only this target compiles the updater (Sparkle, `FRAMEJOB_UPDATER`), so only its build loads Sparkle.framework, and, signed ad hoc, it cannot be launched: library validation refuses the framework (spec §11 PUB-7). It is only ever checked, never run. Until the owner's EdDSA public key is in `project.yml`, the key rows (D31 and P20) fail, by design. |
+| `make dist` | `make app`, then the Distribution configuration — Release without the dev tools — into `build/Build/Products/Distribution/Frame Job.app`, then the binary and signature checks (`tools/proof/dist_check.py`) and the check the publish workflow runs on what it ships (`tools/proof/published_check.py`); both run, and it fails if either does. Only this target compiles the updater (Sparkle, `FRAMEJOB_UPDATER`), so only its build loads Sparkle.framework, and, signed ad hoc, it cannot be launched: library validation refuses the framework (spec §11 PUB-7). It is only ever checked, never run. |
 | `make project` | `xcodegen generate`, with the base version from `VERSION`. |
 | `make prices` | **Network.** Regenerates `agent/prices/anthropic.json` from LiteLLM's price table; the file's only writer, never run by another target. A refresh moves the prices in the helper drive's recordings, so follow it with `python3 tools/proof/agent_helper_drive.py --record`, whose printed changes must be only `dollars` and the bundled table's `as_of` (spec §11 SA-13). |
 | `make clean` | Removes `build/` (the built encoders and their downloaded tarballs with it, so the next build fetches them again), the generated project and `app/Info.plist`, and runs `cargo clean` in the three crates. |
@@ -221,11 +221,12 @@ repository as `framejob-mac` with the label `framejob-publish`, installed in
 `~/actions-runner/framejob` and kept running by its LaunchAgent. A push to
 `publish` waits until that Mac is on and its runner is up
 (`~/actions-runner/framejob/svc.sh status`; `svc.sh start` starts it). The
-workflow uses the machine's own tools and never installs or upgrades one: a
-missing `cargo`, `rustc`, `xcodegen`, `cmake`, `jq`, `gh` or `python3` stops
-the run naming it. To move the runner to another Mac, remove it there with
-`./config.sh remove` (after `./svc.sh uninstall`) and register a new one with
-the same label.
+workflow uses the machine's own tools: a missing `cargo`, `rustc`, `xcodegen`,
+`cmake`, `jq`, `gh` or `python3` stops the run naming it, and none is installed
+or upgraded. The one exception is Xcode's Metal toolchain, which it downloads
+when `xcrun metal --version` fails. To move the runner to another Mac, remove it
+there with `./config.sh remove` (after `./svc.sh uninstall`) and register a new
+one with the same label.
 
 **The encoders' cache (spec §11 PUB-12).** A "Read the pins" step computes
 `tools/codecs/build_codecs.py --print-key` under the "Build Codecs" step's

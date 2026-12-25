@@ -1,6 +1,6 @@
 ---
 title: How tool calls behave
-description: What to expect while an agent works in Frame Job. Calls run one at a time, wait for your drag, never put up a question, make one undo step each, and show in the window at once.
+description: What to expect while an agent works in Frame Job. Calls run one at a time, wait for your drag, never put up a question, make one undo step for each edit, and show in the window at once.
 ---
 
 import AtAGlance from '@components/AtAGlance.astro';
@@ -91,7 +91,9 @@ To edit inside a nest, most tools that edit also take `scope`. See [Editing insi
 
 ## One call, one undo step
 
-Every tool that edits the project makes exactly one undo step, however many clips it touched. So `undo` takes back exactly one call, and the step's name in the **Edit** menu is the name the tool gives it, such as "Split at Shot Changes".
+Every tool that edits the project but `record_screen` makes exactly one undo step, however many clips it touched. So `undo` takes back exactly one call, and the step's name in the **Edit** menu is the name the tool gives it, such as "Split at Shot Changes".
+
+`record_screen` makes one step for a recording that lands in an open project, and one more for each [step it runs after landing](/mcp/record-screen/#run-steps-after-it-lands), such as `enhance`. One `undo` takes back only the last of them. A recording that opens as a new project has no step for its first picture. See [Undo a recording](/mcp/record-screen/#undo-a-recording).
 
 `undo` and `redo` walk the same history as <kbd>⌘Z</kbd> and <kbd>⇧⌘Z</kbd>, so they take back the last step whoever made it. Each answers the step's name, `can_undo`, `can_redo` and the project summary, and it's an error when there's nothing to walk back. Any new edit clears the redo history.
 

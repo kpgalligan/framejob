@@ -192,9 +192,9 @@ A media, still or image clip can take a cutout. A text, shape, graphic, adjustme
 
 ## `behind_subject`
 
-Text Behind Subject: `true` makes the person in a cutout clip stand in front of this clip, by cutting this clip away wherever that person is at each moment. It looks at every cutout clip on a track behind it, on the same timeline or in the same nest, and inside any nest on such a track. A cutout clip in front of it doesn't cut it. Any clip with a `cutout` counts, with `background` set to `remove` or `keep`. The default is `false`. It mirrors the Picture sub-tab's **Behind Subject** section. See [Text Behind Subject](/effects/text-behind-subject/).
+Text Behind Subject: `true` makes the person in a cutout clip stand in front of this clip, by cutting this clip away wherever that person is at each moment. It looks at every cutout clip on a track behind it, on the same timeline or in the same nest, and inside any nest on such a track. A cutout clip in front of it doesn't cut it. Any clip with a `cutout` counts, with `background` set to `remove` or `keep`. A cutout clip filmed in 3D, by its own [`stage`](#stage) or by its nest's, cuts only a clip on the same card, such as one in the same filmed nest. A `stage` with every value at its default changes nothing here. The default is `false`. It mirrors the Picture sub-tab's **Behind Subject** section. See [Text Behind Subject](/effects/text-behind-subject/).
 
-Any clip that draws a picture can take it, except an adjustment clip or a nest clip, which are refused. In an action it switches when the action ends. [`text_behind_subject`](/mcp/tools-clip-properties/#text_behind_subject) places a title this way in one step.
+Any clip that draws a picture can take it, except an adjustment clip, a nest clip or a clip with a `stage`, which are refused. In an action it switches when the action ends. [`text_behind_subject`](/mcp/tools-clip-properties/#text_behind_subject) places a title this way in one step.
 
 ## `cursor`
 
@@ -242,7 +242,7 @@ Blurs the clip, and its moving cursor, along their motion. It mirrors the **Moti
 
 `motion_blur` is 0 to 1, the shutter as a fraction of one canvas frame. 0 is off and the default, and 0.5 is a 180° shutter. It animates in an action, and draws in the preview, `render_frame` and every export.
 
-Anything above 0 is refused on a nest clip, so set it on the clips inside, unless the nest has a `stage`: a nest filmed in 3D takes it, and it blurs the camera's move. `{stage: null}` on that nest sets `motion_blur` back to 0 unless the call names `motion_blur`, and naming a value above 0 with `stage: null` is refused ("clip 9 shows a nest and cannot take motion blur: set it on the clips inside"). Anything above 0 is refused on an adjustment clip. The clip draws sharp during a transition, including inside a nest clip that's in one, on a matte track or cut by a matte, when Behind Subject cuts it, and with a drop shadow. The value stays stored. See [Where it stays sharp](/motion/motion-blur/#where-it-stays-sharp).
+Anything above 0 is refused on a nest clip, so set it on the clips inside, unless the nest has a `stage`: a nest filmed in 3D takes it, and it blurs the camera's move. `{stage: null}` on that nest sets `motion_blur` back to 0 unless the call names `motion_blur`, and naming a value above 0 with `stage: null` is refused ("clip 9 shows a nest and cannot take motion blur: set it on the clips inside"). Anything above 0 is refused on an adjustment clip. The clip draws sharp during a transition, including inside a nest clip that's in one, on a matte track or cut by a matte, when Behind Subject cuts it, and with a drop shadow. A filmed clip's camera blur still draws through a transition and when a matte cuts it. The value stays stored. See [Where it stays sharp](/motion/motion-blur/#where-it-stays-sharp).
 
 ## `hide_silent`
 

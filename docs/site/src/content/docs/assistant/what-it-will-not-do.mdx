@@ -27,7 +27,7 @@ The Assistant works by calling tools, one for each job. Four jobs are yours to d
 
 `record_screen`, `close_project` and `transcribe_for_fillers` are taken out of what the Assistant can see, so it can't call them. `transcribe` stays, because transcribing on this Mac is allowed, and only a call that names the cloud engine is stopped.
 
-If one of the four is called anyway, it doesn't run. The transcript shows a [`failed:` line](/assistant/conversation/#failed-lines), "*tool* is not available to the assistant:" and the reason, which names the menu item to use instead. For the cloud engine the line starts `transcribe with engine "assemblyai"`.
+If the Assistant calls `transcribe` with the cloud engine, nothing is sent. The transcript shows a [`failed:` line](/assistant/conversation/#failed-lines) that starts `transcribe with engine "assemblyai" is not available to the assistant:` and gives the reason, with the menu item to use instead. If it tries one of the other three anyway, it's told there's no such tool, and the transcript shows nothing for that call.
 
 ## Tools it asks about first
 

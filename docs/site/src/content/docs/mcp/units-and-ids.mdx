@@ -27,7 +27,15 @@ Every time argument is in ticks, 600,000 to the second, not in frames or timecod
 | 1 frame at 59.94 fps | 10010 |
 | 1 frame at 60 fps | 10000 |
 
-A time you send is rounded to the project's frame grid. Times in a `set_audio` patch, such as fades and the attack and release of ducking and the compressor, are the exception: they're lengths of sound, so they stay exactly as sent.
+Most times you send are rounded to the project's frame grid. Some stay exactly as sent, mostly those that measure sound or speech:
+
+- the times in a `set_audio` patch, or in the `audio` group of `set_action_end`, such as fades and the attack and release of ducking and the compressor
+- the compressor's attack and release, and the limiter's release, on `set_track`
+- `in` and `out` of a text `animation` in `set_action_end`
+- `set_media_speech`'s `spans`
+- `pre_roll`, `hold` and `fade` in `set_video`'s `hide_silent`
+- `detect_silence`'s `min_length` and `padding`
+- the `from` and `to` of the tools that read a cursor file, such as `auto_zoom` and `get_cursor_events`, and of `get_media_analysis`
 
 What a time is measured from depends on the argument:
 
@@ -74,26 +82,34 @@ This covers a tool's own arguments. Inside a [patch](/mcp/patches/), a boolean m
 
 ## Keys that must be sent even when null
 
-Two arguments are required even though null is a valid value, because null means something:
+Some arguments are required even though null is a valid value, because null means something:
 
 | Tool | Argument | Null means |
 | --- | --- | --- |
 | `set_transition` | `kind` | Remove the transition |
 | `add_zoom_action` | `region` | Zoom back out to the clip's own scale and position |
+| `set_media_color` | `color` | Clear both the file's Camera Log conversion and its peak override |
+| `set_media_cursor` | `cursor` | Forget the recording's cursor file |
 
-Leaving either out is refused, so a forgotten value can't remove a transition or zoom back by accident.
+Leaving one out is refused, so a forgotten value can't remove a transition or zoom back by accident.
 
 ## No empty lists
 
-An empty list argument names nothing to act on, so it's refused by name.
+Where a list says what to act on, an empty one names nothing, so it's refused by name.
 
 | Argument | Tools | The answer |
 | --- | --- | --- |
 | `clips` | Tools that act on clips, such as `set_video`, `detect_silence` and `analyze_cutout` | "clips is empty — name at least one clip." |
 | `ranges` | `ripple_delete_ranges`, `copy_pieces` | "ranges is empty — name at least one [from, to] pair." |
 | `groups` | `paste_attributes` | "groups is empty — name at least one of…", followed by the group names. Leave `groups` out to paste the default set. |
+| `tracks` | `lift_range` | "tracks is empty — name at least one track, or leave it out for every unlocked track." |
+| `speakers` | `switch_by_speaker` | "speakers must be an array of `{mic, angle}` objects, at least one." |
+| `kinds` | `get_cursor_events` | "kinds is empty — name at least one of…", followed by the kinds. |
+| `frames` | `render_graphic` | "frames must be a list of 1 to 16 frame numbers." |
 
-Where a tool takes `clips`, a single id is accepted in place of a list. In `set_selection` an empty list means something: it selects nothing.
+Where a tool takes `clips`, a single id is accepted in place of a list.
+
+In a few places an empty list means something. In `set_selection` it selects nothing, in `set_media_speech` an empty `spans` says the file has no speech, and in `get_timeline_transcript` an empty `tracks` returns no words.
 
 A frame-rate term of 0 in `set_canvas`'s `fps` is refused too, as is a fraction: each term is a whole number from 1 to 4294967295, so 29.97 fps is `[30000, 1001]`.
 

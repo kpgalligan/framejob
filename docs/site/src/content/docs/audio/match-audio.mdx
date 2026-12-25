@@ -72,7 +72,7 @@ Choosing **Match** again with the same choice changes nothing. Frame Job beeps a
 
 A clip that can't be matched is skipped, and the others are still matched. The foot of the inspector names each skipped clip with its reason, and each matched clip that ended up away from the reference's loudness, for example "Match Audio left “Phone.m4a” (0:31) 10.6 LU short of the reference's −15.9 LUFS, with its volume at the 32× ceiling." Hold the pointer over it to see every clip on a line of its own. It stays until the project changes or you click it.
 
-If the reference can't be used, or nothing can be matched, Frame Job beeps, changes nothing and puts the reason at the foot of the inspector. When the reference is the problem, the message starts "The reference, clip 12,". When every clip fails, it starts "Nothing could be matched." and gives each clip's reason.
+If the reference can't be used, or nothing can be matched, Frame Job beeps, changes nothing and puts the reason at the foot of the inspector. When the reference is the problem, the message starts "Refused: The reference, clip 12,". When every clip fails, it starts "Refused: Nothing could be matched." and gives each clip's reason.
 
 | The reason says | What it means | What to do |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ If the reference can't be used, or nothing can be matched, Frame Job beeps, chan
 | "has under 12 third-octave bands within 50 dB of its loudest" | The reference's sound is too narrow to match a tone to. | Choose another reference, or untick **EQ**. |
 | "shares under 12 third-octave bands with the reference" | This clip and the reference have too little of the spectrum in common. | Match this clip again with **EQ** unticked. |
 
-If the project changes while the clips are being measured, nothing is applied. Frame Job beeps, and the foot of the inspector says "the project changed while its sound was being measured, so nothing changed. Choose Match Audio again."
+If the project changes while the clips are being measured, nothing is applied. Frame Job beeps, and the foot of the inspector says "Refused: the project changed while its sound was being measured, so nothing changed. Choose Match Audio again."
 
 ## Good to know
 

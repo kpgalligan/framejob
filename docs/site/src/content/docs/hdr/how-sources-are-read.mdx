@@ -94,7 +94,7 @@ Log footage looks flat and grey until it's converted, and this is the one kind o
 
 ## HDR stills
 
-A still labelled HLG or PQ is treated as HDR, the way a video of the same kind is, rather than being read as SDR. Bring it in with **File ▸ Add Media…** (<kbd>⇧⌘I</kbd>) as you would any picture. This works for PNG and HEIC, which keep their colour space and depth.
+A still labelled HLG or PQ is treated as HDR, the way a video of the same kind is, rather than being read as SDR. Bring it in with **File ▸ Add Media…** (<kbd>⇧⌘I</kbd>) as you would any picture. This works for PNG, HEIC and AVIF, which keep their colour space and depth. **Add Media…** doesn't list AVIF files, so drop an AVIF on the Media tab, or add it as a background with **Clip ▸ Add Background ▸ Image…**.
 
 - **In an SDR project** the still converts as an HLG or PQ video does.
 - **In an HDR (HLG) project** it's drawn in its own colour, as HDR.
@@ -133,7 +133,7 @@ The timeline's filmstrip and the Media tab's thumbnails follow it too:
 - Camera Log and the HDR10 peak belong to the file, not to a clip, so two clips of one file can't be read differently.
 - HDR reference white is fixed at 203 cd/m². There's no setting for it.
 - There's no ACES mode and no other choice of working colour space beyond SDR and HDR (HLG).
-- A chroma key on HLG footage with P3 or BT.709 primaries, or on PQ highlights above 1,000 cd/m², is close but not exact after a switch to HDR (HLG). [A project's dynamic range](/hdr/dynamic-range/) has the detail.
+- A chroma key on HLG footage with P3 or BT.709 primaries, on PQ highlights above 1,000 cd/m², or on wide-gamut SDR footage with a Rec. 709-type transfer curve, is close but not exact after a switch to HDR (HLG). [A project's dynamic range](/hdr/dynamic-range/) has the detail.
 
 ## Related
 

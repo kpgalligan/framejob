@@ -43,7 +43,9 @@ The token field is dimmed while **Compact when context reaches** is off. A numbe
 
 ## Compaction
 
-With **Compact when context reaches** on, the conversation is replaced by a summary at the end of the first turn that reaches the threshold. It never happens in the middle of a turn, and a [stopped](/assistant/stop-a-turn/) turn doesn't compact.
+With **Compact when context reaches** on, the conversation is replaced by a summary when a turn ends with a finished reply and the conversation is at or past the threshold. It never happens in the middle of a turn.
+
+Three kinds of turn end without compacting: one you [stop](/assistant/stop-a-turn/), one that uses up its [30 requests](/assistant/stop-a-turn/#the-30-round-limit), and one that ends because a request failed. The conversation then waits for the next turn that ends with a finished reply.
 
 The summary is asked to keep:
 

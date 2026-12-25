@@ -24,17 +24,20 @@ item or an agent tool it has never heard of. These rows do:
       hashes, whatever its suffix, outside `archive/`, `designs/adr/` and `GUIDE_ALLOWED`, links
       into it (a relative link, or a GitHub URL of this repository);
   D12 no page has a `{` in its prose: MDX reads one as code, and the site then fails to build
-      (`node docs/site/scripts/check-pages.mjs` parses a page whole; this row needs no node).
+      (`node docs/site/scripts/check-pages.mjs` parses a page whole; this row needs no node);
+  D13 the numbers of agent tools stated on `mcp/tools`, on `mcp/overview` and in the feature list's
+      `mcp-tool-catalog` row are the catalog's: an edit tool is an `opTool(`, an app tool a `tool(`,
+      and a place that no longer states a number it should (`COUNT_PLACES`) fails too.
 
     python3 tools/proof/docs_site_proof.py                       # the tree (make test)
     python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
     python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M16
+    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M20
 
 `--selftest` copies the site's inputs to `tools/proof/work/docs_site/` and requires the copy to
-show no problem (CONTROL), then twelve mutants, each on a fresh copy, to show a problem in exactly
+show no problem (CONTROL), then sixteen mutants, each on a fresh copy, to show a problem in exactly
 its row; then D11's CONTROL on a scratch root, `tools/proof/work/docs_site_guide/`, and its four
-mutants, sixteen mutants in all. Exit 0 when all hold, 1 otherwise.
+mutants, twenty mutants in all. Exit 0 when all hold, 1 otherwise.
 """
 
 import argparse
@@ -75,6 +78,15 @@ LOCAL_PATH = re.compile(r"/Users/[a-z]|/private/(?:tmp|var)|/var/folders/")
 BANNED = re.compile(r"\b(?:seamless(?:ly)?|effortless(?:ly)?|robust|powerful|simply|supercharge"
                     r"|unleash)\b", re.I)
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
+
+# D13. The places that state how many tools an agent gets, and the kinds each states: every tool,
+# the edit tools, the app tools. A place is a page, or `#` and a feature's id.
+TOOL_COUNT = re.compile(r"\b(\d+) (?:(edit|app) )?tools\b")
+COUNT_PLACES = {
+    "mcp/tools": ("all", "edit", "app"),
+    "mcp/overview": ("all",),
+    "#mcp-tool-catalog": ("all", "edit", "app"),
+}
 
 # D11. The history keeps its links to the retired guide; the guide itself existing is its own row.
 # Every other listed file is read, whatever its suffix, unless it is binary (a NUL byte, or not
@@ -140,12 +152,43 @@ def headings(text):
             re.findall(r"^#{2,6}\s+(.+?)\s*$", FENCE.sub("", split_page(text)[1]), re.M)}
 
 
-def product_tools():
-    names = set()
+def catalog_rows():
+    """{tool: the function its catalog row calls}: `opTool` for an edit tool, `tool` for an app
+    tool."""
+    rows = {}
     for path in glob.glob(os.path.join(SOURCES, "AgentCatalog*.swift")):
-        names |= set(re.findall(r'\b[A-Za-z]*[Tt]ool\(\s*(?:name:\s*)?"([a-z][a-z0-9_]+)"',
-                                open(path, encoding="utf-8").read()))
-    return names
+        for call, name in re.findall(r'\b([A-Za-z]*[Tt]ool)\(\s*(?:name:\s*)?"([a-z][a-z0-9_]+)"',
+                                     open(path, encoding="utf-8").read()):
+            rows[name] = call
+    return rows
+
+
+def product_tools():
+    return set(catalog_rows())
+
+
+def tool_counts():
+    """How many tools the catalog holds, by the kinds the site states."""
+    calls = list(catalog_rows().values())
+    return {"all": len(calls), "edit": calls.count("opTool"), "app": calls.count("tool")}
+
+
+def count_rows(texts, data, counts):
+    """D13 for every place in `COUNT_PLACES`."""
+    problems = []
+    summaries = {"#" + feature["id"]: feature["summary"]
+                 for section in data["sections"] for feature in section["features"]}
+    for place, kinds in COUNT_PLACES.items():
+        stated = [(kind or "all", int(number)) for number, kind in
+                  TOOL_COUNT.findall(summaries.get(place) or texts.get(place) or "")]
+        for kind, number in stated:
+            if number != counts[kind]:
+                problems.append(("D13", f"{place}: says {number} tools ({kind}), "
+                                        f"the catalog has {counts[kind]}"))
+        for kind in kinds:
+            if kind not in {found for found, _ in stated}:
+                problems.append(("D13", f"{place}: states no number of tools ({kind})"))
+    return problems
 
 
 def dev_tools():
@@ -266,7 +309,7 @@ def page_rows(slug, path):
     return problems
 
 
-def check(site, tools, devs, menus, strings):
+def check(site, tools, devs, menus, strings, counts):
     problems = []
     found = pages(site)
     texts = {slug: open(path, encoding="utf-8").read() for slug, path in found.items()}
@@ -292,6 +335,7 @@ def check(site, tools, devs, menus, strings):
                 problems.append(("D3", f"{feature['name']}: no page {page}"))
             elif anchor and anchor not in known[page]:
                 problems.append(("D3", f"{feature['name']}: {page} has no #{anchor}"))
+    problems += count_rows(texts, data, counts)
 
     documented = set()
     for slug, text in texts.items():
@@ -390,6 +434,7 @@ def edit(path, change):
 
 def selftest():
     tools, devs, menus, strings = product_tools(), dev_tools(), menu_items(), app_strings()
+    counts = tool_counts()
     page = "src/content/docs/timeline/markers.mdx"
 
     def in_page(site, line):
@@ -407,6 +452,11 @@ def selftest():
     def off_sidebar(site):
         edit(os.path.join(site, "sidebar.mjs"), lambda text: text.replace("'timeline/markers',", ""))
 
+    def restate(site, part, kind, said):
+        """The first number of `kind` tools stated in `part` becomes `said`."""
+        old = f"{counts[kind]} tools" if kind == "all" else f"{counts[kind]} {kind} tools"
+        edit(os.path.join(site, part), lambda text: text.replace(old, said, 1))
+
     mutants = [
         ("M1", "D1", drop_description, set()),
         ("M2", "D2", off_sidebar, set()),
@@ -421,17 +471,25 @@ def selftest():
         ("M11", "D10", lambda site: in_page(site, "Choose **Clip ▸ Fold Space**."), set()),
         ("M16", "D12", lambda site: in_page(site, 'It says "set_video {stage: {}} films it", as '
                                                   '`{stage: {}}` may.'), set()),
+        ("M17", "D13", lambda site: restate(site, "src/content/docs/mcp/tools.mdx", "edit",
+                                            f"{counts['edit'] - 1} edit tools"), set()),
+        ("M18", "D13", lambda site: restate(site, "src/content/docs/mcp/overview.mdx", "all",
+                                            f"{counts['all'] + 1} tools"), set()),
+        ("M19", "D13", lambda site: restate(site, "src/data/features.json", "all",
+                                            f"{counts['all'] - 1} tools"), set()),
+        ("M20", "D13", lambda site: restate(site, "src/content/docs/mcp/overview.mdx", "all",
+                                            "many tools"), set()),
     ]
 
     failed = 0
-    control = check(fresh_copy(), tools, devs, menus, strings)
+    control = check(fresh_copy(), tools, devs, menus, strings, counts)
     print(f"CONTROL {'pass' if not control else 'fail'}: {len(control)} problems")
     failed += bool(control)
     for name, row, mutate, extra in mutants:
         site = fresh_copy()
         mutate(site)
         found = check(site, tools | ({extra["tool"]} if "tool" in extra else set()), devs,
-                      menus | ({extra["menu"]} if "menu" in extra else set()), strings)
+                      menus | ({extra["menu"]} if "menu" in extra else set()), strings, counts)
         rows = {problem[0] for problem in found}
         held = rows == {row}
         print(f"{name} {'pass' if held else 'fail'}: wanted {row}, got {sorted(rows)}")
@@ -511,7 +569,8 @@ def main():
         return report(problems)
     if arguments.guide:
         return report(guide_rows(ROOT, listed(ROOT)))
-    return report(check(SITE, product_tools(), dev_tools(), menu_items(), app_strings())
+    return report(check(SITE, product_tools(), dev_tools(), menu_items(), app_strings(),
+                        tool_counts())
                   + guide_rows(ROOT, listed(ROOT)))
 
 

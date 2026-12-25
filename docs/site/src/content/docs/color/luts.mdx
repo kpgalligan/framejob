@@ -131,7 +131,7 @@ The button removes the LUT, clears the look from those clips and clears the Came
 
 An agent adds the file with `import_media`, then applies it with `set_video`, naming the media id `import_media` gave it: `{look: {kind: "lut", media: 9}}`. `media` is required with `lut`, and it's an error with any other kind.
 
-An agent can't place a LUT as a clip. `add_clip`, `insert_clip`, `overwrite_clip` and `add_background` give an error that says how to apply it instead. `remove_media` won't remove a LUT in use unless the call sets `with_clips`, which clears those uses as **Remove and Clear Looks** does.
+An agent can't place a LUT as a clip. `add_clip`, `insert_clip` and `overwrite_clip` give an error that says how to apply it instead. `add_background` won't take one either, because a LUT has no pixel size. `remove_media` won't remove a LUT in use unless the call sets `with_clips`, which clears those uses as **Remove and Clear Looks** does.
 
 An agent can also name a LUT at an action's end. That action stays if the LUT is removed. Once it ends, the clip draws no look, even if it has one of its own. See [Tools: picture and grade](/mcp/tools-set-video/#look) and [Tools: media](/mcp/tools-media/#remove_media).
 

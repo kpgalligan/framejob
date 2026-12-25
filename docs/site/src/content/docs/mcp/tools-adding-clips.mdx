@@ -81,7 +81,7 @@ The span the media needs is cleared on `track` alone: cut at both ends, and what
 
 The exception is a cut clip's linked partner on an unlocked track, which is cut at the same bounds and paired. The partner's middle piece stays, unlinked.
 
-The named track is cleared even when it's locked. It's refused when the clip can't be placed once the span is clear, and a file `add_clip` can't place can't be used here either. The undo step is called "Overwrite".
+The named track is cleared even when it's locked. It's refused when a cut would leave a piece that a transition covers more than half of, including a linked partner's piece on its own track. The sentence names the two clips. It's also refused when the clip can't be placed once the span is clear, and a file `add_clip` can't place can't be used here either. The undo step is called "Overwrite".
 
 ## `add_text_clip`
 
@@ -175,7 +175,7 @@ The undo step is called "Add Background".
 
 ## `add_blurred_background`
 
-The screencast backdrop, as [**Clip ▸ Add Blurred Background**](/canvas/backgrounds/#blurred-background) does. It copies a clip onto a new back-most track at the same start, duration, speed and source window, so the two play exactly the same frames.
+The screencast backdrop, as [**Clip ▸ Add Blurred Background**](/canvas/backgrounds/#blurred-background) does. It copies a clip onto a new back-most track at the same start, duration, speed and source window, so the two play the same frames. A clip with a speed ramp is the exception: the ramp is an action, which the copy drops, so the copy plays at the clip's steady speed and doesn't stay in step.
 
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |

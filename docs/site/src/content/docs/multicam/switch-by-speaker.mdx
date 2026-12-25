@@ -48,11 +48,11 @@ A camera [slipped](/editing/slip-and-roll/) or dragged afterwards puts its shots
 
 **Clip ▸ Switch by Speaker…** is available when:
 
-- the selection holds clips with a picture on two or more tracks, each of which is a camera
+- the selection holds clips of video files on two or more tracks, each of which is a camera. Stills, freeze frames, titles, shapes, graphics and nests don't count.
 - at least one selected clip has its sound on, from a file that has sound
 - no sheet is open on the window
 
-Sound you've split off with **Clip ▸ Detach Audio** never makes its track a camera. The sheet handles up to nine cameras. The command is still offered with more, but the summary then says so and **Switch** stays dimmed.
+Sound you've split off with **Clip ▸ Detach Audio** doesn't make its track a camera while it's linked to its picture. A [copy that isn't linked](/audio/detach-and-attach/#detach-audio) does, because its file has a picture, so leave such a copy out of the selection. The sheet handles up to nine cameras. The command is still offered with more, but the summary then says so and **Switch** stays dimmed.
 
 ## Speaker rows
 
@@ -68,7 +68,7 @@ With exactly one microphone and two or more cameras, the rows are replaced by a 
 
 The cut covers the [In–Out range](/timeline/in-out-range/) when one is set, otherwise the whole length of the selected camera clips.
 
-Only the selected clips of a microphone's track are listened to. A camera track offers all its clips with a picture, selected or not, so an unselected clip on a camera track can still supply shots.
+Only the selected clips of a microphone's track are listened to. A camera track offers all its video clips, selected or not, so an unselected clip on a camera track can still supply shots.
 
 ## The summary
 
@@ -123,7 +123,7 @@ To write over an earlier Program track instead, use [**Write to**](/multicam/swi
 
 Switch hides the camera tracks so only the program shows.
 
-A camera track that holds anything outside the range, or any clip without a picture, isn't hidden. Its clips are cut at the range's ends and their pictures are switched off inside the range only.
+A camera track that holds anything outside the range, or anything but clips of video files, isn't hidden. Its video clips are cut at the range's ends and their pictures are switched off inside the range only. A still, a title or a graphic on that track keeps its picture on.
 
 ### What stays untouched
 

@@ -7512,9 +7512,9 @@ make dist                                                  # → dist_check: 47/
 python3 tools/proof/dist_check.py [--release APP] [--dist APP]
 ```
 
-Until the owner's EdDSA public key is in `project.yml`, a full score needs a
-Distribution build with a stand-in 32-byte key on the command line (it is
-only ever read, never used to verify anything):
+The owner's EdDSA public key is in `project.yml`. A tree without one scores in
+full only from a Distribution build with a stand-in 32-byte key on the command
+line (it is only ever read, never used to verify anything):
 
 ```sh
 make app && xcodebuild -project FrameJob.xcodeproj -scheme FrameJob -configuration Distribution \
@@ -7812,6 +7812,16 @@ counts as pinned: `snapshot_ui` draws each capture at 2× whatever screen the
 window opened on, so a run on a 1× external display gives the same pixel sizes
 as one on a Retina screen, with no window moved. A capture whose answered
 `scale` is not 2 fails its screen, as one that answers the wrong look does.
+
+**One window size.** The app opens an editor window no taller
+than 85 % of its screen, so on a 1920 × 1080 pt display the inspector's
+captures lost 51 pt and the rows their pages are about. Every launch also
+passes `-RCDevDemoDriver YES` (`WINDOW_DRIVER`), and each project opened is
+sized to 1264 × 884 pt with `demo_prepare` (`WINDOW_SIZE`). That makes the
+window key, so 11d's find field draws AppKit's caret, which `KNOWN` names, and
+the app active, so screen 16's panel has Record on Return: keep off the
+keyboard for the whole run. On a display with no room for that window and its
+title bar every project screen fails with "No screen fits a … pt window."
 
 **The pins.** `PINS` is the offscreen harness's `pinDefaults`
 (`harness/main.swift:289-395`), as launch arguments
@@ -31503,13 +31513,15 @@ root (`tools/proof/work/docs_site_guide/`) whose CONTROL holds an archive's and 
 site's root-absolute link, an allowed file's and a binary file's GitHub URLs and a listed file gone
 from disk. D12 no page has a `{` in its prose, outside code, tags, escapes and comments: MDX reads
 one as code and the whole site then fails to build, as two quoted messages made it do until
-2026-12-22 (M16 adds one).
+2026-12-22 (M16 adds one). D13 the numbers of agent tools stated on `mcp/tools`, on `mcp/overview`
+and in the feature list's `mcp-tool-catalog` row are the catalog's, an `opTool(` an edit tool and a
+`tool(` an app tool (M17–M19 state a wrong one in each place, M20 states none).
 
 ```sh
 python3 tools/proof/docs_site_proof.py                       # the tree (make test)
 python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
 python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M16
+python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M20
 ```
 
 A new menu file is picked up by its name (`AppDelegate+*Menu*.swift`); a new tool by its catalog

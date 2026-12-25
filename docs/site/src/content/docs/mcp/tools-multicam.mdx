@@ -98,7 +98,7 @@ Every argument is optional. [Switch by Speaker settings](/multicam/switch-settin
 
 | Argument | Type | What it does |
 | --- | --- | --- |
-| `speakers` | array of `{mic, angle}` | Who is who: one object per person, both track ids. A camera's detached sound may be a `mic`. One `mic` named for two or more cameras is [faces mode](#faces-mode). Default: the pairing the selection implies. |
+| `speakers` | array of `{mic, angle}` | Who is who: one object per person, both track ids. A camera's detached sound may be a `mic`, but only when the camera clip it's linked to isn't one of the cameras in the range. One `mic` named for two or more cameras is [faces mode](#faces-mode). Default: the pairing the selection implies. |
 | `wide` | integer or null | The wide camera, which opens the cut and shows during crosstalk, or null for none. While nobody talks the current shot holds. It must be one of the cameras. Default: the one camera no speaker uses, when exactly one is left. With one microphone and no `speakers`, every camera is a speaker, so there's none. |
 | `from` | integer | The range's start, in ticks. Give it with `to`. |
 | `to` | integer | The range's end, after `from`. Give it with `from`. |
@@ -124,7 +124,7 @@ This call plans a cut with longer shots that stays on the current speaker during
 
 ### What it reads
 
-- **The cameras:** a camera is a track holding a selected clip with a picture.
+- **The cameras:** a camera is a track holding a selected clip of a video file. Stills, freeze frames, titles, shapes, graphics and nests don't make one, and neither does a detached sound that's still linked to its picture.
 - **The microphones:** by default these are the tracks holding a selected sound-only clip. With none, each camera with sound is its own microphone. Microphones are paired with cameras front to back, and a track you name in `speakers` still needs a selected clip with its sound on.
 - **The range:** `from` and `to`, else the In–Out range, else the extent of the selected camera clips.
 
@@ -136,7 +136,7 @@ It's one undo step, **Switch by Speaker**:
 
 - a new track named **Program** directly in front of the front-most camera, or with `track`, that track cleared over the range
 - one [`copy_pieces`](#copy_pieces) for each camera clip a shot crosses, picture on and sound off
-- the camera tracks hidden, or, when a camera track holds clips outside the range or a clip without a picture, its clips split at the range's ends with their pictures off inside
+- the camera tracks hidden, or, when a camera track holds clips outside the range or anything but clips of a video file, its video clips split at the range's ends with their pictures off inside. A still or a title there keeps its picture on.
 - with `mute_cameras`, the cameras' own sound off inside the range, never on a microphone's track
 
 Nothing outside the range changes, and the microphones are never edited. A selected clip that gets split keeps both halves selected.

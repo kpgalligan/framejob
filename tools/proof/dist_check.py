@@ -77,8 +77,8 @@ it — Autoupdate, Updater.app, the two XPC services, found by magic — signed
 with the hardened runtime and verifying strictly. D30 wants Distribution's
 `SUFeedURL` to be the `RC_SPARKLE_FEED_URL` its configuration sets in
 `project.yml` (an `https://` URL), D31 its `SUPublicEDKey` to be strict
-base64 of exactly 32 bytes (an Ed25519 public key): until the owner's key
-lands it is empty and D31 fails, by the owner's choice (PUB-8). D32 wants
+base64 of exactly 32 bytes (an Ed25519 public key): the owner's, set in
+`project.yml` (PUB-8); an empty one fails D31. D32 wants
 both keys empty in Release, D34 the Release binary without the updater's
 class name, and D33 is that row's positive control: the Distribution binary
 holds `SPUStandardUpdaterController`. D35 wants no `Sparkle.framework`

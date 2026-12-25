@@ -109,7 +109,7 @@ Each sub-tab's label shows **◆N** when the selected action animates N things o
 
 | Sub-tab | What counts |
 | --- | --- |
-| Picture | Each property. A zoom action reads ◆3, for its scale and its two position values. |
+| Picture | Each property. A zoom action reads ◆3, for its scale and its two position values. 3D Camera and 3D Look together count as one. |
 | Color | Light and Color together count as one. Look, Wheels, Curves and Qualifier count as one each, however many values inside them change. On an adjustment clip, Strength counts as one too. |
 | Sound | Each property. |
 | Text | Each property. |
@@ -133,6 +133,10 @@ Taking a property out stops the action changing it. The row falls back to what t
 | One row | Right-click it and choose **Remove from action N**. | Remove from Action |
 | A whole section | Click **Clear** in the section's header. Its tooltip reads "Remove this section from action N". | Clear |
 | Everything | [Remove the action](/motion/change-an-action/#remove-an-action). | Remove Action |
+
+Most sections with several values are one setting inside an action, so taking out one of their rows takes out all of them. Crop, Shadow, Chroma Key, Spotlight and EQ are examples. The rows of Transform, Volume, Fades, Mix, a text clip's Style and a graphic's Properties are separate, and come out one at a time.
+
+Two pairs of sections share one setting: [3D Camera and 3D Look](/canvas/film-in-3d/#move-the-camera-over-time), and [Light and Color](/color/animate-a-grade/#take-a-setting-back-out). Taking out a row of one section in a pair, or choosing **Clear** on it, clears both.
 
 ### Clear and Reset
 
@@ -172,7 +176,7 @@ The two default items are greyed while the row already holds its default.
 
 It can also do one thing the fields can't: send a value past a row's usual range, which is only held to that range as the clip is drawn. There are two exceptions: a graphic's properties are checked when they're set, and a Speed action's rate is held to ×0.1–×1000 when it's set.
 
-A few things can't be an action's target, because they belong to the clip: its motion preset (`video.motion`), Hide While Silent (`video.hide_silent`), a text clip's word timing (`text.words`), and a cutout's subject and quality (`video.cutout.subject`, `video.cutout.quality`). Set those with `set_video` or `set_text`. See [`set_action_end`](/mcp/tools-animation/#set_action_end).
+A few things can't be an action's target, because they belong to the clip: its motion preset (`video.motion`), Hide While Silent (`video.hide_silent`), a text clip's word timing (`text.words`), a cutout's subject and quality (`video.cutout.subject`, `video.cutout.quality`), and the way a clip filmed in 3D draws its depth of field (`video.stage.dof`). Set those with `set_video` or `set_text`. See [`set_action_end`](/mcp/tools-animation/#set_action_end).
 
 ## Related
 

@@ -63,7 +63,7 @@ Each save writes the new project beside the old one and swaps it in, so a crash 
 
 ## With an agent
 
-Each agent tool call that edits the project is exactly one step, so one [`undo`](/mcp/tools-projects/#undo) takes back one call. `undo` and [`redo`](/mcp/tools-projects/#redo) take nothing but the optional `project` every tool has. `undo` reports the name of the step it took back, and it's an error when there's nothing to undo. A change to a graphic's files makes no step: see [Undo rules](/graphics/agents-and-graphics/#undo-rules). See [Tools: projects and history](/mcp/tools-projects/).
+Each agent tool call that edits the project is exactly one step, so one [`undo`](/mcp/tools-projects/#undo) takes back one call. The exception is `record_screen`, which can make [several steps](/mcp/tool-calls/#one-call-one-undo-step). `undo` and [`redo`](/mcp/tools-projects/#redo) take nothing but the optional `project` every tool has. `undo` reports the name of the step it took back, and it's an error when there's nothing to undo. A change to a graphic's files makes no step: see [Undo rules](/graphics/agents-and-graphics/#undo-rules). See [Tools: projects and history](/mcp/tools-projects/).
 
 ## Related
 

@@ -57,7 +57,9 @@ Everywhere else in the window, <kbd>Space</kbd> plays and pauses.
 
 ## Menu shortcuts
 
-Every shortcut with <kbd>⌘</kbd> belongs to a menu item, so it does exactly what the item does. While the item is greyed out, the shortcut does nothing. That includes every editor command while a sheet is open.
+Nearly every shortcut with <kbd>⌘</kbd> belongs to a menu item, so it does exactly what the item does. While the item is greyed out, the shortcut does nothing. That includes every editor command while a sheet is open.
+
+<kbd>⌘↩</kbd> is the exception. It has no menu item, and it works only while you type: it starts a new line in a [multi-line field](#multi-line-fields), and selects the match in the [Transcript tab's find field](/captions/find-in-the-transcript/#act-on-a-match).
 
 ## Start and finish typing
 
@@ -67,11 +69,13 @@ Any of these applies what you typed and gives the keys back, so <kbd>Space</kbd>
 
 | Do this | Where it works |
 | --- | --- |
-| Press <kbd>↩</kbd> or keypad Enter | A one-line field. Multi-line fields have [their own rule](#multi-line-fields). |
+| Press <kbd>↩</kbd> or keypad Enter | A one-line field, except the Transcript tab's find field. Multi-line fields have [their own rule](#multi-line-fields). |
 | Press <kbd>Tab</kbd> or <kbd>⇧Tab</kbd> | Any text, including the Assistant's message field |
 | Click outside the field | Anywhere in the window. The click still does what it would have done, after the field lets go. |
 
 <kbd>Tab</kbd> doesn't step through fields. With macOS Full Keyboard Access on, it does, and walks to the next control instead.
+
+In the Transcript tab's [find field](/captions/find-in-the-transcript/#step-through-the-matches), <kbd>↩</kbd> goes to the next match and <kbd>⇧↩</kbd> to the previous one. The cursor stays in the field, so <kbd>Space</kbd> still types a space.
 
 A click on the title bar doesn't end your typing. Neither does a click on the field's own margins or on a text view's scroller, because they count as part of the field. A click on a field's [quick-pick chevron](/getting-started/inspector-fields/#use-a-quick-pick) applies what you typed, then opens its menu.
 
@@ -114,6 +118,7 @@ In a sheet, <kbd>↩</kbd> presses the main button and <kbd>⎋</kbd> presses **
 | A canvas drag: move, scale, rotate, crop, a line's endpoint or an obscure region | Puts everything back as it was before you pressed, with no undo step |
 | Crop mode | Leaves it, as <kbd>↩</kbd> and the keypad's <kbd>Enter</kbd> do, wherever the focus is, except while you're typing in a field. |
 | Region mode, from <kbd>Z</kbd> or the Obscure section's **Place on Canvas** | Leaves it |
+| [**Aim 3D Camera**](/canvas/film-in-3d/#aim-the-camera-on-the-canvas) | Leaves it |
 | The key-colour or qualifier eyedropper | Cancels it |
 | A selected curve point in the Color tab | Deselects it |
 | A selected action | Deselects it, so the Clip tab shows the clip's own values again |
@@ -121,7 +126,7 @@ In a sheet, <kbd>↩</kbd> presses the main button and <kbd>⎋</kbd> presses **
 | A rename field on the timeline | Closes it and keeps the old name |
 | A selection in the Transcript tab | Clears it |
 
-Region mode also ends by itself when the selection stops being the clip it started for, or the playhead leaves that clip.
+Region mode and Aim 3D Camera also end by themselves when the selection stops being the clip they started for, or the playhead leaves that clip.
 
 A canvas tool that waits for your click or drag shows a crosshair and a hint on the canvas, and only one can wait at a time. The hint says what to do:
 
@@ -129,6 +134,7 @@ A canvas tool that waits for your click or drag shows a crosshair and a hint on 
 - "Click to pick the color to qualify · Esc to cancel"
 - "Drag a rectangle to zoom to it · ⇧ fills · Esc to cancel"
 - "Drag a rectangle to obscure · Esc to cancel"
+- "Drag a rectangle to aim the camera at it · ⇧ fills · ⌥-click sets the focus · Esc to cancel"
 
 ## Related
 

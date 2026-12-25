@@ -23,7 +23,7 @@ If the item should be on, check these first:
 
 Single-letter keys and the arrow keys belong to the editor window, and they stand down in two cases.
 
-- **You're typing in a field.** Press <kbd>↩</kbd> or <kbd>Tab</kbd>, or click outside the field, to give the keys back to the editor.
+- **You're typing in a field.** Press <kbd>↩</kbd> or <kbd>Tab</kbd>, or click outside the field, to give the keys back to the editor. In the Transcript tab's find field, <kbd>↩</kbd> goes to the next match, so use the other two.
 - **A sheet is open.** Close it first. In a sheet, <kbd>↩</kbd> presses the main button and <kbd>⎋</kbd> cancels.
 
 One more thing can catch you out: with a point selected on a [curve](/color/curves/), <kbd>⌫</kbd> deletes the point, not the clip.
@@ -49,7 +49,7 @@ The rules you'll meet most:
 
 Two other results look similar:
 
-- **A beep with no message** means the edit would have changed nothing, such as a slip already at the end of the footage. No rule was broken.
+- **A beep with no message** means the edit would have changed nothing, such as a slip already at the end of the footage. No rule was broken. If the inspector is hidden, a refused edit sounds the same: choose **View ▸ Show Inspector** (<kbd>⌥⌘I</kbd>) to see whether there's a reason.
 - **An error alert** means Frame Job couldn't use the request at all, such as a value outside its allowed range.
 
 During a drag, positions the rules won't allow are skipped, and the clip waits at the last allowed place. Only the drop counts.
@@ -70,7 +70,9 @@ A project that can't be read fails with a message naming the problem, and Frame 
 
 | Message | What to do |
 | --- | --- |
-| "*name* does not contain a readable project.json." | The project file inside the package is missing, is a folder or a broken link, or is damaged. Open a backup copy if you have one. |
+| "*name* does not contain a readable project.json." | The project file inside the package is missing, is a folder or a broken link, or can't be read as text. Open a backup copy if you have one. |
+| "project json is not valid json: …" | The project file is damaged. Open a backup copy if you have one. |
+| "project json does not match the schema: …" | The project file holds something Frame Job can't read as a project. Open a backup copy if you have one. |
 | "project format version *N* is newer than this build understands (version *M*); update Frame Job to open it" | A newer Frame Job saved it. [Update Frame Job](/getting-started/updates/). |
 | "too many clips: 5000 (max 4096)", or the same for tracks, markers or media | The file is past one of the [project limits](/reference/limits/#project-size). |
 

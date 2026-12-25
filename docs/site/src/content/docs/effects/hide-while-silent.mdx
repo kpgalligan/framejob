@@ -36,12 +36,12 @@ The checkbox is greyed in two cases, and its tooltip says which:
 
 | Tooltip | What it means |
 | --- | --- |
-| "No clip with sound plays under the selection." | Nothing with sound plays at the same time as the clip, so there's no speech to follow. |
+| "No clip with sound plays under the selection." | Nothing with sound plays at the same time as the clip in the timeline or nest you have open, so there's no speech to follow. |
 | "… speech has not been detected yet, so a clip cannot hide while it is silent. Try again in a moment." | Frame Job is still working through the file, which often happens straight after an import. |
 
 ## Choose which file to follow
 
-**Speech from** lists the files with sound that play at the same time as the clip, on any track, one row each. The clip's own file is there too if it has sound. It's greyed until **Hide while silent** is on.
+**Speech from** lists the files with sound that play at the same time as the clip, on any track of the timeline or [nest](/editing/nests/) you have open, one row each. A file that only plays inside a nest clip, or outside the nest you have open, isn't listed. The clip's own file is there too if it has sound. It's greyed until **Hide while silent** is on.
 
 Files with no picture, such as a microphone recording, come first, then the file that plays alongside the clip for longest. A file you've already chosen stays in the list even if it no longer plays with the clip.
 
@@ -71,7 +71,9 @@ Inside an open [nest](/editing/nests/), the line of a clip that follows a file o
 
 Where the file doesn't play at all, the clip shows. There's no fade at that edge, so a hidden clip comes straight back when the file's clip ends. The clip also shows wherever the file has no saved speech.
 
-With [nests](/editing/nests/), Frame Job reads the file in the nearest place that plays it at that moment: the clip's own timeline, then each enclosing nest outward. So when a camera is inside a nest and the microphone isn't, the microphone outside is followed.
+With [nests](/editing/nests/), Frame Job reads the file in the nearest place that plays it at that moment: the clip's own timeline, then each enclosing nest outward. So when a camera inside a nest is set to follow a microphone outside it, the microphone is still followed.
+
+You can't choose that microphone with the nest open, though, because **Speech from** doesn't list it. Turn on Hide While Silent and choose the microphone before you nest the camera, or ask an [agent](#with-an-agent) to name the file.
 
 ## The fade stays out of Opacity
 

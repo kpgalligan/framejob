@@ -62,7 +62,7 @@ Every row in the **Size:** popup has the canvas's shape, so those are all fine. 
 
 MP4 and M4A files are written with their index at the front, so a player can start before the whole file has downloaded. There's no control for this in the sheet.
 
-Fast start is on for MP4 and M4A, and off for MOV, WAV, AIFF, GIF and APNG. A WebM's index is at the front anyway.
+Fast start is on for MP4 and M4A, and off for MOV, WAV, AIFF, GIF and APNG. A WebM starts with its header, so it can also start playing before it has all arrived. Its index, which a player uses to seek, is at the end of the file.
 
 ## Good to know
 

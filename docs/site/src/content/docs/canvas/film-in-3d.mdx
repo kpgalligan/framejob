@@ -108,7 +108,7 @@ The **3D Look** section, right after **3D Camera**, lights the card and finishes
 
 A [nest](/editing/nests/) clip can be filmed in 3D too. Every track inside it is drawn on one card, the size of the canvas the nest clip sits in, and the camera films that card. Group several tracks with **Nest**, then turn on Film in 3D on the nest clip to move them in 3D together.
 
-Once the camera leaves its default, the nest is drawn as one picture:
+Once the camera, **Brightness**, **Bloom**, **Exposure (EV)** or **Shoulder** leaves its default, the nest is drawn as one picture:
 
 - The nest clip's opacity applies to the whole filmed card, so overlapping clips inside it no longer show through each other.
 - A blend mode on a clip inside the nest blends with the other clips on the card, not with the tracks behind the nest.
@@ -121,7 +121,7 @@ A clip filmed in 3D inside a filmed nest is a card on the nest's card: it's film
 - A **cross dissolve** or **zoom** with a filmed clip mixes the filmed picture with the other clip, whichever of the two is filmed.
 - A **push**, **slide**, **wipe** or **fade** plays on the filmed picture: a push or slide moves it, a wipe's edge sweeps across the frame where the clip sits, and a fade through black or white fades it.
 - A transition on a nest clip filmed in 3D plays on the whole card. A transition between clips inside it plays on the card.
-- While the camera is at its default the clip isn't filmed, so its transitions play exactly as they do flat.
+- While the camera, **Brightness**, **Bloom**, **Exposure (EV)** and **Shoulder** are all at their defaults the clip isn't filmed, so its transitions play exactly as they do flat.
 
 ## Mattes
 
@@ -133,7 +133,11 @@ A clip filmed in 3D inside a filmed nest is a card on the nest's card: it's film
 
 Every camera value animates, and so does every value in **3D Look**. Add an [action](/motion/actions/), select it, and set the camera rows: they change the action's end, and the camera moves to it over the action. **Light Color** changes through even, natural-looking colours on the way. Use the [Smooth curve](/motion/actions/#the-smooth-curve) so a move through several actions passes each one without stopping.
 
-Film in 3D itself belongs to the clip, so the checkbox and **Reset** change the clip whatever is selected, and an action can't turn it on or off.
+Film in 3D itself belongs to the clip, so the checkbox changes the clip whatever is selected, and an action can't turn it on or off. With an action selected, neither section's header shows **Reset**.
+
+:::caution
+3D Camera and 3D Look are one setting inside an action. **Clear** on either section takes every 3D value out of that action, and so does **Remove from action N** on any of their rows. Every row that can animate shows ◆ as soon as the action changes one of them. To change one value back, set a new end value.
+:::
 
 ### Rack focus
 
@@ -149,7 +153,9 @@ A rack focus pulls the focus from one part of the card to another over an action
 
 The focus moves over the action from where it was. If it was following the target, it starts at the target. **f-number** animates too.
 
-To pull the focus back to the target in a later action, select that action and choose **Focus ▸ Follows Target**: when the clip's own focus is a point, the action ends on a point at the target, and **Focus** then reads **Point**. A focus point set with one coordinate over a focus that follows the target takes the other as 0%; over an existing point it keeps that point's other coordinate.
+To pull the focus back to the target in a later action, select that action and set **Focus X** and **Focus Y** to its **Target X** and **Target Y**. **Focus ▸ Follows Target** does that for you only when the clip's own focus is a point, and **Focus** then still reads **Point**. When the clip's own focus follows the target, it takes the focus out of that action instead, so the focus stays on the earlier action's point.
+
+A focus point set with one coordinate over a focus that follows the target takes the other as 0%; over an existing point it keeps that point's other coordinate.
 
 ## Camera motion blur
 
@@ -173,10 +179,11 @@ Turn on [Motion Blur](/motion/motion-blur/) in the clip's **Transform** section 
 
 ## Good to know
 
-- Adjustment clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D". An adjustment clip inside a filmed nest grades the clips below it on the card.
-- A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. **Film in 3D** and its checkbox leave a clip put behind a subject out of the selection. A cut-out clip cuts a clip behind it only when both are on the same filmed card, or neither is filmed.
+- Adjustment clips can't be filmed in 3D: "clip 4 is an adjustment clip and cannot be filmed in 3D". They can't go inside a nest either, so to grade a filmed nest, put the [adjustment clip](/color/adjustment-clips/) on a track above it.
+- A clip can't be filmed in 3D and put [behind a subject](/effects/text-behind-subject/) at once. **Film in 3D** and its checkbox leave a clip put behind a subject out of the selection. A cut-out clip cuts a clip put behind its subject only when both are on the same filmed card, or neither is filmed.
 - For a close-up below 75% framing, the card is drawn at twice the frame's size, so the picture stays sharp.
-- While a clip is filmed at the playhead, its box on the canvas is the clip's own rectangle as the camera sees it on the card, so a small clip on a tilted card is hit only where it is, and clicks beside it reach the tracks behind. The box has no handles: click it to select it, and set its position, scale and rotation in **Transform**. Dragging it beeps and says why; the arrow keys still nudge it. [Crop](/canvas/crop/), [Zoom to Region](/motion/zoom-to-region/) and an obscure region's **Place on Canvas** don't work on it while it's filmed, because a rectangle drawn over the filmed picture wouldn't land on it.
+- While a clip is filmed at the playhead, its box on the canvas is the clip's own rectangle as the camera sees it on the card, so a small clip on a tilted card is hit only where it is, and clicks beside it reach the tracks behind. The box has no handles: click it to select it, and set its position, scale and rotation in **Transform**. Dragging it beeps and says why; the arrow keys still nudge it. [Crop](/canvas/crop/), [Zoom to Region](/motion/zoom-to-region/) and an obscure region's **Place on Canvas** don't work on it while it's filmed, because a rectangle drawn over the filmed picture wouldn't land on it. [Editing a title on the canvas](/text-and-shapes/edit-text-on-canvas/) and [Show Subjects](/framing/show-subjects/) don't work on it either.
+- A clip counts as filmed at the playhead once its target, framing, tilt, turn or roll, or its **Brightness**, **Bloom**, **Exposure (EV)** or **Shoulder**, is away from its default there. **Lens**, the focus settings and the light don't count on their own, because seen straight on they change nothing. Until then every canvas tool works as usual, even with Film in 3D on.
 - The preview, saved frames and every export draw the same picture.
 
 ## Related

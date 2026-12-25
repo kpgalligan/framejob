@@ -32,8 +32,9 @@
 # `framejob-publish` (spec §11 PUB-13): GitHub's standard macOS runner has 7 GB,
 # and the helper's whole-module build peaks at 9.6 GB (SA-8). That machine is
 # also the owner's working machine, so nothing here installs or upgrades a
-# tool (a missing one stops the run by name), no cache action prunes
-# ~/.cargo, and the signing keychain is deleted at the end whatever happened.
+# tool (a missing one stops the run by name; only Xcode's Metal toolchain is
+# downloaded when absent), no cache action prunes ~/.cargo, and the signing
+# keychain is deleted at the end whatever happened.
 name: Publish
 
 on:
@@ -67,7 +68,8 @@ jobs:
       - uses: actions/checkout@v4
 
       # The machine's own tools, as the owner's builds use them (spec §11
-      # PUB-13): checked, never installed or upgraded. The bundled encoders
+      # PUB-13): checked, never installed or upgraded, but for the Metal
+      # toolchain below, downloaded when absent. The bundled encoders
       # (spec §11 CX-5) need cmake; the system perl is enough.
       - name: Toolchain
         run: |

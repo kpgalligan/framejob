@@ -49,8 +49,10 @@ export function render(frame, props, ctx) {
 
 - `render(frame, props, ctx)` is required. It must return a string that
   starts with `<svg`; use `svg(ctx, body)` to write the root element.
-- `meta` is optional (`{}` when absent). `name` and `durationInFrames` are
-  read from it, and two keys only the Insert ▸ Graphic… dialog reads:
+- `meta` is optional (`{}` when absent). `name`, `durationInFrames`, `width`
+  and `height` are read from it. `width` and `height` are the size a new clip
+  draws at instead of the canvas's, each a whole number from 1 to 8192. Two
+  more keys only the Insert ▸ Graphic… dialog reads:
   `category`, the list the graphic is filed under (a string; "Other" when
   absent or blank), and `description`, one line shown under the dialog's
   preview. A module in the project's `graphics/` is listed under This
@@ -58,7 +60,9 @@ export function render(frame, props, ctx) {
 - `schema` is optional (`{}` when absent). It declares the props (below).
 - The module is the only source of code: no `import`, no `eval`, no
   `Function`. The standard library below is already global.
-- `frame` is an integer counted from the clip's first frame.
+- `frame` is an integer counted from the graphic's first frame. A new clip
+  starts at 0. Trim its front, or split it, and the later clip starts at a
+  later frame, so the graphic carries on instead of restarting.
 
 ## `ctx`
 
@@ -66,7 +70,7 @@ export function render(frame, props, ctx) {
 |---|---|
 | `fps` | the project's frame rate, e.g. `30` or `29.97002997` |
 | `time` | `frame / fps`, in seconds |
-| `durationInFrames` | the clip's length in frames |
+| `durationInFrames` | the graphic's length in frames: the clip's length plus anything trimmed from its front, unless the clip sets a `length` for it |
 | `progress` | `frame / max(1, durationInFrames - 1)`, clamped to 0–1 |
 | `width`, `height` | the graphic's size in pixels |
 | `canvas` | `{width, height}`, the project's canvas |
@@ -411,9 +415,10 @@ kept text back (the newest by default) and keeps the one it replaced.
 `restore_graphic` brings it back. `rename_graphic {name, to}` renames a
 module and repoints every clip that draws it as one undo step; undo renames
 the file back. The folder's `history/` is the app's: leave it to those three
-tools. A successful
-`export` answers `graphic_warnings`, each distinct warning a graphic gave
-while the file was drawn, with its name and frame.
+tools. `export`
+answers an `export_id` at once. When that export is done,
+`export_status {export_id}` answers `graphic_warnings`, each distinct warning
+a graphic gave while the file was drawn, with its name and frame.
 
 ## Animating a prop from the timeline
 

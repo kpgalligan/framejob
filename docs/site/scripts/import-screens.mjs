@@ -24,8 +24,11 @@ const MAX_WIDTH = 1800;
 const QUALITY = 82;
 
 // A capture that shows a local path keeps only what starts at this view's text. Settings prints
-// the framejob-mcp helper's full path in its MCP section, so the capture starts at Assistant.
-const CROP = { '02-settings.window': { startAt: 'Assistant', margin: 14 } };
+// the framejob-mcp helper's full path in its MCP section, so the capture starts at Assistant. It ends
+// above Contributions, which the window's height would cut through.
+const CROP = {
+  '02-settings.window': { startAt: 'Assistant', endAt: 'Contributions', margin: 14 },
+};
 
 const localPath = new RegExp(`/Users/|/private/|/var/folders/|${userInfo().username}`);
 
@@ -44,19 +47,22 @@ function views(layout) {
   return found;
 }
 
-/** The pixels to cut from the top of a capture, after checking what is left shows no local path. */
-function topCut(stem, layout) {
+/** The rows of pixels to keep, after checking what is left shows no local path. `bottom` is null
+ *  for a capture kept to its foot. */
+function kept(stem, layout) {
   const all = views(layout);
   const crop = CROP[stem];
-  let top = 0;
-  if (crop) {
-    const anchor = all.find((view) => view.text === crop.startAt);
-    if (!anchor) throw new Error(`${stem}: no view reads "${crop.startAt}" to crop from`);
-    top = anchor.y - crop.margin;
-  }
+  const edge = (text) => {
+    const anchor = all.find((view) => view.text === text);
+    if (!anchor) throw new Error(`${stem}: no view reads "${text}" to crop at`);
+    return anchor.y - crop.margin;
+  };
+  const top = crop ? edge(crop.startAt) : 0;
+  const bottom = crop?.endAt ? edge(crop.endAt) : null;
   const leak = all.find((view) => view.y >= top && localPath.test(view.text));
   if (leak) throw new Error(`${stem}: shows a local path: ${leak.text}`);
-  return Math.round(top * (layout.scale ?? 2));
+  const scale = layout.scale ?? 2;
+  return { top: Math.round(top * scale), bottom: bottom && Math.round(bottom * scale) };
 }
 
 function usedNames() {
@@ -96,13 +102,13 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith('.png'))) 
 
   const layoutPath = join(folder, `${stem}.${look}.layout.json`);
   const layout = JSON.parse(readFileSync(layoutPath, 'utf8'));
-  const top = topCut(stem, layout);
+  const { top, bottom } = kept(stem, layout);
 
   let image = sharp(join(folder, file));
   const { width, height } = await image.metadata();
-  if (top > 0) {
+  if (top > 0 || bottom) {
     await image
-      .extract({ left: 0, top, width, height: height - top })
+      .extract({ left: 0, top, width, height: Math.min(bottom ?? height, height) - top })
       .png()
       .toBuffer()
       .then((buffer) => (image = sharp(buffer)));

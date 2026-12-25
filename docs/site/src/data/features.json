@@ -238,7 +238,7 @@
     {
      "id": "gs-menu-shortcuts-follow",
      "name": "⌘ shortcuts follow their menu item",
-     "summary": "Every ⌘ shortcut is a menu shortcut, and does nothing while its item is greyed out.",
+     "summary": "⌘ shortcuts belong to menu items, and do nothing while the item is greyed out. The one exception is ⌘↩, which works in some text fields.",
      "page": "getting-started/keys-and-typing",
      "anchor": "menu-shortcuts",
      "where": "Menu bar"
@@ -329,7 +329,7 @@
     {
      "id": "gs-no-change-beep",
      "name": "A beep with no message",
-     "summary": "An edit that would change nothing beeps but shows no message, because no rule was broken.",
+     "summary": "An edit that would change nothing beeps but shows no message. With the inspector hidden, so does an edit a rule won't allow.",
      "page": "getting-started/refused-edits",
      "anchor": "a-beep-with-no-message"
     },
@@ -1623,7 +1623,7 @@
     {
      "id": "timeline-ruler-ticks",
      "name": "A ruler that follows the zoom",
-     "summary": "The ruler's divisions adapt to the zoom, from single frames up to one hour, and its labels use the project's timecode format.",
+     "summary": "The ruler's divisions adapt to the zoom, from single frames up to five minutes, and its labels use the project's timecode format.",
      "page": "timeline/ruler-and-playhead",
      "anchor": "ticks-and-labels",
      "where": "Timeline ruler"
@@ -1800,7 +1800,7 @@
     {
      "id": "timeline-fit-timeline",
      "name": "Fit Timeline",
-     "summary": "Fits the whole project across the timeline pane and scrolls to the start.",
+     "summary": "Fits the whole project, up to about an hour, across the timeline pane and scrolls to the start.",
      "page": "timeline/zoom-and-scroll",
      "anchor": "fit-the-whole-project",
      "where": "View ▸ Fit Timeline",
@@ -4548,7 +4548,7 @@
     {
      "id": "behind-subject-what-cuts-it",
      "name": "What cuts a clip behind the subject",
-     "summary": "A clip with Behind subject on is cut, at every moment, by the subject of every cutout clip on a track behind it.",
+     "summary": "A clip with Behind subject on is cut, at every moment, by the subject of every cutout clip on a track behind it, apart from one filmed in 3D.",
      "page": "effects/text-behind-subject",
      "anchor": "what-cuts-the-clip"
     },
@@ -5374,14 +5374,6 @@
      "summary": "The Clip tab's lane moves and resizes bands the same way as the timeline, and selects the action when you let go.",
      "page": "motion/change-an-action",
      "anchor": "drag-in-the-clip-tabs-lane",
-     "where": "Clip tab ▸ action lane"
-    },
-    {
-     "id": "zero-length-action",
-     "name": "Zero-length actions",
-     "summary": "A zero-length action shows only in the Clip tab's lane, where you can select it but not drag it.",
-     "page": "motion/change-an-action",
-     "anchor": "good-to-know",
      "where": "Clip tab ▸ action lane"
     },
     {
@@ -6484,7 +6476,7 @@
     {
      "id": "speed-rate-inside-action",
      "name": "Rate inside an action",
-     "summary": "While an action is selected, Rate shows and sets the rate that action ends on, which turns any action into a Speed action.",
+     "summary": "While an action is selected, Rate shows and sets the rate that action ends on, which turns any action except a Smooth one into a Speed action.",
      "page": "speed/speed-section",
      "anchor": "rate-inside-an-action",
      "where": "Clip tab ▸ Clip ▸ Speed section ▸ Rate"
@@ -7482,7 +7474,7 @@
     {
      "id": "audio-pan-position",
      "name": "Pan position readout",
-     "summary": "Shows the pan in words: 'centre', or the side and amount, such as 'left 30'.",
+     "summary": "Shows the pan in words: 'center', or the side and amount, such as 'left 30'.",
      "page": "audio/pan-and-mono",
      "anchor": "pan-a-clip",
      "where": "Clip tab ▸ Sound ▸ Mix ▸ Position"
@@ -7602,7 +7594,7 @@
     {
      "id": "audio-enhance-noisy-pauses",
      "name": "Enhance Voice: noisy pauses",
-     "summary": "When the pauses are noisy, Enhance Voice turns on voice isolation or noise reduction, and a gate fitted to the pauses.",
+     "summary": "When the pauses are noisy, Enhance Voice turns on voice isolation and a gate fitted to the pauses.",
      "page": "audio/enhance-voice",
      "anchor": "noisy-pauses",
      "where": "Clip ▸ Enhance Voice"
@@ -9088,7 +9080,7 @@
     {
      "id": "cleanup-filler-edges",
      "name": "Neighbouring words are kept",
-     "summary": "A filler cut stops short of the words on either side, and up to a frame of the filler can remain at each end.",
+     "summary": "A filler cut stops short of the words on either side. Up to a frame of the filler can remain at each end, and up to 32 ms more beside a word that touches it.",
      "page": "cleanup/remove-filler-words",
      "anchor": "what-gets-cut",
      "where": "Clip ▸ Remove Filler Words…"
@@ -9112,7 +9104,7 @@
     {
      "id": "cleanup-filler-no-words",
      "name": "Clips with no words to read",
-     "summary": "A clip that plays in reverse, has its sound off, or whose file is missing or has no audio track is passed over without a note.",
+     "summary": "A clip that plays in reverse, has its sound off, or whose file has no audio track is passed over without a note. The sheet names a missing file.",
      "page": "cleanup/remove-filler-words",
      "anchor": "which-clips-are-read",
      "where": "Clip ▸ Remove Filler Words…"
@@ -10579,7 +10571,7 @@
     {
      "id": "color-several-clips",
      "name": "Grade several clips at once",
-     "summary": "With several clips selected, a control changes only its own value on each clip and keeps their other values.",
+     "summary": "With several clips selected, a control changes only its own value on each clip. A curve or a qualifier range is copied whole from the first clip.",
      "page": "color/color-tab",
      "anchor": "grade-several-clips-at-once",
      "where": "Clip tab ▸ Color with several clips selected"
@@ -11982,7 +11974,7 @@
      "page": "color/copy-a-grade",
      "anchor": "copy-a-grade-with-paste-attributes",
      "where": "Edit ▸ Copy, then Edit ▸ Paste Attributes",
-     "keys": "⌘C or then ⌥⌘V"
+     "keys": "⌥⌘V"
     },
     {
      "id": "color-copy-groups",
@@ -12089,7 +12081,7 @@
     {
      "id": "hdr-source-hdr-stills",
      "name": "HDR stills",
-     "summary": "A PNG or HEIC still labelled HLG or PQ is treated as HDR, the way a video of the same kind is, rather than read as SDR.",
+     "summary": "A PNG, HEIC or AVIF still labelled HLG or PQ is treated as HDR, the way a video of the same kind is, rather than read as SDR.",
      "page": "hdr/how-sources-are-read",
      "anchor": "hdr-stills",
      "where": "File ▸ Add Media…",
@@ -14958,7 +14950,7 @@
     {
      "id": "switch-speaker-when-offered",
      "name": "When Switch by Speaker is available",
-     "summary": "The item is available when the selection holds pictures on two or more tracks and a clip with its sound on.",
+     "summary": "The item is available when the selection holds clips of video files on two or more tracks and a clip with its sound on.",
      "page": "multicam/switch-by-speaker",
      "anchor": "when-it-is-offered",
      "where": "Clip ▸ Switch by Speaker…"
@@ -16373,7 +16365,7 @@
     {
      "id": "rec-az-refusals",
      "name": "What stops Auto Zoom",
-     "summary": "Auto Zoom won't plan a reversed clip, a clip with no picture, one placed smaller than the canvas, or one whose cursor file is missing.",
+     "summary": "Auto Zoom won't plan a reversed clip, a clip with no picture, one scaled below the size a new clip of its file starts at, or one whose cursor file is missing.",
      "page": "recording/auto-zoom",
      "anchor": "what-the-sheet-tells-you",
      "where": "Clip ▸ Auto Zoom…"
@@ -18216,7 +18208,7 @@
     {
      "id": "assistant-compaction",
      "name": "Compaction",
-     "summary": "With Compact when context reaches on, a summary replaces the conversation at the end of the first turn to reach the threshold.",
+     "summary": "With Compact when context reaches on, a summary replaces the conversation when a turn ends with a finished reply at or past the threshold.",
      "page": "assistant/context-and-compaction",
      "anchor": "compaction",
      "where": "Assistant tab ▸ transcript",
@@ -18605,7 +18597,7 @@
     {
      "id": "mcp-one-undo-step",
      "name": "One call, one undo step",
-     "summary": "Every tool that edits makes exactly one undo step, however many clips it touched.",
+     "summary": "Every tool that edits makes exactly one undo step, however many clips it touched. Only record_screen can make more.",
      "page": "mcp/tool-calls",
      "anchor": "one-call-one-undo-step"
     },
@@ -18670,14 +18662,14 @@
     {
      "id": "mcp-required-null-keys",
      "name": "Keys that must be sent even when null",
-     "summary": "set_transition's kind and add_zoom_action's region must be sent even when null, because null means something.",
+     "summary": "A few arguments, such as set_transition's kind and set_media_color's color, must be sent even when null, because null means something.",
      "page": "mcp/units-and-ids",
      "anchor": "keys-that-must-be-sent-even-when-null"
     },
     {
      "id": "mcp-no-empty-lists",
      "name": "No empty lists",
-     "summary": "An empty clips, ranges or groups list stops the call and names it; only set_selection takes an empty list, to select nothing.",
+     "summary": "An empty list of what to act on, such as clips or ranges, stops the call; in set_selection and set_media_speech an empty list means none.",
      "page": "mcp/units-and-ids",
      "anchor": "no-empty-lists"
     },
@@ -19336,7 +19328,7 @@
     {
      "id": "mcp-tool-catalog",
      "name": "The tool catalog",
-     "summary": "Frame Job gives an agent 125 tools: 69 edit tools, each one undo step, and 56 app tools for files, reads, the view and whole commands.",
+     "summary": "Frame Job gives an agent 126 tools: 70 edit tools, each one undo step, and 56 app tools for files, reads, the view and whole commands.",
      "page": "mcp/tools",
      "anchor": "the-tool-catalog"
     },
@@ -19407,6 +19399,14 @@
      "page": "mcp/tools-set-video",
      "anchor": "hide_silent",
      "where": "Clip tab ▸ Picture ▸ Hide While Silent"
+    },
+    {
+     "id": "mcp-set-video-stage",
+     "name": "set_video: stage",
+     "summary": "Films a clip in 3D: the camera's aim, framing, tilt, turn and lens, with depth of field, light, bloom and exposure.",
+     "page": "mcp/tools-set-video",
+     "anchor": "stage",
+     "where": "Clip ▸ Film in 3D"
     },
     {
      "id": "mcp-set-video-behind-subject",
@@ -19539,7 +19539,7 @@
      "summary": "Plays a clip in mono, keeps its pitch at a new speed, pans it, and picks or swaps its channels.",
      "page": "mcp/tools-set-audio",
      "anchor": "mono-keep-pitch-pan-and-channels",
-     "where": "Clip tab ▸ Sound ▸ Channels"
+     "where": "Clip tab ▸ Sound ▸ Mix, Channels; Clip tab ▸ Clip ▸ Speed ▸ Keep pitch"
     },
     {
      "id": "mcp-set-audio-dynamics",
@@ -20466,7 +20466,7 @@
     {
      "id": "ref-buttons-no-menu",
      "name": "Buttons with no menu item",
-     "summary": "Loop, the timeline zoom controls, Add Text and Add Shape have no menu item, and a few buttons match View menu items.",
+     "summary": "The transport buttons, Loop, the timeline zoom controls, Add Text, Add Shape and Contribute have no menu item, and a few buttons match View menu items.",
      "page": "reference/context-menus",
      "anchor": "buttons-with-no-menu-item",
      "where": "Toolbar and timeline bar"

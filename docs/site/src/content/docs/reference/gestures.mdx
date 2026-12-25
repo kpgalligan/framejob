@@ -141,7 +141,7 @@ Hold <kbd>⌘</kbd> while you drag to turn snapping off for that drag, even if y
 
 The zoom runs from 0.35 to 4,000 points per second, and the default is 42. During playback the timeline scrolls itself to keep the playhead in view.
 
-The timeline's zoom has no menu item or shortcut except <kbd>⇧Z</kbd>, which fits the whole project. The timeline bar has its own zoom controls. See [Zoom and scroll the timeline](/timeline/zoom-and-scroll/).
+The timeline's zoom has no menu item or shortcut except <kbd>⇧Z</kbd>, which fits the whole project, up to about an hour. The timeline bar has its own zoom controls. See [Zoom and scroll the timeline](/timeline/zoom-and-scroll/).
 
 ## Dragging media in
 
@@ -185,7 +185,7 @@ To place a clip by the pixel, type its [position](/canvas/transform/#position), 
 | Drag the rotation handle | Rotates about the clip's uncropped centre. |
 | <kbd>⇧</kbd> while you rotate | Snaps to 15° steps. |
 | Drag a crop handle, in crop mode | Crops, without shifting what's left. A ghost shows the uncropped picture. |
-| Double-click a video clip, image clip or freeze frame | Turns on [crop mode](/canvas/crop/). A shape, graphic or nest clip beeps, unless it's on a [matte track](/canvas/crop/#good-to-know). |
+| Double-click a video clip, image clip or freeze frame | Turns on [crop mode](/canvas/crop/). A shape, graphic or nest clip beeps, unless it's on a [matte track](/canvas/crop/#good-to-know). So does any clip that's [filmed in 3D](/canvas/film-in-3d/#good-to-know) at the playhead. |
 
 A drag keeps scale between 0.01 and 10. A crop always leaves at least one source pixel.
 
@@ -203,7 +203,9 @@ See [Move, scale and rotate](/canvas/move-scale-rotate/).
 | Drag a line or arrow endpoint | Moves that end of the [shape](/text-and-shapes/lines-and-arrows/). The box doesn't change. |
 | Drag an [obscure](/effects/obscure/) region's centre grip | Moves that region. |
 | Drag one of its eight handles | Resizes the region. <kbd>⌥</kbd> resizes it around its centre. |
-| Double-click a text clip | [Edits the text in place](/text-and-shapes/edit-text-on-canvas/), with the text selected and in the clip's own font. |
+| Double-click a text clip | [Edits the text in place](/text-and-shapes/edit-text-on-canvas/), with the text selected and in the clip's own font. On a clip that's [filmed in 3D](/canvas/film-in-3d/#good-to-know) at the playhead it only beeps. |
+| Drag a rectangle, with [Aim 3D Camera](/canvas/film-in-3d/#aim-the-camera-on-the-canvas) on | Adds a 1-second action at the playhead that moves the 3D camera to fit the whole rectangle in the frame. Hold <kbd>⇧</kbd> to fill the frame with it instead. |
+| <kbd>⌥</kbd>-click, with Aim 3D Camera on | Adds a 1-second action at the playhead that moves the 3D camera's focus to that point. |
 
 Each side of a region stays between 1 and 20,000 source pixels. The grips show only with exactly one unlocked clip selected, outside crop mode. A drag inside the region but away from the grips still moves the clip.
 

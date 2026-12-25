@@ -17,12 +17,12 @@ The symbols are <kbd>⌘</kbd> Command, <kbd>⌥</kbd> Option, <kbd>⇧</kbd> Sh
 ## How the keys are shared
 
 - **Keys with no modifier belong to the editor window.** That's <kbd>Space</kbd>, the letters and punctuation on this page and the arrow keys. They don't work while you're typing in a field or while a sheet is open. <kbd>⇧</kbd> and Caps Lock still count as no modifier. <kbd>⌘</kbd>, <kbd>⌥</kbd> and <kbd>⌃</kbd> never do.
-- **Shortcuts with a modifier are menu shortcuts.** A shortcut does nothing while its menu item is greyed out.
+- **Shortcuts with a modifier are menu shortcuts.** A shortcut does nothing while its menu item is greyed out. The exceptions are the ones that act on what you're typing, listed under [Keys in text and fields](#keys-in-text-and-fields).
 - **<kbd>⌫</kbd>, <kbd>⌘⌫</kbd>, <kbd>⌘↓</kbd> and <kbd>⌘↑</kbd> switch off while you type in a text field,** where they keep their usual text meaning.
 - **In a sheet,** <kbd>↩</kbd> presses the default button and <kbd>⎋</kbd> cancels.
 - **The Preview Window takes the same keys.** Keys with no modifier do nothing there while a field in the editor window is being typed in, or while a sheet is open on it. Keys with a modifier go through the editor's menus.
 
-A field takes the keys only when you click in it, or choose a command that opens one for typing, such as **Clip ▸ Rename…** or **View ▸ Assistant**. <kbd>↩</kbd>, keypad Enter, <kbd>Tab</kbd> or a click anywhere outside the field applies what you typed and gives the keys back, so <kbd>Space</kbd> plays straight away. With macOS Full Keyboard Access on, <kbd>Tab</kbd> moves to the next control instead. In a multi-line field, such as the Text tab's **Content**, <kbd>↩</kbd> applies and <kbd>⇧↩</kbd> starts a new line. The Assistant's message field [sends on <kbd>↩</kbd>](#assistant-message-field).
+A field takes the keys only when you click in it, or choose a command that opens one for typing, such as **Clip ▸ Rename…** or **View ▸ Assistant**. <kbd>↩</kbd>, keypad Enter, <kbd>Tab</kbd> or a click anywhere outside the field applies what you typed and gives the keys back, so <kbd>Space</kbd> plays straight away. With macOS Full Keyboard Access on, <kbd>Tab</kbd> moves to the next control instead. In a multi-line field, such as the Text tab's **Content**, <kbd>↩</kbd> applies and <kbd>⇧↩</kbd> starts a new line. The Assistant's message field [sends on <kbd>↩</kbd>](#assistant-message-field), and the Transcript tab's find field [goes to the next match](#transcript-find-field) and keeps the cursor.
 
 ## Playback and moving the playhead
 
@@ -73,8 +73,8 @@ These keys beep instead of acting when:
 - <kbd>,</kbd> or <kbd>.</kbd>: nothing is selected. A nudge also has to keep to the [overlap rule](/editing/how-edits-work/#the-overlap-rule), as a drag does.
 - <kbd>W</kbd> or <kbd>E</kbd>: no selected clip is under the playhead.
 - <kbd>M</kbd>: a [nest](/editing/nests/) is open.
-- <kbd>C</kbd>: nothing selected is on the canvas at the playhead, or the clip is a text, shape or graphic clip, because crop mode opens only on a video clip, image clip or freeze frame. A clip on a [matte track](/canvas/crop/#good-to-know) is the exception.
-- <kbd>Z</kbd>: anything other than exactly one clip is selected, or that clip isn't visible at the playhead, or its track is locked.
+- <kbd>C</kbd>: nothing selected is on the canvas at the playhead, or the clip is a text, shape or graphic clip, because crop mode opens only on a video clip, image clip or freeze frame. A clip on a [matte track](/canvas/crop/#good-to-know) is the exception. It also beeps on a clip that's [filmed in 3D](/canvas/film-in-3d/#good-to-know) at the playhead.
+- <kbd>Z</kbd>: anything other than exactly one clip is selected, or that clip isn't visible at the playhead, or it's [filmed in 3D](/canvas/film-in-3d/#good-to-know) there, or its track is locked.
 
 ## Shortcuts on menu items
 
@@ -258,12 +258,13 @@ In the Media tab's search field, <kbd>⎋</kbd> empties the field, and <kbd>⌘F
 | A canvas drag: move, scale, rotate, crop, a line's endpoint or an obscure region | <kbd>⎋</kbd> puts everything back as it was before the drag, and adds no undo step. |
 | [Crop mode](/canvas/crop/) | <kbd>⎋</kbd>, <kbd>↩</kbd> or the keypad's <kbd>Enter</kbd> wherever the focus is, except while you're typing in a field, or <kbd>C</kbd>. A click on empty canvas leaves it too. |
 | Region mode, from <kbd>Z</kbd> or the Obscure section's **Place on Canvas** | <kbd>⎋</kbd>. If you started it with <kbd>Z</kbd>, <kbd>Z</kbd> again leaves it too. |
+| [**Aim 3D Camera**](/canvas/film-in-3d/#aim-the-camera-on-the-canvas) | <kbd>⎋</kbd>, or choose **Clip ▸ Aim 3D Camera** again. |
 | The key-colour or qualifier eyedropper | <kbd>⎋</kbd>. The hint on screen reads "Click to pick … · Esc to cancel". |
 | A selected curve point in the Color tab | <kbd>⎋</kbd> deselects it. |
 
 Timeline drags have no such cancel. To take one back, use **Edit ▸ Undo** after you let go.
 
-Region mode also ends by itself when the selection stops being the clip it started for, or the playhead leaves that clip. Only one of these canvas tools can be on at a time, so starting one ends the others.
+Region mode and Aim 3D Camera also end by themselves when the selection stops being the clip they started for, or the playhead leaves that clip. Only one of these canvas tools can be on at a time, so starting one ends the others.
 
 ## Related
 
