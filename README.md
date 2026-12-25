@@ -4,6 +4,8 @@
 
 # Frame Job
 
+**Note** Currently zero stars because I haven't told anybody. Was waiting for Apple to sort out a dev account transition so I could publish again, which got resolved 12/22. Now cleaning up docs, etc.
+
 [![Frame Job in 90 seconds: watch on YouTube](https://img.youtube.com/vi/An7KjPoofzI/maxresdefault.jpg)](https://www.youtube.com/watch?v=_xkkMhgNRQU)
 
 A native macOS video editor. Open a movie, arrange it on layered tracks over a
