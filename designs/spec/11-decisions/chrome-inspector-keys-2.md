@@ -91,6 +91,8 @@ entries moved here unchanged, and an "above" or "below" in one may now point int
   previous match and the field keeps the keys (`TextFocus.keptReturn`) —
   and for (1) the find bar is its field's host, so a press on the bar's
   own buttons keeps the typing.
+  **Amended 2026-12-25, by #749:** Esc in the inspector's name, timecode and
+  multi-line fields drops the typing, as in its number fields.
 - **K-5 — The canvas's keys take ⇧ ⇪ and the keypad and fn flags, an arrow on
   a focused canvas nudges a clip that is showing, and a press outside the
   canvas hands the keys back** (kpgalligan/framejob#463, 2026-11-05). The

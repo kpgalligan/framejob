@@ -34743,3 +34743,54 @@ twenty mutants CAUGHT; `phase3_proof.py` 125/125, `phase6_proof.py` 168/168, `ph
 `vr3_proof.py` 15/15, `container_rewrap_probe.py` 66/66. Red with 6e0846c9's code too:
 `docs_bugs_a3_proof.py` D22 beside #826's seven rows, `docs_bugs_b3_proof.py` C1 and C3,
 `silence2_probe.py` 12a (#830) and `caption_retime_probe.py` M5 (#829). `make gate` PASS.
+
+## What a person types, drags and presses is what happens (`input_fixes_proof.py`; twenty-five mutants; spec §11 #756, #748, #786, #749, #722)
+
+A probe over the real sheets, inspector and timeline, no app, each part under a scratch home of its
+own. P1–P5 are `ExportPresets.json` with a comma dropped or a name lost, C1–C6 an edit made under Remove
+Silences and Remove Filler Words over a 10 s sound with a gap from 3 to 5 s, T1 a table of caption
+times, E1–E6 Esc in the inspector's fields and a value that changed under one, L1–L6 a drag that comes
+back to its start, through the canvas's closures, the timeline's gestures, a slider's mouse events and
+the curve plot. C3 found
+that Remove Silences left its shading after Cancel, which the app before #748 did too.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `damaged-file-written-over`, `damaged-copy-written-over`, `delete-writes-a-damaged-file` | P1, P5; P1; P3 | a damaged file is kept, and an earlier one too |
+| `nameless-record-dropped`, `written-though-not-moved` | P5; P2 | a record the list leaves out is damage; nothing is written over a file that would not move |
+| `silences-read-once`, `fillers-read-once` | C1, C2; C4 | the sheets follow the project |
+| `fillers-widen-to-everything`, `running-row-dropped` | C5 | the sheet keeps its scope, and a paid run its Stop |
+| `hidden-sheet-stays-dead`, `hide-stops-a-paid-run` | C6 | a hide is not a close |
+| `silences-wash-comes-back` | C3 | a sheet that has gone measures nothing |
+| `hours-unbounded`, `limit-is-short` | T1 | each field is held to the limit first, and the limit is a time |
+| `timecode-keeps-typing`, `name-keeps-typing`, `content-keeps-typing` | E1; E2, E3; E5 | Esc puts the stored value back |
+| `name-written-back`, `content-written-back` | E4; E6 | text nobody typed is not written |
+| `identity-swallowed` | L1, L2, L4 | "nothing changed" puts the first project back |
+| `stretch-lets-go-at-the-limit`, `stretch-holds-at-its-start` | L3 | a stretch holds past the range and only there |
+| `curve-point-let-go`, `dropped-point-comes-back`, `edge-put-on-the-grid` | L5; L5; L6 | a point stays in hand across the straight line, unless Esc drops it; an edge comes back to its own time, on the grid or off it |
+
+## A save leaves the graphics writable (`saved_files_proof.py`; eight mutants; spec §11 #831)
+
+An MCP proof on its own instance: a project saved, macOS's lock left to land on its cache (G2 says it
+did), then every file of `graphics/` read, written by each tool and in place by the script, and macOS's
+kept versions read through `NSFileVersion`. macOS locks the files in the background after a save,
+one by one, and in a project of a few dozen files now and then stops part of the way, so the project is
+small, and a row that needs one file locked (W1, G9, O1) has macOS lock it through `NSFileVersion`. G8 has an
+instance whose saves are held before the swap, and writes during one. W1 makes masks after the save. Mutants: `graphics-left-linked` (G1, G5),
+`unshared-before-the-swap` (G8), `import-keeps-the-lock` (G9),
+`old-package-left-locked`, `old-package-only-unlocked` (O1), `a-persons-lock-taken-off` (O1), `replace-asks-the-old-file` (G4),
+`masks-copy-stays-locked` (W1).
+
+```sh
+python3 tools/proof/input_fixes_proof.py [--mutant identity-swallowed]
+make app-debug && python3 tools/proof/saved_files_proof.py [--mutant graphics-left-linked]
+```
+
+Recorded 2026-12-25 on Release: `input_fixes_proof.py` 24/24 and `saved_files_proof.py` 13/13, their
+thirty-three mutants CAUGHT; `docs_bugs_c4_proof.py` 41/41 (37 before #831), `filler_sheet_proof.py` 15/15,
+`phase3_proof.py` 125/125, `phase4_proof.py` 83/83, `phase6_proof.py` 168/168, `phase9_proof.py` 258/258,
+`own_media_proof.py` 23/23, `queued_export_proof.py` 26/26, `save_hold_proof.py` 11/11, `curves_proof.py`
+58/58, `name_field_proof.py` 39/39, `text_focus_proof.py` 57/57, `number_fields_proof.py` 36/36,
+`co1_proof.py` 20/20 (M4 skipped), `analysis_proof.py` 26/26. Red without the change too: #826's rows of
+`docs_bugs_a3_proof.py` and D22, `silence2_probe.py` 12a (#830), and the six proofs of #833. `make gate`
+PASS.

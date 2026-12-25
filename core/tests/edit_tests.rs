@@ -1758,6 +1758,24 @@ fn rate_stretch_makes_the_content_fill_the_new_length() {
     );
 }
 
+/// Spec §11 #722: a stretch brought back to the clip's own end is no edit,
+/// at a rate the rounded source length cannot say again too.
+#[test]
+fn rate_stretch_to_the_clips_own_end_is_an_identity() {
+    let odd = speed_project().apply(&json!({"op": "set_speed", "clip": 10, "rate": 1.2345678}));
+    for project in [speed_project(), odd] {
+        let value = project.value();
+        let clip = by_id(&value, "/clips", 10);
+        let end = int(clip, "/start") + int(clip, "/duration");
+        let op = json!({"op": "rate_stretch", "clip": 10, "to_end": end});
+        assert!(
+            matches!(project.try_apply(&op), Ok(common::Outcome::Identity)),
+            "a stretch to the clip's own end changed it, at speed {}",
+            num(clip, "/speed")
+        );
+    }
+}
+
 // ---- detach audio --------------------------------------------------------
 
 #[test]

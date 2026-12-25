@@ -28,6 +28,8 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
     private let isLive: () -> Bool
     private let onEdit: () -> Void
     private var placeholder: String?
+    /// The text the field held when it took the focus; nil at rest.
+    private var focusText: String?
 
     override class var cellClass: AnyClass? {
         get { InspectorNameFieldCell.self }
@@ -95,9 +97,30 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
         if stringValue != value { stringValue = value }
     }
 
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { focusText = stringValue }
+        return accepted
+    }
+
+    /// Esc: what was typed is dropped and the keys go back to the editor, as
+    /// in the number field (spec §11 #749).
+    func control(
+        _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
+    ) -> Bool {
+        guard commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        stringValue = read()
+        window?.makeFirstResponder(window?.contentView)
+        return true
+    }
+
+    /// Text nobody changed is no edit, whatever the name is by now (spec §11
+    /// #746, #749).
     func controlTextDidEndEditing(_ obj: Notification) {
         let value = stringValue
-        if value != read() {
+        let untouched = value == focusText
+        focusText = nil
+        if value != read(), !untouched {
             write(value)
             onEdit()
         }

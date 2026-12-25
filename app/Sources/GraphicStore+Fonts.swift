@@ -1,7 +1,8 @@
 // app/Sources/GraphicStore+Fonts.swift — the scan's font pass (road map 10
 // §5f, G-6), with a verdict per font file kept across passes (spec §11 G-23
 // (f)): a file whose size, modification date and file number are those of
-// its last verdict is not read or validated again. A miss reads the file and
+// its last verdict is not read or validated again, and one with its bytes is
+// read and not validated. A miss reads the file and
 // validates it on a throwaway `GraphicLibrary`, as every pass did before.
 // Accepted: a rewrite that keeps all three is not seen until one changes.
 //
@@ -55,8 +56,10 @@ extension GraphicStore {
             } else {
                 // An unreadable file is skipped silently, as the scan always did.
                 guard let bytes = try? Data(contentsOf: url) else { continue }
+                // A save gives the file a new number and leaves its bytes (#831).
+                let same = fontVerdicts[key].flatMap { $0.file?.bytes == bytes ? $0.file : nil }
                 do {
-                    try GraphicLibrary().addFont(bytes)
+                    if same == nil { try GraphicLibrary().addFont(bytes) }
                     let file = GraphicFile(name: url.lastPathComponent, url: url, bytes: bytes)
                     verdict = (file, nil)
                 } catch {

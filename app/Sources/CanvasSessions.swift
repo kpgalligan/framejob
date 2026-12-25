@@ -220,6 +220,12 @@ func canvasRound(_ value: Double) -> Double {
     return (value * 1000).rounded() / 1000
 }
 
+/// `base` moved by `travel`: rounded, but `base` as it is stored when it has
+/// not moved, so a drag that comes back is no edit (spec §11 #722).
+func canvasMoved(_ base: Double, by travel: Double) -> Double {
+    travel == 0 ? base : canvasRound(base + travel)
+}
+
 /// A colour as `video.chroma.key`: exactly three components, clamped to 0…1.
 ///
 /// That key is the ONE colour in the schema the model spells without an alpha
@@ -267,7 +273,7 @@ struct CanvasMoveSession {
             guard let base = bases[id] else { return [] }
             return target.ops(
                 video: VideoPatch(
-                    x: canvasRound(base.x + delta.dx), y: canvasRound(base.y + delta.dy)),
+                    x: canvasMoved(base.x, by: delta.dx), y: canvasMoved(base.y, by: delta.dy)),
                 clip: id)
         }
     }
@@ -474,7 +480,9 @@ struct CanvasRotateSession {
     static let snapDegrees = 15.0
 
     func ops(to target: CanvasEditTarget) -> [ReelOp] {
-        target.ops(video: VideoPatch(rotation: canvasRound(rotation)), clip: clip)
+        target.ops(
+            video: VideoPatch(rotation: rotation == base.rotation ? rotation : canvasRound(rotation)),
+            clip: clip)
     }
 
     mutating func update(point: CGPoint, snapping: Bool) {
@@ -484,12 +492,14 @@ struct CanvasRotateSession {
             degrees = (degrees / CanvasRotateSession.snapDegrees).rounded()
                 * CanvasRotateSession.snapDegrees
         }
+        didMove = true
+        // Back at the angle it began with, which may be stored as -180 or 270.
+        guard degrees != base.rotation else { return rotation = base.rotation }
         // Kept in (-180, 180] so the inspector never shows 4 000°.
         degrees = degrees.truncatingRemainder(dividingBy: 360)
         if degrees > 180 { degrees -= 360 }
         if degrees <= -180 { degrees += 360 }
         rotation = degrees
-        didMove = true
     }
 
     /// The angle a press at `point` makes about `anchor` — what a session is

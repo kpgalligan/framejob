@@ -123,6 +123,24 @@ struct ReelOp {
     }
 }
 
+// MARK: - Live edits
+
+extension ReelOp {
+    /// Of an op that `project` answers as an identity: true when it asked for
+    /// too much rather than for what is there. That is a `rate_stretch` past
+    /// the speed range (spec §11 #88), any whose end is not the clip's own. A
+    /// drag holds its last tick there instead of going back to its start (#722).
+    func overreaches(on project: ReelProject) -> Bool {
+        guard name == "rate_stretch", let id = (args["clip"] as? NSNumber)?.uint32Value,
+              let end = (args["to_end"] as? NSNumber)?.int64Value
+        else { return false }
+        let container = scope.flatMap { project.scoped($0) } ?? project
+        guard let clip = container.snapshot.clip(id) else { return false }
+        return end != clip.end
+            && ReelTime.snapToFrame(end, fps: container.snapshot.canvas.fps) != clip.end
+    }
+}
+
 // MARK: - Scope
 
 extension ReelOp {

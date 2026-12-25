@@ -135,3 +135,103 @@ file holds #827, and a new decision of this kind is appended here. It is new bec
   the cut takes a transition and a roll. At a rate that divides the timescale
   nothing changes. Clips already saved keep their lengths. Proof:
   `core/tests/default_lengths.rs`.
+
+- **#831 — A save gives `graphics/` files of its own, and nothing the app
+  writes in place is left read-only by one.** (Asked for by the owner,
+  2026-12-25. Recorded before the code. Amends §5.6's save.) A save in place
+  hard-links every unchanged file from the package it replaces. macOS then
+  keeps that package as a version of the document and takes the write
+  permission off its files (0444, the attribute
+  `com.apple.genstore.orig_perms_v1`), and one file under two names has one
+  mode. So everything but `project.json` was read-only from the first save on:
+  an agent could not change its own graphic, an editor could not save one, and
+  the masks of Remove Background could not grow.
+  (a) Once the new package is in place, each linked file of its `graphics/` is
+  replaced by a clone of itself (`COPYFILE_CLONE`: no space on APFS, dates
+  kept), with the write permission macOS took given back. The kept version
+  keeps the old file, so an edit in place no longer reaches into it either. A
+  file that cannot be cloned keeps its link: a save never fails for this. Being
+  replaced wakes the store's watch, which opens every file by path again. After the swap and not before it: a program that wrote the old
+  file while the package was being saved would have written the one that was
+  about to be thrown away. A file that changes while it is cloned is cloned
+  again.
+  (b) A package saved before this is mended the same way when it opens, and the seed of a
+  restored untitled project with it. The attribute is on every file of a kept
+  version and says which write bits macOS took (measured: 4 the owner's, 8 the
+  group's, 16 the others', 0 none), so a file a person made read-only gets nothing back.
+  (c) `GraphicStore.land` renames its `.partial` into place, which asks
+  nothing of the file it replaces, as every other writer of the app does.
+  A file the app copies in order to write in it is made writable first
+  (`MaskPack`'s merge, the AV1 copy of #216-S), and so is a font or picture
+  copied into `graphics/`. G-23 (f)'s verdict on a font holds for the same
+  bytes under another file number, which every save now gives it.
+  (d) `cache/` and `media/` keep their links and stay read-only. The app only
+  ever replaces those files whole, and cloning gigabytes of footage at every
+  save on a volume that cannot clone would copy it.
+  (e) Proof: `saved_files_proof.py`.
+- **#756 — A presets file that cannot be read is kept beside the new one.**
+  (Asked for by the owner, 2026-12-25. Recorded before the code.)
+  `ExportPresets.json` that is there and is not a list of presets reads as no
+  presets, as before, and is moved to `ExportPresets.damaged.json` (then
+  `-2`, `-3`; never over an earlier one) by the next Save…. A list with a record
+  that has no name counts too: that one is not listed, and the rewrite would
+  drop it. When the new file then cannot be written the old one is put back. When it cannot be
+  moved nothing is written and the sheet beeps. The question that asks for the
+  preset's name says so. Delete changes nothing and beeps: writing
+  the rest back would drop what could not be read. No alert when the sheet opens,
+  as the store's own rule has it. Proof: `input_fixes_proof.py` P1…
+- **#748 — Remove Silences and Remove Filler Words follow an edit made under
+  them.** (Asked for by the owner, 2026-12-25. Recorded before the code.) The
+  window's commands are off under a sheet, but an agent's are not, and both
+  sheets kept the times they had measured at open. They now read the project
+  again at every change of it, an opened or closed nest included, so the
+  count and the shading always describe the timeline they are over and Remove
+  cuts what is shown. Remove Filler Words keeps the scope it opened with, those
+  clips or all of them: one whose clips are gone has no cuts, and never becomes
+  the whole timeline; Remove Silences' "Selected clips" are those selected at
+  open too. The paid run keeps its row and its Stop, goes on while the app is
+  hidden, and its transcript follows the project's first save. A hide and a
+  minimize send the sheet the message a close does, so each sheet measures
+  again when it is back on screen. The refusal other commands make (AU's weak match, CJ-29)
+  was not taken: those have measured something that takes seconds, or asked a
+  question about one state, while these two measure in one pass over what is
+  in memory and show the result all the while. Remove Silences also left its
+  shading on the timeline after Cancel: a number field that had the focus ended
+  its editing after the teardown and measured once more. A sheet that has gone
+  measures nothing. Proof:
+  `input_fixes_proof.py` C1…
+- **#786 — A caption time is bounded field by field.** (Asked for by the
+  owner, 2026-12-25. Recorded before the code.) Each of hours, minutes and
+  seconds, and the sum so far, is held to the 1,000,000 s limit before it is
+  multiplied, so no number overflows: such an entry is skipped and named, as
+  the limit always meant. Proof: `input_fixes_proof.py` T1…
+- **#749 — Esc throws away what was typed in every inspector field.** (Asked
+  for by the owner, 2026-12-25. Recorded before the code. Amends K-4 and
+  #746.) The name field, the timecode field and the text area do as the number
+  field does: the stored value comes back, the keys go to the editor, and
+  nothing is written. No question first, unlike the canvas editor's K-2: the
+  field is one value and Esc is the way to leave it alone. An input method
+  composing keeps its own Esc. The name field and the text area also take
+  #746 (a)'s rule, which they lacked: text nobody changed is not written over
+  a value that changed under it. Proof: `input_fixes_proof.py` E1…
+- **#722 — A drag that comes back to its start is no edit.** (Asked for by the
+  owner, 2026-12-25. Recorded before the code. Amends #8's eighth decision.)
+  Each tick of a live edit is applied to the project the gesture began with,
+  so an answer of "nothing changed" says the gesture is back there: that
+  project is put back, and letting go registers no step. A refused or invalid
+  tick still leaves the last good frame.
+  (a) One identity is not a return: `rate_stretch` past the speed range, or to
+  under a frame, answers one too (#88). It goes on holding the last rate that
+  fitted (`ReelOp.overreaches`).
+  (b) `rate_stretch` to the clip's own end is an identity at any speed, as
+  `set_speed`'s duration is. It wrote the rate again from the rounded source
+  length, so a stretch brought back could leave the rate a hair off and a step.
+  A trim, a stretch and a roll also take an edge's own time as it is, and the
+  drag that sends them gives it, which at 7 fps may be a tick off the frame grid.
+  (c) A curve reads back as none while its point crosses the straight line, so
+  the plot shows the drag's own list until it ends.
+  (d) Accepted: what adds up its travel in steps, a colour wheel or a curve
+  point, comes back to its first value only when the sum does, and a scale or a
+  crop measures from its handle, not from the press. With an action selected a
+  value set back to the clip's own is still a value the action sets.
+  Proof: `input_fixes_proof.py` L1…, `core/tests/edit_tests.rs`.

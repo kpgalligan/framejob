@@ -18,12 +18,17 @@ extension EditorViewController {
     /// `timeline.onLiveUpdate` and `inspector.onLiveUpdate` (the Clip tab
     /// lane's band drags): one tick, and its ops remembered when the
     /// tick applied, so a stretch put back for the question can be re-applied
-    /// exactly as the person last saw it.
+    /// exactly as the person last saw it. None once the gesture is back at its
+    /// start (spec §11 #722).
     func timelineLiveUpdated(_ ops: [ReelOp]) {
         guard let document = document else { return }
         let before = document.project
         document.updateLiveEdit(ops)
-        if document.project !== before { lastLiveOps = ops }
+        if document.project === document.liveEditBase {
+            lastLiveOps = []
+        } else if document.project !== before {
+            lastLiveOps = ops
+        }
     }
 
     /// `timeline.onDragUpdate`: a clip drag's tick. A tick of more than one

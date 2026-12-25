@@ -118,6 +118,17 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
         return accepted
     }
 
+    /// Esc: what was typed is dropped and the keys go back to the editor, as
+    /// in the number field (spec §11 #749).
+    func control(
+        _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
+    ) -> Bool {
+        guard commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        stringValue = formatted
+        window?.makeFirstResponder(window?.contentView)
+        return true
+    }
+
     /// Text nobody changed is no edit, whatever the clip's time is by now: a
     /// clip dragged while its In field has the focus would otherwise be
     /// trimmed back to where it was (spec §11 #746).
@@ -201,8 +212,8 @@ final class InspectorNoteLabel: NSTextField, OptionControl {
 /// because a text clip's content is typed, not dialled. Its keys are the
 /// canvas editor's (spec §11 K-2, K-4): a bare Return or keypad Enter
 /// applies and hands the keys back to the editor, Return with ⇧, ⌘, ⌥ or ⌃
-/// is a new line, and the editor window takes Tab (with Full Keyboard Access
-/// off) and a click outside. The
+/// is a new line, Esc drops what was typed (spec §11 #749), and the editor
+/// window takes Tab (with Full Keyboard Access off) and a click outside. The
 /// `refresh()` is skipped while it holds first responder, or every keystroke
 /// would be overwritten by the value it just wrote.
 final class InspectorTextArea: NSView, OptionControl, NSTextViewDelegate {
@@ -212,6 +223,8 @@ final class InspectorTextArea: NSView, OptionControl, NSTextViewDelegate {
     private let onEdit: () -> Void
     private let textView = InspectorTextAreaView()
     private let scroll = NSScrollView()
+    /// The text the area held when it took the focus; nil at rest.
+    private var focusText: String?
 
     init(
         read: @escaping () -> String, write: @escaping (String) -> Void,
@@ -234,6 +247,8 @@ final class InspectorTextArea: NSView, OptionControl, NSTextViewDelegate {
         textView.autoresizingMask = [.width]
         textView.textContainerInset = NSSize(width: 4, height: 4)
         textView.delegate = self
+        textView.onFocus = { [weak self] in self?.focusText = self?.textView.string }
+        textView.onEscape = { [weak self] in self?.revert() }
         scroll.documentView = textView
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
@@ -269,11 +284,25 @@ final class InspectorTextArea: NSView, OptionControl, NSTextViewDelegate {
         if textView.string != value { textView.string = value }
     }
 
+    /// Text nobody changed is no edit, whatever the content is by now (spec
+    /// §11 #746, #749): the area then shows that instead.
     private func commit() {
         let value = textView.string
+        let untouched = value == focusText
+        focusText = nil
         guard value != read() else { return }
+        guard !untouched else {
+            textView.string = read()
+            return
+        }
         write(value)
         onEdit()
+    }
+
+    /// Esc: the stored text back, then the keys to the editor.
+    private func revert() {
+        textView.string = read()
+        window?.makeFirstResponder(window?.contentView)
     }
 
     func textDidEndEditing(_ notification: Notification) {
@@ -286,11 +315,21 @@ final class InspectorTextArea: NSView, OptionControl, NSTextViewDelegate {
 /// responder to the window's content view, whose resign runs the area's
 /// `textDidEndEditing` commit — so there is one commit path, the blur's.
 private final class InspectorTextAreaView: NSTextView {
+    var onFocus: (() -> Void)?
+    var onEscape: (() -> Void)?
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onFocus?() }
+        return accepted
+    }
+
     override func keyDown(with event: NSEvent) {
         switch TextEditKey.route(event, hasMarkedText: hasMarkedText()) {
         case .apply: window?.makeFirstResponder(window?.contentView)
         case .newline: insertNewline(nil)
-        case .escape, nil: super.keyDown(with: event)
+        case .escape: onEscape?()
+        case nil: super.keyDown(with: event)
         }
     }
 }

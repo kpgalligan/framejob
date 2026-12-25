@@ -62,7 +62,7 @@ extension TimelineView {
         roll = RollSession(
             clip: right.id, alone: clip.isLinkedSound,
             earliest: left.start + frame, latest: right.end - frame,
-            time: right.start)
+            original: right.start, time: right.start)
         onLiveBegin?()
     }
 

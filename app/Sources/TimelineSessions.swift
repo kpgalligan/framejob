@@ -93,6 +93,15 @@ struct TimelineSnapper {
         return (ReelTime.snapToFrame(time, fps: fps), nil)
     }
 
+    /// `resolve` for an edge that began at `own`: back at that edge's frame is
+    /// back at the edge, which at a rate whose frame is no whole number of
+    /// ticks may be a tick off the grid (spec §11 #722).
+    func resolve(_ time: Ticks, own: Ticks) -> (time: Ticks, guide: Ticks?) {
+        let resolved = resolve(time)
+        return resolved.time == ReelTime.snapToFrame(own, fps: fps)
+            ? (own, resolved.guide) : resolved
+    }
+
     /// The candidate list for a gesture that must not snap to the very clips
     /// it is moving. `core` comes from `snapCandidates(excluding:)`.
     static func candidates(
@@ -281,7 +290,7 @@ struct TrimSession {
     }
 
     mutating func update(time: Ticks, snapper: TimelineSnapper) {
-        let resolved = snapper.resolve(time)
+        let resolved = snapper.resolve(time, own: edge == .start ? originalStart : originalEnd)
         // Clamped here as well as in the core: the preview must not show an
         // inverted bar for the ticks the core is busy refusing.
         switch edge {
@@ -344,6 +353,8 @@ struct RollSession {
     let alone: Bool
     let earliest: Ticks
     let latest: Ticks
+    /// Where the cut was.
+    let original: Ticks
 
     var time: Ticks
     var guide: Ticks?
@@ -352,7 +363,7 @@ struct RollSession {
     var op: ReelOp { .roll(clip: clip, to: time, alone: alone) }
 
     mutating func update(time: Ticks, snapper: TimelineSnapper) {
-        let resolved = snapper.resolve(time)
+        let resolved = snapper.resolve(time, own: original)
         self.time = max(earliest, min(resolved.time, latest))
         guide = resolved.guide
         didMove = true

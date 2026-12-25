@@ -118,8 +118,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   an action past it still ramping, else the last rate held — and its speed actions are untouched
   (§11 SR-18 (a)). `alone` as `trim_start`'s, for a partner whose end equals this clip's — with it, the L-cut (§11 AU-93).
 
-- **`rate_stretch {clip, to_end}`** — `speed = source_len / (to_end − start)`; duration follows.
-  Media sources only — a non-media clip is an **error**, not a refusal, so an MCP caller gets a
+- **`rate_stretch {clip, to_end}`** — `speed = source_len / (to_end − start)`; duration follows,
+  and the clip's own end changes nothing (§11 #722). Media sources only — a non-media clip is an **error**, not a refusal, so an MCP caller gets a
   message it can correct from (the UI never offers it). The audio ceiling is `set_speed`'s: the
   timeline's ⌥-drag asks before it crosses, and the MCP answer carries `audio_left_out` /
   `audio_note` (§11 #190's "The question"). On a ramped clip the whole rate profile scales by f =

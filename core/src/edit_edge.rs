@@ -224,6 +224,10 @@ impl Project {
         if earliest > latest {
             return Ok(Outcome::Identity);
         }
+        // Its own cut, which a moved pair may have a tick off the grid (#722).
+        if to == target.start {
+            return Ok(Outcome::Identity);
+        }
         let to = self.snapped(to).clamp(earliest, latest);
         // A ramped target's front edge is held where it still fits its
         // media, as `trim_start`'s is (spec §11 SR-18 (c)).

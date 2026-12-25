@@ -7,10 +7,9 @@ import AppKit
 ///
 /// **`SilenceSheetController`'s shape, without its controls.** TR-9 has no
 /// threshold, padding or length to tune, so there is nothing to change and
-/// `refresh()` runs only when the input does: at open, and after a
-/// Transcribe run lands a filler transcript. The input is read once by the
-/// command, as Remove Silences' is, because the document cannot change under
-/// an open sheet — every editor action validates false while one is attached.
+/// `refresh()` runs only when the input does: at open, after a Transcribe run
+/// lands a filler transcript, and when the project changes under the sheet,
+/// which an agent can do (spec §11 #748), as Remove Silences does.
 ///
 /// **The media with no filler transcript** (TR-7: the fillers come only from
 /// an AssemblyAI transcript that asked for them) get a section of their own:
@@ -27,11 +26,16 @@ final class FillerSheetController: NSViewController {
     /// sheet sets it and the sheet clears it.
     weak var timeline: TimelineView?
 
-    /// Everything a detection reads, taken off the document once — and again
-    /// when a Transcribe run lands, which is why it is a `var`.
+    /// Everything a detection reads, taken off the document at open and again
+    /// when a Transcribe run lands or the project changes.
     var input: FillerDetector.Input
-    /// Where the transcript cache lives; nil for a document that has none.
-    let cacheDirectory: URL?
+    /// The clips the sheet was opened over, nil for every clip: an edit under
+    /// the sheet never widens what one Return would cut.
+    private let chosen: [UInt32]?
+    /// Where the transcript cache lives; nil for a document that has none. The
+    /// document's present folder, which an agent's first save moves.
+    var cacheDirectory: URL? { openedCache.map { document?.cacheDirectory ?? $0 } }
+    private let openedCache: URL?
     /// Where the AssemblyAI key, the region and the endpoint come from —
     /// `TranscribeSheetController`'s injection points, for the probe.
     let store: any SecretStore
@@ -43,6 +47,8 @@ final class FillerSheetController: NSViewController {
     private(set) var outcome: FillerDetector.Outcome
     /// The media a Transcribe run is going for, or nil when none is.
     private(set) var runningMedia: UInt32?
+    /// What its row last said, for the row built again under it.
+    var runningText = ""
     /// The last run's error sentence, shown in the note until the next run.
     var lastError: String?
     /// The run in flight, held for its whole life: `CloudTranscriber.run`
@@ -51,8 +57,8 @@ final class FillerSheetController: NSViewController {
     var cloud: CloudTranscriber?
     /// The running run's Stop.
     var token: Transcriber.CancelToken?
-    /// Set by the teardown, so a run that answers after the sheet has gone
-    /// cannot put the wash back.
+    /// Set by Remove and whenever the sheet leaves the screen, so neither the
+    /// sheet's own cut nor a run that answers meanwhile can put the wash back.
     var tornDown = false
 
     let summaryLabel = NSTextField(labelWithString: "")
@@ -102,7 +108,8 @@ final class FillerSheetController: NSViewController {
         self.document = document
         self.timeline = timeline
         self.input = input
-        self.cacheDirectory = cacheDirectory
+        self.openedCache = cacheDirectory
+        self.chosen = input.scope == .selected ? document.selection.sorted() : nil
         self.store = store
         self.defaults = defaults
         self.environment = environment
@@ -167,8 +174,26 @@ final class FillerSheetController: NSViewController {
         // A key saved or removed in Settings while this sheet is up reaches
         // its rows at once (spec §11 CJ-10).
         ModelKeys.observe(self, selector: #selector(modelKeysChanged(_:)))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         rebuildRows()
         refresh()
+    }
+
+    /// An agent's edit, undo or change of nest under the sheet: the fillers
+    /// are found again, on the timeline that is there now (spec §11 #748).
+    @objc private func projectChanged(_ note: Notification) {
+        guard !tornDown else { return }
+        reread()
+        rebuildRows()
+        refresh()
+    }
+
+    /// The document as it is now, over the scope the sheet was opened with.
+    private func reread() {
+        guard let document = document else { return }
+        input = FillerDetector.read(from: document, clips: chosen, everything: chosen == nil)
     }
 
     /// A key or the region changed in Settings: the hint names the region,
@@ -191,7 +216,7 @@ final class FillerSheetController: NSViewController {
         noteLabel.stringValue = note
         noteLabel.isHidden = note.isEmpty
         applyButton?.isEnabled = !outcome.spans.isEmpty && runningMedia == nil
-        timeline?.candidateSpans = outcome.spans
+        timeline?.candidateSpans = tornDown ? [] : outcome.spans
     }
 
     /// "3 cuts · removes 00:00:01:12", in the app's one spelling of a time.
@@ -238,6 +263,7 @@ final class FillerSheetController: NSViewController {
     /// A run has started for `media`: Remove goes off and its row reads Stop.
     func runStarted(media: UInt32) {
         runningMedia = media
+        runningText = "Starting…"
         lastError = nil
         rebuildRows()
         refresh()
@@ -250,9 +276,7 @@ final class FillerSheetController: NSViewController {
         cloud = nil
         token = nil
         lastError = error?.localizedDescription
-        if let document = document {
-            input = FillerDetector.read(from: document, clips: nil)
-        }
+        reread()
         rebuildRows()
         refresh()
     }
@@ -269,22 +293,40 @@ final class FillerSheetController: NSViewController {
     /// below should be unreachable.
     @objc private func applyClicked(_ sender: Any?) {
         guard endSheetFieldEditing() else { return }
-        let document = self.document
+        let (document, spans, running) = (self.document, outcome.spans, runningMedia != nil)
+        tornDown = true
         dismiss(self)
-        guard let document = document, !outcome.spans.isEmpty, runningMedia == nil else { return }
+        guard let document = document, !spans.isEmpty, !running else { return }
         document.applyEdit(
             "Remove Filler Words",
-            [.rippleDeleteRanges(ranges: outcome.spans.map { (from: $0.start, to: $0.end) })])
+            [.rippleDeleteRanges(ranges: spans.map { (from: $0.start, to: $0.end) })])
+    }
+
+    /// Back on screen after a hide or a minimize: the project may have changed,
+    /// or a run ended, meanwhile (spec §11 #748).
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        guard tornDown else { return }
+        tornDown = false
+        reread()
+        rebuildRows()
+        refresh()
     }
 
     /// The one teardown point, for Remove, Cancel, Escape and a window
-    /// closing under the sheet alike: a run still going is stopped, and the
-    /// wash comes off — it is not part of `TimelineView.update(...)`.
+    /// closing under the sheet alike: the wash comes off — it is not part of
+    /// `TimelineView.update(...)` — and a run still going is stopped. A hide
+    /// and a minimize send this too, and AppKit tells them apart only a turn
+    /// later: the sheet is still on its window, and its paid run goes on.
     override func viewDidDisappear() {
         super.viewDidDisappear()
         tornDown = true
-        token?.cancel()
         timeline?.candidateSpans = []
+        guard let token else { return }
+        DispatchQueue.main.async {
+            let open = self.document.map { !$0.windowControllers.isEmpty } ?? false
+            if !open || self.view.window?.sheetParent == nil { token.cancel() }
+        }
     }
 }
 

@@ -42,7 +42,10 @@ extension GraphicStore {
         let folder = folderURL.appendingPathComponent(subfolder, isDirectory: true)
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent(name)
-        let replaced = try Self.land(at: target) { try files.copyItem(at: source, to: $0) }
+        let replaced = try Self.land(at: target) {
+            try files.copyItem(at: source, to: $0)
+            SavedFileLock.makeWritable($0)  // the copy has the source's mode (#831)
+        }
         return (target, replaced)
     }
 

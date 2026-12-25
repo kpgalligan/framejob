@@ -34,7 +34,7 @@ All of these give the keyboard back to the editor, so <kbd>Space</kbd> plays str
 - Text that isn't a number changes nothing, and the field goes back to the value it had. Decimals take a full stop, whatever your Mac's region.
 - An unchanged value isn't an edit, so clicking into a field and leaving makes no undo step.
 
-Three other kinds of field work a little differently:
+Three other kinds of field work a little differently. <kbd>⎋</kbd> throws your typing away in each of them too.
 
 | Field | How it behaves |
 | --- | --- |
@@ -52,7 +52,7 @@ Anything you were typing in the field is applied before the menu opens. A value 
 
 ## Drag a slider
 
-Click a slider to jump to that value, or drag to follow the pointer. The preview follows as you go, and the whole press, from mouse-down to mouse-up, is one undo step. A press that never changes the value makes no step.
+Click a slider to jump to that value, or drag to follow the pointer. The preview follows as you go, and the whole press, from mouse-down to mouse-up, is one undo step. A press that never changes the value, or that ends on the value it started from, makes no step. While you're editing an [action](/motion/edit-an-action/), it still sets that value in the action.
 
 A slider and its field show the same value, but the field can reach further. **Volume**'s slider stops at 400%, for example, while its field goes higher. A value past the slider's end pins the knob at the end of the rail.
 

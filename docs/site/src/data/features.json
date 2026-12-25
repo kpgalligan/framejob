@@ -172,7 +172,7 @@
     {
      "id": "gs-field-typing",
      "name": "Typing a value",
-     "summary": "A number field applies your value on Return, Tab or a click elsewhere, throws it away on Esc, and holds it to the field's range.",
+     "summary": "A field applies your value on Return, Tab or a click elsewhere, and throws it away on Esc. A number is held to the field's range.",
      "page": "getting-started/inspector-fields",
      "anchor": "type-a-value",
      "where": "Inspector number and text fields",

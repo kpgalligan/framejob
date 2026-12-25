@@ -58,14 +58,24 @@ extension ProjectDocument {
             do { try requireFootageKept(savingTo: url) } catch { return completionHandler(error) }
         }
         guard let directory = intendedCacheDirectory else {
-            super.save(to: url, ofType: typeName, for: saveOperation,
-                       completionHandler: completionHandler)
+            super.save(to: url, ofType: typeName, for: saveOperation) { error in
+                if error == nil { self.ownGraphics(in: url) }
+                completionHandler(error)
+            }
             return
         }
         let save = MediaImporter.CacheLedger.shared.saveBegan(cacheDir: directory)
         super.save(to: url, ofType: typeName, for: saveOperation) { error in
             MediaImporter.CacheLedger.shared.saveEnded(cacheDir: directory, save: save)
+            if error == nil { self.ownGraphics(in: url) }
             completionHandler(error)
         }
+    }
+
+    /// The package at `url`, just put in place, given graphics files of its own (spec §11
+    /// #831). Replacing them wakes the store's watch, which opens each by path again.
+    private func ownGraphics(in url: URL) {
+        SavedFileLock.unshare(
+            url.appendingPathComponent(Self.graphicsDirectoryName, isDirectory: true))
     }
 }

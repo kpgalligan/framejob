@@ -1008,19 +1008,22 @@ final class ProjectDocument: NSDocument {
 
     func updateLiveEdit(_ ops: [ReelOp]) {
         guard let base = liveEditBase else { return }
-        guard case .applied(let updated)? = try? base.applying(addressed(ops)) else {
-            // **Every answer but `.applied` is swallowed on purpose** — an
-            // invalid tick, an identity and a rule's refusal alike (spec #8's
-            // eighth decision). A refused tick is NORMAL here and recovers on
-            // the next one; the last good frame stays. Not chatty.
-            return
+        let ops = addressed(ops)
+        switch try? base.applying(ops) {
+        case .applied(let updated): project = updated
+        // Nothing to change from the START: the gesture is back there (#722).
+        case .identity where project !== base && !ops.contains(where: { $0.overreaches(on: base) }):
+            project = base
+        // **Any other answer is swallowed on purpose** (spec #8's eighth
+        // decision): a refused tick is NORMAL here and recovers on the next
+        // one; the last good frame stays. Not chatty.
+        default: return
         }
-        project = updated
         projectDidChange(isLive: true)
     }
 
     /// ONE undo step from the `beginLiveEdit` snapshot to the current handle —
-    /// none when no tick applied (`updateLiveEdit` swaps only on `.applied`) —
+    /// none when no tick applied or the last one came back to the start —
     /// or, `cancelled` (Esc on the canvas, spec §11 CI-16), the snapshot put
     /// back with no step and no change count; then `["isLive": false]` either
     /// way, so listeners that skipped the ticks refresh once.

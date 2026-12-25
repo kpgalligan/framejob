@@ -119,9 +119,10 @@ extension GraphicStore {
     }
 
     /// Writes `<target>.partial` through `write` (any stale one removed
-    /// first), then replaces `target` with it, or moves it into place when
-    /// there is none. On any throw the partial is removed and the error
-    /// rethrown. Whether it replaced.
+    /// first), then renames it into place, which asks nothing of the file it
+    /// replaces: a save may have left that one read-only (spec §11 #831). On
+    /// any throw the partial is removed and the error rethrown. Whether it
+    /// replaced.
     static func land(at target: URL, writing write: (URL) throws -> Void) throws -> Bool {
         let files = FileManager.default
         let partial = target.deletingLastPathComponent()
@@ -129,12 +130,11 @@ extension GraphicStore {
         try? files.removeItem(at: partial)
         do {
             try write(partial)
-            if files.fileExists(atPath: target.path) {
-                _ = try files.replaceItemAt(target, withItemAt: partial)
-                return true
+            let replaces = files.fileExists(atPath: target.path)
+            guard rename(partial.path, target.path) == 0 else {
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
             }
-            try files.moveItem(at: partial, to: target)
-            return false
+            return replaces
         } catch {
             try? files.removeItem(at: partial)
             throw error

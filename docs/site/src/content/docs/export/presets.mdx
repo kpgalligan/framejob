@@ -88,7 +88,11 @@ The popup opens on **Custom** each time, even when your remembered choices happe
 
 Presets are kept for your macOS user account, so every project and window shares them. They live in `~/Library/Application Support/Frame Job/ExportPresets.json`.
 
-You can open the file in a text editor. A damaged file reads as no presets, and the export sheet works as usual.
+You can open the file in a text editor. A damaged file, such as one with a comma missing, reads as no presets, and the export sheet works as usual. A preset whose name is missing isn't listed, and counts as damage too.
+
+Frame Job never writes over a damaged file. The next time you save a preset, it renames the file `ExportPresets.damaged.json`, in the same folder, and starts a new one. The question that asks for the preset's name tells you so. If that name is taken, the file becomes `ExportPresets.damaged-2.json`, and so on. To get the older presets back, repair the text and put it in `ExportPresets.json`.
+
+**Delete** changes nothing while the file is damaged, and beeps.
 
 Saving or deleting reads the file first, so two open sheets can't lose each other's presets. A sheet that's already open keeps listing a preset you've deleted elsewhere until it saves or deletes a preset itself, or you open it again.
 

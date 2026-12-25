@@ -73,6 +73,10 @@ impl Project {
         let target = self.require_clip(clip)?.clone();
         let end = clip_end(&target);
         let latest = end.saturating_sub(self.frame());
+        // Its own start, which a moved clip may have a tick off the grid (#722).
+        if to == target.start {
+            return Ok(Outcome::Identity);
+        }
         let mut to = self.snapped(to).min(latest).max(0);
 
         if let Some(earliest) = self.earliest_start_on_grid(&target) {
@@ -121,6 +125,9 @@ impl Project {
     fn trim_end_one(&self, clip: u32, to: Ticks) -> Result<Outcome, String> {
         let target = self.require_clip(clip)?.clone();
         let earliest = target.start.saturating_add(self.frame());
+        if to == clip_end(&target) {
+            return Ok(Outcome::Identity);
+        }
         let mut to = self.snapped(to).max(earliest);
         if let Some(latest) = self.latest_end_on_grid(&target) {
             to = to.min(latest);
@@ -138,9 +145,11 @@ impl Project {
     /// source range it shows: `speed = source_len / (to_end - start)`
     /// (spec §6). Media sources only.
     ///
-    /// An IDENTITY when the new length is under a frame or the resulting rate
-    /// falls outside `SPEED_MIN`–`SPEED_MAX`; refused only when the placement
-    /// breaks the overlap rule. Actions keep their clip-relative fraction.
+    /// An IDENTITY when `to_end` is the clip's own end (the rate is kept, not
+    /// worked out again from the rounded source length, spec §11 #722), when
+    /// the new length is under a frame or the resulting rate falls outside
+    /// `SPEED_MIN`–`SPEED_MAX`; refused only when the placement breaks the
+    /// overlap rule. Actions keep their clip-relative fraction.
     ///
     /// On a RAMPED clip the whole rate profile scales by f = D ÷ (to_end −
     /// start) through `scaled_profile`, so the ramp keeps its shape and its
@@ -152,9 +161,10 @@ impl Project {
         if !matches!(target.source, Source::Media { .. }) {
             return Err(format!("clip {clip} is not a media clip"));
         }
+        let own_end = to_end == clip_end(&target);
         let to_end = self.snapped(to_end);
         let duration = to_end.saturating_sub(target.start);
-        if duration < self.frame() {
+        if own_end || duration == target.duration || duration < self.frame() {
             return Ok(Outcome::Identity);
         }
         if let Some((low, high)) = profile_factors(&target) {

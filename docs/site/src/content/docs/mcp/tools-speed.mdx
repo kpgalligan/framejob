@@ -97,7 +97,7 @@ Actions keep their place, as fractions of the clip's length. A speed ramp on the
 
 **Answers** the usual keys, with `audio_left_out` and `audio_note`, and `captions_retimed` and `captions_removed`, when they apply. The undo step is named Rate Stretch.
 
-**Changes nothing** when the new length would be under one frame, or the stretch would take any rate past ×0.1 or ×1000. Unlike a drag, it doesn't stop at the last length that worked.
+**Changes nothing** when `to_end` is the clip's own end, when the new length would be under one frame, or when the stretch would take any rate past ×0.1 or ×1000. Unlike a drag, it doesn't stop at the last length that worked.
 
 **Won't run** when:
 

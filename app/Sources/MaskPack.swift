@@ -204,6 +204,7 @@ struct MaskPack {
         if let old, let onDisk {
             try? fm.removeItem(at: partial)
             try fm.copyItem(at: onDisk, to: partial)
+            SavedFileLock.makeWritable(partial)  // a save may have locked the pack (#831)
             let handle = try FileHandle(forWritingTo: partial)
             defer { try? handle.close() }
             try handle.truncate(atOffset: UInt64(old.tablesOffset))

@@ -5,19 +5,21 @@ import AppKit
 /// what they would cut, the same spans washed onto the timeline behind the
 /// sheet, and one `ripple_delete_ranges` op when Remove is pressed.
 ///
-/// **Everything it measures is read once, in `init`.** `SilenceDetector.Input`
-/// is the snapshot, the composition plan, the selection and every peaks file
-/// the timeline's media has, taken off the document in one pass. That is safe
-/// because the document cannot change under an open sheet — every editor
-/// action validates false while one is attached
-/// (`EditorViewController.validateUserInterfaceItem`) — and it is what lets
-/// `refresh()` run SYNCHRONOUSLY on every slider tick: after the first read
-/// a detection is arithmetic over a few thousand floats already in memory,
-/// with no file, no FFI and no queue in it. A background hop would buy
-/// nothing and would make the commit off-event, which drags
+/// **Everything it measures is read in one pass**, at open and again when the
+/// project or a cache changes. `SilenceDetector.Input` is the snapshot, the
+/// composition plan, the selection and every peaks file the timeline's media
+/// has, which is what lets `refresh()` run SYNCHRONOUSLY on every slider tick:
+/// after the read a detection is arithmetic over a few thousand floats already
+/// in memory, with no file, no FFI and no queue in it. A background hop would
+/// buy nothing and would make the commit off-event, which drags
 /// `performGroupedEdit` and a staleness check in behind it.
 ///
-/// The one thing that CAN change under the sheet is the peaks cache: it is
+/// **The project can change under the sheet** (spec §11 #748): the window's
+/// own actions are off (`EditorViewController.validateUserInterfaceItem`), an
+/// agent's are not. `.projectDocumentDidChange` reads the input again, so the
+/// count, the wash and what Remove sends are always the present timeline's.
+///
+/// So can the peaks cache: it is
 /// written by the fire-and-forget task `ProjectDocument.generateCaches()`
 /// starts, so a project opened seconds ago may still be analysing. Media in
 /// that state is never proposed for removal (the detector treats a missing
@@ -35,8 +37,8 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// it. Nothing else does: `TimelineView.update(...)` does not carry it.
     private weak var editor: EditorViewController?
 
-    /// Everything a detection reads, taken off the document once (and again
-    /// when a peaks file lands). `var` for that second reason only.
+    /// Everything a detection reads, taken off the document at open and again
+    /// when the project or a cache changes.
     private var input: SilenceDetector.Input
     /// The settings the controls open at — the published defaults, over the
     /// scope the input picked for itself.
@@ -44,6 +46,13 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// What the controls currently describe. The Remove button sends exactly
     /// these spans, so the readout and the edit cannot disagree.
     private var outcome: SilenceDetector.Outcome
+    /// Set by Remove and whenever the sheet leaves the screen: neither the
+    /// sheet's own cut nor a number field that ends its editing as the sheet
+    /// goes (the first one has the focus from the start) may put the wash back.
+    private var finished = false
+    /// The clips "Selected clips" means: the ones selected when the sheet
+    /// opened, whatever an agent selects under it.
+    private let opened: Set<UInt32>
 
     private let modePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let thresholdSlider = NSSlider()
@@ -69,6 +78,7 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         self.document = document
         self.editor = editor
         self.input = input
+        self.opened = input.selection
         let settings = SilenceDetector.Settings(
             scope: input.defaultScope, mode: input.voiceAvailable ? .voice : .level)
         self.initialSettings = settings
@@ -76,6 +86,9 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         super.init(nibName: nil, bundle: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(cacheChanged(_:)), name: .mediaCacheDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
     }
 
     @available(*, unavailable)
@@ -231,6 +244,7 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// from `loadView` and from every control action — there is no other way
     /// for the three to get out of step with each other.
     private func refresh() {
+        guard !finished else { return }
         outcome = SilenceDetector.detect(input, settings: settings)
         thresholdReadout.stringValue = String(format: "%.0f dBFS", thresholdDB)
         // The floor keeps the hint (:153–158) true in either mode: a level
@@ -399,11 +413,24 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// over caches that are already in the page cache.
     @objc private func cacheChanged(_ note: Notification) {
         let kind = note.userInfo?[MediaImporter.cacheKindKey] as? String
-        guard kind == MediaImporter.peaksKind || kind == MediaImporter.speechKind,
-              let document = document,
-              let reread = SilenceDetector.read(from: document)
-        else { return }
-        input = reread
+        guard kind == MediaImporter.peaksKind || kind == MediaImporter.speechKind else { return }
+        reread()
+    }
+
+    /// An agent's edit, undo or change of nest under the sheet (spec §11 #748).
+    @objc private func projectChanged(_ note: Notification) {
+        reread()
+    }
+
+    /// The document as it is now. One the detector cannot read has nothing
+    /// this sheet could cut honestly, so it closes.
+    private func reread() {
+        guard !finished, let document = document else { return }
+        guard let now = SilenceDetector.read(from: document, selection: opened) else {
+            return dismiss(self)
+        }
+        input = now
+        scopePopup.item(at: 0)?.isEnabled = now.defaultScope == .selected
         refresh()
     }
 
@@ -431,11 +458,21 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         guard endSheetFieldEditing() else { return }
         let spans = outcome.spans
         let document = self.document
+        finished = true
         dismiss(self)
         guard let document = document, !spans.isEmpty else { return }
         document.applyEdit(
             "Remove Silences",
             [.rippleDeleteRanges(ranges: spans.map { (from: $0.start, to: $0.end) })])
+    }
+
+    /// Back on screen after a hide or a minimize, which send
+    /// `viewDidDisappear` too: the project may have changed meanwhile.
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        guard finished else { return }
+        finished = false
+        reread()
     }
 
     /// The one teardown point: it fires for Remove, for Cancel, for Escape
@@ -445,6 +482,7 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// clips have since moved.
     override func viewDidDisappear() {
         super.viewDidDisappear()
+        finished = true
         editor?.timeline?.candidateSpans = []
     }
 }

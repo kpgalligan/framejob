@@ -110,12 +110,11 @@ enum SilenceDetector {
         let span: Span
     }
 
-    /// Everything a detection run reads, taken off the document ONCE.
+    /// Everything a detection run reads, taken off the document in one pass.
     ///
-    /// The document cannot change while a sheet is attached (every editor
-    /// action validates false then), so the sheet builds one of these when it
-    /// opens and recomputes from it on every control change without touching
-    /// the document again. The agent's handler builds one per call.
+    /// The sheet builds one of these when it opens, and again when the project
+    /// or a cache changes under it (spec §11 #748), and recomputes from it on
+    /// every control change. The agent's handler builds one per call.
     struct Input {
         let snapshot: ProjectSnapshot
         let selection: Set<UInt32>

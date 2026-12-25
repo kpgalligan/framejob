@@ -117,9 +117,13 @@ enum FillerDetector {
     ///
     /// Named clips are the scope (`.selected`); with none named, the
     /// selection when `Transcriber.jobs` accepts any of it, else every clip.
+    /// `everything` reads every clip whatever is selected: the sheet's own
+    /// answer at open, kept when the project changes under it (spec §11 #748).
     /// The EDITED project, as `SilenceDetector.read` takes it: with a nest
     /// open the ranges are the nest's, in the nest's own time.
-    static func read(from document: ProjectDocument, clips named: [UInt32]?) -> Input {
+    static func read(
+        from document: ProjectDocument, clips named: [UInt32]?, everything: Bool = false
+    ) -> Input {
         let snapshot = document.editedProject.snapshot
         let urls = document.mediaURLs()
         let maps = document.editedProject.sourceMap
@@ -129,6 +133,9 @@ enum FillerDetector {
             let ids = Set(named)
             chosen = snapshot.clips.filter { ids.contains($0.id) }
             scope = .selected
+        } else if everything {
+            chosen = snapshot.clips
+            scope = .all
         } else {
             let selected = snapshot.clips.filter { document.selection.contains($0.id) }
             if !Transcriber.jobs(for: selected, in: snapshot, urls: urls, maps: maps).jobs.isEmpty {

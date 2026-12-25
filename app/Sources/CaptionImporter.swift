@@ -266,6 +266,10 @@ enum CaptionImporter {
         return .cue(Cue(index: number, line: timingLine, start: start, end: end, text: text))
     }
 
+    /// The latest time a caption may name, in seconds. A day of captions is
+    /// 86 400 s; anything past this is a garbage timestamp.
+    private static let longestTime: Ticks = 1_000_000
+
     /// One SubRip timestamp. Accepts `HH:MM:SS,mmm`, the dot some tools
     /// write instead of the comma, the `MM:SS` and `SS` shorthands, and any
     /// number of fraction digits; ignores whatever follows the timestamp,
@@ -279,18 +283,21 @@ enum CaptionImporter {
             .split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count >= 1, parts.count <= 3 else { return nil }
 
+        // Each field and each sum is held to the limit BEFORE the next
+        // multiplication, so nothing overflows (spec §11 #786). A sum past it
+        // only grows, so the limit is the total's own.
         var seconds: Ticks = 0
         for part in parts.dropLast() {
-            guard let value = wholeNumber(part) else { return nil }
+            guard let value = wholeNumber(part), value <= longestTime else { return nil }
             seconds = seconds * 60 + value
+            guard seconds <= longestTime else { return nil }
         }
         guard let lastPart = parts.last else { return nil }
         let halves = lastPart.split(separator: ".", omittingEmptySubsequences: false)
         guard halves.count <= 2, let whole = wholeNumber(halves[0]) else { return nil }
+        guard whole <= longestTime else { return nil }
         seconds = seconds * 60 + whole
-        // A day of captions is 86 400 s; the cap is only here so the
-        // multiplication below cannot overflow on a garbage timestamp.
-        guard seconds >= 0, seconds <= 1_000_000 else { return nil }
+        guard seconds <= longestTime else { return nil }
 
         var total = seconds * ReelTime.perSecond
         if halves.count == 2 {

@@ -142,6 +142,7 @@ final class GraphicStore {
             }
             seed = nil
         }
+        SavedFileLock.unshare(folderURL)  // a package, or the seed's copy, from an older build
         if self.package != nil { writeManual() }
         let (package, folder) = (self.package, folderURL)
         let initial: GraphicScan = queue.sync {

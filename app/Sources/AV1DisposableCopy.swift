@@ -49,6 +49,7 @@ enum AV1DisposableCopy {
             else {
                 throw ReelCoreError(message: String(cString: strerror(errno)))
             }
+            SavedFileLock.makeWritable(partial)  // the clone has the original's mode (#831)
             try ReelContainer.dropDisposableAV1(at: partial)
             try manager.moveItem(at: partial, to: destination)
         } catch {

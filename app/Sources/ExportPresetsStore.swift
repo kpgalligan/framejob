@@ -236,15 +236,45 @@ struct ExportPresetsStore: Equatable {
     /// The store on disk, or an empty one. See the type doc: there is no
     /// failing path out of this.
     static func load() -> ExportPresetsStore {
-        guard let url = url, let data = try? Data(contentsOf: url),
-            let decoded = try? JSONDecoder().decode([ExportChoice].self, from: data)
-        else { return ExportPresetsStore() }
+        guard let decoded = decoded() else { return ExportPresetsStore() }
         var store = ExportPresetsStore()
         // A record with no name cannot be listed (the popup is keyed by
         // title) and cannot be deleted, so it is dropped rather than shown as
         // a blank row. A hand-edited file is the only way to make one.
-        store.presets = decoded.filter { !Self.normalized($0.name).isEmpty }
+        store.presets = decoded.filter(Self.isNamed)
         return store
+    }
+
+    private static func decoded() -> [ExportChoice]? {
+        guard let url = url, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode([ExportChoice].self, from: data)
+    }
+
+    private static func isNamed(_ choice: ExportChoice) -> Bool {
+        !normalized(choice.name).isEmpty
+    }
+
+    /// Something is at `url` and `load` leaves some of it out: text that is no
+    /// list of presets, a comma lost to a hand edit mostly, or a record with no
+    /// name. `write` moves it beside the new file rather than over it (spec
+    /// §11 #756).
+    static var isDamaged: Bool {
+        guard let url = url, FileManager.default.fileExists(atPath: url.path) else { return false }
+        return decoded().map { !$0.allSatisfy(isNamed) } ?? true
+    }
+
+    /// Where the next damaged file goes: `ExportPresets.damaged.json`, then
+    /// `ExportPresets.damaged-2.json`, … — never a name that is taken.
+    static var damagedURL: URL? {
+        guard let folder = url?.deletingLastPathComponent() else { return nil }
+        let stem = (fileName as NSString).deletingPathExtension + ".damaged"
+        var candidate = folder.appendingPathComponent(stem + ".json")
+        var n = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = folder.appendingPathComponent("\(stem)-\(n).json")
+            n += 1
+        }
+        return candidate
     }
 
     /// Names compare TRIMMED and case-insensitively, which is the whole of the
@@ -292,8 +322,9 @@ struct ExportPresetsStore: Equatable {
 
     /// Writes the list, creating `~/Library/Application Support/Frame Job/` at
     /// `0700` (`AppSupport.ensureDirectory`) if this is the first thing to
-    /// need it. Answers whether it landed, so a caller can beep; it never
-    /// throws, for the reason the type doc gives.
+    /// need it. A damaged file there is moved to `damagedURL` first, and when
+    /// it cannot be nothing is written. Answers whether it landed, so a caller
+    /// can beep; it never throws, for the reason the type doc gives.
     @discardableResult
     func write() -> Bool {
         guard let url = Self.url, let directory = AppSupport.directory else { return false }
@@ -304,6 +335,13 @@ struct ExportPresetsStore: Equatable {
         // wire format, and nothing reads it hot.
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? encoder.encode(presets) else { return false }
-        return (try? data.write(to: url, options: .atomic)) != nil
+        guard Self.isDamaged else { return (try? data.write(to: url, options: .atomic)) != nil }
+        guard let aside = Self.damagedURL,
+            (try? FileManager.default.moveItem(at: url, to: aside)) != nil
+        else { return false }
+        if (try? data.write(to: url, options: .atomic)) != nil { return true }
+        // Nothing was saved, so nothing has moved: the next Save… says so again.
+        try? FileManager.default.moveItem(at: aside, to: url)
+        return false
     }
 }

@@ -344,6 +344,16 @@ detail there.
   `+SharedMedia` is another project naming that footage: `pastable(_:)`, which
   every reader of a Copy payload calls, and `requireSavedFootage(for:)`, the
   derived door's refusal while the source is an unsaved duplicate.
+  `SavedFileLock.swift` is what a save does to a package's files (spec §11
+  #831): NSDocument hard-links what did not change, and macOS locks the files
+  of the package it keeps as a version, so a linked file goes read-only.
+  `unshare` (`ownGraphics(in:)`, once a save is in place, so an edit made
+  during it is kept) gives `graphics/` files of its own, which wakes the
+  store's watch; `GraphicStore.start()` does
+  the same for an older build's package. Both give back the write bits macOS
+  notes it took, which from a person's own read-only file is none. **`cache/` and
+  `media/` stay linked and read-only: replace a file there whole (a `.partial`
+  renamed over it), and call `makeWritable` on a copy before writing in it.**
   `+Alerts` is `present(_:)`: every error the document shows waits in one
   queue (`DocumentAlertQueue`) and shows one alert sheet at a time, each asked
   for a main-queue turn after the last one's `didPresent` or the window's last
@@ -1353,6 +1363,7 @@ detail there.
   Duplicate and Insert ▸ Graphic share, which takes a name as held when the
   scan OR the disk has it (`holdsModule(named:)`, #75); `write(name:source:)`
   and `importFile` land through `land(at:writing:)`, whose `.partial` is
+  renamed into place, whatever the mode of the file it replaces, and
   removed on any failure; and `removeScratchRoot()`, which removes an untitled
   root after `stop()` — from `packageDidMove(to:)` and `stopGraphicStore()`
   (G-19 (d)). It also holds the app's delete and rename, each inside
@@ -1972,7 +1983,7 @@ the key map behind it.
   the one-line name field, drawn by `InspectorNameFieldCell` as the value
   field is (spec §11 SH-3); its placeholder is kept off the cell, which draws
   it at rest and under an empty field editor, so the field editor draws none
-  (#199).
+  (#199). Esc and the text focus gave it as in `InspectorLabels.swift`.
 - `InspectorLabels.swift` — a pure move out of `InspectorPane.swift` (speed
   ramps SR5-0): the small labels and fields every section uses,
   `InspectorRowLabel`, `InspectorMixedBadge`, `InspectorTimecodeField`,
@@ -1980,8 +1991,10 @@ the key map behind it.
   Return, applying by handing first responder to the content view, K-4). A
   field that commits when it is left writes only text somebody changed: it
   keeps the text focus gave it (`focusText`, here and in
-  `OptionFieldControl`), since that text is rounded and the value may have
-  changed under it (spec §11 #746).
+  `OptionFieldControl` and `InspectorNameField`), since that text is rounded
+  and the value may have changed under it (spec §11 #746). Every one of them
+  drops its typing on Esc: the stored value back, then the content view first
+  responder (#749).
   `InspectorNoteLabel(wraps:)`
   with `wraps: true` is the one wrapping note: Motion's zero-duration note,
   Speed's silent-audio note and the Clip tab's matte note (#358).
@@ -3945,7 +3958,15 @@ free.
   a ramped clip's one ×1 audio segment is read through its `ramp.source`
   map in `sourceTick` (SR-20 (d)), not the segment's linear rate;
   the reversed MIRROR it applies is `ReverseMirror`'s. `+Walls` also holds
-  `nestExtents(in:)`, the nest-clip list both detectors read.
+  `nestExtents(in:)`, the nest-clip list both detectors read. Both cut sheets
+  read their input again on every `.projectDocumentDidChange`, since an
+  agent's edit is not held by a sheet, and nothing once they have gone
+  (`finished`, `tornDown`), a field's last end of editing included (spec §11
+  #748). Each keeps the clips it opened with (`opened`, `chosen`): an edit
+  that takes those leaves no cuts, never the whole timeline's. A hide and a
+  minimize send `viewDidDisappear` too, so both measure again in
+  `viewDidAppear`, and only a sheet off its window a turn later stops a paid
+  run.
 - `FillerDetector.swift` · `AgentServer+Fillers.swift` — `detect_fillers`, the
   read half of Remove Filler Words (spec §11 TR-4, TR-7, TR-9). `read` is the
   one seam over a document (snapshot, selection, media URLs, the transcript
@@ -4174,7 +4195,8 @@ free.
   hidden Return target, the settings sheets' label grid, column, row and unit
   label, and `endSheetFieldEditing()`, #359) ·
   `ExportSheetController.swift` (+`Options`, +`Resolve`, +`Presets`,
-  `ExportPresetsStore.swift`, `ExportSheetCommit.swift`: Export… and Add
+  `ExportPresetsStore.swift`, whose `write` moves a file it cannot read aside
+  first (spec §11 #756), `ExportSheetCommit.swift`: Export… and Add
   to Queue, the save panel and the job; `ExportSheetDynamicRange.swift`: the
   Dynamic Range row, only in an HLG project, HDR (HLG) · HDR10 (PQ) · SDR
   version on the rows that carry HDR and a disabled "SDR version" on every
@@ -5427,8 +5449,10 @@ description; prose that explains a refusal after it is the core's to write.
 **Two callers swallow a refusal on purpose.** `ReelProject.scoped(_:)` drops
 the core's message because every caller is a VIEW asking about view state
 `clampViewState` has already cleared, so a nil is a race with an undo and
-not a failure to report. `ProjectDocument.updateLiveEdit` swallows every
-answer but `.applied` because a refused tick is NORMAL mid-drag — the edge
+not a failure to report. `ProjectDocument.updateLiveEdit` puts the gesture's
+first project back on an `.identity`, since that says the drag is where it
+began (spec §11 #722; not for a `rate_stretch` past the speed range,
+`ReelOp.overreaches`), and swallows a refusal and a throw because a refused tick is NORMAL mid-drag — the edge
 is past a neighbour for a moment — and recovers on the next one with the
 last good frame still on screen, where a drag that spoke would interrupt the
 gesture to say what the person is already fixing with the mouse;

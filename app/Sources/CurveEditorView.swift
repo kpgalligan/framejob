@@ -102,9 +102,11 @@ final class CurveEditorView: NSView, OptionControl {
 
     // MARK: State
 
-    /// The list the plot shows and edits: `working` while the channel reads
-    /// back as an identity of another count, the read-back otherwise.
+    /// The list the plot shows and edits: the drag's own while one is under
+    /// way, `working` while the channel reads back as an identity of another
+    /// count, the read-back otherwise.
     var points: [CurvePoint] {
+        if let dragged, state.selected != nil { return dragged.list }
         let back = read(state.channel)
         guard let working = state.working, holds(working, over: back) else { return back }
         return working
@@ -132,6 +134,9 @@ final class CurveEditorView: NSView, OptionControl {
     var canDelete: Bool { state.selected != nil && points.count > 2 }
 
     func refresh() {
+        // A drag that crosses the straight line reads back as no curve at all
+        // for that tick (spec §11 #722); its point is still in hand.
+        guard dragged == nil else { return needsDisplay = true }
         if let working = state.working, !holds(working, over: read(state.channel)) {
             state.working = nil
         }
@@ -303,8 +308,12 @@ final class CurveEditorView: NSView, OptionControl {
     }
 
     func release() {
-        guard dragged != nil else { return }
+        guard let gesture = dragged else { return }
         dragged = nil
+        // Let go on the straight line, which is stored as no curve: a point
+        // added there stays shown (`holds` drops a list it need not keep). One
+        // that Esc or ⌫ took during the drag stays gone.
+        if state.selected != nil, domain.isIdentity(gesture.list) { state.working = gesture.list }
         // Ends the gesture even when nothing moved: the document registers no
         // undo step for an unchanged handle.
         end()
@@ -324,7 +333,8 @@ final class CurveEditorView: NSView, OptionControl {
         }
         list.remove(at: index)
         added = nil
-        let unwritten = state.working != nil
+        // A drag may have written the list since `working` was made.
+        let unwritten = state.working != nil && domain.isIdentity(read(state.channel))
         state.working = nil
         if !(unwritten && domain.isIdentity(list)) { commit(list) }
         deselect()

@@ -36,8 +36,8 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`05.2c-project-schema-stage.md`](05.2c-project-schema-stage.md) | 66 | §5.2 continued: Film in 3D, `video.stage` (formats 45–47) — its keys, ranges and defaults, the card, neutral, the refusals and how actions treat it. |
 | [`05.3-placement.md`](05.3-placement.md) | 96 | Where a layer lands on the canvas: position, scale, crop, regions, reflection, motion, nests flattened. |
 | [`05.4-actions.md`](05.4-actions.md) | 235 | Actions (keyframed segments): the five curves and `smooth`'s chain, what they target, how lists interpolate, a stored `null` as off. |
-| [`05.5-purity-and-undo.md`](05.5-purity-and-undo.md) | 40 | An edit's three answers, purity, undo. |
-| [`05.6-persistence.md`](05.6-persistence.md) | 391 | The package on disk: Consolidate, bookmarks, reversed assets, ramp audio, isolated voice, voiced sound, caches and their markers, transcripts, the analysis cache. |
+| [`05.5-purity-and-undo.md`](05.5-purity-and-undo.md) | 41 | An edit's three answers, purity, undo. |
+| [`05.6-persistence.md`](05.6-persistence.md) | 392 | The package on disk: Consolidate, bookmarks, reversed assets, ramp audio, isolated voice, voiced sound, caches and their markers, transcripts, the analysis cache. |
 | **§6 — Edit operations: exact semantics** | | |
 | [`06a-edit-operations-shared-rules.md`](06a-edit-operations-shared-rules.md) | 127 | The rules every op shares: caller ticks snapped to the frame grid, an omitted argument against `null`, a linked pair moving as one in time (format 28, AU-90…AU-96), a cut judged by the overlap rule on what it would store (#427), how to read a "refuses", the one way a patch is read, and the `scope` envelope key (the view project, the eleven ops that are an error with a scope, the checks on the merged parent). |
 | [`06b-edit-operations-clips.md`](06b-edit-operations-clips.md) | 430 | Every clip op: add, insert and overwrite, the two backgrounds; move and the overlap rule; the trims, roll, slip, rate stretch, speed and reverse; split, the ripple deletes and range cuts; freeze, detach, duplicate, `copy_pieces`, paste and paste attributes; nest and unnest; `retime_range`. The patch ops are §6e and the transition ops §6d. |
@@ -51,7 +51,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.3-frame-recipe.md`](07.3-frame-recipe.md) | 476 | The per-frame recipe the compositor draws: layers, mattes, nests, the cursor, cutout and blur keys. |
 | [`07.3b-frame-recipe-options.md`](07.3b-frame-recipe-options.md) | 108 | §7.3 continued: the recipe options — burn-in, ungraded, selection and behind, the SDR version — and how an option reaches a frame. |
 | [`07.3c-frame-recipe-stage.md`](07.3c-frame-recipe-stage.md) | 103 | §7.3 continued: the 3D levels — walk-levels and chains, what a layer and its levels each own, a layer's `stage`, the recipe's `stages`, a level's shutter and sub-frame cameras, and a card's `mattes` entry. |
-| [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 116 | The spec's Swift file map (app/CLAUDE.md is the live one). |
+| [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 117 | The spec's Swift file map (app/CLAUDE.md is the live one). |
 | [`07.5a-compositor-step-0-output.md`](07.5a-compositor-step-0-output.md) | 205 | The Metal compositor's pixel formats, step 0 (per composition) and camera log, the request and the scopes' tap (the shown set, the kernels, the counting rule), the HLG working space, the output pass and linear light. |
 | [`07.5b-compositor-passes-grades.md`](07.5b-compositor-passes-grades.md) | 442 | The compositor's per-layer passes and pipelines, the cursor and the cutout, the adjustment pass and its qualifier, the encoded-sRGB blend, transitions, mattes, tone, wheels, curves, looks and `.cube` LUTs, and the frame budget. |
 | [`07.5c-compositor-stage.md`](07.5c-compositor-stage.md) | 122 | §7.5 continued: Film in 3D's pass — the card's surface, the decode, the film and its light, bloom, the composite and its spill, and the scratch targets. |
@@ -77,7 +77,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 344 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 30923 in 88 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 31031 in 88 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

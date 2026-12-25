@@ -18,12 +18,14 @@ import AppKit
 /// with no cache directory (the note says to save), with no clip that plays
 /// the media from its file when the rows were built, and while any run goes
 /// — except the running row's, which reads Stop and cancels it. A file lost
-/// while the sheet is up keeps its row until a press, which uploads nothing
-/// and says the file is missing, in the row and in the note.
+/// while the sheet is up keeps its row until the project changes, which leaves
+/// only the note, or until a press, which uploads nothing and says the file is
+/// missing, in the row and in the note.
 extension FillerSheetController {
 
     /// The rows, made again from `input.needsTranscript`: called at open, when
-    /// a run starts, when it ends, and when a press finds nothing to upload.
+    /// a run starts, when it ends, when a press finds nothing to upload, when
+    /// the project changes and when the sheet is back on screen.
     func rebuildRows() {
         for view in rowsStack.arrangedSubviews {
             rowsStack.removeArrangedSubview(view)
@@ -37,7 +39,10 @@ extension FillerSheetController {
         var records: [UInt32: MediaSnapshot] = [:]
         for entry in snapshot?.media ?? [] { records[entry.id] = entry }
         let textWidth = sheetWidth - sheetInset * 2 - 120
-        for media in input.needsTranscript {
+        // The running media keeps its row, and its Stop, when an edit takes it
+        // out of the list: the run is paid for until it is stopped.
+        let listed = Set(input.needsTranscript).union(runningMedia.map { [$0] } ?? []).sorted()
+        for media in listed {
             let jobs =
                 snapshot.map {
                     FillerTranscription.jobs(for: media, in: $0, urls: urls, maps: maps)
@@ -61,7 +66,7 @@ extension FillerSheetController {
             } else {
                 estimate.stringValue = unrunnableSentence(media, urls: urls)
             }
-            if media == runningMedia { estimate.stringValue = "Starting…" }
+            if media == runningMedia { estimate.stringValue = runningText }
             let button = StickerButton(
                 title: "Transcribe", style: .secondary, target: self,
                 action: #selector(transcribeClicked(_:)))
@@ -80,7 +85,7 @@ extension FillerSheetController {
             rowsStack.addArrangedSubview(line)
             mediaRows.append(MediaRow(media: media, name: name, estimate: estimate, button: button))
         }
-        transcribeSection.isHidden = input.needsTranscript.isEmpty
+        transcribeSection.isHidden = listed.isEmpty
     }
 
     /// Why a row cannot run, for its estimate line.
@@ -217,7 +222,8 @@ extension FillerSheetController {
                 DispatchQueue.main.async { self?.progressed(media, fraction, detail) }
             },
             completion: { [weak self] outcome in
-                guard let self = self, !self.tornDown else { return }
+                guard let self = self else { return }
+                self.carryTranscript(of: media, from: cache)
                 if case .failure(let error) = outcome {
                     self.runEnded(error: error)
                 } else {
@@ -226,11 +232,24 @@ extension FillerSheetController {
             })
     }
 
+    /// The transcript a run wrote into `cache`, copied to the folder the
+    /// document reads now: an agent's first save moves it, and the words are
+    /// paid for.
+    func carryTranscript(of media: UInt32, from cache: URL) {
+        guard let now = cacheDirectory, now.standardizedFileURL != cache.standardizedFileURL,
+            let file = MediaTranscript.read(for: media, in: cache),
+            let stamp = MediaTranscript.readStamp(for: media, in: cache),
+            MediaTranscript.write(file, for: media, in: now)
+        else { return }
+        MediaTranscript.writeStamp(stamp, for: media, in: now)
+    }
+
     /// The running row's estimate line, while it runs.
     private func progressed(_ media: UInt32, _ fraction: Double, _ detail: String) {
         guard media == runningMedia, let row = mediaRows.first(where: { $0.media == media })
         else { return }
         let percent = "\(Int((min(max(fraction, 0), 1) * 100).rounded())) %"
-        row.estimate.stringValue = (detail.isEmpty ? "Transcribing" : detail) + " · " + percent
+        runningText = (detail.isEmpty ? "Transcribing" : detail) + " · " + percent
+        row.estimate.stringValue = runningText
     }
 }

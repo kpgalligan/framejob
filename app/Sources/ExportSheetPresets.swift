@@ -243,13 +243,25 @@ extension ExportSheetController {
 
     /// Removes one preset from disk and adopts the result, on the same terms:
     /// the file is re-read first, so a delete cannot take a preset another
-    /// open card saved after this one's snapshot down with it.
+    /// open card saved after this one's snapshot down with it. A damaged file
+    /// is left alone: writing the rest back would drop what could not be read.
     @discardableResult
     func deleteChoice(named name: String) -> Bool {
+        guard !ExportPresetsStore.isDamaged else { return false }
         let updated = ExportPresetsStore.load().removing(named: name)
         guard updated.write() else { return false }
         userPresets = updated
         return true
+    }
+
+    /// What Save… is about to do with a presets file it cannot read (spec §11
+    /// #756); empty when there is none.
+    static func damagedNote() -> String {
+        guard ExportPresetsStore.isDamaged, let aside = ExportPresetsStore.damagedURL
+        else { return "" }
+        return "\n\n\(ExportPresetsStore.fileName) can’t be read in full, so presets in it may be "
+            + "missing here. Saving keeps it as \(aside.lastPathComponent), in the same folder, "
+            + "and starts a new file."
     }
 
     /// The name prompt: an app-modal alert with a text field in it.
@@ -271,6 +283,7 @@ extension ExportSheetController {
             + "a name that already exists replaces that preset, and “"
             + ExportSheetController.customPresetTitle
             + "” is the popup's own first row rather than a name a preset may take."
+            + Self.damagedNote()
         let field = NSTextField(string: suggestion)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         field.placeholderString = "Preset name"

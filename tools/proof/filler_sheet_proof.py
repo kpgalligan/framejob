@@ -66,7 +66,7 @@ Mutants (`--mutant`, probe rows only), each anchor asserted to occur once:
   estimate-no-refresh      `refresh = true` → `false` (S3)
   no-wash                  refresh's `candidateSpans = outcome.spans` → `[]` (S1)
   wash-kept                the teardown's clear removed (S2)
-  first-span-only          the commit's `outcome.spans.map` → `.prefix(1).map` (S2)
+  first-span-only          the commit's `spans.map` → `.prefix(1).map` (S2)
   remove-always-enabled    Remove's enable line → `true` (S3)
   remove-live-during-run   `&& runningMedia == nil` removed from it (S7)
   transcribe-without-key   the rows' credential gate removed (S3)
@@ -108,9 +108,9 @@ ENABLE = "isEnabled = !outcome.spans.isEmpty && runningMedia == nil"
 MUTANTS = {
     "options-drop-request": (["S4"], [(FT, "marker?.speakerLabels ?? false", "false")]),
     "estimate-no-refresh": (["S3"], [(FT, "refresh = true", "refresh = false")]),
-    "no-wash": (["S1"], [(FS, "candidateSpans = outcome.spans", "candidateSpans = []")]),
+    "no-wash": (["S1"], [(FS, "tornDown ? [] : outcome.spans", "[]")]),
     "wash-kept": (["S2"], [(FS, "        timeline?.candidateSpans = []\n", "")]),
-    "first-span-only": (["S2"], [(FS, "outcome.spans.map", "outcome.spans.prefix(1).map")]),
+    "first-span-only": (["S2"], [(FS, "ranges: spans.map {", "ranges: spans.prefix(1).map {")]),
     "remove-always-enabled": (["S3"], [(FS, ENABLE, "isEnabled = true")]),
     "remove-live-during-run": (["S7"], [(FS, ENABLE, "isEnabled = !outcome.spans.isEmpty")]),
     "transcribe-without-key": (["S3"], [(FX, "idle && hasCredential && runnable",
@@ -351,8 +351,11 @@ def app_rows(results, wanted, binary, speech):
                 up = timeline_png(session, "up")
                 session.op("cancel_sheet")
                 import time
-                time.sleep(0.3)
+                end = time.monotonic() + 5
                 down = timeline_png(session, "down")
+                while down != first and time.monotonic() < end:
+                    time.sleep(0.3)
+                    down = timeline_png(session, "down")
                 return ("1 cut · removes 00:00:00:16" in texts and up != first and down == first,
                         f"sheet texts {texts[:6]}; timeline with the sheet up differs "
                         f"{up != first}; after cancel equals before {down == first}")
