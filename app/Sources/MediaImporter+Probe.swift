@@ -80,19 +80,33 @@ extension MediaImporter {
         return imageTypes.contains { type.conforms(to: $0) }
     }
 
-    /// ImageIO's view of a still: pixel size, and alpha from the file's own
+    /// A still's size as it is SHOWN, from ImageIO's `props`: every decode turns
+    /// it by its EXIF orientation (`MediaCacheFiles.decodeImage`), and 5 to 8
+    /// are the quarter turns (spec §11 #741). `turned` says it is one of those.
+    static func stillSize(
+        _ props: [CFString: Any]
+    ) -> (width: Int, height: Int, turned: Bool)? {
+        guard let width = props[kCGImagePropertyPixelWidth] as? Int,
+            let height = props[kCGImagePropertyPixelHeight] as? Int, width > 0, height > 0
+        else { return nil }
+        let turned = (5...8).contains((props[kCGImagePropertyOrientation] as? Int) ?? 1)
+        return turned ? (height, width, true) : (width, height, false)
+    }
+
+    /// ImageIO's properties of the still at `url`; nil when it cannot read one.
+    static func stillProperties(_ url: URL) -> [CFString: Any]? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            CGImageSourceGetCount(source) > 0
+        else { return nil }
+        return CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    }
+
+    /// ImageIO's view of a still: its shown size, and alpha from the file's own
     /// properties. Duration 0 — an `image` clip has no source bound and any
     /// duration (§5.2).
     static func probeImage(_ url: URL) throws -> MediaDescriptor {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            CGImageSourceGetCount(source) > 0,
-            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        else {
-            throw ImportError.unreadable(url)
-        }
-        let width = (props[kCGImagePropertyPixelWidth] as? Int) ?? 0
-        let height = (props[kCGImagePropertyPixelHeight] as? Int) ?? 0
-        guard width > 0, height > 0 else { throw ImportError.unreadable(url) }
+        guard let props = stillProperties(url) else { throw ImportError.unreadable(url) }
+        guard let size = stillSize(props) else { throw ImportError.unreadable(url) }
         let hasAlpha = (props[kCGImagePropertyHasAlpha] as? Bool) ?? false
         // `hasVideo` is true for a still: it contributes pixels, so
         // `enabled.video` means something on its clips. It still gets NO
@@ -100,8 +114,8 @@ extension MediaImporter {
         // `track` (§7.2), and the plan never lists it.
         var descriptor = MediaDescriptor(
             path: url.path, bookmark: bookmarkString(for: url), kind: .image, duration: 0,
-            width: width, height: height, fps: .thirty, hasVideo: true, hasAudio: false,
-            hasAlpha: hasAlpha)
+            width: size.width, height: size.height, fps: .thirty, hasVideo: true,
+            hasAudio: false, hasAlpha: hasAlpha)
         // A PQ still's peak, as a PQ video's (spec §11 HD-20 (b)).
         descriptor.color = detectedStillPQ(url)
         return descriptor

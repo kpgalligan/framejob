@@ -55,6 +55,8 @@ final class OptionFieldControl: NSView, NSTextFieldDelegate, OptionControl {
     /// True while an Enter/Escape hand-off is resigning first responder, so
     /// the resulting end-editing notification doesn't commit a second time.
     private var finishing = false
+    /// The text focus put in the field, while it is being edited; nil at rest.
+    private var focusText: String?
 
     /// Width the quick-pick chevron zone adds beyond the text width.
     private static let quickZoneWidth: CGFloat = 15
@@ -210,7 +212,9 @@ final class OptionFieldControl: NSView, NSTextFieldDelegate, OptionControl {
     }
 
     private func beginBareEditing() {
-        field.stringValue = bareText()
+        let text = bareText()
+        focusText = text
+        field.stringValue = text
         if let editor = field.currentEditor() as? NSTextView {
             editor.drawsBackground = false
         }
@@ -227,8 +231,13 @@ final class OptionFieldControl: NSView, NSTextFieldDelegate, OptionControl {
         return Double(trimmed)
     }
 
+    /// Writes what was TYPED. The text focus put here is the value rounded to
+    /// `decimals`, so writing it back would round a value nobody touched, and
+    /// undo a change made while the field had the focus (spec §11 #746).
     private func commitCurrentText() {
-        guard let value = parsedValue(field.stringValue) else { return }
+        let untouched = field.stringValue == focusText
+        focusText = nil
+        guard !untouched, let value = parsedValue(field.stringValue) else { return }
         let clamped = Swift.min(upper, Swift.max(lower, value))
         // An unchanged value is not an edit: some setters do real work on
         // write (the selection-morphology fields apply their op), so merely
@@ -240,7 +249,7 @@ final class OptionFieldControl: NSView, NSTextFieldDelegate, OptionControl {
 
     private func finishEditing(commit: Bool) {
         finishing = true
-        if commit { commitCurrentText() }
+        if commit { commitCurrentText() } else { focusText = nil }
         window?.makeFirstResponder(window?.contentView)  // #60
         finishing = false
         field.stringValue = restText()

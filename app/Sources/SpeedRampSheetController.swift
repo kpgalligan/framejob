@@ -25,7 +25,7 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     private let span: (from: Ticks, to: Ticks)?
 
     private let shapePopup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let rateField = NSTextField(string: "")
+    private let rateField = SheetNumberField()
     private let presetPopup = NSPopUpButton(frame: .zero, pullsDown: true)
     private let curvePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let holdPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -224,7 +224,7 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     private var rate: Double {
-        SpeedRateControls.clamp(rateField.doubleValue)
+        rateField.value
     }
 
     private var curve: Curve {
@@ -256,13 +256,13 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     // MARK: - Controls
 
     @objc private func shapeChosen(_ sender: Any?) {
-        rateField.doubleValue = Self.defaultRate(for: shape)
+        rateField.value = Self.defaultRate(for: shape)
         syncControls()
     }
 
     @objc private func presetChosen(_ sender: Any?) {
         if let preset = SpeedRateControls.preset(of: presetPopup) {
-            rateField.doubleValue = preset
+            rateField.value = preset
         }
         // The pull-down always shows its own title, so put it back.
         presetPopup.selectItem(at: 0)
@@ -273,14 +273,14 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
         syncControls()
     }
 
-    /// The readout and Apply follow every keystroke (SR-24 (d)): Apply does
-    /// not end the field's editing, and `rate` reads the typed value.
+    /// The readout and Apply follow every keystroke (SR-24 (d)): `rate` reads the typed text without
+    /// touching it, half-typed or not (§11 #729).
     func controlTextDidChange(_ obj: Notification) {
         syncControls()
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        rateField.doubleValue = rate
+        rateField.settle()
         syncControls()
     }
 
@@ -295,6 +295,7 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     /// (`SpeedAudioDrop`, SR-21 (e)), on this sheet's window: Set Speed closes
     /// the sheet and applies, Cancel leaves the sheet up with nothing applied.
     @objc private func applyClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         guard let document = self.document else {
             dismiss(self)
             return

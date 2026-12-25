@@ -26,9 +26,9 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     private var plan: AutoZoomPlan?
     private var accepted = false
 
-    private let zoomField = NSTextField(string: "")
-    private let leadField = NSTextField(string: "")
-    private let stayField = NSTextField(string: "")
+    private let zoomField = SheetNumberField()
+    private let leadField = SheetNumberField()
+    private let stayField = SheetNumberField()
     private let followBox = NSButton(
         checkboxWithTitle: "Follow the cursor while zoomed", target: nil, action: nil)
     private let typingBox = NSButton(
@@ -55,9 +55,14 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     // MARK: - View
 
     override func loadView() {
-        style(zoomField, range: AutoZoomSettings.zoomRange, value: opened.zoom)
-        style(leadField, range: AutoZoomSettings.leadRange, value: opened.lead)
-        style(stayField, range: AutoZoomSettings.stayRange, value: opened.stay)
+        for (field, range, value, units) in [
+            (zoomField, AutoZoomSettings.zoomRange, opened.zoom, ["×", "x"]),
+            (leadField, AutoZoomSettings.leadRange, opened.lead, ["s"]),
+            (stayField, AutoZoomSettings.stayRange, opened.stay, ["s"]),
+        ] {
+            field.configure(
+                range: range, decimals: 2, value: value, units: units, delegate: self)
+        }
         for (box, on) in [
             (followBox, opened.follow), (typingBox, false), (replaceBox, opened.replace),
             (motionBlurBox, opened.motionBlur > 0),
@@ -94,22 +99,6 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
                 + "Each zoom is an ordinary action. One undo step.",
             content: sheetColumn([grid, summaryLabel]),
             buttonRow: makeButtonRow(cancel: cancel, apply: zoom))
-    }
-
-    private func style(_ field: NSTextField, range: ClosedRange<Double>, value: Double) {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = true
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        formatter.minimum = NSNumber(value: range.lowerBound)
-        formatter.maximum = NSNumber(value: range.upperBound)
-        field.formatter = formatter
-        field.delegate = self
-        field.alignment = .right
-        field.doubleValue = value
-        field.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        DSField.style(field)
     }
 
     override func viewDidAppear() {
@@ -153,13 +142,10 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
 
     /// What the controls say, each number inside its range.
     private var settings: AutoZoomSettings {
-        func clamped(_ field: NSTextField, _ range: ClosedRange<Double>) -> Double {
-            min(max(field.doubleValue, range.lowerBound), range.upperBound)
-        }
         var s = AutoZoomSettings()
-        s.zoom = clamped(zoomField, AutoZoomSettings.zoomRange)
-        s.lead = clamped(leadField, AutoZoomSettings.leadRange)
-        s.stay = clamped(stayField, AutoZoomSettings.stayRange)
+        s.zoom = zoomField.value
+        s.lead = leadField.value
+        s.stay = stayField.value
         s.follow = followBox.state == .on
         s.typing = typingBox.isEnabled && typingBox.state == .on
         s.replace = replaceBox.state == .on
@@ -204,12 +190,7 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        guard let field = obj.object as? NSTextField else { return }
-        let range =
-            field === zoomField
-            ? AutoZoomSettings.zoomRange
-            : field === leadField ? AutoZoomSettings.leadRange : AutoZoomSettings.stayRange
-        field.doubleValue = min(max(field.doubleValue, range.lowerBound), range.upperBound)
+        (obj.object as? SheetNumberField)?.settle()
         replan()
     }
 
@@ -220,6 +201,7 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     @objc private func zoomClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         replan()
         guard let document, let plan else { return }
         let settings = self.settings

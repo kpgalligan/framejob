@@ -382,9 +382,11 @@ SOURCE_MUTANTS = {
                    "(path as NSString)")],
     "reveal-copy": [("MediaDescriptor.swift", "originalURL(for: media) ?? mediaURL(for: media)",
                      "mediaURL(for: media) ?? originalURL(for: media)")],
-    # Re-aimed (#554): the cursor files' re-anchor (CU-52) now runs between the two.
+    # Re-aimed (#554): the cursor files' re-anchor (CU-52) now runs between the two;
+    # again (#741): the turned photos' sizes are corrected after it.
     "no-recopy": [("ProjectDocument+MissingCopies.swift",
-                   "return recopyingMissingCopies(cursors)", "return cursors")],
+                   "correctingTurnedStills(recopyingMissingCopies(cursors))",
+                   "correctingTurnedStills(cursors)")],
     "main-watch": [("ProjectDocument+MissingCopies.swift",
                     "let shown = Thread.isMainThread || MediaImporter.isWithoutAsking"
                     " ? nil : watch",

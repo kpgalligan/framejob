@@ -84,6 +84,13 @@ impl Project {
         time::one_frame(self.canvas.fps)
     }
 
+    /// The length of something nobody gave one: `ticks` through the snap a
+    /// given length takes, and at least one frame (spec §11 #740). A constant
+    /// is on no grid the timescale does not divide.
+    pub(crate) fn default_length(&self, ticks: Ticks) -> Ticks {
+        self.snapped(ticks).max(self.frame())
+    }
+
     pub(crate) fn require_clip(&self, id: u32) -> Result<&Clip, String> {
         self.clip(id).ok_or_else(|| format!("no clip with id {id}"))
     }
@@ -123,7 +130,7 @@ impl Project {
         match media.kind {
             MediaKind::Lut => Err(crate::lut::lut_not_placeable(media.id)),
             MediaKind::Image if media.duration <= 0 => {
-                Ok(self.snapped(DEFAULT_CLIP_DURATION).max(self.frame()))
+                Ok(self.default_length(DEFAULT_CLIP_DURATION))
             }
             MediaKind::Image => Ok(self.snapped(media.duration)),
             MediaKind::Video | MediaKind::Audio if media.duration <= 0 => Err(format!(

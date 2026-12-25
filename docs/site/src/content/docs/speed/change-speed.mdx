@@ -44,7 +44,7 @@ To change one rate without opening a sheet, use **Rate** in the [Speed section](
 
 | Control | What it does | Default |
 | --- | --- | --- |
-| **Rate:** | The playback rate as a number: 1 is normal, 2 is twice as fast, 0.5 is half speed. It takes up to three decimal places, and the field won't accept a value outside ×0.1 – ×1000, the range printed beside the sheet's buttons. | The rate the selected clips share, or ×1 if they differ |
+| **Rate:** | The playback rate as a number: 1 is normal, 2 is twice as fast, 0.5 is half speed. It takes up to three decimal places. A number outside ×0.1 – ×1000, the range printed beside the sheet's buttons, goes to the nearest end of it when you leave the field. | The rate the selected clips share, or ×1 if they differ |
 | **Presets** | Fills in **Rate** with 0.25×, 0.50×, 1×, 1.5×, 2×, 4×, 10× or 100×. The same list appears on the [Speed Ramp](/speed/make-a-ramp/) and [Retime Range](/speed/retime-range/) sheets. | |
 | **Preserve pitch** | Keeps the sound at its own pitch at the new speed. Turn it off and the pitch rises and falls with the speed, like tape. See [Keep pitch](/speed/keep-pitch/). | The first selected clip's setting, which is on for a new clip |
 
@@ -65,7 +65,7 @@ A clip that couldn't take the new rate counts at its old length, and the rest of
 
 **Apply** sets the rate on every listed clip as one undo step, **Set Speed**. Captions the change re-times are part of the same step, which is then named **Set Speed and Re-time Captions**. See [Captions follow a speed change](/speed/captions-and-speed/).
 
-If nothing would change, **Apply** closes the sheet and adds no undo step.
+If nothing would change, **Apply** closes the sheet and adds no undo step. A rate with more decimals than the field shows, such as one [Fit to](/speed/fit-to-duration/) set, is kept exactly until you type or pick another.
 
 If the rate takes a clip with sound above ×12, an alert comes first, such as "“interview.mov” will be silent at ×20."
 

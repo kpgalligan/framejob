@@ -49,8 +49,8 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     private let thresholdSlider = NSSlider()
     private let thresholdReadout = NSTextField(labelWithString: "")
     private let thresholdLabel = NSTextField(labelWithString: "")
-    private let minimumField = NSTextField(string: "")
-    private let paddingField = NSTextField(string: "")
+    private let minimumField = SheetNumberField()
+    private let paddingField = SheetNumberField()
     private let scopePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let summaryLabel = NSTextField(labelWithString: "")
     private let noteLabel = NSTextField(wrappingLabelWithString: "")
@@ -120,10 +120,17 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         thresholdReadout.alignment = .left
         thresholdReadout.widthAnchor.constraint(equalToConstant: 64).isActive = true
 
-        style(minimumField, range: SilenceDetector.Settings.minLengthRange)
-        minimumField.doubleValue = ReelTime.seconds(initialSettings.minLength)
-        style(paddingField, range: SilenceDetector.Settings.paddingRange)
-        paddingField.doubleValue = ReelTime.seconds(initialSettings.padding)
+        // `holds`: a number the detector would clamp stays in the field and
+        // Remove beeps, rather than being taken and quietly meaning another.
+        for (field, range, value) in [
+            (minimumField, SilenceDetector.Settings.minLengthRange, initialSettings.minLength),
+            (paddingField, SilenceDetector.Settings.paddingRange, initialSettings.padding),
+        ] {
+            field.configure(
+                range: range, decimals: 2, value: ReelTime.seconds(value),
+                units: ["seconds", "s"], width: 72,
+                delegate: self, holds: true)
+        }
 
         for scope in Self.scopes {
             scopePopup.addItem(withTitle: scope.displayName)
@@ -180,24 +187,6 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         refresh()
     }
 
-    /// A field in seconds: the formatter carries the same bounds `Settings`
-    /// publishes, so the control refuses what the detector would clamp rather
-    /// than accepting a number and quietly meaning another one.
-    private func style(_ field: NSTextField, range: ClosedRange<Double>) {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = true
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        formatter.minimum = NSNumber(value: range.lowerBound)
-        formatter.maximum = NSNumber(value: range.upperBound)
-        field.formatter = formatter
-        field.delegate = self
-        field.alignment = .right
-        field.widthAnchor.constraint(equalToConstant: 72).isActive = true
-        DSField.style(field)
-    }
-
     // MARK: - Values
 
     /// The threshold, in whole dBFS. Rounded here rather than left as the
@@ -209,19 +198,6 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
         return min(
             max(value, SilenceDetector.Settings.thresholdRange.lowerBound),
             SilenceDetector.Settings.thresholdRange.upperBound)
-    }
-
-    private var minimumSeconds: Double {
-        clamp(minimumField.doubleValue, to: SilenceDetector.Settings.minLengthRange)
-    }
-
-    private var paddingSeconds: Double {
-        clamp(paddingField.doubleValue, to: SilenceDetector.Settings.paddingRange)
-    }
-
-    private func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {
-        guard value.isFinite else { return range.lowerBound }
-        return min(max(value, range.lowerBound), range.upperBound)
     }
 
     private var scope: SilenceDetector.Scope {
@@ -243,8 +219,8 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     private var settings: SilenceDetector.Settings {
         SilenceDetector.Settings(
             thresholdDB: thresholdDB,
-            minLength: ReelTime.ticks(seconds: minimumSeconds),
-            padding: ReelTime.ticks(seconds: paddingSeconds),
+            minLength: ReelTime.ticks(seconds: minimumField.value),
+            padding: ReelTime.ticks(seconds: paddingField.value),
             scope: scope, mode: mode)
     }
 
@@ -401,11 +377,8 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        // Write the clamped value back, so a number the formatter let through
-        // but `Settings` bounds does not stay on screen as if it had been
-        // taken.
-        minimumField.doubleValue = minimumSeconds
-        paddingField.doubleValue = paddingSeconds
+        minimumField.settle()
+        paddingField.settle()
         refresh()
     }
 

@@ -159,15 +159,15 @@ final class ExportSheetController: NSViewController {
     /// "Custom…" is chosen; the rest of the time they mirror the core's
     /// answer, greyed, so picking Custom starts from the numbers of the row
     /// that was selected a moment before.
-    let widthField = NSTextField(string: "")
-    let heightField = NSTextField(string: "")
+    let widthField = SheetNumberField()
+    let heightField = SheetNumberField()
     let ratePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     let qualityPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     /// Off, three targets, then "Custom…" — and the field beside it, live
     /// only for that last row, the same shape the Size popup and its two
     /// fields already have.
     let loudnessPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-    let loudnessField = NSTextField(string: "")
+    let loudnessField = SheetNumberField()
     let rangePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     /// An HLG project's Dynamic Range row and its choice for this sheet
     /// (`ExportSheetDynamicRange.swift`, spec §11 HD-14 (h)).
@@ -240,16 +240,12 @@ final class ExportSheetController: NSViewController {
         sizePopup.widthAnchor.constraint(equalToConstant: 240).isActive = true
 
         for field in [widthField, heightField] {
-            let formatter = NumberFormatter()
-            formatter.numberStyle = .none
-            formatter.allowsFloats = false
-            formatter.minimum = NSNumber(value: Self.sizeRange.lowerBound)
-            formatter.maximum = NSNumber(value: Self.sizeRange.upperBound)
-            field.formatter = formatter
-            field.delegate = self
-            field.alignment = .right
-            field.widthAnchor.constraint(equalToConstant: 72).isActive = true
-            DSField.style(field)
+            let (least, most) = (
+                Double(Self.sizeRange.lowerBound), Double(Self.sizeRange.upperBound))
+            field.configure(
+                range: least...most, decimals: 0, value: least, units: [], width: 72, delegate: self,
+                holds: true, grouped: false, allowsBlank: true)
+            field.stringValue = ""
         }
 
         ratePopup.addItem(withTitle: "Project rate")
@@ -276,18 +272,11 @@ final class ExportSheetController: NSViewController {
         loudnessPopup.action = #selector(loudnessChanged(_:))
         loudnessPopup.widthAnchor.constraint(equalToConstant: 186).isActive = true
 
-        let loudnessFormatter = NumberFormatter()
-        loudnessFormatter.numberStyle = .decimal
-        loudnessFormatter.allowsFloats = true
-        loudnessFormatter.maximumFractionDigits = 1
-        loudnessFormatter.minimum = NSNumber(value: Self.loudnessRange.lowerBound)
-        loudnessFormatter.maximum = NSNumber(value: Self.loudnessRange.upperBound)
-        loudnessField.formatter = loudnessFormatter
-        loudnessField.delegate = self
-        loudnessField.alignment = .right
+        loudnessField.configure(
+            range: Self.loudnessRange, decimals: 1, value: Self.loudnessTargets[0],
+            units: ["LUFS"], delegate: self, holds: true, allowsBlank: true)
+        loudnessField.stringValue = ""
         loudnessField.placeholderString = "LUFS"
-        loudnessField.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        DSField.style(loudnessField)
 
         rangePopup.addItem(withTitle: "Whole project")
         if range != nil { rangePopup.addItem(withTitle: "In/out range") }
@@ -526,6 +515,7 @@ extension ExportSheetController: NSTextFieldDelegate {
     /// click into another field, or `exportClicked` ending the edit on its
     /// way to the save panel.
     func controlTextDidEndEditing(_ obj: Notification) {
+        (obj.object as? SheetNumberField)?.settle()
         guard isCustomSize || isCustomLoudness else { return }
         presetEdited()
         resolveCard()

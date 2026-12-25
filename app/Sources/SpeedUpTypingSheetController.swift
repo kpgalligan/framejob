@@ -30,8 +30,8 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     private var giveUpTimer: Timer?
     private var accepted = false
 
-    private let rateField = NSTextField(string: "")
-    private let shortestField = NSTextField(string: "")
+    private let rateField = SheetNumberField()
+    private let shortestField = SheetNumberField()
     private let pitchBox = NSButton(checkboxWithTitle: "Keep pitch", target: nil, action: nil)
     private let summaryLabel = NSTextField(wrappingLabelWithString: "")
     private var applyButton: NSButton?
@@ -56,8 +56,12 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     // MARK: - View
 
     override func loadView() {
-        style(rateField, range: SpeedUpTypingSettings.rateRange, value: opened.rate)
-        style(shortestField, range: SpeedUpTypingSettings.shortestRange, value: opened.shortest)
+        rateField.configure(
+            range: SpeedUpTypingSettings.rateRange, decimals: 2, value: opened.rate,
+            units: ["×", "x"], delegate: self)
+        shortestField.configure(
+            range: SpeedUpTypingSettings.shortestRange, decimals: 2, value: opened.shortest,
+            units: ["s"], delegate: self)
         pitchBox.state = opened.keepPitch ? .on : .off
         pitchBox.font = DS.sans(13)
         pitchBox.target = self
@@ -85,22 +89,6 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
             buttonRow: makeButtonRow(cancel: cancel, apply: apply))
         NotificationCenter.default.addObserver(
             self, selector: #selector(cacheChanged(_:)), name: .mediaCacheDidChange, object: nil)
-    }
-
-    private func style(_ field: NSTextField, range: ClosedRange<Double>, value: Double) {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = true
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        formatter.minimum = NSNumber(value: range.lowerBound)
-        formatter.maximum = NSNumber(value: range.upperBound)
-        field.formatter = formatter
-        field.delegate = self
-        field.alignment = .right
-        field.doubleValue = value
-        field.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        DSField.style(field)
     }
 
     override func viewDidAppear() {
@@ -141,12 +129,9 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
 
     /// What the controls say, each number inside its range.
     private var settings: SpeedUpTypingSettings {
-        func clamped(_ field: NSTextField, _ range: ClosedRange<Double>) -> Double {
-            min(max(field.doubleValue, range.lowerBound), range.upperBound)
-        }
         var s = SpeedUpTypingSettings()
-        s.rate = clamped(rateField, SpeedUpTypingSettings.rateRange)
-        s.shortest = clamped(shortestField, SpeedUpTypingSettings.shortestRange)
+        s.rate = rateField.value
+        s.shortest = shortestField.value
         s.keepPitch = pitchBox.state == .on
         return s
     }
@@ -235,11 +220,7 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        guard let field = obj.object as? NSTextField else { return }
-        let range =
-            field === rateField
-            ? SpeedUpTypingSettings.rateRange : SpeedUpTypingSettings.shortestRange
-        field.doubleValue = min(max(field.doubleValue, range.lowerBound), range.upperBound)
+        (obj.object as? SheetNumberField)?.settle()
         replan()
     }
 
@@ -250,6 +231,7 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     }
 
     @objc private func applyClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         replan()
         guard let document, let planned, !planned.plan.ops.isEmpty else { return }
         let (settings, opened) = (self.settings, self.opened)

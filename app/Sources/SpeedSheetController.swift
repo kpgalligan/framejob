@@ -38,15 +38,15 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     /// it normalises them — even though it equals `originalRate`.
     private let ratesDiffer: Bool
 
-    private let rateField = NSTextField(string: "")
+    private let rateField = SheetNumberField()
     private let presetPopup = NSPopUpButton(frame: .zero, pullsDown: true)
     private let pitchCheckbox = NSButton(
         checkboxWithTitle: "Preserve pitch", target: nil, action: nil)
     private let durationLabel = NSTextField(wrappingLabelWithString: "")
 
-    /// §6 clamps the rate to the core's `ReelSpeed.limits`; the field refuses
-    /// outside them rather than letting the core silently clamp a number the
-    /// user typed.
+    /// §6 clamps the rate to the core's `ReelSpeed.limits`; the field pulls a
+    /// typed number to the nearest of them rather than letting the core clamp
+    /// it silently.
     static let rateRange = ReelSpeed.limits.range
     /// The rates the pull-down offers: the common editing rates, then ×10 and ×100
     /// for a long recording (spec §11 #190).
@@ -120,9 +120,10 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
 
     // MARK: - Values
 
-    /// The rate the controls describe, always inside §6's clamp.
+    /// The rate the controls describe, always inside §6's clamp: the clips' own
+    /// rate to its last decimal until another is typed or picked (§11 #746).
     private var rate: Double {
-        SpeedRateControls.clamp(rateField.doubleValue)
+        rateField.value
     }
 
     private var keepPitch: Bool { pitchCheckbox.state == .on }
@@ -271,7 +272,7 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
 
     @objc private func presetChosen(_ sender: Any?) {
         guard let preset = SpeedRateControls.preset(of: presetPopup) else { return }
-        rateField.doubleValue = preset
+        rateField.value = preset
         // The pull-down always shows its own title, so put it back.
         presetPopup.selectItem(at: 0)
         syncReadout()
@@ -282,7 +283,7 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        rateField.doubleValue = rate
+        rateField.settle()
         syncReadout()
     }
 
@@ -301,6 +302,7 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     /// (`SpeedAudioDrop`, #212), on this sheet's own window: Set Speed closes
     /// the sheet and applies, Cancel leaves the sheet up with nothing applied.
     @objc private func applyClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         let rate = self.rate
         let keepPitch = self.keepPitch
         guard ratesDiffer || rate != originalRate || keepPitch != originalKeepPitch else {

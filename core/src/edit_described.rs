@@ -152,7 +152,7 @@ impl Project {
         self.require_track(track)?;
         let at = self.snapped(at).max(0);
         let duration = match duration {
-            None => DEFAULT_CLIP_DURATION,
+            None => self.default_length(DEFAULT_CLIP_DURATION),
             Some(given) => {
                 let snapped = self.snapped(given);
                 if snapped < self.frame() {

@@ -154,11 +154,10 @@ extension ExportSheetController {
         // same fact `commit(queue:)` guards on one file over and the one
         // Export… is greyed out by. Without it Save… was the single
         // unguarded reader of `currentChoice`, and `currentChoice` has no
-        // refusals in it: an empty Custom width reads through
-        // `clampedSize` as the 16-pixel floor `resolve()` explicitly refuses
-        // to export ("an export nobody asked for"), so the file got
-        // `"custom_size": [16, 1080]` — a preset that applies cleanly,
-        // resolves, and exports a 16-pixel movie from a card whose readout
+        // refusals in it: an empty Custom width reads as
+        // the last one it held, which `resolve()` explicitly refuses to
+        // export, so the file would get a `"custom_size"` nobody can see — a
+        // preset that applies cleanly and resolves, from a card whose readout
         // said "Type a width and a height". The Custom LOUDNESS field has the
         // identical hole and this closes it too: `currentLoudness` answers nil
         // on an empty field, so the preset would have recorded Off while the

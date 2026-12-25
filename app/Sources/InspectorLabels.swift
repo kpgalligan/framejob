@@ -74,6 +74,8 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
     private let fps: () -> Fps
     private let frames: () -> Bool
     private let onEdit: () -> Void
+    /// The text the field held when it took the focus; nil at rest.
+    private var focusText: String?
 
     init(
         read: @escaping () -> Ticks, write: @escaping (Ticks) -> Void,
@@ -110,8 +112,23 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
         if stringValue != value { stringValue = value }
     }
 
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { focusText = stringValue }
+        return accepted
+    }
+
+    /// Text nobody changed is no edit, whatever the clip's time is by now: a
+    /// clip dragged while its In field has the focus would otherwise be
+    /// trimmed back to where it was (spec §11 #746).
     func controlTextDidEndEditing(_ obj: Notification) {
+        let untouched = stringValue == focusText
+        focusText = nil
         guard stringValue != formatted else { return }
+        guard !untouched else {
+            stringValue = formatted
+            return
+        }
         guard let ticks = ReelTime.parse(stringValue, fps: fps()) else {
             NSSound.beep()
             // Set directly rather than through `refresh()`: the field editor
@@ -121,6 +138,8 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
         }
         write(ReelTime.snapToFrame(ticks, fps: fps()))
         onEdit()
+        // What the core committed, for the reason given above.
+        stringValue = formatted
     }
 }
 

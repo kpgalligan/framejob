@@ -42,10 +42,10 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     private let widePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let crosstalkPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let writePopup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let minShotField = NSTextField(string: "")
-    private let leadField = NSTextField(string: "")
-    private let bleedField = NSTextField(string: "")
-    private let wideAfterField = NSTextField(string: "")
+    private let minShotField = SheetNumberField()
+    private let leadField = SheetNumberField()
+    private let bleedField = SheetNumberField()
+    private let wideAfterField = SheetNumberField()
     private let wideAfterBox = NSButton(
         checkboxWithTitle: "Cut to the wide after", target: nil, action: nil)
     private let muteBox = NSButton(
@@ -123,12 +123,16 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         fill(widePopup, angles.map { (angleTitles[$0] ?? "", $0) }, selected: pairing.wide, none: "None")
         rows.append([fieldLabel("Wide:"), widePopup])
 
-        style(minShotField, range: SpeakerSwitch.Settings.minShotRange, value: opened.minShot)
-        style(leadField, range: SpeakerSwitch.Settings.leadRange, value: opened.lead)
-        style(bleedField, range: SpeakerSwitch.Settings.bleedRange, value: opened.bleedDB)
-        style(
-            wideAfterField, range: SpeakerSwitch.Settings.wideAfterRange,
-            value: opened.wideAfter ?? SpeakerSwitch.Settings.wideAfterOffered)
+        let wideAfter = opened.wideAfter ?? SpeakerSwitch.Settings.wideAfterOffered
+        for (field, range, value, unit) in [
+            (minShotField, SpeakerSwitch.Settings.minShotRange, opened.minShot, "s"),
+            (leadField, SpeakerSwitch.Settings.leadRange, opened.lead, "s"),
+            (bleedField, SpeakerSwitch.Settings.bleedRange, opened.bleedDB, "dB"),
+            (wideAfterField, SpeakerSwitch.Settings.wideAfterRange, wideAfter, "s"),
+        ] {
+            field.configure(
+                range: range, decimals: 2, value: value, units: [unit], delegate: self)
+        }
         rows.append([fieldLabel("Minimum shot:"), sheetRow([minShotField, sheetUnitLabel("s")])])
         rows.append([fieldLabel("Cut:"), sheetRow([leadField, sheetUnitLabel("s before speech")])])
         for title in ["Wide", "Current speaker"] {
@@ -222,37 +226,18 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         (button.selectedItem?.representedObject as? NSNumber)?.uint32Value
     }
 
-    private func style(_ field: NSTextField, range: ClosedRange<Double>, value: Double) {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = true
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        formatter.minimum = NSNumber(value: range.lowerBound)
-        formatter.maximum = NSNumber(value: range.upperBound)
-        field.formatter = formatter
-        field.delegate = self
-        field.alignment = .right
-        field.doubleValue = value
-        field.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        DSField.style(field)
-    }
-
     // MARK: - Values
 
     /// What the controls say, each number inside its range; `min_turn` and `dominance_db` keep
     /// their defaults (SW-26 (d)).
     private var settings: SpeakerSwitch.Settings {
-        func clamped(_ field: NSTextField, _ range: ClosedRange<Double>) -> Double {
-            min(max(field.doubleValue, range.lowerBound), range.upperBound)
-        }
         var s = opened
-        s.minShot = clamped(minShotField, SpeakerSwitch.Settings.minShotRange)
-        s.lead = clamped(leadField, SpeakerSwitch.Settings.leadRange)
-        s.bleedDB = clamped(bleedField, SpeakerSwitch.Settings.bleedRange)
+        s.minShot = minShotField.value
+        s.lead = leadField.value
+        s.bleedDB = bleedField.value
         s.crosstalk = crosstalkPopup.indexOfSelectedItem == 1 ? .hold : .wide
         s.wideAfter = wideAfterBox.state == .on
-            ? clamped(wideAfterField, SpeakerSwitch.Settings.wideAfterRange) : nil
+            ? wideAfterField.value : nil
         return s
     }
 
@@ -342,15 +327,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        guard let field = obj.object as? NSTextField else { return }
-        let range: ClosedRange<Double>
-        switch field {
-        case minShotField: range = SpeakerSwitch.Settings.minShotRange
-        case leadField: range = SpeakerSwitch.Settings.leadRange
-        case bleedField: range = SpeakerSwitch.Settings.bleedRange
-        default: range = SpeakerSwitch.Settings.wideAfterRange
-        }
-        field.doubleValue = min(max(field.doubleValue, range.lowerBound), range.upperBound)
+        (obj.object as? SheetNumberField)?.settle()
         replan()
     }
 
@@ -361,6 +338,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     }
 
     @objc private func switchClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         replan()
         guard let document, let edit else { return }
         var settings = self.settings

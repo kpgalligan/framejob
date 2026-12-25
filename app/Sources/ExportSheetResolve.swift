@@ -70,13 +70,12 @@ extension ExportSheetController {
             syncReadout()
             return
         }
-        // An empty Custom field is not a size. Its formatter accepts the
-        // empty string as "no value", `integerValue` reads that as 0, and
-        // the clamp would turn it into the 16-pixel floor — an export
-        // nobody asked for, reached by clearing a field and clicking
-        // Export…, since that click commits the field before it reads.
+        // An empty Custom field is not a size. It may be left empty and goes
+        // on answering the last one it held, so an export would come out at a size nobody can see,
+        // reached by clearing a field and clicking Export…, since that click
+        // commits the field before it reads.
         if isCustomSize, currentApplies.size,
-            widthField.stringValue.isEmpty || heightField.stringValue.isEmpty
+            widthField.isBlank || heightField.isBlank
         {
             resolved = nil
             resolveError = "Type a width and a height, or pick a size from the list."
@@ -85,8 +84,8 @@ extension ExportSheetController {
         }
         // The same rule for the Custom loudness field, and for the same
         // reason: an empty field is not a target, and reading it as one would
-        // export at whatever the clamp's floor happens to be.
-        if isCustomLoudness, currentApplies.loudness, loudnessField.stringValue.isEmpty {
+        // export at a number the field no longer shows.
+        if isCustomLoudness, currentApplies.loudness, loudnessField.isBlank {
             resolved = nil
             resolveError = "Type a loudness target in LUFS, or pick one from the list."
             syncReadout()
@@ -126,7 +125,7 @@ extension ExportSheetController {
         var choice = ExportChoice(presetID: currentPreset?.id ?? "")
         if currentApplies.size {
             if isCustomSize {
-                choice.customSize = [clampedSize(widthField), clampedSize(heightField)]
+                choice.customSize = [Int(widthField.value), Int(heightField.value)]
             } else {
                 let index = sizePopup.indexOfSelectedItem
                 // The ROW's id, never its index (`ExportChoice.sizeRow`).
@@ -230,8 +229,8 @@ extension ExportSheetController {
         guard let custom = choice.customSize, custom.count == 2 else { return }
         // "Custom…" is the item after the last visible row.
         sizePopup.selectItem(at: visibleSizes.count)
-        widthField.integerValue = custom[0]
-        heightField.integerValue = custom[1]
+        widthField.value = Double(custom[0])
+        heightField.value = Double(custom[1])
     }
 
     /// Step 3: the row first, the field second.
@@ -245,7 +244,7 @@ extension ExportSheetController {
             return
         }
         loudnessPopup.selectItem(at: Self.loudnessTargets.count + 1)
-        loudnessField.doubleValue = target
+        loudnessField.value = target
     }
 
     var currentPreset: ExportPreset? {
@@ -294,11 +293,8 @@ extension ExportSheetController {
         if index >= 1, index <= Self.loudnessTargets.count {
             return Self.loudnessTargets[index - 1]
         }
-        guard isCustomLoudness, !loudnessField.stringValue.isEmpty else { return nil }
-        let value = loudnessField.doubleValue
-        guard value.isFinite else { return nil }
-        return min(
-            max(value, Self.loudnessRange.lowerBound), Self.loudnessRange.upperBound)
+        guard isCustomLoudness, !loudnessField.isBlank else { return nil }
+        return loudnessField.value
     }
 
     /// The size override, or nil when the Size popup is on its first row.
@@ -315,7 +311,7 @@ extension ExportSheetController {
     private func sizeOverride() -> (width: Int, height: Int)? {
         guard currentApplies.size else { return nil }
         if isCustomSize {
-            return (clampedSize(widthField), clampedSize(heightField))
+            return (Int(widthField.value), Int(heightField.value))
         }
         let index = sizePopup.indexOfSelectedItem
         guard index > 0, index < visibleSizes.count else { return nil }
@@ -399,10 +395,6 @@ extension ExportSheetController {
         return overrides.isEmpty ? nil : overrides
     }
 
-    private func clampedSize(_ field: NSTextField) -> Int {
-        min(max(field.integerValue, Self.sizeRange.lowerBound), Self.sizeRange.upperBound)
-    }
-
     /// Rewrites the readout, the footnote, the controls' enablement and the
     /// Export button from `resolved`. The size fields follow the core while
     /// a row of the Size popup owns the size, which is what makes "Custom…"
@@ -436,7 +428,7 @@ extension ExportSheetController {
             // from the number that was in force a moment before. "Off" has no
             // number of its own, so it shows the first target — the one
             // Custom is most likely to be an adjustment of.
-            loudnessField.doubleValue = currentLoudness ?? Self.loudnessTargets[0]
+            loudnessField.value = currentLoudness ?? Self.loudnessTargets[0]
         }
         // The last control on the card, and the last one to be gated: the
         // burn-in stayed live on the three audio-only rows, alone among the
@@ -457,8 +449,8 @@ extension ExportSheetController {
             return
         }
         if !custom {
-            widthField.integerValue = settings.width
-            heightField.integerValue = settings.height
+            widthField.value = Double(settings.width)
+            heightField.value = Double(settings.height)
         }
         let refusal = writeRefusal(for: settings)
         summaryLabel.textColor = refusal == nil ? DS.textMuted : DS.textStrong

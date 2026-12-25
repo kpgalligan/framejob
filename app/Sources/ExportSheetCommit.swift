@@ -39,7 +39,7 @@ extension ExportSheetController {
         // and `resolved` still describes the size from BEFORE the edit.
         // Handing the first responder to nobody makes it resign now,
         // synchronously, so the read below sees the numbers on screen. A
-        // field whose text its formatter rejects refuses to resign; that is
+        // field holding a number out of range refuses to resign; that is
         // the person's to fix, so the click just beeps.
         guard endSheetFieldEditing() else { return }
         guard let editor = editor, let settings = resolved,

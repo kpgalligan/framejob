@@ -5,25 +5,15 @@ import AppKit
 /// The rates themselves are `SpeedSheetController`'s statics — `rateRange`,
 /// `presets` and `title(for:)` — which both sheets and the probes read.
 enum SpeedRateControls {
-    /// The rate field: a decimal formatter holding §6's clamp, so the field
-    /// refuses a rate outside it rather than the core silently clamping a
-    /// number the user typed.
+    /// The rate field, holding §6's clamp, so a rate outside it goes to the
+    /// nearest end in the field and not silently in the core.
     static func styleRateField(
-        _ field: NSTextField, initial: Double, delegate: NSTextFieldDelegate
+        _ field: SheetNumberField, initial: Double, delegate: NSTextFieldDelegate
     ) {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = true
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 3
-        formatter.minimum = NSNumber(value: SpeedSheetController.rateRange.lowerBound)
-        formatter.maximum = NSNumber(value: SpeedSheetController.rateRange.upperBound)
-        field.formatter = formatter
-        field.delegate = delegate
-        field.alignment = .right
-        field.doubleValue = initial
-        field.widthAnchor.constraint(equalToConstant: 80).isActive = true
-        DSField.style(field)
+        field.configure(
+            range: SpeedSheetController.rateRange, decimals: 3, value: initial,
+            units: ["×", "x"], width: 80,
+            delegate: delegate)
     }
 
     /// The presets pull-down. A pull-down's first item is its title and is
@@ -55,12 +45,6 @@ enum SpeedRateControls {
     static func rangeFootnote() -> NSTextField {
         let range = SpeedSheetController.rateRange
         return sheetFootnote(String(format: "×%g – ×%g", range.lowerBound, range.upperBound))
-    }
-
-    /// `rate` held inside §6's clamp.
-    static func clamp(_ rate: Double) -> Double {
-        let range = SpeedSheetController.rateRange
-        return min(max(rate, range.lowerBound), range.upperBound)
     }
 
     private static func item(_ title: String, _ value: Any?) -> NSMenuItem {

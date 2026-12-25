@@ -417,7 +417,7 @@ impl Project {
         }
         let frame = self.frame();
         let duration = match duration {
-            None => DEFAULT_FREEZE_DURATION,
+            None => self.default_length(DEFAULT_FREEZE_DURATION),
             Some(given) => {
                 let snapped = self.snapped(given);
                 if snapped < frame {

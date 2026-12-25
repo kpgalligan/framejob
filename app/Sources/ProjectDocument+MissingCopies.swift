@@ -17,11 +17,37 @@ extension ProjectDocument {
     /// `readPackage`'s repairs, in order: the re-anchor first, so a
     /// consolidated copy found in the package's `media/` is never copied
     /// again, then the cursor files' re-anchor (spec §11 CU-52), then the
-    /// re-copy.
+    /// re-copy, then the sizes of turned photos, whose files are found by then.
     static func repairingMedia(_ project: ReelProject, package: URL) -> ReelProject {
         let anchored = reanchoringConsolidatedMedia(project, package: package)
         let cursors = reanchoringCursorFiles(anchored, package: package)
-        return recopyingMissingCopies(cursors)
+        return correctingTurnedStills(recopyingMissingCopies(cursors))
+    }
+
+    /// Gives a photo an older build measured on its side the size it is shown
+    /// at (spec §11 #741): an image whose stored size is exactly its file's
+    /// unturned one, and whose file says it is turned. The picture is
+    /// drawn at its decoded size and stays where it is; a slide's travel and a
+    /// dissolve's balance, which read the stored size, come right. Everything else of the
+    /// record, its path and bookmark included, is written back as it was.
+    /// Applied purely, as the media re-anchor is.
+    static func correctingTurnedStills(_ project: ReelProject) -> ReelProject {
+        var ops: [ReelOp] = []
+        for media in project.snapshot.media where media.kind == .image {
+            guard media.width != media.height, let url = mediaURL(for: media),
+                let props = MediaImporter.stillProperties(url),
+                let size = MediaImporter.stillSize(props), size.turned,
+                size.width == media.height, size.height == media.width
+            else { continue }
+            var probe = MediaDescriptor(media)
+            (probe.width, probe.height) = (size.width, size.height)
+            ops.append(
+                .relinkMedia(
+                    media: media.id, path: media.path, bookmark: media.bookmark, probe: probe))
+        }
+        guard !ops.isEmpty else { return project }
+        // Only `.applied` is a repair; both other arms leave it as opened.
+        return (try? project.applying(ops)).project ?? project
     }
 
     /// Points each media's cursor file at the package's `media/` when it was

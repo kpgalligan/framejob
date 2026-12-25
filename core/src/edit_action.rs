@@ -124,7 +124,7 @@ impl Project {
             return Err(format!("action start must not be negative, not {given}"));
         }
         let duration = match duration {
-            None => DEFAULT_ACTION_DURATION,
+            None => self.default_length(DEFAULT_ACTION_DURATION),
             Some(given) => {
                 let snapped = self.snapped(given);
                 if snapped <= 0 {

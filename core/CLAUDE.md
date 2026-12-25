@@ -620,7 +620,8 @@ governs a module now.
   `props` and refuses `in` by name. With a `schema`, a `null` for a prop
   an action on the clip names stores the schema's default (G-34 (d)).
 - `edit_clip.rs` — clip construction and placement callers: `add_clip`, move,
-  duplicate, delete, join (the described clips are `edit_described.rs`'s);
+  duplicate, delete, join (the described clips are `edit_described.rs`'s), and
+  `default_length`, which every length nobody gave goes through (spec §11 #740);
   move, split, delete and duplicate take a linked
   partner through `edit_link.rs`'s closures. `split_clips` is `cut_clips`
   (the cut alone, `pub(crate)`) then `edit_cut_rule.rs`'s `cut_refusal`;

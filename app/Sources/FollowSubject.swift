@@ -18,6 +18,9 @@ struct FollowSubjectSettings: Equatable {
     static let followKey = "FrameJobFollowKind"
     static let whereEmptyKey = "FrameJobFollowWhereEmpty"
     static let zoomRange: ClosedRange<Double> = 1...4
+    /// `zoomRange` as the sheets' Zoom field shows it.
+    static let zoomPercentRange =
+        zoomRange.lowerBound * 100...zoomRange.upperBound * 100
 
     /// VR-29 (c): Follow and Where Empty as remembered, an absent or unknown value read as
     /// `subject` / `fit`; Zoom is never remembered, so it is the caller's.

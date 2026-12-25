@@ -329,7 +329,9 @@ detail there.
   read on main or inside `withoutAsking` (an agent's `open_project`, off
   main since #231) passes no watch; and, after the media re-anchor and
   before the re-copy, `reanchoringCursorFiles` re-points a cursor file found
-  again at `<package>/media/<same name>` (spec §11 CU-52).
+  again at `<package>/media/<same name>` (spec §11 CU-52). Last,
+  `correctingTurnedStills` gives a photo an older build measured on its side
+  the size it is shown at (`MediaImporter.stillSize`, spec §11 #741).
   `+OwnMedia` is a package's own footage (spec §11 #743, #742):
   `packageHome` (`fileURL`, else `autosavedContentsFileURL`), the relative
   `media/<name>` `project.json` holds (`packagedProject`,
@@ -1975,7 +1977,11 @@ the key map behind it.
   ramps SR5-0): the small labels and fields every section uses,
   `InspectorRowLabel`, `InspectorMixedBadge`, `InspectorTimecodeField`,
   `InspectorNoteLabel` and `InspectorTextArea` (whose text view routes K-2's
-  Return, applying by handing first responder to the content view, K-4).
+  Return, applying by handing first responder to the content view, K-4). A
+  field that commits when it is left writes only text somebody changed: it
+  keeps the text focus gave it (`focusText`, here and in
+  `OptionFieldControl`), since that text is rounded and the value may have
+  changed under it (spec §11 #746).
   `InspectorNoteLabel(wraps:)`
   with `wraps: true` is the one wrapping note: Motion's zero-duration note,
   Speed's silent-audio note and the Clip tab's matte note (#358).
@@ -4183,6 +4189,12 @@ free.
   `SpeedRateControls.swift` is the two sheets' shared rate field, presets
   pull-down of `NSMenuItem`s carrying their rate, row and range footnote,
   #359) ·
+  `SheetNumberField.swift` (every number typed into a sheet, spec §11 #746,
+  #728, #729: read `value`, NEVER `doubleValue` or `integerValue`, which run
+  AppKit's validation, answer a refused number once and empty the field; the
+  sheet calls `settle()` from `controlTextDidEndEditing` and
+  `endSheetFieldEditing()` before its button acts; `holds` keeps a number out
+  of range in the field, Remove Silences' and Export's) ·
   `RelinkSheetController.swift` ·
   `GraphicFileSheetController.swift`. A sheet
   captures a project handle and trusts it; every editor action and

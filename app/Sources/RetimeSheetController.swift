@@ -29,7 +29,7 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
     private let range: (from: Ticks, to: Ticks)
     private let originalKeepPitch: Bool
 
-    private let rateField = NSTextField(string: "")
+    private let rateField = SheetNumberField()
     private let presetPopup = NSPopUpButton(frame: .zero, pullsDown: true)
     private let pitchCheckbox = NSButton(
         checkboxWithTitle: "Preserve pitch", target: nil, action: nil)
@@ -105,7 +105,7 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
 
     /// The rate the controls describe, always inside the core's clamp.
     private var rate: Double {
-        SpeedRateControls.clamp(rateField.doubleValue)
+        rateField.value
     }
 
     private var keepPitch: Bool { pitchCheckbox.state == .on }
@@ -114,13 +114,13 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
 
     @objc private func presetChosen(_ sender: Any?) {
         guard let preset = SpeedRateControls.preset(of: presetPopup) else { return }
-        rateField.doubleValue = preset
+        rateField.value = preset
         // The pull-down always shows its own title, so put it back.
         presetPopup.selectItem(at: 0)
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        rateField.doubleValue = rate
+        rateField.settle()
     }
 
     // MARK: - Commit
@@ -132,6 +132,7 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
     /// ×1 is no edit: the core answers an identity and `applyEdit` would beep
     /// at a dialog the person just confirmed, so the sheet only closes.
     @objc private func applyClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         let rate = self.rate
         guard rate != 1, let document = self.document else {
             dismiss(self)

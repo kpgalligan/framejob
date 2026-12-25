@@ -92,7 +92,7 @@ final class VerticalVersionSheetController: NSViewController, NSTextFieldDelegat
     private let shapePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let followPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let whereEmptyPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let zoomField = NSTextField(string: "")
+    private let zoomField = SheetNumberField()
     private let copyBox = NSButton(checkboxWithTitle: "Make a copy", target: nil, action: nil)
     private let summaryLabel = NSTextField(wrappingLabelWithString: "")
     private var makeButton: NSButton?
@@ -151,18 +151,10 @@ final class VerticalVersionSheetController: NSViewController, NSTextFieldDelegat
             popup.setAccessibilityIdentifier(id)
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = false
-        formatter.minimum = NSNumber(value: FollowSubjectSettings.zoomRange.lowerBound * 100)
-        formatter.maximum = NSNumber(value: FollowSubjectSettings.zoomRange.upperBound * 100)
-        zoomField.formatter = formatter
-        zoomField.delegate = self
-        zoomField.alignment = .right
-        zoomField.integerValue = Int(((start?.zoom ?? 1) * 100).rounded())
-        zoomField.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        zoomField.configure(
+            range: FollowSubjectSettings.zoomPercentRange, decimals: 0, value: (start?.zoom ?? 1) * 100,
+            units: ["%"], delegate: self)
         zoomField.setAccessibilityIdentifier("vertical.zoom")
-        DSField.style(zoomField)
 
         copyBox.state = (restoring?.copy ?? true) ? .on : .off
         copyBox.font = DS.sans(13)
@@ -259,13 +251,10 @@ final class VerticalVersionSheetController: NSViewController, NSTextFieldDelegat
 
     /// What the follow controls say, Zoom inside its range: VR-29's settings, remembered as theirs.
     private var follow: FollowSubjectSettings {
-        let range = FollowSubjectSettings.zoomRange
-        let percent = Double(zoomField.integerValue)
         let follow = VerticalVersion.follows[max(0, followPopup.indexOfSelectedItem)]
         let empty = Self.whereEmpties[max(0, whereEmptyPopup.indexOfSelectedItem)].1
         return FollowSubjectSettings(
-            follow: follow, zoom: min(max(percent / 100, range.lowerBound), range.upperBound),
-            whereEmpty: empty)
+            follow: follow, zoom: zoomField.value / 100, whereEmpty: empty)
     }
 
     /// The step's settings: the chosen shape and the follow controls, with Speaker the ticked
@@ -406,10 +395,7 @@ final class VerticalVersionSheetController: NSViewController, NSTextFieldDelegat
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        let range = FollowSubjectSettings.zoomRange
-        let percent = Double(zoomField.integerValue)
-        zoomField.integerValue = Int(
-            min(max(percent, range.lowerBound * 100), range.upperBound * 100))
+        zoomField.settle()
         refresh()
     }
 
@@ -422,6 +408,7 @@ final class VerticalVersionSheetController: NSViewController, NSTextFieldDelegat
     /// Writes the remembered keys, dismisses and hands the editor what it needs: the plan is
     /// made again there, on the current handle, after the project check (VR-39 (f), (g)).
     @objc private func makeClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         guard makeButton?.isEnabled == true, let asked else { return }
         let follow = self.follow
         guard let settings = settings(follow) else { return }

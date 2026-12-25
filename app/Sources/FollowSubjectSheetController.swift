@@ -41,7 +41,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
 
     private let followPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let whereEmptyPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let zoomField = NSTextField(string: "")
+    private let zoomField = SheetNumberField()
     private let summaryLabel = NSTextField(wrappingLabelWithString: "")
     private var followButton: NSButton?
 
@@ -77,18 +77,10 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
             popup.setAccessibilityIdentifier(id)
         }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.allowsFloats = false
-        formatter.minimum = NSNumber(value: FollowSubjectSettings.zoomRange.lowerBound * 100)
-        formatter.maximum = NSNumber(value: FollowSubjectSettings.zoomRange.upperBound * 100)
-        zoomField.formatter = formatter
-        zoomField.delegate = self
-        zoomField.alignment = .right
-        zoomField.integerValue = Int((opened.zoom * 100).rounded())
-        zoomField.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        zoomField.configure(
+            range: FollowSubjectSettings.zoomPercentRange, decimals: 0, value: opened.zoom * 100,
+            units: ["%"], delegate: self)
         zoomField.setAccessibilityIdentifier("follow.zoom")
-        DSField.style(zoomField)
 
         summaryLabel.font = DS.sans(12)
         summaryLabel.textColor = DS.textMuted
@@ -155,13 +147,10 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
 
     /// What the controls say, Zoom inside its range.
     private var settings: FollowSubjectSettings {
-        let range = FollowSubjectSettings.zoomRange
-        let percent = Double(zoomField.integerValue)
         let follow = FollowSubject.follows[max(0, followPopup.indexOfSelectedItem)]
         let empty = Self.whereEmpties[max(0, whereEmptyPopup.indexOfSelectedItem)].1
         return FollowSubjectSettings(
-            follow: follow, zoom: min(max(percent / 100, range.lowerBound), range.upperBound),
-            whereEmpty: empty)
+            follow: follow, zoom: zoomField.value / 100, whereEmpty: empty)
     }
 
     /// Whether Follow must make the analysis first: a following kind with requests missing.
@@ -229,10 +218,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
-        let range = FollowSubjectSettings.zoomRange
-        let percent = Double(zoomField.integerValue)
-        zoomField.integerValue = Int(
-            min(max(percent, range.lowerBound * 100), range.upperBound * 100))
+        zoomField.settle()
         refresh()
     }
 
@@ -245,6 +231,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
     /// A following kind with requests missing hands them off; otherwise the plan is made again on
     /// the current handle and applied as one step, a refusal staying in the summary.
     @objc private func followClicked(_ sender: Any?) {
+        guard endSheetFieldEditing() else { return }
         guard let document, followButton?.isEnabled == true else { return }
         let settings = self.settings
         if pending(settings) {

@@ -80,7 +80,7 @@ extension ExportSheetController {
     }
 
     /// What the core will take: `export_overrides.rs`'s own bounds for
-    /// `loudness_lufs`, spelled here so the field's formatter refuses what
+    /// `loudness_lufs`, spelled here so the field refuses what
     /// the core would refuse rather than sending it and reading the message
     /// back.
     static let loudnessRange: ClosedRange<Double> = -70...0

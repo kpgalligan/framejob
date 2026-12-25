@@ -34680,3 +34680,54 @@ K1 and K2 (#825) 17/17 on Release and their two mutants CAUGHT. A mutant of `cor
 crate: `tree_copy.make_copy` links the tree's own, which the first run of those two edited. Run
 `phase3_proof.py` and `cursor_layer_proof.py` alone: beside other proofs the first timed out waiting
 for a waveform and the second's cost row went over its limit.
+
+## A number field writes only what was typed (`number_fields_proof.py`; sixteen mutants; spec §11 #746, #728, #729)
+
+A probe over the real inspector and the real sheets, no app and no media: text typed a character at a
+time through the window's field editor, a field left by handing the first responder to nobody. R1–R8
+are the inspector: a visit to Rate, Position X or In that types nothing writes nothing, also when the
+clip changed under it. S1–S8 are the Speed sheet on a rate its field rounds, T1 Retime Range, L1 the
+same in a process whose language writes 0,5, U1–U3
+Speed Ramp read back after each character, N1–N4, L2 and L3 what a field makes of each of some thirty texts, P1–P6 the five sheets that pull a number to its nearest
+limit, H1–H3 Remove Silences and Export, which hold it. `--sources <folder>` runs it over another
+`app/Sources`: over 6e0846c9's, R3–R5, S4, S7, T1 and L1 pass, and every row about a fault fails.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `inspector-text-written-back`, `timecode-text-written-back` | R1, R2, R6; R7 | leaving a field writes the text focus put there |
+| `sheet-reads-its-rounded-text` | S1–S3 | the sheet's value is its text, rounded |
+| `sheet-number-unbounded` | S5, P1–P6 | a typed number is taken past its range |
+| `held-number-let-go` | H1–H3 | Remove Silences and Export let an out-of-range number leave |
+| `apply-leaves-the-text` | S6 | a sheet that stays up shows a number it will not use |
+| `unreadable-text-let-go` | S5 | text that says no number is left, and the button goes ahead with the last value |
+| `unit-refused`, `any-percent` | S7, N1; N1, N3 | the field's own unit is taken and no other: "2x" but not "50%" in a rate |
+| `other-mark-refused` | L1, N1, L2 | "0.5" on a Mac that writes 0,5, and the reverse |
+| `ambiguous-read-as-decimal`, `thousands-past-the-range` | L3; N1, L2 | "1,500", which could be either, is refused |
+| `fraction-dropped` | N3 | a field of whole numbers refuses 150.5 |
+| `every-decimal-kept` | S8 | a typed number is used with decimals the field does not show |
+| `export-never-settles` | H3 | Export falls back on the row's number, not the last one taken |
+| `the-old-field` | U1–U3, P1–P3, H1–H3 | the old field: refusing, and read through AppKit |
+
+## A photo's size is the one it is shown at (`turned_photo_proof.py`; four mutants; spec §11 #741)
+
+An MCP proof on its own instance over a JPEG whose EXIF orientation the script writes itself, so the
+code under test makes none of its input. E1 and E2 are the import, E3 and E4 a project opened from
+the photo and Fit, C1–C4 the correction of a saved project: it is no edit, a photo it should not touch
+is left, and C4 draws the older build's record (opened while the photo's file was away) beside the
+corrected one, byte-identical at rest and different partway into a slide. Mutants: `orientation-ignored`
+(E1, E3, E4, C1), `every-orientation-turns` (E1, C3), `saved-photo-left` (C1, C2, C4),
+`any-size-corrected` (C3).
+
+```sh
+python3 tools/proof/number_fields_proof.py [--mutant sheet-number-unbounded]
+make app-debug && python3 tools/proof/turned_photo_proof.py [--mutant saved-photo-left]
+```
+
+Recorded 2026-12-24 on Release: `number_fields_proof.py` 36/36 and `turned_photo_proof.py` 9/9, their
+twenty mutants CAUGHT; `phase3_proof.py` 125/125, `phase6_proof.py` 168/168, `phase9_proof.py` 258/258,
+`op_argument_proof.py` 210/210, `cursor_layer_proof.py` 30/30 (I5 skipped), `speed_sheet_probe.py`
+10/10, `speed_audio_probe.py` 20/20, `retime_proof.py` 12/12, `ramp_preset_proof.py` 12/12,
+`cu7_proof.py` 12/12, `cu9b_proof.py` 11/11, `switch_speaker_proof.py` 16/16, `vr2b_proof.py` 13/13,
+`vr3_proof.py` 15/15, `container_rewrap_probe.py` 66/66. Red with 6e0846c9's code too:
+`docs_bugs_a3_proof.py` D22 beside #826's seven rows, `docs_bugs_b3_proof.py` C1 and C3,
+`silence2_probe.py` 12a (#830) and `caption_retime_probe.py` M5 (#829). `make gate` PASS.
