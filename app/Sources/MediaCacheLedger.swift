@@ -85,6 +85,12 @@ extension MediaImporter {
         private var saves: [String: [Int: Date]] = [:]
         private var nextSave = 0
         private var publishing: [String: Int] = [:]
+        /// The media whose sound no attempt of a pass could read: the file's
+        /// path under its pass key.
+        private var unread: [String: String] = [:]
+        /// The tickets of the passes whose latest attempt read a file it could
+        /// open and did not get all of its sound.
+        private var misread: Set<Int> = []
 
         /// Hands `make` the task to wait for, whether that wait is bounded
         /// (a superseded task), and the new pass; `make` only creates the
@@ -97,6 +103,7 @@ extension MediaImporter {
             let path = url.standardizedFileURL.path
             condition.lock()
             defer { condition.unlock() }
+            unread[key] = nil
             let previous = running[key]?.task
             var bounded = false
             var generation = latest[key]?.generation ?? 0
@@ -122,10 +129,60 @@ extension MediaImporter {
             return latest[key]?.input ?? nil
         }
 
+        /// Supersedes every pass of `cacheDir`, a folder its document has
+        /// left: they write nothing more, and so do not make the folder again
+        /// where a package used to be (spec §11 #736).
+        func abandon(cacheDir: URL) {
+            let folder = "\(cacheDir.standardizedFileURL.path)\u{0}"
+            condition.lock()
+            defer { condition.unlock() }
+            for (key, pass) in running where key.hasPrefix(folder) {
+                latest[key]?.generation += 1
+                pass.task.cancel()
+            }
+        }
+
+        /// Whether a pass for `media` in `cacheDir` has not ended yet.
+        func passRunning(for media: UInt32, cacheDir: URL) -> Bool {
+            condition.lock()
+            defer { condition.unlock() }
+            return running["\(cacheDir.standardizedFileURL.path)\u{0}\(media)"] != nil
+        }
+
         func isCurrent(_ pass: CachePass) -> Bool {
             condition.lock()
             defer { condition.unlock() }
             return currentLocked(pass)
+        }
+
+        /// Whether `pass`'s attempt failed at READING its file, as against a
+        /// cache that could not be written or a file that was not there.
+        func attempt(_ pass: CachePass, misread failed: Bool) {
+            condition.lock()
+            defer { condition.unlock() }
+            if failed { misread.insert(pass.ticket) } else { misread.remove(pass.ticket) }
+        }
+
+        /// Remembers that `pass` tried every retry and the last could not read
+        /// its file's sound, until a pass is asked for that media again (spec
+        /// §11 #736). Answers false when the last attempt failed otherwise,
+        /// and for a superseded pass or one with another queued behind it.
+        func giveUp(_ pass: CachePass) -> Bool {
+            condition.lock()
+            defer { condition.unlock() }
+            guard misread.contains(pass.ticket), currentLocked(pass),
+                running[pass.key]?.ticket == pass.ticket, let path = latest[pass.key]?.path
+            else { return false }
+            unread[pass.key] = path
+            return true
+        }
+
+        /// The path of the file whose sound the last pass for `media` in
+        /// `cacheDir` gave up on; nil when it did not.
+        func gaveUp(on media: UInt32, cacheDir: URL) -> String? {
+            condition.lock()
+            defer { condition.unlock() }
+            return unread["\(cacheDir.standardizedFileURL.path)\u{0}\(media)"]
         }
 
         /// Drops the entry a finished pass made, unless a later pass has
@@ -133,6 +190,7 @@ extension MediaImporter {
         func finish(_ pass: CachePass) {
             condition.lock()
             defer { condition.unlock() }
+            misread.remove(pass.ticket)
             if running[pass.key]?.ticket == pass.ticket { running[pass.key] = nil }
         }
 

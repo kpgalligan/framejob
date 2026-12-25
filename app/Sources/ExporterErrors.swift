@@ -84,6 +84,9 @@ extension Exporter {
         /// to it, so the export stops naming the clip rather than writing it
         /// ungated.
         case loudnessUnmeasured(clip: UInt32)
+        /// The file of a gated, levelled or de-essed clip could not be read to
+        /// its end, so no level is coming (spec §11 #736).
+        case soundUnreadable(clip: UInt32)
         /// A clip's voice effect (spec §11 AU-147) could not be rendered: the
         /// export waits for it as for its isolation, and stops naming the clip.
         case voiceFailed(clip: UInt32, message: String)
@@ -134,6 +137,10 @@ extension Exporter {
                 return "Clip \(clip)'s loudness or speech has not been measured yet, so its "
                     + "gate, leveler and de-esser cannot be set. Wait for their Status rows to "
                     + "show the clip's loudness, then export again."
+            case .soundUnreadable(let clip):
+                return "Clip \(clip) has sound Frame Job couldn't read all of, so its gate, "
+                    + "leveler and de-esser can't be set. Turn them off, or relink its file to a "
+                    + "good copy, then export again."
             case .voiceFailed(let clip, let message):
                 return "Clip \(clip)'s voice effect could not be rendered: \(message)."
             case .cutoutFailed(let clip, let message, let foreground):

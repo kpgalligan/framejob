@@ -236,12 +236,7 @@ extension FillerSheetController {
     /// document reads now: an agent's first save moves it, and the words are
     /// paid for.
     func carryTranscript(of media: UInt32, from cache: URL) {
-        guard let now = cacheDirectory, now.standardizedFileURL != cache.standardizedFileURL,
-            let file = MediaTranscript.read(for: media, in: cache),
-            let stamp = MediaTranscript.readStamp(for: media, in: cache),
-            MediaTranscript.write(file, for: media, in: now)
-        else { return }
-        MediaTranscript.writeStamp(stamp, for: media, in: now)
+        _ = MediaTranscript.carry(media, from: cache, to: cacheDirectory)
     }
 
     /// The running row's estimate line, while it runs.

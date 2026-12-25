@@ -31,7 +31,7 @@ A few arguments read differently from what their kind suggests:
 | `rate` on `set_speed` and `add_speed_ramp` | Published as ×0.1 to ×1000. A rate outside that is brought into range, with no error. Zero or less stops the call. |
 | `fps` on `set_canvas` | Each of its two numbers must be at least 1. |
 | `clips` on every tool but `set_selection`, `groups` on `paste_attributes`, `ranges` on `ripple_delete_ranges` and `copy_pieces`, `tracks` on `lift_range`, `speakers` on `switch_by_speaker`, `kinds` on `get_cursor_events`, `frames` on `render_graphic` | Can't be empty: the call stops and names the argument. On `set_selection`, an empty `clips` selects nothing. |
-| `at` on `split`, `paste`, `freeze_frame` and `add_marker` | Optional. It takes the playhead when left out. |
+| `at` on `split`, `paste`, `freeze_frame` and `add_marker` | Optional. It takes the playhead when left out. `split`, `paste` and `freeze_frame` need it when `scope` names a nest that isn't open. |
 | `focus` on `switch_layout` | May be null or left out, and the tool then fills it from the camera's cached person masks. |
 
 Some tools need at least one of their optional arguments, because a call that names nothing to change stops with an error. `set_track`, `set_marker`, `set_canvas`, `set_transition_style`, `set_enabled` and `set_action` are like this. `set_speed` needs either a `rate` or a `duration`, and not both.

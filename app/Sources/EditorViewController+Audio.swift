@@ -159,19 +159,40 @@ extension EditorViewController {
         case .planned(let anchor, let synced, let ops):
             guard !ops.isEmpty else {
                 NSSound.beep()
+                noteHeldDrift(synced, in: document)
                 return
             }
             let weak = AudioSync.weakMoves(synced)
             guard !weak.isEmpty else {
-                document.performGroupedEdit("Synchronize Audio", ops)
+                commitSynchronize(synced, ops: ops, to: document)
                 return
             }
             guard let window = view.window, window.attachedSheet == nil else {
                 NSSound.beep()
                 return
             }
-            askToApplyWeakMatch(weak, anchor: anchor, ops: ops, document: document, on: window)
+            askToApplyWeakMatch(
+                weak, among: synced, anchor: anchor, ops: ops, document: document, on: window)
         }
+    }
+
+    /// The one commit, and what it left to say. A commit the core declined has
+    /// put its own sentence at the inspector's foot.
+    private func commitSynchronize(
+        _ synced: [AudioSync.Synced], ops: [ReelOp], to document: ProjectDocument
+    ) {
+        let before = document.project
+        document.performGroupedEdit("Synchronize Audio", ops)
+        if document.project !== before { noteHeldDrift(synced, in: document) }
+    }
+
+    /// Says which clips still drift because a link holds their speed, at the
+    /// inspector's foot (spec §11 #738), under the handle the commit left.
+    private func noteHeldDrift(_ synced: [AudioSync.Synced], in document: ProjectDocument) {
+        guard let notice = AudioSync.notice(synced, in: document.editedProject.snapshot)
+        else { return }
+        NotificationCenter.default.post(
+            name: .projectDocumentDidNote, object: document, userInfo: ["notice": notice])
     }
 
     /// The Weak match sheet (SY-19): Apply (the default) commits `ops` as one
@@ -180,8 +201,8 @@ extension EditorViewController {
     /// scope it was asked about; anything else beeps and says so at the
     /// inspector's foot. Cancel (Escape) changes nothing.
     private func askToApplyWeakMatch(
-        _ weak: [AudioSync.Synced], anchor: UInt32, ops: [ReelOp],
-        document: ProjectDocument, on window: NSWindow
+        _ weak: [AudioSync.Synced], among synced: [AudioSync.Synced], anchor: UInt32,
+        ops: [ReelOp], document: ProjectDocument, on window: NSWindow
     ) {
         let snapshot = document.editedProject.snapshot
         var names: [UInt32: String] = [:]
@@ -196,8 +217,8 @@ extension EditorViewController {
         alert.informativeText = text.detail
         alert.addButton(withTitle: "Apply")
         alert.addButton(withTitle: "Cancel")
-        alert.beginSheetModal(for: window) { [weak document] response in
-            guard response == .alertFirstButtonReturn, let document else { return }
+        alert.beginSheetModal(for: window) { [weak self, weak document] response in
+            guard response == .alertFirstButtonReturn, let self, let document else { return }
             guard document.project === asked, document.scope == scope else {
                 NSSound.beep()
                 NotificationCenter.default.post(
@@ -210,7 +231,7 @@ extension EditorViewController {
                     ])
                 return
             }
-            document.performGroupedEdit("Synchronize Audio", ops)
+            self.commitSynchronize(synced, ops: ops, to: document)
         }
     }
 

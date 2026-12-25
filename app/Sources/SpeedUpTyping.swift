@@ -111,7 +111,8 @@ enum SpeedUpTyping {
 
     /// The speech step for the media `plan_typing` named in `needs_speech` (CU-93), in order:
     /// a media whose `speech` is stored is skipped (AU-111); no file is refused; a current
-    /// cache (`isCurrent`) that loads becomes a `set_media_speech` op; otherwise pending while
+    /// cache (`isCurrent`) that loads becomes a `set_media_speech` op; a file whose sound could
+    /// not be read is refused (spec §11 #736); otherwise pending while
     /// detection is `available`, and refused when it is not.
     static func speech(
         for media: [UInt32], in snapshot: ProjectSnapshot, cacheDirectory: URL?,
@@ -128,6 +129,8 @@ enum SpeedUpTyping {
                 let p = MediaImporter.loadSpeech(for: id, in: directory)
             {
                 ops.append(.setMediaSpeech(media: id, spans: DuckSpeech.spans(p, duration: m.duration)))
+            } else if UnreadSound.holds(m, in: cacheDirectory) {
+                return .refused(m.name + " " + UnreadSound.reason)
             } else if available {
                 pending.append(m.name)
             } else {

@@ -62,6 +62,7 @@ Two readouts at the foot of the section show what the threshold means for this c
 | off | **Gate pauses** isn't ticked. |
 | Opens above −31.8 dBFS | The clip's loudness plus the **Threshold**. Here, −21.8 LUFS with a −10 dB threshold. |
 | Waits for its loudness | The clip hasn't been measured yet. See below. |
+| Its sound can't be read | Frame Job [couldn't read all of the file's sound](/projects/media-analysis/#a-file-whose-sound-cant-be-read). |
 | Not gating: too short | The clip plays for under 0.4 s, too short to measure. |
 | Not gating: too quiet | The clip is too quiet to measure. |
 | Not gating: no sound | The clip plays no sound in this timeline, or it's a nest clip. |
@@ -70,7 +71,7 @@ Two readouts at the foot of the section show what the threshold means for this c
 
 The gate, the [leveler](/audio/leveler/) and the [de-esser](/audio/de-esser/) all depend on the clip's measured loudness. Until it's measured, the clip plays without them, and the preview picks them up by itself.
 
-An export waits until every gated, leveled or de-essed clip has been measured. After five minutes without a measurement it stops, saying that the clip's loudness or speech hasn't been measured yet, and to wait for the Status rows to show the clip's loudness and export again.
+An export waits until every gated, leveled or de-essed clip has been measured. After five minutes without a measurement it stops, saying that the clip's loudness or speech hasn't been measured yet, and to wait for the Status rows to show the clip's loudness and export again. If a clip's file has [sound that can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read), the export stops without waiting. Turn the gate off, or relink the file.
 
 A clip that can't be measured, because it's under 0.4 s or too quiet, plays and exports without them, and the export doesn't wait for it.
 

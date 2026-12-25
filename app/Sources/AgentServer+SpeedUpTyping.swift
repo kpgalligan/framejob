@@ -83,8 +83,8 @@ extension AgentServer {
             switch outcome {
             case .waiting(let names):
                 // A pass that could not read a file is not retried until the next open, so
-                // the door that sees pending starts it (idempotent).
-                document.generateCaches()
+                // the door that sees pending starts it.
+                document.generateCachesUnlessRunning()
                 throw ToolError(
                     message: "\(names.joined(separator: ", "))'s speech has not been detected "
                         + "yet. Try again in a moment.")

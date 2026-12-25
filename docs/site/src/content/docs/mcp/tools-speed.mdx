@@ -222,7 +222,7 @@ It mirrors **Clip ▸ Freeze Frame** (<kbd>⇧⌘F</kbd>), but it can hold any m
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `clip` | integer | Yes | The clip to freeze. |
-| `at` | integer, ticks | No | The moment to hold, on the timeline. Left out, the playhead. |
+| `at` | integer, ticks | No | The moment to hold. Left out, the playhead. Needed when `scope` names a nest that isn't open. |
 | `duration` | integer, ticks | No | How long to hold, at least one frame. Default 2 s, which is 1200000. |
 | `project` | string | No | The open project to act on, by the path `get_project` reports. Left out, the frontmost. |
 | `scope` | integer | No | A nest's id, to edit inside it. Left out, whatever is open. See [Editing inside a nest](/mcp/nests/). |

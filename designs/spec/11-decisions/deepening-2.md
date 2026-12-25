@@ -160,7 +160,7 @@ may now point into a sibling file.
   `cache_pass_probe.py` is the probe. (1) A first save or a Save As loses,
   for the session, any cache file published after its listing: nothing
   swaps, and nothing re-runs the passes after a save that moves
-  `cacheDirectory`. (2) Frames lost between a save's listing and its swap
+  `cacheDirectory` (amended by #736: such a save asks for them again). (2) Frames lost between a save's listing and its swap
   leave the strip unmarked, with holes, until the next open. (3) The head
   clears are not gated, so a withdrawal in that window is undone by the
   swap until the pass publishes again. (4) A write that began before its

@@ -71,7 +71,7 @@ The shapes are the **Fades** section's **In shape** and **Out shape**. See [Audi
 | `pre_roll` | 0 or more ticks | 300,000 (0.5 s) | With `speech`, how far before each stretch of speech to start. |
 | `hold` | 0 or more ticks | 300,000 (0.5 s) | With `speech`, how far after it to hold. |
 
-`mode: "speech"` is **Speech** in the **Ducking** section's **Duck by** pop-up. It saves the media's detected speech in the same undo step, so it needs on-device speech detection to have finished. It's an error for a clip that isn't a media clip with sound, and for one whose speech hasn't been detected yet, which says to try again in a moment. To write the speech spans yourself, use [`set_media_speech`](/mcp/tools-media/#set_media_speech).
+`mode: "speech"` is **Speech** in the **Ducking** section's **Duck by** pop-up. It saves the media's detected speech in the same undo step, so it needs on-device speech detection to have finished. It's an error for a clip that isn't a media clip with sound, and for one whose speech hasn't been detected yet, which says to try again in a moment, or whose file has [sound that can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read). To write the speech spans yourself, use [`set_media_speech`](/mcp/tools-media/#set_media_speech).
 
 See [Ducking](/audio/ducking/) and [Duck by Speech](/audio/duck-by-speech/).
 

@@ -102,7 +102,7 @@ extension AgentServer {
     func cloudTranscription(
         _ a: [String: Any], document: ProjectDocument, jobs: [Transcriber.Job], frame: Ticks,
         pages: CaptionPages.Request, language: String?
-    ) throws -> (outcome: Transcriber.Outcome, fields: [String: Any]) {
+    ) throws -> (outcome: Transcriber.Outcome, fields: [String: Any], paid: (ProjectDocument) -> String) {
         let speakers = try boolArg(a, "speakers") ?? false
         let asked = try stringsArg(a, "vocabulary") ?? []
         let refresh = try boolArg(a, "refresh") ?? false
@@ -145,6 +145,16 @@ extension AgentServer {
         let transcriber = CloudTranscriber(
             client: client,
             cacheDirectory: context.cache, media: context.media)
+        // A save during the run moves the folder the document reads, on every way out.
+        defer {
+            let report = transcriber.report
+            // Asking for the folder makes it, so not for a run that kept nothing.
+            if !report.uploaded.isEmpty {
+                onMain {
+                    _ = Self.carryTranscripts(report, from: context.cache, to: document.cacheDirectory)
+                }
+            }
+        }
         let outcome: Transcriber.Outcome
         do {
             outcome = try transcriber.transcribe(
@@ -164,9 +174,18 @@ extension AgentServer {
             // channel a throw has; the result KEYS are unchanged.
             throw ToolError(message: Self.cloudFailure(error, report: transcriber.report))
         }
+        let report = transcriber.report
         return (
             outcome,
-            Self.cloudFields(transcriber.report, code: code, endpoint: client?.base.host, notes: notes)
+            Self.cloudFields(transcriber.report, code: code, endpoint: client?.base.host, notes: notes),
+            { document in
+                Self.paidThenStale(report, from: context.cache, to: document.cacheDirectory) { id in
+                    guard let entry = document.project.snapshot.media(id),
+                        let url = document.mediaURLs()[id]
+                    else { return nil }
+                    return MediaImporter.CacheStamp.stamp(for: entry, url: url)
+                }
+            }
         )
     }
 
@@ -192,6 +211,41 @@ extension AgentServer {
         let files = report.uploaded.count == 1 ? "1 media file" : "\(report.uploaded.count) media files"
         return " AssemblyAI had already been billed for \(files) (\(seconds) audio seconds) "
             + "before this failed."
+    }
+
+    /// Every transcript `report` kept, carried to the folder the document
+    /// reads now; whether all of them are there.
+    @discardableResult
+    static func carryTranscripts(
+        _ report: CloudTranscriber.Report, from cache: URL, to now: URL?
+    ) -> Bool {
+        report.uploaded.map {
+            $0.stampWritten && MediaTranscript.carry($0.media, from: cache, to: now)
+        }.allSatisfy { $0 }
+    }
+
+    /// After "Call transcribe again" when the project changed under a cloud
+    /// run (spec §11 #733): what it was billed; that the same call is not billed
+    /// again, only when every transcript is in `now`, the folder the document
+    /// reads by then, and is still of the file the media names (`stamp`: the
+    /// change may have been a relink); and the warnings `cloudFields` would
+    /// have carried.
+    static func paidThenStale(
+        _ report: CloudTranscriber.Report, from cache: URL, to now: URL?,
+        stamp: (UInt32) -> MediaImporter.CacheStamp?
+    ) -> String {
+        var bill = billed(report)
+        if !bill.isEmpty, let now, carryTranscripts(report, from: cache, to: now),
+            report.uploaded.allSatisfy({ sent in
+                stamp(sent.media).map(TranscriptSourceStamp.init)
+                    == MediaTranscript.readStamp(for: sent.media, in: now)?.source
+            })
+        {
+            bill += " What it answered is kept in the project, so the same call without refresh "
+                + "is not billed for it again."
+        }
+        return ([bill] + report.cacheWarnings { "media \($0)" }
+            + report.deletionWarnings { "media \($0)" }).joined(separator: "\n")
     }
 
     static func cloudFailure(_ error: any Error, report: CloudTranscriber.Report) -> String {

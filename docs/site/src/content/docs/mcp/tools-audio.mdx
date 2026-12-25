@@ -227,7 +227,8 @@ Pass `accept_weak: true` only after the person has agreed to that move, naming i
 ### What it does to a clip
 
 - **A clip that would start before 0** is trimmed at its head by that much and starts at 0. The anchor never moves or trims.
-- **Clock drift** between the two recordings is measured over at least 60 s of overlap and corrected with a tiny speed change, as a resample. It's left alone when it's under 5 ms, under 3× its uncertainty, or would need a speed more than 0.2% from ×1, and `drift_note` says why.
+- **Clock drift** between the two recordings is measured over at least 60 s of overlap and corrected with a tiny speed change, as a resample. It's left alone when it's under 5 ms, under 3× its uncertainty, would need a speed more than 0.2% from ×1, or is on half of a detached pair, and `drift_note` says why.
+- **A detached sound** takes its picture with it, unless the picture's track is locked. Each half is trimmed by what it would lose before 0. A linked clip's speed can't change, so call [`attach_audio`](#attach_audio) first when the drift matters. That needs both halves to cover the same time.
 
 ### What it answers
 
@@ -246,6 +247,7 @@ An answer that isn't a refusal has `anchor`, `moved`, `weak` (the clip ids of we
 | `matched_on` | `speech` or `sound`. |
 | `candidates` | Each search's candidates, as `offset`, `delta` and `confidence`. |
 | `trimmed` | The ticks cut off its head, 0 when none. |
+| `linked` | The linked partner the move took along: its `clip`, its new `start` and the ticks `trimmed` off its head. Only there when one moved. |
 | `speed` | The clip's speed after the call. |
 | `drift_ppm`, `drift_ms`, `drift_error_ms` | The drift measured and its uncertainty. |
 | `drift_on`, `drift_windows` | `features` or `phat`, the points the drift line went through, and how many windows it used. |
@@ -258,12 +260,16 @@ It's all or nothing: when any clip can't be matched, nothing moves and every rea
 A clip can't be matched when it:
 
 - is a nest, or plays no sound
-- is still being analysed
+- is still being analysed, or has [sound that can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read)
 - holds under 2 s of sound
 - plays more than 0.2% away from ×1, plays at a rate other than its speed, plays reversed, or has a speed ramp
 - shares a track with another of the clips
 - would be left with under a frame after its head trim
 - would never play beside the anchor, or would overlap another clip on its track
+- has a linked partner that would be left with under a frame or would overlap a clip on its own track
+- would lose so much of its head, or its partner of its own, that its transition into the next clip no longer fits
+- would land where another of the clips is now
+- would be too short, once its drift is corrected, for the transition out of the clip before it
 
 `anchor` must be one of `clips`.
 

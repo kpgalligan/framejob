@@ -93,9 +93,15 @@ extension AudioSync {
         return "×" + String(format: "%g", speed)
     }
 
-    /// " (trimming 0.77 s off its head)" when the move trims, else "".
+    /// " (trimming 0.77 s off its head)" when the move trims, else ""; a
+    /// linked partner's own trim beside it (spec §11 #737).
     private static func trimming(_ row: Synced) -> String {
-        row.trimmed > 0 ? " (trimming " + seconds(row.trimmed) + " s off its head)" : ""
+        var parts: [String] = []
+        if row.trimmed > 0 { parts.append(seconds(row.trimmed) + " s off its head") }
+        if let follow = row.follow, follow.trimmed > 0 {
+            parts.append(seconds(follow.trimmed) + " s off linked clip \(follow.clip)'s head")
+        }
+        return parts.isEmpty ? "" : " (trimming " + parts.joined(separator: " and ") + ")"
     }
 
     private static func seconds(_ ticks: Ticks) -> String {

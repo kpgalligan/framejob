@@ -101,6 +101,10 @@ enum AudioSync {
         let speed: Double
         /// Its first audio segment's in point, in source ticks.
         let sourceIn: Ticks
+        /// The other half of its detached pair, and what a move carries of it
+        /// (`AudioSync+Linked.swift`, spec §11 #737, #738).
+        var linked: UInt32?
+        var partner: Partner?
     }
 
     /// Everything a run reads, taken off the document once.
@@ -138,6 +142,10 @@ enum AudioSync {
         let duration: Ticks
         let correction: Correction
         let trimmed: Ticks
+        /// Where its move takes its linked partner (spec §11 #737).
+        var follow: Follow?
+        /// The clip whose link kept its drift from being corrected (#738).
+        var heldByLink: UInt32?
     }
 
     enum Plan {
@@ -265,7 +273,9 @@ enum AudioSync {
                 problems.append(
                     Problem(
                         clip: id,
-                        reason: "is still being analyzed" + missing + " Try again in a moment."))
+                        reason: UnreadSound.reason(
+                            first.media, in: document,
+                            else: "is still being analyzed" + missing + " Try again in a moment.")))
                 continue
             }
             featuresByMedia[first.media] = features
@@ -284,9 +294,6 @@ enum AudioSync {
                             + "sound."))
                 continue
             }
-            let neighbours = snapshot.clips
-                .filter { $0.track == clip.track && $0.id != id }
-                .map { Neighbour(clip: $0.id, start: $0.start, end: $0.start + $0.duration) }
             readings.append(
                 Reading(
                     clip: id, media: first.media,
@@ -295,8 +302,9 @@ enum AudioSync {
                     zero: first.start - Ticks((Double(first.sourceIn) / clip.speed).rounded()),
                     hasVideo: pictured.contains(id), samples: samples, features: features,
                     speech: probabilities.map { AudioSyncMatch.speechMask($0, frames: frames) },
-                    neighbours: neighbours,
-                    speed: clip.speed, sourceIn: first.sourceIn))
+                    neighbours: neighbours(of: clip, in: snapshot),
+                    speed: clip.speed, sourceIn: first.sourceIn, linked: clip.linked,
+                    partner: partner(of: clip, in: snapshot)))
         }
         return Input(
             readings: readings, problems: problems, anchor: anchor, fps: snapshot.canvas.fps)
@@ -368,6 +376,7 @@ enum AudioSync {
         let fft = AudioSyncPHAT.FFT(log2n: AudioSyncPHAT.planLog2n)
         var synced: [Synced] = []
         var ops: [ReelOp] = []
+        var moves: [[Landing]] = []
         for mover in readings where mover.clip != anchor.clip {
             guard !AudioSyncMatch.isSilent(mover.features) else {
                 problems.append(Problem(clip: mover.clip, reason: silent))
@@ -459,9 +468,12 @@ enum AudioSync {
                         anchor.zero - mover.zero + refinedTicks, fps: input.fps)
                 }
             }
-            let correction = Self.correction(for: drift, speed: mover.speed)
+            let wanted = Self.correction(for: drift, speed: mover.speed)
+            var correction = wanted
             var newSpeed: Double?
             if case .measured(let fit) = drift {
+                correction = held(
+                    wanted, clip: mover.clip, linked: mover.linked, drift: fit.milliseconds)
                 let centre = Double(window.lowerBound + window.upperBound) / 2 * hop
                 let line = Ticks(((fit.intercept + fit.rate * centre) * sample).rounded())
                 refinedTicks = line
@@ -501,16 +513,39 @@ enum AudioSync {
                             + "\(anchor.clip) plays."))
                 continue
             }
+            if let cut = trimProblem(
+                mover.neighbours, start: mover.start, end: mover.start + newDuration,
+                losing: excess)
+                ?? shrinkProblem(
+                    mover.neighbours, start: mover.start, duration: duration, to: newDuration) {
+                problems.append(Problem(clip: mover.clip, reason: cut))
+                continue
+            }
             if delta != 0 || newDuration != duration,
                let hit = mover.neighbours.first(where: {
-                   (start < $0.end && $0.start < end)
+                   $0.clip != mover.partner?.clip && (start < $0.end && $0.start < end)
                        || (grown && mover.start < $0.end && $0.start < mover.start + newDuration)
                }) {
                 problems.append(
                     Problem(
-                        clip: mover.clip, reason: "would overlap clip \(hit.clip) on its track."))
+                        clip: mover.clip,
+                        reason: overlap(hit.clip, among: readings.filter { $0.clip != anchor.clip })))
                 continue
             }
+            var follow: Follow?
+            var landings = [
+                Landing(clip: mover.clip, trackIndex: mover.trackIndex, start: start, end: end)
+            ]
+            switch carried(mover, delta: delta, among: readings, anchor: anchor.clip, fps: input.fps) {
+            case .nothing: break
+            case .refused(let reason):
+                problems.append(Problem(clip: mover.clip, reason: reason))
+                continue
+            case .lands(let landing, let lost):
+                landings.append(landing)
+                follow = Follow(clip: landing.clip, start: landing.start, trimmed: lost)
+            }
+            moves.append(landings)
             synced.append(
                 Synced(
                     clip: mover.clip, media: mover.media, lag: refinedTicks,
@@ -519,12 +554,19 @@ enum AudioSync {
                     chosenBy: found.chosenBy, matchedOn: found.matchedOn,
                     candidates: found.candidates, drift: drift,
                     speed: newSpeed ?? mover.speed, duration: newDuration - excess,
-                    correction: correction, trimmed: excess))
+                    correction: correction, trimmed: excess, follow: follow,
+                    heldByLink: correction == wanted ? nil : mover.linked))
             ops += Self.ops(
                 clip: mover.clip, delta: delta, from: mover.speed, to: newSpeed,
                 duration: duration, newDuration: newDuration,
-                trimTo: excess > 0 ? mover.start + excess : nil)
+                trimTo: excess > 0 ? mover.start + excess : nil, alone: mover.linked != nil,
+                partner: mover.partner.flatMap { partner in
+                    follow.flatMap {
+                        $0.trimmed > 0 ? (partner.clip, partner.start + $0.trimmed) : nil
+                    }
+                })
         }
+        if problems.isEmpty { problems = collisions(moves) }
         guard problems.isEmpty else { return .refused(problems) }
         return .planned(anchor: anchor.clip, synced: synced, ops: ops)
     }

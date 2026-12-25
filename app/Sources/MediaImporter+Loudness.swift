@@ -120,13 +120,15 @@ extension MediaImporter {
     @discardableResult
     static func writeLoudness(
         for media: MediaSnapshot, asset: AVURLAsset, track: AVAssetTrack,
-        expectedRanges: [CMTimeRange], stamp: CacheStamp?, into cacheDir: URL,
-        pass: CachePass? = nil
+        expectedRanges: [CMTimeRange], packet: Double = 0, stamp: CacheStamp?,
+        into cacheDir: URL, pass: CachePass? = nil
     ) -> Bool {
         let lead = MP3Gapless.leadingTrim(of: asset.url, track: track)
         var downmixRate: Double?
         while true {
-            guard let reader = try? AVAssetReader(asset: asset) else { return false }
+            guard let reader = try? AVAssetReader(asset: asset) else {
+                return misread(pass, stamp: stamp)
+            }
             var settings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVLinearPCMBitDepthKey: 32,
@@ -140,9 +142,9 @@ extension MediaImporter {
             }
             let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
             output.alwaysCopiesSampleData = false
-            guard reader.canAdd(output) else { return false }
+            guard reader.canAdd(output) else { return misread(pass, stamp: stamp) }
             reader.add(output)
-            guard reader.startReading() else { return false }
+            guard reader.startReading() else { return misread(pass, stamp: stamp) }
 
             var blocks = LoudnessBlocks(duration: media.duration, lead: lead)
             var first = true
@@ -166,7 +168,7 @@ extension MediaImporter {
             if again { continue }
             return finishLoudness(
                 blocks, status: status, expectedRanges: peaksRanges(expectedRanges, less: lead),
-                for: media, stamp: stamp, into: cacheDir, pass: pass)
+                packet: packet, for: media, stamp: stamp, into: cacheDir, pass: pass)
         }
     }
 
@@ -177,13 +179,13 @@ extension MediaImporter {
     @discardableResult
     static func finishLoudness(
         _ blocks: LoudnessBlocks, status: AVAssetReader.Status,
-        expectedRanges: [CMTimeRange], for media: MediaSnapshot,
+        expectedRanges: [CMTimeRange], packet: Double = 0, for media: MediaSnapshot,
         stamp: CacheStamp?, into cacheDir: URL, pass: CachePass? = nil
     ) -> Bool {
         guard status == .completed, !blocks.failed, blocks.acceptedFrames > 0,
-            blocks.covers(expectedRanges), let stamp, let channels = blocks.channels,
+            blocks.covers(expectedRanges, packet: packet), let stamp, let channels = blocks.channels,
             let rate = blocks.sampleRate
-        else { return false }
+        else { return misread(pass, stamp: stamp) }
         let marker = LoudnessStamp(
             source: stamp, version: loudnessVersion, channels: channels,
             sampleRate: Int(rate.rounded()), blocksPerSecond: peakBucketsPerSecond,

@@ -179,7 +179,8 @@ because this file had passed the spec's ~500-line split rule (#548).
   any op: `d' − e` under one frame ("would have to lose X s of its head to start at 0, leaving
   under a frame of it."); the trimmed span not meeting the anchor's (SY-4's sentence); a neighbour
   on the mover's track meeting the trimmed span or, when it is corrected and grows, `[S, S + d')`
-  (SY-4's sentence). With `S + δ ≥ 0` nothing is trimmed and SY-10 stands.
+  (SY-4's sentence). With `S + δ ≥ 0` nothing is trimmed and SY-10 stands. **Amended by #737:** each half
+  of a detached pair is trimmed by what it would lose itself.
 
 - **SY-17 — Speech-only matching (AS-3's second fix pass; the owner's choice of 2026-10-15).** A
   search whose two stretches each hold at least 125 SPEECH frames (2 s) correlates their speech

@@ -34794,3 +34794,43 @@ thirty-three mutants CAUGHT; `docs_bugs_c4_proof.py` 41/41 (37 before #831), `fi
 `co1_proof.py` 20/20 (M4 skipped), `analysis_proof.py` 26/26. Red without the change too: #826's rows of
 `docs_bugs_a3_proof.py` and D22, `silence2_probe.py` 12a (#830), and the six proofs of #833. `make gate`
 PASS.
+
+## Sound and times that go wrong without a word (`sound_timing_proof.py`; thirty-four mutants; spec §11 #721, #733, #736, #737, #738, #739)
+
+K, C and P are a probe over `app/Sources`, no app. K1–K14 plan Synchronize Audio on a detached pair from
+synthetic features over a real project and apply the ops to it, so a row reads where the core put the
+clips. C1–C9 are the caches: 2.4386 s of AAC from ffmpeg, whose reader completes 1,046 frames early,
+and a file with a hole zeroed in its middle. The rest drive the app. F1 exports a tone with the same
+fade set by an action and on the clip. T1–T4 edit the window during a `transcribe` with the demo
+driver, and are not performed when the driver's log puts the edit after the call. U1 is the bad file
+through the tools, the inspector and an export. Y1–Y3 are `sync_audio` and the menu item over
+`audio_sync_proof.py`'s recordings, N1 and N2 a nest clip that does not start at 0.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `fades-from-the-clip-alone` | F1 | an action's fade has its own corners (its copy builds a core of its own) |
+| `stale-project-placed`, `stale-nest-placed` | T1; T3 | nothing is placed on a project, or in a nest, that changed |
+| `bill-not-said`, `transcript-left-behind`, `newer-transcript-lost`, `relinked-called-free` | P1 | the bill is said, the transcript follows the project and replaces no newer one, and is of the same file |
+| `packet-ignored`, `one-packet-only`, `any-end-may-fall-short` | C1, C3; C1, C3; C1 | under two packets, at the last range's end |
+| `never-gives-up`, `gives-up-for-good`, `gives-up-on-a-full-disk`, `forgotten-by-a-rename`, `first-save-forgotten`, `old-pass-goes-on`, `asked-over-itself`, `export-waits-for-good` | C4; C4; C5; C6; C7; C9; C8; C4 | only a file that could not be read, until it is asked for again |
+| `locked-partner-carried`, `partner-not-trimmed`, `halves-trimmed-together`, `vanished-partner-allowed` | K1, K8; K2; K2; K7 | the partner is planned as the move carries it |
+| `partner-neighbour-unread`, `own-half-in-the-way`, `own-picture-in-the-way`, `landings-not-compared`, `both-halves-moved`, `transition-not-asked`, `shrink-not-asked` | K3; K11; K11; K5; K4; K12; K14 | what stops the move |
+| `linked-drift-corrected`, `in-place-says-nothing`, `menu-says-nothing` | K6; Y3; Y3 | a held drift is left, and said |
+| `playhead-in-any-nest`, `at-asked-of-the-open-nest` | N1; N2 | the playhead is the open container's |
+
+```sh
+make app-debug && python3 tools/proof/sound_timing_proof.py [--only K1,T1] [--mutant partner-not-trimmed]
+```
+
+Recorded 2026-12-25 on Release: 36/36, its thirty-four mutants CAUGHT, and every F, U, Y and N row red
+with the app of 6435b464. Beside it: `phase3_proof.py` 125/125, `phase4_proof.py` 83/83, `phase6_proof.py`
+168/168, `phase9_proof.py` 258/258, `peaks_probe.py` 95/95, `peaks_proof.py` 21/21,
+`loudness_cache_probe.py` 14/14, `loudness_normalize_proof.py` 37/37, `cache_pass_probe.py` 13/13,
+`audio_ap4_probe.py` 11/11, `audio_ap4_proof.py` 30/30, `audio_ap6_probe.py` 17/17,
+`audio_ap12_proof.py` 16/16, `queued_export_proof.py` 26/26, `save_hold_proof.py` 11/11,
+`saved_files_proof.py` 13/13, `own_media_proof.py` 23/23, `analysis_proof.py` 26/26,
+`input_fixes_proof.py` 24/24, `co9_proof.py` 12/12, `cu9b_proof.py` 11/11, `switch_speaker_proof.py` 16/16,
+`vr6_proof.py` 7/7, `filler_sheet_proof.py` 15/15, `docs_bugs_c4_proof.py` 41/41, `ai_docs_c3_proof.py`
+10/10. `audio_sync_proof.py` 46/54, its eight red rows wanting the owner's recordings, with
+`before-zero-dropped` and `neighbour-dropped` killed. Red without the change too: `silence2_proof.py`
+97/100 (#833), `silence2_probe.py` 74/75 (#830) and the six of #834. `make gate` PASS.

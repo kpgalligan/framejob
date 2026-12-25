@@ -73,7 +73,7 @@ enum DuckSpeech {
         for media in try needing(clips, in: snapshot) {
             guard let directory = cacheDirectory,
                   let p = MediaImporter.loadSpeech(for: media.id, in: directory)
-            else { throw notDetected(media) }
+            else { throw notDetected(media, in: cacheDirectory) }
             out.append(.setMediaSpeech(media: media.id, spans: spans(p, duration: media.duration)))
         }
         return out
@@ -92,7 +92,7 @@ enum DuckSpeech {
                       MediaImporter.readSpeechStamp(
                         at: MediaImporter.speechMarkerURL(for: media.id, in: directory))?.version
                         == MediaImporter.speechVersion
-                else { throw notDetected(media) }
+                else { throw notDetected(media, in: cacheDirectory) }
             }
             return nil
         } catch {
@@ -121,10 +121,16 @@ enum DuckSpeech {
         return out
     }
 
-    private static func notDetected(_ media: MediaSnapshot) -> Refusal {
-        Refusal(
+    private static func notDetected(_ media: MediaSnapshot, in cache: URL?) -> Refusal {
+        if UnreadSound.holds(media, in: cache) { return unread(media) }
+        return Refusal(
             message: "\(media.name) cannot duck by speech — its speech has not been "
                 + "detected yet. Try again in a moment.")
+    }
+
+    /// The speech of a file whose sound could not be read is not coming (#736).
+    private static func unread(_ media: MediaSnapshot) -> Refusal {
+        Refusal(message: media.name + " " + UnreadSound.reason)
     }
 
     // MARK: Hide while silent (spec §11 CO-94)
@@ -141,7 +147,7 @@ enum DuckSpeech {
         guard let row = try hideNeeding(media, in: snapshot) else { return [] }
         guard let directory = cacheDirectory,
               let p = MediaImporter.loadSpeech(for: row.id, in: directory)
-        else { throw hideNotDetected(row) }
+        else { throw hideNotDetected(row, in: cacheDirectory) }
         return [.setMediaSpeech(media: row.id, spans: spans(p, duration: row.duration))]
     }
 
@@ -157,7 +163,7 @@ enum DuckSpeech {
                   MediaImporter.readSpeechStamp(
                     at: MediaImporter.speechMarkerURL(for: row.id, in: directory))?.version
                     == MediaImporter.speechVersion
-            else { throw hideNotDetected(row) }
+            else { throw hideNotDetected(row, in: cacheDirectory) }
             return nil
         } catch {
             return error.localizedDescription
@@ -177,8 +183,9 @@ enum DuckSpeech {
         return row.speech == nil ? row : nil
     }
 
-    private static func hideNotDetected(_ media: MediaSnapshot) -> Refusal {
-        Refusal(
+    private static func hideNotDetected(_ media: MediaSnapshot, in cache: URL?) -> Refusal {
+        if UnreadSound.holds(media, in: cache) { return unread(media) }
+        return Refusal(
             message: "\(media.name)'s speech has not been detected yet, so a clip cannot hide "
                 + "while it is silent. Try again in a moment.")
     }

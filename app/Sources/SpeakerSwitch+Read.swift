@@ -81,7 +81,14 @@ extension SpeakerSwitch {
             }
             let unread = "The microphone on track \(track) is still being analyzed — its "
             var pending = false
-            if media.contains(where: { loudness[$0] == nil }) {
+            // A file whose sound could not be read never will be (#736).
+            let lost = media.contains {
+                (loudness[$0] == nil || voiced && speech[$0] == nil) && document.soundUnread($0)
+            }
+            if lost {
+                pending = true
+                problems.append("The microphone on track \(track) " + UnreadSound.reason)
+            } else if media.contains(where: { loudness[$0] == nil }) {
                 pending = true
                 problems.append(unread + "loudness has not been measured yet. Try again in a moment.")
             } else if voiced, media.contains(where: { speech[$0] == nil }) {

@@ -408,28 +408,25 @@ impl Project {
                 let end = stage.origin.saturating_add(clip.duration);
                 breaks.push(stage.origin);
                 breaks.push(end);
-                // Fades come from the base props. If an action animates a
-                // fade length the action's own samples below carry the
-                // change; the fade edges are only a promise that the two
-                // obvious corners are breakpoints.
-                let props = clip.audio.unwrap_or_default();
-                if props.fade_in > 0 {
-                    let edge = stage.origin.saturating_add(props.fade_in);
-                    breaks.push(edge);
-                    // A shaped fade is a curve, sampled like an eased action
-                    // (spec §11 AU-114); its shape read where the fade runs.
-                    let shapes = [0, props.fade_in].map(|c| self.audio_props_at(clip, c));
-                    if shapes.iter().any(|p| !p.fade_in_shape.is_linear()) {
-                        breaks.extend(fade_breaks(stage.origin, edge));
+                // Every pair of fades the clip can have in force: its own, and
+                // the one each audio action leaves behind (spec §11 #721).
+                // The action's own samples below carry the change itself.
+                for props in self.settled_fades(clip) {
+                    if props.fade_in > 0 {
+                        let edge = stage.origin.saturating_add(props.fade_in);
+                        breaks.push(edge);
+                        // A shaped fade is a curve, sampled like an eased
+                        // action (spec §11 AU-114).
+                        if !props.fade_in_shape.is_linear() {
+                            breaks.extend(fade_breaks(stage.origin, edge));
+                        }
                     }
-                }
-                if props.fade_out > 0 {
-                    let edge = end.saturating_sub(props.fade_out);
-                    breaks.push(edge);
-                    let from = clip.duration.saturating_sub(props.fade_out);
-                    let shapes = [from, clip.duration].map(|c| self.audio_props_at(clip, c));
-                    if shapes.iter().any(|p| !p.fade_out_shape.is_linear()) {
-                        breaks.extend(fade_breaks(edge, end));
+                    if props.fade_out > 0 {
+                        let edge = end.saturating_sub(props.fade_out);
+                        breaks.push(edge);
+                        if !props.fade_out_shape.is_linear() {
+                            breaks.extend(fade_breaks(edge, end));
+                        }
                     }
                 }
 
@@ -479,6 +476,25 @@ impl Project {
         breaks.sort_unstable();
         breaks.dedup();
         breaks
+    }
+
+    /// The clip's audio props as they stand outside its audio actions: its
+    /// own, then those in force once each such action has ended — one entry
+    /// per distinct pair of fades, which is all `breakpoints` reads of them.
+    fn settled_fades(&self, clip: &Clip) -> Vec<AudioProps> {
+        let fades = |p: &AudioProps| (p.fade_in, p.fade_in_shape, p.fade_out, p.fade_out_shape);
+        let mut out = vec![clip.audio.unwrap_or_default()];
+        for action in &clip.actions {
+            if action.duration <= 0 || action.end.get("audio").is_none() {
+                continue;
+            }
+            let after = action.start.saturating_add(action.duration);
+            let props = self.audio_props_at(clip, after);
+            if !out.iter().any(|p| fades(p) == fades(&props)) {
+                out.push(props);
+            }
+        }
+        out
     }
 
     /// The whole track's gain at one instant: the covering segment's own

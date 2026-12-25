@@ -123,17 +123,24 @@ extension AudioSync {
     /// its length changes speed first. A mover trimmed at its head (SY-16,
     /// `trimTo` the `trim_start` target S + e) changes speed first, so the
     /// trim advances its in point at the new speed, then trims, then moves.
+    /// Each half of a detached pair trims `alone`, by what it would lose itself
+    /// (`partner` the other half's clip and target, spec §11 #737).
     static func ops(
         clip: UInt32, delta: Ticks, from old: Double, to new: Double?, duration: Ticks,
-        newDuration: Ticks, trimTo: Ticks? = nil
+        newDuration: Ticks, trimTo: Ticks? = nil, alone: Bool = false,
+        partner: (clip: UInt32, trimTo: Ticks)? = nil
     ) -> [ReelOp] {
         let move: ReelOp? = delta != 0 ? ReelOp.moveClip(clips: [clip], delta: delta) : nil
         var speed: ReelOp?
         if let new = new, new != old {
             speed = ReelOp.setSpeed(clip: clip, rate: new, keepPitch: false)
         }
-        if let trimTo {
-            return [speed, ReelOp.trimStart(clip: clip, to: trimTo), move].compactMap { $0 }
+        let trims = [
+            trimTo.map { ReelOp.trimStart(clip: clip, to: $0, alone: alone) },
+            partner.map { ReelOp.trimStart(clip: $0.clip, to: $0.trimTo, alone: true) },
+        ].compactMap { $0 }
+        if !trims.isEmpty {
+            return ([speed] + trims + [move]).compactMap { $0 }
         }
         if newDuration > duration {
             return [move, speed].compactMap { $0 }

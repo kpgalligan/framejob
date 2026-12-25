@@ -155,11 +155,11 @@ MUTANTS = {
     "no-lane": ("app", "W1", [
         ("MediaImporter.swift",
          "return await onCacheLane {\n"
-         "            writePeaks(for: media, asset: asset, track: track, expectedRanges: expected,\n"
-         "                       stamp: stamp, into: cacheDir, pass: pass)\n"
+         "            writePeaks(for: media, asset: asset, track: sound.track, expectedRanges: sound.expected,\n"
+         "                       packet: sound.packet, stamp: stamp, into: cacheDir, pass: pass)\n"
          "        }",
-         "return writePeaks(for: media, asset: asset, track: track, expectedRanges: expected,\n"
-         "                       stamp: stamp, into: cacheDir, pass: pass)"),
+         "return writePeaks(for: media, asset: asset, track: sound.track, expectedRanges: sound.expected,\n"
+         "                       packet: sound.packet, stamp: stamp, into: cacheDir, pass: pass)"),
         ("MediaImporter.swift",
          "await onCacheLane {\n"
          "            writeSyncFeatures(for: media, asset: asset, track: track, stamp: stamp,\n"

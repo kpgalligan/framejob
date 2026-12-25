@@ -92,6 +92,7 @@ With `scope`:
 
 - Every clip, track and action id is looked up in that nest, not on the timeline.
 - Every time is the nest's own, measured from its zero. To turn a timeline time into a nest time, subtract the nest clip's start. A nest has no speed, so nothing else changes it.
+- `split`, `freeze_frame` and `paste` need `at`, unless the nest you name is the one that's open. The playhead they would use is measured from the start of whatever the window is showing.
 - Media ids don't change, because a nest shares the project's media.
 - It outranks any nest that's open. To edit the timeline while a nest is open you can't name the timeline, so call `set_scope` with no arguments first.
 
@@ -108,6 +109,7 @@ A `scope` is checked before any other argument, because it decides what the rest
 | "no nest with id 4. get_project lists them under nests, and a nest clip's source.project names the one it shows." | The project has no such nest. |
 | "scope must be a nest id, not …" | The value isn't a whole number that could be an id. A negative number, a fraction, a true or false and a number written as a string all fail. |
 | "No clip has id 17 inside nest 4…" | The id isn't in that nest. The sentence goes on to say how to get back: drop the `scope`, or, when the nest is only open, call `set_scope` with no arguments. Tracks work the same way. |
+| "at is required here: scope names nest 4, which isn't open…" | `split`, `freeze_frame` or `paste` was sent without `at`. Give the time on the nest's own clock, or open the nest first. |
 | "detect_silence does not take scope. It takes …" | The tool isn't an edit tool. See [below](#tools-that-follow-the-open-nest). |
 
 ## Tools that follow the open nest

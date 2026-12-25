@@ -235,3 +235,87 @@ file holds #827, and a new decision of this kind is appended here. It is new bec
   crop measures from its handle, not from the press. With an action selected a
   value set back to the clip's own is still a value the action sets.
   Proof: `input_fixes_proof.py` L1…, `core/tests/edit_tests.rs`.
+- **#721 — A fade length an action leaves behind has its own corners in the
+  envelope.** (Asked for by the owner, 2026-12-25. Recorded before the code.
+  Amends §7.2 and AU-114.) The envelope is straight lines between breakpoints,
+  and the fades' came from the clip's own lengths alone. The gain at each one
+  did read the ended action's length, so a fade out set by an action was one
+  line from the action's end to the clip's. The corners, and a shaped fade's
+  samples, now come from every distinct pair of fades the clip can have in
+  force: its own, and the one after each audio action. A corner that is not in
+  force where it falls lies on a straight line and is merged away. The plan of
+  a clip whose actions change no fade is unchanged. Proof: `fade_shapes.rs`, `sound_timing_proof.py` F1.
+- **#733 — `transcribe` places nothing on a project that changed under it.**
+  (Asked for by the owner, 2026-12-25. Recorded before the code.) It keeps the
+  project and the open nest it read the clips from, and before it places it
+  refuses unless both are still the document's, as `split_at_shots` and
+  `sync_audio` do. `place: false` edits nothing and answers as it did. The
+  whole project is compared, not the clips alone, because the cues are also laid
+  out against the tracks and the canvas. A refused AssemblyAI run has been paid
+  for: the sentence says so, and, when every transcript is in the folder the
+  project reads by then and is of the file its media names by then, that the
+  same call without `refresh` is not billed again. A save during a run moves
+  that folder, a first save too, so the transcripts are carried to it however
+  the run ends, and never over another that is as new or still owes a deletion.
+  Deletions still owed are named, billed or not. Proof:
+  `sound_timing_proof.py` T1–T4, P1.
+- **#736 — A whole AAC file whose reader ends early has a waveform.** (Asked
+  for by the owner, 2026-12-25. Recorded before the code. Amends S1-23.)
+  Measured over 600 files ffmpeg wrote: about one in seven at 16 to 48 kHz
+  completes short of its track's end, by up to 1,088 frames. That is Apple's
+  AAC decoder delay, 2,112 frames, less the 1,024 the file declares.
+  (a) At the END of the last range of the track, a reader that COMPLETED may
+  fall short by less than two of the track's packets (its format's frames per
+  packet over its rate). PCM's packet is one frame and a format that states
+  none gets nothing, so neither gains. The start, an internal gap and an end
+  before the last range keep S1-23's rule.
+  (b) When the last retry could not READ a file it found, the media is
+  remembered in that project until a pass is asked for it again. Everything
+  that said to try again in a moment says its sound could not be read instead,
+  Duck by Speech, Hide while silent and Speed Up Typing too; `detect_silence`
+  names it under `unreadable_media`, not under a key that says to call again;
+  and an export that waits for a gate's, a leveler's or a de-esser's level
+  fails at once, naming the clip. A cache that could not be written, or a file
+  that was not there, reads as it did.
+  (c) A project renamed, moved, saved elsewhere or saved for the first time asks
+  for its caches again, since a pass under way wrote for the old folder (amends
+  #178's first limit); that pass writes no more, which made the folder again where
+  a moved package had been. Proof: `peaks_probe.py`,
+  `sound_timing_proof.py` C1–C9, U1.
+- **#737 — Synchronize Audio plans for a detached sound's picture.** (Asked for
+  by the owner, 2026-12-25. Recorded before the code. Amends SY-4 and SY-16.)
+  `move_clip` takes the linked partner with it, so the partner is part of the
+  plan.
+  (a) SY-16's head trim is made on each half by what that half would lose
+  before 0, each `alone`; the partner under a frame long after it refuses.
+  (b) SY-4's neighbour check covers the partner's span on its own track, its
+  own other half left out, since one move carries both. Two clips the command
+  itself moves are compared where they land as well as where they stand: the
+  moves run in order, so one in the way now is named as in the way now.
+  (c) Both halves of a pair in one command: refused when either would move,
+  since one move carries both.
+  (d) A partner on a locked track is not carried (AU-91), so it is not planned.
+  (e) A row whose move carries a partner says so: `linked: {clip, start,
+  trimmed}`.
+  (f) A trim runs before the move, so a transition into the next clip may be
+  over half of what it leaves, and the core refuses it while the move goes on.
+  That is refused in the plan, for the clip itself as for its partner; so is a
+  drift correction that leaves a clip too short for the transition before it.
+  Proof: `sound_timing_proof.py` K1–K5, K7–K14, Y1, Y2.
+- **#738 — A detached sound's drift is left, and said.** (Asked for by the
+  owner, 2026-12-25. Recorded before the code. Amends SY-8.) A linked clip's
+  speed may not change (AU-94), so the correction was refused by the core and
+  the move landed alone, reported as corrected. A fourth case is left: a drift
+  that would be corrected, on a linked clip. The clip is placed by the line's
+  value at the overlap's middle, as every uncorrected drift is, and
+  `drift_note` says to Attach Audio and call again. Refusing the command was
+  the other choice; it would have thrown away a good move. The menu says it at
+  the inspector's foot (AU-169's notice), after a move and when the clips are
+  already in place. Proof: `sound_timing_proof.py` K6, Y3.
+- **#739 — A `scope` that is not the open nest needs `at`.** (Asked for by the
+  owner, 2026-12-25. Recorded before the code.) The playhead is counted from the
+  open container's zero, so it means nothing in another one. `paste`, `split`
+  and `freeze_frame` refuse, naming `at`, when it is left out and `scope` names
+  a nest that is not the one open. Mapping the playhead through the clip that
+  shows the nest was dropped: two clips can show one nest, and a nest inside a
+  nest has no single path. Proof: `sound_timing_proof.py` N1, N2.

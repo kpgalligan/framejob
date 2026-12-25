@@ -128,6 +128,9 @@ enum SilenceDetector {
         /// on disk yet, whether or not it is in scope — `pendingMedia`'s
         /// shape for the voice cache. `MediaSpeech.loader`'s `pending`, sorted.
         let pendingSpeech: [UInt32]
+        /// Of both, the media whose sound could not be read: theirs is not
+        /// coming (spec §11 #736).
+        var unreadable: Set<UInt32> = []
         fileprivate let voices: [Voice]
         /// The spans no candidate may reach into — see `NestExtent`.
         fileprivate let nests: [NestExtent]
@@ -197,7 +200,9 @@ enum SilenceDetector {
         return Input(
             snapshot: snapshot, selection: selection ?? document.selection,
             pendingMedia: loader.pending.sorted(), voiceAvailable: SileroVAD.isAvailable,
-            pendingSpeech: speechLoader.pending.sorted(), voices: voices, nests: nests,
+            pendingSpeech: speechLoader.pending.sorted(),
+            unreadable: loader.pending.union(speechLoader.pending).filter(document.soundUnread),
+            voices: voices, nests: nests,
             walls: overlapWalls(snapshot))
     }
 

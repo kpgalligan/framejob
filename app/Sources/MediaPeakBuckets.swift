@@ -160,9 +160,16 @@ extension MediaImporter {
         /// At each outer boundary permit at most its decoded PCM frame or
         /// fractional CMTime unit. Exact coverage needs no allowance. No
         /// allowance bridges an internal gap or reaches a whole bucket.
-        func covers(_ expectedRanges: [CMTimeRange]) -> Bool {
+        ///
+        /// `packet` is one packet of the track in seconds. The END of the last
+        /// range alone may also fall short by less than two of them: Core
+        /// Audio's AAC decoder holds back 2,112 frames and a file may declare
+        /// only 1,024, so a whole file's reader completes up to 1,088 frames
+        /// early (spec §11 #736). Only a COMPLETED reader's caller passes it.
+        func covers(_ expectedRanges: [CMTimeRange], packet: Double = 0) -> Bool {
             guard !failed, acceptedFrames > 0, !expectedRanges.isEmpty else { return false }
-            for range in expectedRanges {
+            for (index, range) in expectedRanges.enumerated() {
+                let tail = index == expectedRanges.count - 1 ? 2 * packet : 0
                 guard range.isValid, range.start.isNumeric, range.duration.isNumeric,
                     CMTimeCompare(range.duration, .zero) > 0 else { return false }
                 let start = CMTimeGetSeconds(range.start)
@@ -185,7 +192,7 @@ extension MediaImporter {
                                       roundingUnit(CMTimeRangeGetEnd(range)))
                     return (startShortfall == 0 ||
                             startUnit < bucket && startShortfall <= startUnit)
-                        && (endShortfall == 0 ||
+                        && (endShortfall == 0 || endShortfall < tail ||
                             endUnit < bucket && endShortfall <= endUnit)
                 }) else { return false }
             }

@@ -156,7 +156,16 @@ At most two files' sound is read at a time, so a big import doesn't hold up play
 
 Until one of these is ready, the controls that need it wait or read "measuring…". A command that needs it says the file is still being analysed and asks you to try again in a moment.
 
-If a waveform or loudness pass fails, Frame Job tries again after 2 seconds and again after 10. After that it tries the next time you open the project.
+If a waveform or loudness pass fails, Frame Job tries again after 2 seconds and again after 10. After that it tries the next time you import or relink a file, or open the project.
+
+### A file whose sound can't be read
+
+When those attempts are over and Frame Job still couldn't read all of a file's sound, nothing more is coming, so it stops telling you to wait. An export stops at once if such a clip has a gate, leveler or de-esser on. The loudness read-outs say "can't be read", and a command that needs the sound says the clip "has sound Frame Job couldn't read all of, so it can't be measured".
+
+Play the file in another app:
+
+- If it stops early or breaks up, the file is damaged. [Relink](/projects/relink-media/) it to a good copy.
+- If it plays through, convert it to another format and import that.
 
 ### Voice detection
 

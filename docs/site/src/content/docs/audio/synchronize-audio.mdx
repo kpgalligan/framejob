@@ -102,6 +102,16 @@ Clips move by a whole number of frames at the project's frame rate, so up to hal
 
 If a clip would have to start before 0:00 to line up, it loses that much from its start instead, and starts at 0:00 in sync. Frame Job trims only what it has to. It won't do this if less than a frame of the clip would be left.
 
+## Detached sound
+
+A sound split off with [Detach Audio](/audio/detach-and-attach/) still moves together with its picture, so lining up the sound carries the picture by the same amount and the two stay in step.
+
+- Each of them loses only what it would have before 0:00. With a [J-cut or L-cut](/audio/j-and-l-cuts/) the picture can be trimmed when the sound isn't, or the other way round.
+- If the picture would land on another clip on its own track, or would have less than a frame left, nothing moves. The same goes for a trim that would leave either of them too short for its transition into the next clip.
+- A picture on a [locked track](/timeline/hide-and-lock-tracks/#lock-track) stays where it is, and the sound moves without it.
+- Selecting both is fine. The picture has no sound of its own, so it's left out and moves with its sound.
+- Clock drift is measured but not corrected, because a linked clip's speed can't change. The foot of the inspector says how much the clip still drifts. Choose **Clip ▸ Attach Audio**, then Synchronize Audio again, to correct it. Attach Audio needs the two to cover the same time, so trim a J-cut or L-cut to match first. If the picture stayed behind on a locked track, undo, unlock the track, attach, then synchronize.
+
 ## Drift correction
 
 Two devices' clocks never run at quite the same rate, so a recorder slowly falls out of sync over a long take. When the clips overlap for at least 60 seconds, Frame Job measures that drift in 20-second windows along the overlap and corrects it by playing the moved clip at a slightly different speed, at most 0.2 % from ×1.
@@ -114,6 +124,7 @@ Drift is left alone when:
 - it's too small to tell from no drift, meaning under three times its own uncertainty
 - correcting it would take more than 0.2 % from ×1
 - too little of the overlap matches to measure it
+- the clip is one half of a [detached pair](#detached-sound)
 
 :::note
 The correction plays the sound slightly faster or slower, as tape would, so the pitch moves very slightly with the speed. Like any clip with Keep pitch off at a speed other than ×1, the clip's sound is [rendered in the background](/speed/keep-pitch/#tape-pitch-is-rendered-in-the-background). It's briefly silent in the preview after the correction, and again after each trim, split or speed change. An export waits for it.
@@ -135,6 +146,7 @@ It checks each clip first, and won't start matching until they all pass. A clip 
 
 - plays no sound in the timeline
 - is still being analysed. Its sound or speech analysis hasn't finished, so try again in a moment.
+- has [sound that can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read)
 - comes from a file with under 2 seconds of sound
 - plays more than 0.2 % away from ×1. Set it back to ×1 first.
 - plays at a different rate from the ×1 its speed shows, because its source is stretched
@@ -151,6 +163,10 @@ The rest come up during the matching:
 - A clip would lose so much of its head that less than a frame is left.
 - A clip would never play at the same time as the anchor once lined up. Extend its trim, or the anchor's.
 - A clip would overlap another clip on its own track after the move. Move that clip out of the way, or put this one on a free track.
+- A clip's [linked picture](#detached-sound) would do either of those.
+- A clip would lose so much of its head that what's left is too short for its transition into the next clip.
+- A clip would land where another clip being lined up is now. Put one of them on another track.
+- A clip would be too short for its transition out of the clip before once its drift is corrected.
 
 ## With an agent
 

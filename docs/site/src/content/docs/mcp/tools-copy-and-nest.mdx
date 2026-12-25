@@ -79,7 +79,7 @@ It mirrors **Edit ▸ Paste** (<kbd>⌘V</kbd>), without touching the clipboard.
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `payload` | object | Yes | The clips to place. See [The payload](#the-payload). |
-| `at` | integer, ticks | No | Where the earliest clip lands. Left out, the playhead. |
+| `at` | integer, ticks | No | Where the earliest clip lands. Left out, the playhead. Needed when `scope` names a nest that isn't open. |
 | `track` | integer | No | The track id where depth 0 lands, and the other depths follow behind it. Left out, the front-most track. |
 | `project` | string | No | The open project to act on, by the path `get_project` reports. Left out, the frontmost. |
 | `scope` | integer | No | A nest's id, to edit inside it. Left out, whatever is open. See [Editing inside a nest](/mcp/nests/). |

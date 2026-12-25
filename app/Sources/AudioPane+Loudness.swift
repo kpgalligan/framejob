@@ -25,12 +25,21 @@ extension AudioPane {
         return loudnessMemo.answer(for: clip, in: document)
     }
 
-    /// "−41.7 LUFS · −18.5 dBTP", "measuring…" or "—"; `gain` in dB is added
+    /// "measuring…", or "can't be read" for a file whose sound could not be
+    /// (spec §11 #736).
+    func pendingText() -> String {
+        guard let clip = binding.primary, case .media(let media, _, _) = clip.source,
+              binding.document?.soundUnread(media) == true
+        else { return "measuring…" }
+        return "can't be read"
+    }
+
+    /// "−41.7 LUFS · −18.5 dBTP", `pendingText` or "—"; `gain` in dB is added
     /// to both (At volume). With `limiter`, the loudness is the model's at that
     /// gain and the peak is held at the limiter's ceiling (AU-24, AU-26).
     private func loudnessText(gain: Double, limiter: LimiterProps? = nil) -> String {
         switch loudnessAnswer() {
-        case .pending: return "measuring…"
+        case .pending: return pendingText()
         case .unavailable: return "—"
         case .reading(let reading):
             return levelText(

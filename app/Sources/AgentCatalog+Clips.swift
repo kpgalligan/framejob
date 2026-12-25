@@ -314,7 +314,8 @@ extension AgentServer {
                     + "overlap rule), naming the clips it was cut from.",
                 [
                     "clips": "Clip ids; omit to split every unlocked clip at `at`.",
-                    "at": "Where to cut, \(ticks) Default: the playhead.",
+                    "at": "Where to cut, \(ticks) Default: the playhead; required "
+                        + "when `scope` names a nest that isn't open.",
                 ]),
             opTool(
                 "delete",
@@ -403,7 +404,8 @@ extension AgentServer {
                     + "properties — ⇧⌘F. Media clips only.",
                 [
                     "clip": clipDescription,
-                    "at": "The moment to freeze, \(ticks) Default: the playhead.",
+                    "at": "The moment to freeze, \(ticks) Default: the playhead; required "
+                        + "when `scope` names a nest that isn't open.",
                     "duration": "How long to hold \(ticks) Default 2 s (1200000).",
                 ]),
             opTool(
@@ -461,7 +463,7 @@ extension AgentServer {
                     + "than dropped.",
                 [
                     "at": "Where the earliest clip lands, \(ticks) Default: the "
-                        + "playhead.",
+                        + "playhead; required when `scope` names a nest that isn't open.",
                     "track": "Track id for the payload's depth 0; the rest follow by "
                         + "the same offset. Default: the front-most track.",
                     "payload": "{\"clips\": [...], \"media\": [...], \"nests\": [...]} — see "

@@ -66,6 +66,25 @@ extension MediaImporter {
         return merged
     }
 
+    /// One packet of a track in these formats, in seconds, the longest when
+    /// they differ: PCM's is a frame, and a format that states no fixed count
+    /// (Opus) gives 0, so `covers` allows it nothing more (spec §11 #736).
+    static func packetSeconds(_ formats: [CMFormatDescription]) -> Double {
+        formats.compactMap { format -> Double? in
+            guard let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
+                asbd.mSampleRate.isFinite, asbd.mSampleRate > 0 else { return nil }
+            return Double(asbd.mFramesPerPacket) / asbd.mSampleRate
+        }.max() ?? 0
+    }
+
+    /// Answers false for an attempt that could not read a file it found,
+    /// which `CacheLedger.giveUp` asks after (spec §11 #736); a file with no
+    /// stamp was not there to read.
+    static func misread(_ pass: CachePass?, stamp: CacheStamp?) -> Bool {
+        if let pass, stamp != nil { CacheLedger.shared.attempt(pass, misread: true) }
+        return false
+    }
+
     /// Each range shifted by −lead and intersected with [0, +∞); empty ones
     /// dropped. `expectedPeaksRanges` stays in the track's own timeline; this
     /// is where the peaks of a delayed MP3 (`PeakBuckets`' `lead`) must reach.
@@ -84,10 +103,12 @@ extension MediaImporter {
     @discardableResult
     static func writePeaks(
         for media: MediaSnapshot, asset: AVURLAsset, track: AVAssetTrack,
-        expectedRanges: [CMTimeRange], stamp: CacheStamp?, into cacheDir: URL,
-        pass: CachePass? = nil
+        expectedRanges: [CMTimeRange], packet: Double = 0, stamp: CacheStamp?,
+        into cacheDir: URL, pass: CachePass? = nil
     ) -> Bool {
-        guard let reader = try? AVAssetReader(asset: asset) else { return false }
+        guard let reader = try? AVAssetReader(asset: asset) else {
+            return misread(pass, stamp: stamp)
+        }
         // The MP3 encoder delay Core Audio left in (spec §11 SY-42): decoded
         // from 0 and placed at PTS − lead, so the priming falls before bucket 0.
         let lead = MP3Gapless.leadingTrim(of: asset.url, track: track)
@@ -101,9 +122,9 @@ extension MediaImporter {
                 AVLinearPCMIsNonInterleaved: false,
             ])
         output.alwaysCopiesSampleData = false
-        guard reader.canAdd(output) else { return false }
+        guard reader.canAdd(output) else { return misread(pass, stamp: stamp) }
         reader.add(output)
-        guard reader.startReading() else { return false }
+        guard reader.startReading() else { return misread(pass, stamp: stamp) }
 
         var peaks = PeakBuckets(duration: media.duration, lead: lead)
         while let sample = output.copyNextSampleBuffer() {
@@ -115,7 +136,7 @@ extension MediaImporter {
         reader.cancelReading()
         return finishPeaks(peaks, status: status,
                            expectedRanges: peaksRanges(expectedRanges, less: lead),
-                           for: media, stamp: stamp, into: cacheDir, pass: pass)
+                           packet: packet, for: media, stamp: stamp, into: cacheDir, pass: pass)
     }
 
     /// The only publication path, shared by the actual reader and the probe.
@@ -126,11 +147,12 @@ extension MediaImporter {
     @discardableResult
     static func finishPeaks(
         _ peaks: PeakBuckets, status: AVAssetReader.Status,
-        expectedRanges: [CMTimeRange], for media: MediaSnapshot,
+        expectedRanges: [CMTimeRange], packet: Double = 0, for media: MediaSnapshot,
         stamp: CacheStamp?, into cacheDir: URL, pass: CachePass? = nil
     ) -> Bool {
         guard status == .completed, !peaks.failed, peaks.acceptedFrames > 0,
-            peaks.covers(expectedRanges), let stamp else { return false }
+            peaks.covers(expectedRanges, packet: packet), let stamp
+        else { return misread(pass, stamp: stamp) }
         let file = peaksURL(for: media.id, in: cacheDir)
         let marker = peaksMarkerURL(for: media.id, in: cacheDir)
         var published = false

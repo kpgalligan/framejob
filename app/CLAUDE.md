@@ -423,6 +423,7 @@ detail there.
   stored cursor when its file exists and the sizes match, else none); await-free, names no
   `rc_*`) ·
   `MediaPeakBuckets.swift` · `MediaCacheFiles.swift` · `MediaCacheLedger.swift` ·
+  `UnreadSound.swift` ·
   `MediaImporter+Loudness.swift` · `LoudnessBlocks.swift` ·
   `MediaCacheLane.swift` ·
   `FFmpegRewrap.swift` (+`Plan`) · `AppSupport.swift` · `DecoderSupport.swift` ·
@@ -501,7 +502,11 @@ detail there.
   announces every save, which stops counting 120 s after it began), and a save
   waits for one being written; a failed waveform pass is retried in the
   session after 2 s and 10 s, and a retry that publishes also runs the sync
-  features and speech passes once. The cache order is thumbnails → peaks →
+  features and speech passes once. When the last cannot read a file it found,
+  `CacheLedger.giveUp` remembers the media until it is asked for again, and whatever
+  would say to try again in a moment, or wait, asks `UnreadSound`
+  (`UnreadSound.swift`) first; a package that moved asks for its caches again
+  (`packageHomeDidChange`, spec §11 #736). The cache order is thumbnails → peaks →
   sync features (`cache/sync/<id>.bin` and the 8 kHz `<id>.pcm`,
   `MediaImporter+SyncFeatures.swift`, version 4: decoded at the file's own
   rate through `speechReader(…, sampleRate: nil)` and brought to 8 kHz by
@@ -4106,7 +4111,7 @@ free.
   (AU-121, AU-128).
 - `AgentServer+MatchAudio.swift` — `match_audio`, the mirror of Clip ▸ Match
   Audio…, off main.
-- `AudioSync.swift` (+`Correction`, +`Region`, +`Search`, +`Weak`) ·
+- `AudioSync.swift` (+`Correction`, +`Linked`, +`Region`, +`Search`, +`Weak`) ·
   `AudioSyncMatch.swift` · `AudioSyncDrift.swift` · `AudioSyncPHAT.swift` ·
   `RealFFT.swift` ·
   `SyncFeatures.swift` · `SyncResampler.swift` ·
@@ -4129,7 +4134,10 @@ free.
   (SY-28, the owner's IMG_0018 pair). A RAMPED clip, anchor or mover, is
   refused (`AudioSync.ramped`, SR-20 (e)) before the rate check: the drift
   line reads one rate. A mover that would start
-  before 0 is trimmed at its head instead (SY-16). `plan` is pure and
+  before 0 is trimmed at its head instead (SY-16). `move_clip` carries a
+  detached sound's picture, so `+Linked` plans it too: its own head trim, the
+  clips on its track and the moves of the same command (spec §11 #737); a
+  linked clip's drift is left and said (#738). `plan` is pure and
   answers frame-snapped `move_clip` ops, with a `set_speed {keep_pitch:
   false}` (a resample) per mover whose drift passes SY-8's significance
   test, all one undo step, or one refusal naming every reason. It handles

@@ -262,6 +262,12 @@ extension AgentServer {
             "trimmed": row.trimmed,
         ]
         result["speed"] = row.speed
+        // The other half of a detached pair, which the move takes along (#737).
+        if let follow = row.follow {
+            result["linked"] = [
+                "clip": Int(follow.clip), "start": follow.start, "trimmed": follow.trimmed,
+            ] as [String: Any]
+        }
         switch row.drift {
         case .measured(let drift):
             result["drift_ppm"] = drift.ppm

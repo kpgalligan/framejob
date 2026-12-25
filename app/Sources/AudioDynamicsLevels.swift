@@ -56,6 +56,9 @@ final class AudioDynamicsLevels {
         case cancelled
         /// The first clip (by id) still pending when the time ran out.
         case timedOut(clip: UInt32)
+        /// The first clip whose file's sound could not be read: nothing more
+        /// is coming for it (spec §11 #736).
+        case unreadable(clip: UInt32)
     }
 
     /// How long an export waits for a clip's loudness (AU-42).
@@ -197,9 +200,21 @@ final class AudioDynamicsLevels {
             }
             guard let first = pending.min() else { return .landed }
             if cancelled() { return .cancelled }
+            if let lost = pending.sorted().first(where: { Self.unread($0, project, cache) }) {
+                return .unreadable(clip: lost)
+            }
             if Date() >= deadline { return .timedOut(clip: first) }
             Thread.sleep(forTimeInterval: 0.1)
         }
+    }
+
+    private static func unread(_ clip: UInt32, _ project: ReelProject, _ cache: URL?) -> Bool {
+        let snapshot = project.snapshot
+        guard let cache,
+            let clip = (snapshot.clips + snapshot.nests.flatMap(\.clips)).first(where: { $0.id == clip }),
+            case .media(let media, _, _) = clip.source
+        else { return false }
+        return MediaImporter.CacheLedger.shared.gaveUp(on: media, cacheDir: cache) != nil
     }
 
     // MARK: - Inside

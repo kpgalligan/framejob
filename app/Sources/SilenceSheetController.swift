@@ -279,20 +279,23 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// project can easily be two of them at once.
     private func noteText() -> String {
         var notes: [String] = []
+        // A file whose sound could not be read waits for nothing (#736).
+        let pendingMedia = outcome.pendingMedia.filter { !input.unreadable.contains($0) }
+        let voicePending = outcome.voicePending.filter { !input.unreadable.contains($0) }
         if outcome.clips.isEmpty {
             notes.append(
                 outcome.scope == .selected
                     ? "Nothing the selected clips play is audible in the mix, so nothing "
                         + "was analyzed."
                     : "Nothing in this timeline is audible, so nothing was analyzed.")
-        } else if !outcome.pendingMedia.isEmpty {
+        } else if !pendingMedia.isEmpty {
             // Named rather than counted: which file is still being analysed
             // is what tells the user whether to wait or to go ahead, and the
             // sheet re-runs by itself the moment one lands.
-            let names = outcome.pendingMedia.compactMap { input.snapshot.media($0)?.name }
+            let names = pendingMedia.compactMap { input.snapshot.media($0)?.name }
             let listed = names.isEmpty
-                ? (outcome.pendingMedia.count == 1
-                    ? "one file" : "\(outcome.pendingMedia.count) files")
+                ? (pendingMedia.count == 1
+                    ? "one file" : "\(pendingMedia.count) files")
                 : names.joined(separator: ", ")
             // The promise is the LEVEL rule's: a media with no peaks is never
             // quiet there. In voice mode the model has landed and spans
@@ -301,23 +304,26 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
             notes.append(
                 outcome.mode == .level
                     ? "The waveform is still being analyzed for \(listed). "
-                        + promise(about: outcome.pendingMedia)
+                        + promise(about: pendingMedia)
                     : "The waveform is still being analyzed for \(listed). "
-                        + waveformPromise())
+                        + waveformPromise(about: pendingMedia))
+        }
+        for id in input.unreadable.intersection(outcome.pendingMedia + outcome.voicePending).sorted() {
+            notes.append((input.snapshot.media(id)?.name ?? "One file") + " " + UnreadSound.reason)
         }
         if !input.voiceAvailable {
             notes.append(
                 "The voice model could not be used, so quiet is judged by level.")
         }
-        if !outcome.voicePending.isEmpty {
-            let names = outcome.voicePending.compactMap { input.snapshot.media($0)?.name }
+        if !voicePending.isEmpty {
+            let names = voicePending.compactMap { input.snapshot.media($0)?.name }
             let listed = names.isEmpty
-                ? (outcome.voicePending.count == 1
-                    ? "one file" : "\(outcome.voicePending.count) files")
+                ? (voicePending.count == 1
+                    ? "one file" : "\(voicePending.count) files")
                 : names.joined(separator: ", ")
             notes.append(
                 "Speech is still being analyzed for \(listed). "
-                    + promise(about: outcome.voicePending))
+                    + promise(about: voicePending))
         }
         // Named by CLIP (#107): two clips of one file can be judged
         // differently, so the file's name alone would not say which.
@@ -375,10 +381,10 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     /// its speech). Only the FLOOR can propose inside a waiting clip, so what
     /// it names is what the mix made quiet, and a clip of the same file the
     /// mix left alone is not named.
-    private func waveformPromise() -> String {
+    private func waveformPromise(about pending: [UInt32]) -> String {
         let plain = "Anything inside it that holds no voice is left alone until it lands"
         let labels = SilenceDetector.VoiceAnswer.labels(
-            outcome.mixAnswers(inside: Set(outcome.pendingMedia)), in: input.snapshot)
+            outcome.mixAnswers(inside: Set(pending)), in: input.snapshot)
         guard !labels.isEmpty else { return plain + "." }
         return plain + ", except where the mix already turns "
             + labels.joined(separator: ", ") + " down far enough to be quiet."

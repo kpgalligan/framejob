@@ -400,10 +400,11 @@ final class ProjectDocument: NSDocument {
         get { super.fileURL }
         set {
             if let source = importSourceURL, newValue == source { return }
-            let (home, titled) = (packageHome, super.fileURL != nil)
+            let (home, former) = (packageHome, super.fileURL)
             super.fileURL = newValue
             graphicStore?.packageDidMove(to: newValue)
-            packageHomeDidChange(from: home, titled: titled)
+            packageHomeDidChange(from: home, titled: former != nil)
+            cacheHomeDidChange(from: former)
         }
     }
 

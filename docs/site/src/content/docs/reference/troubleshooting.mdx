@@ -178,6 +178,7 @@ While the timeline is empty, **File ▸ Export…** is greyed out. Add a clip fi
 | What you see | What to do |
 | --- | --- |
 | "Clip *N*'s loudness or speech has not been measured yet…" | An export waits up to five minutes for a measurement still running, then stops. Wait for the clip's Status rows to show its loudness, then export again. |
+| "Clip *N* has sound Frame Job couldn't read all of, so its gate, leveler and de-esser can't be set…" | The clip's file [can't be read through](/projects/media-analysis/#a-file-whose-sound-cant-be-read). Turn those three off, or relink the file to a good copy, then export again. |
 | "Clip *N*'s retimed audio could not be rendered: …" | A failed render keeps failing exports until you change the clip's timing or reopen Frame Job. |
 | "The export was not started: the graphic…" or "The export was stopped at frame *N* of the graphic…" | Frame Job won't export a graphic that can't draw itself. Fix its [module](/graphics/edit-a-module/) and export again. |
 | "This Mac cannot export with the “*preset*” preset." | This Mac has no encoder for that format. Choose [another format](/export/formats/). |

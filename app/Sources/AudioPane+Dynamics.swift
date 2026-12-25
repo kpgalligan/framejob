@@ -256,7 +256,7 @@ extension AudioPane {
     ) -> String {
         switch dynamicsAnswer() {
         case nil: return "—"
-        case .pending: return "Waits for its loudness"
+        case .pending: return waitsText("loudness")
         case .unavailable: return "\(idle): no sound"
         case .reading(let reading):
             guard let lufs = reading.lufs else {
@@ -277,7 +277,7 @@ extension AudioPane {
             for: document.editedProject, cache: document.cacheDirectory)
         switch curves[clip.id] {
         case nil: return "—"
-        case .pending(let what): return "Waits for its \(what)"
+        case .pending(let what): return waitsText(what)
         case .unmeasurable(let reason): return "Not leveling: \(reason)"
         case .ready:
             return dynamicsStatus(
@@ -285,11 +285,17 @@ extension AudioPane {
         }
     }
 
+    /// "Waits for its loudness", or that its sound can't be read (#736).
+    private func waitsText(_ what: String) -> String {
+        let text = pendingText()
+        return text == "measuring…" ? "Waits for its \(what)" : "Its sound " + text
+    }
+
     /// The level the thresholds are relative to: "−41.7 LUFS", "measuring…"
     /// (the Volume section's word) or "—".
     private func dynamicsLoudness() -> String {
         guard case .reading(let reading) = dynamicsAnswer() else {
-            return dynamicsAnswer() == .pending ? "measuring…" : "—"
+            return dynamicsAnswer() == .pending ? pendingText() : "—"
         }
         return reading.lufs.map { AudioPane.decibels($0, "%.1f LUFS") } ?? "—"
     }

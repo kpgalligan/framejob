@@ -449,4 +449,12 @@ extension MediaImporter {
                 name: .mediaCacheDidChange, object: nil, userInfo: info)
         }
     }
+
+    /// The caches of a file whose sound could not be read are not coming, so
+    /// what waits for one reads again (spec §11 #736).
+    static func postSoundUnread(media: UInt32) {
+        for kind in [peaksKind, loudnessKind, speechKind] {
+            postCacheChange(media: media, kind: kind)
+        }
+    }
 }

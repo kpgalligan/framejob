@@ -84,8 +84,8 @@ extension MediaImporter {
 
         var acceptedFrames: Int { peaks.acceptedFrames }
 
-        func covers(_ expectedRanges: [CMTimeRange]) -> Bool {
-            !failed && peaks.covers(expectedRanges)
+        func covers(_ expectedRanges: [CMTimeRange], packet: Double = 0) -> Bool {
+            !failed && peaks.covers(expectedRanges, packet: packet)
         }
 
         /// The `.bin`: headerless little-endian Float32 records.

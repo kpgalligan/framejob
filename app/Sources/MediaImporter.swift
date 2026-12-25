@@ -158,7 +158,7 @@ enum MediaImporter {
     /// strip with no marker for the next call to rebuild. A FIRST SAVE while
     /// a pass runs: the task keeps writing into the temporary directory it
     /// captured while `fileWrapper(ofType:)` copies into the package only
-    /// what had landed, and nothing re-runs the pass after a save. Process
+    /// what had landed; `cacheHomeDidChange` asks again there (#736). Process
     /// death. And a save of a TITLED document, which lists the package for
     /// its lazy `cache/` wrapper and SWAPS the new package in: no marker,
     /// waveform or voice file is written between the save's `saveBegan` and
@@ -271,8 +271,8 @@ enum MediaImporter {
 
     /// The in-session retry of a waveform or loudness pass that published nothing: after each
     /// delay (a cancellation ends the wait), while the pass is current, with a fresh stamp. An
-    /// attempt whose `peaks` lands runs `loudness`, `syncFeatures` and `speech` with that stamp
-    /// (SY-11, SY-17) and ends the retry when the loudness file landed too (spec §11 AU-10).
+    /// attempt whose `peaks` lands runs the other three with that stamp (SY-11, SY-17) and ends the
+    /// retry when the loudness landed too (AU-10). At the end the ledger may give up on it (#736).
     private static func retryPeaks(
         for media: MediaSnapshot, url: URL, into cacheDir: URL, pass: CachePass
     ) async {
@@ -280,15 +280,16 @@ enum MediaImporter {
             do { try await Task.sleep(for: delay) } catch { return }
             guard pass.isCurrent() else { return }
             let stamp = CacheStamp.stamp(for: media, url: url)
+            CacheLedger.shared.attempt(pass, misread: false)
             if await peaks(for: media, url: url, stamp: stamp, into: cacheDir, pass: pass) {
                 let landed = await loudness(
                     for: media, url: url, stamp: stamp, into: cacheDir, pass: pass)
-                // SY-11, SY-17: features and speech lost with the waveform land with it.
                 await syncFeatures(for: media, url: url, stamp: stamp, into: cacheDir, pass: pass)
                 await speech(for: media, url: url, stamp: stamp, into: cacheDir, pass: pass)
                 if landed { return }
             }
         }
+        if CacheLedger.shared.giveUp(pass) { postSoundUnread(media: media.id) }
     }
 
     // MARK: - Thumbnails
@@ -482,17 +483,23 @@ enum MediaImporter {
             postCacheChange(media: media.id, kind: peaksKind)
         }
         let asset = AVURLAsset(url: url)
-        guard let track = (try? await asset.loadTracks(withMediaType: .audio))?.first else {
-            return false
-        }
-        guard let trackRange = try? await track.load(.timeRange),
-            let segments = try? await track.load(.segments),
-            let expected = expectedPeaksRanges(trackRange: trackRange, segments: segments)
-        else { return false }
+        guard let sound = await soundTrack(of: asset) else { return misread(pass, stamp: stamp) }
         return await onCacheLane {
-            writePeaks(for: media, asset: asset, track: track, expectedRanges: expected,
-                       stamp: stamp, into: cacheDir, pass: pass)
+            writePeaks(for: media, asset: asset, track: sound.track, expectedRanges: sound.expected,
+                       packet: sound.packet, stamp: stamp, into: cacheDir, pass: pass)
         }
+    }
+
+    /// The first audio track, what a whole decode of it covers, and its packet in seconds.
+    private static func soundTrack(of asset: AVURLAsset) async
+        -> (track: AVAssetTrack, expected: [CMTimeRange], packet: Double)? {
+        guard let track = (try? await asset.loadTracks(withMediaType: .audio))?.first,
+            let trackRange = try? await track.load(.timeRange),
+            let segments = try? await track.load(.segments),
+            let formats = try? await track.load(.formatDescriptions),
+            let expected = expectedPeaksRanges(trackRange: trackRange, segments: segments)
+        else { return nil }
+        return (track, expected, packetSeconds(formats))
     }
 
     // MARK: - Loudness
@@ -510,14 +517,11 @@ enum MediaImporter {
         }
         guard pass?.isCurrent() != false else { return false }
         let asset = AVURLAsset(url: url)
-        guard let track = (try? await asset.loadTracks(withMediaType: .audio))?.first,
-            let trackRange = try? await track.load(.timeRange),
-            let segments = try? await track.load(.segments),
-            let expected = expectedPeaksRanges(trackRange: trackRange, segments: segments)
-        else { return false }
+        guard let sound = await soundTrack(of: asset) else { return misread(pass, stamp: stamp) }
         return await onCacheLane {
-            writeLoudness(for: media, asset: asset, track: track, expectedRanges: expected,
-                          stamp: stamp, into: cacheDir, pass: pass)
+            writeLoudness(
+                for: media, asset: asset, track: sound.track, expectedRanges: sound.expected,
+                packet: sound.packet, stamp: stamp, into: cacheDir, pass: pass)
         }
     }
 

@@ -248,10 +248,10 @@ enum AudioNormalize {
             // feature must not have — so it is refused by name, and the caller
             // is told to ask again.
             var loudest = 0.0
-            var missing = false
+            var missing: UInt32?
             for segment in cited {
                 guard let peaks = loader.value(for: segment.media) else {
-                    missing = true
+                    missing = segment.media
                     break
                 }
                 let window = MediaPeaks.peak(
@@ -260,12 +260,14 @@ enum AudioNormalize {
                     reversedPivot: MediaPeaks.reversedPivot(for: segment, in: snapshot))
                 loudest = max(loudest, Double(window))
             }
-            guard !missing else {
+            if let missing {
                 problems.append(
                     Problem(
                         clip: id,
-                        reason: "is still being analyzed — its waveform has not been written "
-                            + "yet. Try again in a moment."))
+                        reason: UnreadSound.reason(
+                            missing, in: document,
+                            else: "is still being analyzed — its waveform has not been written "
+                                + "yet. Try again in a moment.")))
                 continue
             }
             // Exactly 0 is not quiet, it is nothing: there is no gain that

@@ -97,9 +97,20 @@ extension AgentServer {
         // Both waiters fold into ONE key, `pending_peaks` — the union of what
         // the level test and the voice test are each still waiting on — so a
         // caller that only ever read that key still knows to call again.
-        let pendingPeaks = Set(outcome.pendingMedia)
+        // A media whose sound could not be read is in neither: calling again
+        // brings nothing (spec §11 #736).
+        let voicePending = outcome.voicePending.filter { !input.unreadable.contains($0) }
+        let pendingPeaks = Set(outcome.pendingMedia).subtracting(input.unreadable)
         let pendingUnion = outcome.mode == .voice
-            ? pendingPeaks.union(outcome.voicePending) : pendingPeaks
+            ? pendingPeaks.union(voicePending) : pendingPeaks
+        let unreadable = input.unreadable
+            .intersection(outcome.pendingMedia + outcome.voicePending).sorted()
+        if !unreadable.isEmpty {
+            result["unreadable_media"] = unreadable.map { Int($0) }
+            notes.append(contentsOf: unreadable.map {
+                "Media \($0) " + UnreadSound.reason + " What needs its analysis is left alone."
+            })
+        }
         if !pendingUnion.isEmpty {
             result["pending_peaks"] = pendingUnion.sorted().map { Int($0) }
             // "Nothing inside them is proposed for removal" is a PROMISE about
@@ -110,7 +121,7 @@ extension AgentServer {
             // judged by the model and spans inside it ARE proposed — and the
             // sentence used to deny exactly the ranges it was printed beside
             // (the reader review, road map 4 §8, R3·1).
-            let waiter = outcome.mode == .voice ? Set(outcome.voicePending) : pendingPeaks
+            let waiter = outcome.mode == .voice ? Set(voicePending) : pendingPeaks
             // And the promise is made about what this ANSWER shows, not about
             // the mode: the gain FLOOR is asked before either cache
             // (`SilenceDetector.isQuiet`), so a clip the mix has turned down,
@@ -184,8 +195,8 @@ extension AgentServer {
             }
             notes.append(waiting)
         }
-        if !outcome.voicePending.isEmpty {
-            result["voice_pending"] = outcome.voicePending.map { Int($0) }
+        if !voicePending.isEmpty {
+            result["voice_pending"] = voicePending.map { Int($0) }
         }
         let byLevel = outcome.judgedByLevelClips
         if byLevel.count == 1 {

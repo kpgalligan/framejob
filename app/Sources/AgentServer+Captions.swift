@@ -120,12 +120,19 @@ extension AgentServer {
         // decision below is made against one snapshot rather than against
         // however many the document had while we were hopping. `Job` carries
         // everything by value for the same reason.
-        let scope = try onMain { try self.transcriptionScope(a, document) }
+        // The project and the open nest are kept beside it, for the stale test
+        // before the captions are placed (spec §11 #733).
+        let (scope, project, nest) = try onMain {
+            (try self.transcriptionScope(a, document), document.project, document.scope)
+        }
         guard !scope.jobs.isEmpty else { throw scope.emptyRefusal }
         let pages = CaptionPages.Request(style: style, canvas: scope.canvas)
 
         let outcome: Transcriber.Outcome
         var fields: [String: Any]
+        // What a call refused as stale has already paid for, asked of the
+        // document as it is by then; nothing for a run on this Mac.
+        var paid: (ProjectDocument) -> String = { _ in "" }
         switch try transcriptionEngine(a) {
         case .apple:
             // An argument that can only mean something to AssemblyAI is the
@@ -164,6 +171,7 @@ extension AgentServer {
                 language: wanted)
             outcome = answer.outcome
             fields = answer.fields
+            paid = answer.paid
         }
 
         // Ticks, not seconds: every other tool speaks the model's own unit and
@@ -194,11 +202,16 @@ extension AgentServer {
             }
         }
         return try onMain {
-            // The plan is built at COMMIT time against the document's CURRENT
-            // handle. Recognition is asynchronous work that took real seconds,
-            // and `CaptionLayout.place` probes the handle to learn the ids its
-            // own ops will mint — so a plan built before the recognition
-            // could patch ids that no longer mean what it thought.
+            // The cues' times are the clips' as they were read, so an edit or
+            // a change of nest since then would place them out of sync.
+            guard document.project === project, document.scope == nest else {
+                throw ToolError(
+                    message: "the project changed while transcribe was listening, so no captions "
+                        + "were placed. Call transcribe again."
+                        + paid(document))
+            }
+            // `CaptionLayout.place` probes the handle to learn the ids its own
+            // ops will mint, so the plan is built here, on the handle it edits.
             let plan: CaptionLayout.Plan
             do {
                 let replacing = replace == true

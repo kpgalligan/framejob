@@ -125,7 +125,8 @@ extension Exporter {
 
     /// Waits for the level of every gated or de-essed clip that plays and is
     /// still pending (AU-42), up to `AudioDynamicsLevels.exportTimeout`; then
-    /// fails `loudnessUnmeasured` naming the first, or `cancelled`. A clip
+    /// fails `loudnessUnmeasured` naming the first, or `cancelled`; at once
+    /// `soundUnreadable` for a file whose sound could not be read (#736). A clip
     /// that will never be measured (under 0.4 s, silent) is not pending and
     /// exports ungated, as the preview plays it.
     static func waitForLevels(
@@ -144,6 +145,7 @@ extension Exporter {
         case .landed: return
         case .cancelled: throw ExportError.cancelled
         case .timedOut(let clip): throw ExportError.loudnessUnmeasured(clip: clip)
+        case .unreadable(let clip): throw ExportError.soundUnreadable(clip: clip)
         }
     }
 }

@@ -198,6 +198,19 @@ extension AgentServer {
         return try editResult(document, "Roll", [.roll(clip: clip.id, to: to, alone: alone)])
     }
 
+    /// `at`, or the playhead when the call leaves it out. The playhead is
+    /// counted from the OPEN container's zero, so a call whose `scope` names
+    /// another nest has none to take: refused by name (spec §11 #739).
+    private func atOrPlayhead(_ a: [String: Any], _ document: ProjectDocument) throws -> Ticks {
+        if let at = try optionalTimeArg(a, "at", document) { return at }
+        guard let nest = callScope, nest != document.scope else { return document.playhead }
+        let zero = document.scope.map { "nest \($0)'s" } ?? "the timeline's"
+        throw ToolError(
+            message: "at is required here: scope names nest \(nest), which isn't open, and the "
+                + "playhead is counted from \(zero) zero, not from nest \(nest)'s. Give at in "
+                + "nest \(nest)'s own time, or open the nest with set_scope first.")
+    }
+
     /// `split` — ⌘T (`splitAtPlayheadCommand`). With no `clips` the core
     /// splits every unlocked clip under the playhead, which is what the menu
     /// command does with an empty selection; `at` defaults to the playhead for
@@ -205,7 +218,7 @@ extension AgentServer {
     func split(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clips = try optionalClipsArg(a, "clips", document)
-        let at = try optionalTimeArg(a, "at", document) ?? document.playhead
+        let at = try atOrPlayhead(a, document)
         return try editResult(document, "Split", [.split(clips: clips, at: at)])
     }
 
@@ -345,7 +358,7 @@ extension AgentServer {
     func freezeFrame(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clip = try clipArg(a, "clip", document)
-        let at = try optionalTimeArg(a, "at", document) ?? document.playhead
+        let at = try atOrPlayhead(a, document)
         let duration = try optionalTimeArg(a, "duration", document)
         return try editResult(
             document, "Freeze Frame", [.freezeFrame(clip: clip.id, at: at, duration: duration)])
@@ -392,7 +405,7 @@ extension AgentServer {
     /// path). `at` defaults to the playhead, the way the menu command uses it.
     func pasteClips(_ a: [String: Any]) throws -> String {
         let document = try target(a)
-        let at = try optionalTimeArg(a, "at", document) ?? document.playhead
+        let at = try atOrPlayhead(a, document)
         var track: TrackSnapshot?
         if let raw = a["track"], !(raw is NSNull) {
             track = try trackArg(a, "track", document)

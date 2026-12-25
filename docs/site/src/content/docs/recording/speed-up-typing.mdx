@@ -71,6 +71,7 @@ The sheet says what **Apply** would do before you press it, or why nothing would
 | "No typing stretch without speech or a shortcut lasts 3 s or more in the selected clips, so nothing would change." | There's nothing to speed. **Apply** stays dimmed. Try a lower **Shortest stretch**. The figure in the sentence follows that setting. |
 | "Waiting for speech detection on …" | Frame Job is still finding the speech in the files it names. **Apply** is dimmed, and the sheet updates by itself. |
 | "Speech detection has not finished for … Close this sheet and try again." | It waited 5 minutes and stopped. |
+| "… has sound Frame Job couldn't read all of…" | Waiting won't help. See [A file whose sound can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read). |
 | "… is offline, so its speech cannot be read." | A file under a stretch is missing, so nothing changes. [Relink it](/projects/relink-media/) first. |
 | "Speech detection is unavailable on this Mac, so Speed Up Typing cannot tell typing from talking." | Speech detection can't run here, so nothing changes. |
 | "The typing from … cannot be sped up: …" | One stretch can't be sped. See [When it can't speed up](#when-it-cant-speed-up). |
@@ -129,7 +130,7 @@ A stretch can also be stopped by anything else that stops Retime Range, such as 
 - It takes one clip or a list of clips, not both, rather than reading the selection.
 - It can limit the edit to part of the timeline, which the sheet can't.
 - It doesn't remember anything. It starts from ×4, 3 s and pitch kept unless told otherwise.
-- It doesn't wait for speech detection. It says the speech hasn't been detected yet, and to try again in a moment.
+- It doesn't wait for speech detection. It says the speech hasn't been detected yet, and to try again in a moment, or that the file has [sound that can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read).
 - It never asks about ×12. The clip's sound is left out, and it reports that when it finishes.
 
 [`get_cursor_events`](/mcp/tools-recording/#get_cursor_events) reads a recording's typing stretches and changes nothing. See [`speed_up_typing`](/mcp/tools-recording/#speed_up_typing).

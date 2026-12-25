@@ -47,3 +47,6 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
   does not change thumbnail, speech or transcript cache identities, project
   format or the provider upload decision. A failed decode writes no usable
   waveform and remains retriable.
+ **Amended by #736:** the
+  end of the track's last range may fall short by less than two of its packets
+  when the reader completed.

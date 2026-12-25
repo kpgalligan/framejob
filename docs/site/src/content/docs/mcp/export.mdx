@@ -147,6 +147,7 @@ Anything that goes wrong after that comes back from `export_status` as `failed`,
 | A retimed clip's sound, an isolated voice or a voice effect couldn't be rendered | The sentence names the clip and the reason. |
 | A Remove Background clip's masks couldn't be made | "Clip …'s person masks could not be made: …." A picture set to **Foreground** says foreground masks. |
 | A clip's gate, leveler or de-esser needs a loudness that hasn't been measured | "Clip …'s loudness or speech has not been measured yet…". Wait for the clip's analysis, then export again. |
+| The file of such a clip [can't be read through](/projects/media-analysis/#a-file-whose-sound-cant-be-read) | "Clip … has sound Frame Job couldn't read all of…", with no wait. Turn those off, or relink the file. |
 | A file the job plays was moved, renamed or deleted after `export` was called | "“…” is no longer where it was when this export was asked for, so nothing was written. Export it again from the project." |
 | This Mac has no encoder for the preset | "This Mac cannot export with the “…” preset." |
 

@@ -52,11 +52,12 @@ A moment none of the measured clips covers isn't a candidate, because a hole in 
 | `proposed_by_mix_clips` | Each clip a range is proposed inside only because the mix turns it down while its analysis is still running. |
 | `pending_peaks` | Media still being analysed, for either the waveform or speech. Call again shortly. |
 | `voice_pending` | Media whose speech is still being analysed. |
+| `unreadable_media` | Media whose sound [couldn't be read through](/projects/media-analysis/#a-file-whose-sound-cant-be-read). Calling again won't help, so they aren't in the two lists above. |
 | `protected_nests` | Each nest clip a quiet run of at least `min_length` crossed. There may be dead air inside. |
 | `note` | Sentences on any of the above. |
 | `project` | The [project summary](/mcp/what-a-call-answers/). |
 
-`proposed_by_mix_clips`, `pending_peaks`, `voice_pending`, `protected_nests` and `note` appear only when they have something to report. To look inside a protected nest, open it with `set_scope` and call again.
+`proposed_by_mix_clips`, `pending_peaks`, `voice_pending`, `unreadable_media`, `protected_nests` and `note` appear only when they have something to report. To look inside a protected nest, open it with `set_scope` and call again.
 
 **Refuses:**
 

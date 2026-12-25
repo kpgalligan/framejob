@@ -136,8 +136,10 @@ extension AudioNormalize {
                 problems.append(
                     Problem(
                         clip: id,
-                        reason: "is still being analyzed — its loudness has not been measured "
-                            + "yet. Try again in a moment."))
+                        reason: UnreadSound.reason(
+                            segments[id]?.first?.media, in: document,
+                            else: "is still being analyzed — its loudness has not been measured "
+                                + "yet. Try again in a moment.")))
             case .reading(let reading):
                 if reading.playedTicks < ClipLoudness.minimumPlayedTicks {
                     problems.append(

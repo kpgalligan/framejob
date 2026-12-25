@@ -80,7 +80,8 @@ never silence; the menu and the tool call the same `read` + `plan`).
   trimming a neighbour to make room is not done. **Amended by SY-16 (AS-3):** "a mover that would have to start
   before 0" is no longer refused; its head is trimmed (SY-16), and the meeting and neighbour
   checks are made on the trimmed span. The "no sound" sentence for a silent file is now "has no
-  sound to line up by." (SY-12). Every other refusal here stands.
+  sound to line up by." (SY-12). Every other refusal here stands. **Amended by #737:** a detached
+  sound's picture, which `move_clip` carries, is held to the same checks on its own track.
 
 - **SY-5 — Drift is measured and reported by the tool only.** Over the overlap of the anchor and
   the placed mover (in anchor-source buckets), when it is at least 6,000 buckets (60 s): the
@@ -162,7 +163,8 @@ never silence; the menu and the tool call the same `read` + `plan`).
   drift fixture (S10, true +199.96 ppm over 150 s) read 199.920 ppm, 29.978 ms ±0.022 ms (about
   1,400 times its uncertainty) and was corrected to ×0.99980008, 0.006 ms from the truth over the
   overlap; the undrifted recorder (S1) read −0.077 ppm, −0.012 ms, left under 5 ms; S10's corrected
-  recorder re-measured 0.084 ppm, 0.013 ms (S17), "already in sync". No fixture was misclassified.
+  recorder re-measured 0.084 ppm, 0.013 ms (S17), "already in sync". No fixture was misclassified. **Amended by #738:** a drift
+  that would be corrected on a linked clip is left, with a note naming Attach Audio.
 
 - **SY-9 — The rate band (amends SY-4's ×N refusal).** A clip within `|rate − 1| ≤ 0.002` (its
   `speed`, else its first time-scaled segment's ratio) is matched at its rate; outside it, it is

@@ -275,3 +275,92 @@ fn set_transition_style_sets_the_shape_and_keeps_it_when_absent() {
                                       "audio_shape": "cubic"}));
     assert!(error.contains("unknown variant"), "{error}");
 }
+
+// ---- fades an action leaves behind (spec §11 #721) -------------------------
+
+/// `one`, with actions `(start, duration, end.audio)` in seconds.
+fn with_actions(audio: Value, actions: &[(i64, i64, Value)]) -> Value {
+    let mut project = one(audio);
+    let list: Vec<Value> = actions
+        .iter()
+        .enumerate()
+        .map(|(i, (start, duration, end))| {
+            json!({"id": 50 + i, "start": start * SEC, "duration": duration * SEC,
+                   "curve": "linear", "end": {"audio": end}})
+        })
+        .collect();
+    project["clips"][0]["actions"] = json!(list);
+    project
+}
+
+/// The envelope's gain at `t`, read off the ramps as the mix plays them.
+fn gain(ramps: &[Value], t: i64) -> f64 {
+    let ramp = ramps
+        .iter()
+        .find(|r| int(r, "/start") <= t && t < int(r, "/start") + int(r, "/duration"))
+        .unwrap_or_else(|| panic!("no ramp at {t}"));
+    let (from, to) = (num(ramp, "/from"), num(ramp, "/to"));
+    from + (to - from) * (t - int(ramp, "/start")) as f64 / int(ramp, "/duration") as f64
+}
+
+fn assert_gains(ramps: &[Value], from: i64, to: i64, expected: &dyn Fn(i64) -> f64, what: &str) {
+    let mut t = from;
+    while t < to {
+        let (got, want) = (gain(ramps, t), expected(t));
+        assert!((got - want).abs() < 0.01, "{what} at {t}: {got} vs {want}");
+        t += SEC / 20;
+    }
+}
+
+#[test]
+fn a_fade_out_an_action_sets_starts_at_its_own_corner() {
+    for shape in SHAPES {
+        let end = json!({"fade_out": 2 * SEC, "fade_out_shape": shape});
+        let handle = Handle::from_value(&with_actions(json!({}), &[(1, 1, end)]));
+        let curve = |t: i64| formula(shape, (10 * SEC - t) as f64 / (2 * SEC) as f64);
+        assert_gains(&ramps(&handle), 0, 10 * SEC, &curve, shape);
+    }
+}
+
+#[test]
+fn a_fade_in_an_action_sets_ends_at_its_own_corner() {
+    for shape in SHAPES {
+        let end = json!({"fade_in": 3 * SEC, "fade_in_shape": shape});
+        let handle = Handle::from_value(&with_actions(json!({}), &[(0, 1, end)]));
+        let curve = |t: i64| formula(shape, t as f64 / (3 * SEC) as f64);
+        assert_gains(&ramps(&handle), SEC, 10 * SEC, &curve, shape);
+    }
+}
+
+#[test]
+fn each_of_two_actions_fades_is_in_force_until_the_next_changes_it() {
+    // 6 s from the first action's end, 2 s from the second's: at 5 s the
+    // first is in force, and from 7 s the second.
+    let handle = Handle::from_value(&with_actions(
+        json!({"fade_out": SEC}),
+        &[
+            (1, 1, json!({"fade_out": 6 * SEC})),
+            (6, 1, json!({"fade_out": 2 * SEC})),
+        ],
+    ));
+    let ramps = ramps(&handle);
+    let out =
+        |length: i64| move |t: i64| ((10 * SEC - t) as f64 / (length * SEC) as f64).clamp(0.0, 1.0);
+    assert_gains(&ramps, 2 * SEC, 6 * SEC, &out(6), "the first");
+    assert_gains(&ramps, 7 * SEC, 10 * SEC, &out(2), "the second");
+}
+
+#[test]
+fn an_action_that_changes_no_fade_adds_no_corner() {
+    let moves = json!({"volume": 0.5});
+    let handle = Handle::from_value(&with_actions(json!({"fade_out": SEC}), &[(1, 1, moves)]));
+    assert_eq!(
+        json!(ramps(&handle)),
+        json!([
+            {"start": 0, "duration": SEC, "from": 1.0, "to": 1.0},
+            {"start": SEC, "duration": SEC, "from": 1.0, "to": 0.5},
+            {"start": 2 * SEC, "duration": 7 * SEC, "from": 0.5, "to": 0.5},
+            {"start": 9 * SEC, "duration": SEC, "from": 0.5, "to": 0.0}
+        ])
+    );
+}

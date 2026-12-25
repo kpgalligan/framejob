@@ -263,7 +263,7 @@ Fades a clip, usually a camera, out while a media's speech is silent, and back i
 
 The fade follows the clips of that media on the clip's own timeline or nest, then in each nest around it, working outwards until it finds one playing. Where none plays, the clip stays visible. These three times don't snap to the frame grid.
 
-If the media has no saved speech, this call saves it from the on-device voice detection first, in the same undo step. It's refused when the media has no sound, when its speech hasn't been detected yet ("Try again in a moment."), and on a nest clip, so set it on the clips inside.
+If the media has no saved speech, this call saves it from the on-device voice detection first, in the same undo step. It's refused when the media has no sound, when its speech hasn't been detected yet ("Try again in a moment."), when its [sound can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read), and on a nest clip, so set it on the clips inside.
 
 Only the drawn frame sees the fade: `get_project` reads the clip's opacity without it. `hide_silent` can't be animated.
 

@@ -74,6 +74,7 @@ Changes in a phrase's level shorter than this are smoothed out, before and after
 | "Aims at −41.7 LUFS" | It's leveling, toward that level: the clip's loudness plus the Target. |
 | "Waits for its loudness" | The clip's sound analysis hasn't finished. |
 | "Waits for its speech" | Speech in the clip hasn't been found yet. |
+| "Its sound can't be read" | Frame Job [couldn't read all of the file's sound](/projects/media-analysis/#a-file-whose-sound-cant-be-read). |
 | "Not leveling: it plays no sound in this timeline" | The clip has nothing to measure here. |
 | "Not leveling: it plays for under 0.4 s" | The clip is too short to measure. |
 | "Not leveling: it is too quiet to measure" | The clip has no measurable loudness. |
@@ -91,7 +92,7 @@ With an [action](/audio/animate-sound/) selected, the controls write the action'
 ## Good to know
 
 - The leveler works from the speech found by the clip's sound analysis, or the speech saved for [Duck by Speech](/audio/duck-by-speech/).
-- Until the clip's loudness and speech are both measured, it plays without leveling. An export waits for them for up to five minutes, then stops with a message naming the clip. Wait for **Status** to show the clip's loudness and export again.
+- Until the clip's loudness and speech are both measured, it plays without leveling. An export waits for them for up to five minutes, then stops with a message naming the clip. Wait for **Status** to show the clip's loudness and export again. If the file's [sound can't be read](/projects/media-analysis/#a-file-whose-sound-cant-be-read), it stops without waiting.
 - A clip it can't level, for one of the "Not leveling" reasons above, plays and exports without it.
 - It works the same in the preview and in an export, from wherever playback starts.
 - It runs after the [Gate](/audio/gate/) and before the [De-esser](/audio/de-esser/) and the [Compressor](/audio/compressor/), which then get the leveled voice.

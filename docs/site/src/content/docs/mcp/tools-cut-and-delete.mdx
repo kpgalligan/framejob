@@ -42,7 +42,7 @@ It mirrors **Clip ▸ Split** (<kbd>⌘T</kbd>). See [Split clips](/editing/spli
 
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
-| `at` | integer, ticks | No | Where to cut. Left out, the playhead. |
+| `at` | integer, ticks | No | Where to cut. Left out, the playhead. Needed when `scope` names a nest that isn't open. |
 | `clips` | array of integers | No | The clips to cut, at least one. Left out, every clip on an unlocked track that `at` falls inside, as the menu item does with nothing selected. |
 | `project` | string | No | The open project to act on, by the path `get_project` reports. Left out, the frontmost. |
 | `scope` | integer | No | A nest's id, to edit inside it. Left out, whatever is open. See [Editing inside a nest](/mcp/nests/). |

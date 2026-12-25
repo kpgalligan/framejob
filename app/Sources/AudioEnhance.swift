@@ -142,8 +142,10 @@ enum AudioEnhance {
                 for: id, snapshot: snapshot, segments: segments, loader: loader)
             guard case .reading(let loudness) = answer else {
                 if answer == .pending {
-                    skip(id, "is still being analyzed — its loudness has not been measured "
-                        + "yet. Try again in a moment.")
+                    skip(id, UnreadSound.reason(
+                        segments[id]?.first?.media, in: document,
+                        else: "is still being analyzed — its loudness has not been measured "
+                            + "yet. Try again in a moment."))
                 } else {
                     problems.append(
                         AudioNormalize.admit(id, in: snapshot, segments: segments)
@@ -167,8 +169,10 @@ enum AudioEnhance {
             guard let media = snapshot.media(mediaID),
                 let spans = media.speech ?? speechSpans(media, cache: document.cacheDirectory)
             else {
-                skip(id, "is still being analyzed — its speech has not been detected yet. Try "
-                    + "again in a moment.")
+                skip(id, UnreadSound.reason(
+                    mediaID, in: document,
+                    else: "is still being analyzed — its speech has not been detected yet. Try "
+                        + "again in a moment."))
                 continue
             }
             let mask = speechMask(sources: loudness.stepSources, spans: spans)

@@ -227,6 +227,22 @@ enum MediaTranscript {
         return (try? data.write(to: fileURL(for: media, in: cacheDir), options: .atomic)) != nil
     }
 
+    /// A transcript a run wrote into `cache`, copied to `now`, the folder its
+    /// document reads by the time the run ends: a save during it moves that,
+    /// and the words are paid for. Whether `now` holds it. Another transcript
+    /// already there stays when it is as new, or is the one record of a
+    /// deletion still owed.
+    static func carry(_ media: UInt32, from cache: URL, to now: URL?) -> Bool {
+        guard let now, let file = read(for: media, in: cache),
+            let stamp = readStamp(for: media, in: cache)
+        else { return false }
+        if now.standardizedFileURL == cache.standardizedFileURL { return true }
+        if let there = read(for: media, in: now)?.header,
+            there.transcriptID != file.header.transcriptID,
+            !there.remoteDeleted || there.fetchedAt >= file.header.fetchedAt { return false }
+        return write(file, for: media, in: now) && writeStamp(stamp, for: media, in: now)
+    }
+
     /// The cache file, or nil. A file of a different shape, or one whose
     /// `words` is missing or is not an array, reads as ABSENT — the answer
     /// that re-transcribes.

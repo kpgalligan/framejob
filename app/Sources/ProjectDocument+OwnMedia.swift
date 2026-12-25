@@ -233,6 +233,24 @@ extension ProjectDocument {
         repointCarriedFiles(always: titled)
     }
 
+    /// Main, from the setter of `fileURL`: the caches asked for at the new home, a first save's
+    /// included, since a pass under way writes for the old folder and a file given up on was so
+    /// there (spec §11 #736). On the next turn, after the setter and whatever save it is part
+    /// of; a cache that came along costs a stamp. The passes for the old folder write no more.
+    func cacheHomeDidChange(from old: URL?) {
+        guard Thread.isMainThread, graphicStore != nil, let home = fileURL,
+              old.map({ Self.comparable($0.path) }) != Self.comparable(home.path)
+        else { return }
+        let former = old?.appendingPathComponent(Self.cacheDirectoryName, isDirectory: true)
+        if let folder = former ?? temporaryCacheDirectory {
+            MediaImporter.CacheLedger.shared.abandon(cacheDir: folder)
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.graphicStore != nil else { return }
+            self.generateCaches()
+        }
+    }
+
     /// The live handles through `rehomed`, and the window told when they changed, or `always`:
     /// a home that changed, or an edit planned before it did (Consolidate Media's copies, when
     /// the package moved meanwhile). Main only.

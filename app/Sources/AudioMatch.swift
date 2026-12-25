@@ -112,9 +112,10 @@ enum AudioMatch {
                 for: id, snapshot: snapshot, segments: segments, loader: loader)
             guard case .reading(let reading) = answer else {
                 if answer == .pending {
-                    return problem(
-                        "is still being analyzed — its loudness has not been measured yet. Try "
-                            + "again in a moment.")
+                    return problem(UnreadSound.reason(
+                        segments[id]?.first?.media, in: document,
+                        else: "is still being analyzed — its loudness has not been measured yet. "
+                            + "Try again in a moment."))
                 }
                 return .problem(
                     AudioNormalize.admit(id, in: snapshot, segments: segments)
@@ -137,9 +138,10 @@ enum AudioMatch {
                 let spans = media.speech
                     ?? AudioEnhance.speechSpans(media, cache: document.cacheDirectory)
             else {
-                return problem(
-                    "is still being analyzed — its speech has not been detected yet. Try again "
-                        + "in a moment.")
+                return problem(UnreadSound.reason(
+                    mediaID, in: document,
+                    else: "is still being analyzed — its speech has not been detected yet. Try "
+                        + "again in a moment."))
             }
             return .reading(
                 reading, mediaID,
