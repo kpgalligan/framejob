@@ -340,14 +340,16 @@ enum CompositionBuilder {
     /// **A segment in `processed` reads its processed window** (spec §11
     /// AU-55 as amended, #387): the same range, counted from the media frame
     /// that file starts at, scaled as the media would be.
+    @discardableResult
     static func fill(
         _ track: AVMutableCompositionTrack, segments: [PlanSegment], mediaType: AVMediaType,
         urls: [UInt32: URL], reverse: ReverseResolution, assets: inout [UInt32: AVURLAsset],
         reversedAssets: inout [UInt32: AVURLAsset], shift: AudioShift = .none,
         ramps: [RampSegmentKey: AVAssetTrack] = [:],
         processed: [IsolationSegmentKey: ProcessedSource] = [:]
-    ) throws {
+    ) throws -> [AudioRetimedSpan] {
         var cursor: Ticks = 0
+        var scaled: [AudioRetimedSpan] = []
         for segment in segments {
             guard let place = placement(of: segment, shift: shift) else { continue }
             if place.at > cursor {
@@ -403,9 +405,13 @@ enum CompositionBuilder {
                 track.scaleTimeRange(
                     CMTimeRange(start: time(cursor), duration: time(place.sourceDuration)),
                     toDuration: time(place.duration))
+                scaled.append(
+                    AudioRetimedSpan(
+                        start: cursor, end: cursor + place.duration, source: place.sourceDuration))
             }
             cursor = place.at + place.duration
         }
+        return scaled
     }
 
     /// The asset track a segment reads from, cached per media id so a clip

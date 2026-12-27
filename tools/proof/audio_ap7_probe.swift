@@ -769,3 +769,619 @@ do {
                 + "(\(r.lastReset?.rawValue ?? "nil")), from \(r.fromFrame ?? -1) (want +1, jump, ≥ \(rig.seconds(4)))")
     }
 }
+
+// MARK: - T19–T24: a clip AVFoundation scales after the tap (AU-170)
+
+let TICK = ReelTime.perSecond
+
+/// Timeline ↔ tap samples by hand: (tap samples at 48 kHz, speed) in order,
+/// ×1 past the last. Never through `AudioTapClock`, which these rows check.
+struct Course {
+    let legs: [(samples: Double, speed: Double)]
+
+    /// Timeline frames of tap sample `n`.
+    func place(_ n: Double) -> Double {
+        var left = n
+        var at = 0.0
+        for leg in legs {
+            if left <= leg.samples { return at + left / leg.speed }
+            at += leg.samples / leg.speed
+            left -= leg.samples
+        }
+        return at + left
+    }
+
+    var spans: [AudioRetimedSpan] { spans(rate: 48000) }
+
+    func spans(rate: Int) -> [AudioRetimedSpan] {
+        let tick = Double(TICK) / Double(rate)
+        var at = 0.0
+        var out: [AudioRetimedSpan] = []
+        for leg in legs {
+            let end = at + leg.samples / leg.speed
+            if leg.speed != 1 {
+                out.append(AudioRetimedSpan(
+                    start: Ticks((at * tick).rounded()), end: Ticks((end * tick).rounded()),
+                    source: Ticks((leg.samples * tick).rounded())))
+            }
+            at = end
+        }
+        return out
+    }
+}
+
+/// `input` (stereo) through a tap over `course`, each block at the time the
+/// player would give it: its first sample's place, to the nearest frame.
+func through(
+    _ input: [[Float]], _ track: AudioTrackDSP, course: Course, told: Bool = true, sizes: [Int],
+    sink: LevelMeterSink? = nil, rate: Int = 48000, isolation: AudioIsolationTrack? = nil,
+    from first: Int = 0, untimed: Set<Int> = [], after: ((_ from: Double, _ to: Double) -> Void)? = nil
+) -> [[Float]] {
+    let context = AudioTapContext(
+        track: track, isolation: isolation, meter: sink, retimed: told ? course.spans(rate: rate) : [])
+    context.prepare(
+        channelCount: 2, sampleRate: Double(rate), maxFrames: 4096,
+        formatFlags: AudioFormatFlags(kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved),
+        bitsPerChannel: 32)
+    let list = AudioBufferList.allocate(maximumBuffers: 2)
+    let data = (0..<2).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: 4096) }
+    defer { data.forEach { $0.deallocate() }; free(list.unsafeMutablePointer) }
+    var out = input
+    var n = 0
+    var turn = 0
+    while n < input[0].count {
+        let frames = min(sizes[turn % sizes.count], input[0].count - n)
+        turn += 1
+        for c in 0..<2 {
+            for i in 0..<frames { data[c][i] = input[c][n + i] }
+            list[c] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(frames * 4), mData: data[c])
+        }
+        let at = course.place(Double(first + n))
+        context.process(
+            list.unsafeMutablePointer, frames: frames,
+            time: untimed.contains(turn - 1)
+                ? .invalid : CMTime(value: Int64(at.rounded()), timescale: CMTimeScale(rate)),
+            startOfStream: n == 0)
+        for c in 0..<2 { for i in 0..<frames { out[c][n + i] = data[c][i] } }
+        n += frames
+        after?(at, course.place(Double(first + n)))
+    }
+    return out
+}
+
+func hiss(_ frames: Int, amplitude: Float, seed: UInt64) -> [Float] {
+    var state = seed
+    return (0..<frames).map { _ in
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return amplitude * (Float(Int64(bitPattern: state >> 11) % 2_000_000) / 1_000_000 - 1)
+    }
+}
+
+/// The schedule of one track of clips [(start s, duration s, audio JSON)].
+func dsp(
+    _ clips: [(Double, Double, String)], curves: [UInt32: AudioDynamicsLevels.Curves] = [:]
+) -> AudioTrackDSP? {
+    let list = clips.enumerated().map { i, c in
+        """
+        {"id": \(10 + i), "track": 2, "start": \(Int64(c.0 * 600000)), "duration": \(Int64(c.1 * 600000)),
+         "source": {"kind": "media", "media": 1, "in": 0}, \(c.2)}
+        """
+    }.joined(separator: ",")
+    let json = """
+        {"version": \(RC_FORMAT_VERSION), "canvas": {"width": 320, "height": 180, "fps": [30, 1],
+         "background": [0, 0, 0, 1]},
+         "media": [{"id": 1, "path": "/x.wav", "kind": "audio", "duration": 120000000,
+                    "has_video": false, "has_audio": true}],
+         "tracks": [{"id": 2, "name": "T"}], "clips": [\(list)], "next_id": 90}
+        """
+    guard let p = try? ReelProject.from(json: json), let segments = p.plan?.audioTracks.first?.segments
+    else { return nil }
+    return AudioTrackDSP(
+        segments: segments, parameters: AudioDSPParameters(snapshot: p.snapshot, curves: curves))
+}
+
+do {
+    let course = Course(legs: [(48000, 1), (600_026 / 12.5, 0.5), (1_200_106 / 12.5, 2), (30000, 0.1), (20000, 1)])
+    let clock = AudioTapClock(spans: course.spans, rate: 48000)
+    for size in [128, 1000, 4096, 100_000] {
+        var worst = 0.0, at = 0.0, n = 0, slow = 0
+        while n < 260_000 {
+            var left = size
+            while left > 0 {
+                let s = clock.stretch(from: at, samples: left)
+                left -= s.samples
+                n += s.samples
+                at = s.end
+                slow += s.step == 10 ? s.samples : 0
+                worst = max(worst, abs(at - course.place(Double(n))))
+            }
+        }
+        let jump = abs(clock.place(200_000, after: 0) - course.place(200_000))
+        say("T19", worst <= 0.02 && jump <= 0.02 && abs(slow - 30000) <= 1,
+            "blocks of \(size) over ×1, ×0.5, ×2, ×0.1, ×1: every stretch's end within \(fmt(worst)) frames of its place, "
+                + "200,000 samples at once within \(fmt(jump)) (want ≤ 0.02); \(slow) samples at ×0.1 (want 30000)")
+    }
+    let none = AudioTapClock(spans: [], rate: 48000).stretch(from: 7, samples: 4096)
+    say("T19", none == AudioTapClock.Stretch(start: 7, samples: 4096, step: 1, end: 4103),
+        "with no span a block is one stretch at ×1")
+}
+
+// The chain keeps its state from block to block: the same samples as at ×1.
+do {
+    let chain = #""audio": {"volume": 4, "noise_reduction": 0.5, "compressor": {"threshold_db": -30, "ratio": 4}, "limiter": {"ceiling_db": -3}}"#
+    if let track = dsp([(0, 190, chain)]) {
+        let input = [hiss(96000, amplitude: 0.4, seed: 1), hiss(96000, amplitude: 0.4, seed: 2)]
+        let plain = through(input, track, course: Course(legs: []), sizes: [4096])
+        for speed in [0.1, 0.25, 0.4, 1.5, 8] {
+            let course = Course(legs: [(1e6, speed)])
+            let got = through(input, track, course: course, sizes: [4096])
+            let untold = through(input, track, course: course, told: false, sizes: [4096])
+            say("T20", got == plain && (speed > 0.45 || untold != plain),
+                "×\(speed), 4096-sample blocks: reducer, compressor and limiter as at ×1 \(got == plain); "
+                    + "without the spans \(untold == plain)" + (speed > 0.45 ? "" : " (want false: the reset this is about)"))
+        }
+    } else { say("T20", false, "the schedule did not build") }
+}
+
+// A seek inside a slow clip is still a seek: the chain starts afresh.
+do {
+    if let track = dsp([(0, 190, #""audio": {"volume": 4, "noise_reduction": 0.5, "compressor": {"threshold_db": -30, "ratio": 4}, "limiter": {"ceiling_db": -3}}"#)]) {
+        let course = Course(legs: [(1e6, 0.25)])
+        let context = AudioTapContext(track: track, isolation: nil, meter: nil, retimed: course.spans)
+        context.prepare(
+            channelCount: 1, sampleRate: 48000, maxFrames: 4096,
+            formatFlags: AudioFormatFlags(kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved),
+            bitsPerChannel: 32)
+        func block(_ at: Double, _ seed: UInt64, _ context: AudioTapContext, start: Bool = false) -> [Float] {
+            var x = hiss(4096, amplitude: 0.4, seed: seed)
+            x.withUnsafeMutableBytes { raw in
+                var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
+                    mNumberChannels: 1, mDataByteSize: 4096 * 4, mData: raw.baseAddress))
+                context.process(
+                    &list, frames: 4096, time: CMTime(value: Int64(at), timescale: 48000), startOfStream: start)
+            }
+            return x
+        }
+        var at = 480_000.0
+        _ = block(at, 11, context, start: true)
+        for (i, moved) in [0.2, -0.68, 3.6].enumerated() {
+            at += 16384
+            let on = block(at, 12, context)
+            at += 16384 + moved * 48000
+            let sought = block(at, 13, context)
+            let fresh = AudioTapContext(track: track, isolation: nil, meter: nil, retimed: course.spans)
+            fresh.prepare(
+                channelCount: 1, sampleRate: 48000, maxFrames: 4096,
+                formatFlags: AudioFormatFlags(kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved),
+                bitsPerChannel: 32)
+            let same = sought == block(at, 13, fresh, start: true)
+            say("T20", same && on.contains { $0 != 0 }, "×0.25, a move of \(moved) s (\(i + 1)): the chain as from fresh \(same)")
+        }
+    } else { say("T20", false, "the schedule did not build") }
+}
+
+// An action's setting is read where each sample lies.
+do {
+    let moving = #""audio": {"pan": -0.5}, "actions": [{"id": 50, "start": 600000, "duration": 1200000, "curve": "linear", "end": {"audio": {"pan": 0.5}}}]"#
+    if let track = dsp([(0, 60, moving)]) {
+        for speed in [0.25, 0.5, 2.0] {
+            let course = Course(legs: [(1e6, speed)])
+            let count = Int(4 * 48000 * speed)
+            let quarter = [Float](repeating: 0.25, count: count)
+            let out = through([quarter, quarter], track, course: course, sizes: [4096])
+            var worst = 0.0
+            for n in 0..<count {
+                let second = course.place(Double(n)) / 48000
+                let gains = AudioPanLaw.gains(-0.5 + min(max((second - 1) / 2, 0), 1))
+                worst = max(worst, abs(Double(out[0][n]) - 0.25 * Double(gains.left)),
+                            abs(Double(out[1][n]) - 0.25 * Double(gains.right)))
+            }
+            say("T21", worst <= 2e-5, "×\(speed): an automated pan within \(worst) of its place's (want ≤ 2e-5)")
+            // A block with no usable time goes on from where the last one ended.
+            let blind = through([quarter, quarter], track, course: course, sizes: [1024], untimed: [40, 41, 42, 90])
+            let off = zip(blind[0], out[0]).map { abs($0 - $1) }.max() ?? 9
+            say("T21", off <= 2e-5, "×\(speed): the same with four blocks of no time, within \(off)")
+        }
+    } else { say("T21", false, "the schedule did not build") }
+}
+
+// The leveller's gain too: the curve's at each sample's own place.
+do {
+    let curve = AudioLevellerCurve(
+        segments: [AudioLevellerCurve.Segment(start: 0, first: 0, count: 1500)],
+        values: (0..<1500).map { Float(-6 + 5 * sin(Double($0) / 23)) })
+    let base = #""audio": {"leveller": {"response": 1800000}}"#
+    if let track = dsp([(0, 20, base)], curves: [10: .ready([1_800_000: curve])]),
+        let settings = track.spans.first?.dsp.leveller
+    {
+        for speed in [0.25, 0.5, 2.0] {
+            let course = Course(legs: [(1e6, speed)])
+            let count = Int(6 * 48000 * speed)
+            let quarter = [Float](repeating: 0.25, count: count)
+            let out = through([quarter, quarter], track, course: course, sizes: [4096])
+            var worst: Float = 0
+            for n in stride(from: 0, to: count, by: 97) {
+                let at = curve.position(atTick: course.place(Double(n)) * 12.5)
+                let (a, b) = (settings.gain(curve.values[at.index]), settings.gain(curve.values[at.next]))
+                let gain: Float = a + (b - a) * Float(at.fraction)
+                worst = max(worst, abs(out[0][n] - 0.25 * gain))
+            }
+            say("T21", worst <= 2e-4, "×\(speed): the leveller's gain within \(worst) of its place's (want ≤ 2e-4)")
+        }
+    } else { say("T21", false, "the leveller's schedule did not build") }
+}
+
+// A cut between two speeds inside a block, and the track envelope over it.
+do {
+    let hard = (#""audio": {"pan": -1}"#, #""audio": {"pan": 1}"#)
+    for (first, second) in [(1.0, 0.5), (0.5, 1.0), (2.0, 0.25)] {
+        let cut = 48000 * first
+        let course = Course(legs: [(cut, first), (48000 * second * 3, second)])
+        guard let track = dsp([(0, 1, hard.0), (1, 3, hard.1)]) else {
+            say("T22", false, "the schedule did not build")
+            break
+        }
+        let ones = [Float](repeating: 0.25, count: Int(cut) + 9000)
+        let out = through([ones, ones], track, course: course, sizes: [4096])
+        let turned = out[1].firstIndex { $0 > 0.1 } ?? -1
+        let clean = (0..<ones.count).allSatisfy { n in
+            abs(n - Int(cut)) <= 1 || (out[0][n] > 0.1) == (n < Int(cut))
+        }
+        say("T22", clean, "×\(first) then ×\(second): the second clip's pan from sample \(turned) (want \(Int(cut)) ±1)")
+    }
+    // Two clips at ONE speed: nothing but the lookup places the cut.
+    for speed in [0.25, 0.5, 2.0] {
+        let course = Course(legs: [(1e6, speed)])
+        guard let track = dsp([(0, 1, hard.0), (1, 3, hard.1)]) else { break }
+        let ones = [Float](repeating: 0.25, count: Int(48000 * speed) + 9000)
+        let turned = through([ones, ones], track, course: course, sizes: [4096])[1].firstIndex { $0 > 0.1 } ?? -1
+        say("T22", abs(turned - Int(48000 * speed)) <= 1,
+            "two clips at ×\(speed): the second's pan from sample \(turned) (want \(Int(48000 * speed)) ±1)")
+        // The head's earlier cut on a noise-reduced track, at any block size.
+        let picked = (#""audio": {"channels": "left", "noise_reduction": 0.3}"#, #""audio": {"channels": "right", "noise_reduction": 0.3}"#)
+        guard let reduced = dsp([(0, 1, picked.0), (1, 3, picked.1)]) else { break }
+        let pair = [hiss(ones.count, amplitude: 0.3, seed: 21), hiss(ones.count, amplitude: 0.1, seed: 22)]
+        let large = through(pair, reduced, course: course, sizes: [4096])
+        let small = through(pair, reduced, course: course, sizes: [64])
+        let gap = zip(large[0], small[0]).map { abs($0 - $1) }.max() ?? 9
+        say("T22", gap <= 1e-6, "×\(speed): the channel pick's cut before the reducer, 4096- against 64-sample blocks, within \(gap)")
+    }
+    let settings = AudioTrackDynamicsSettings(
+        compressor: nil, limiter: LimiterProps(ceilingDb: 0, release: 60_000))!
+    let legs = [
+        CompositionBuilder.VolumeLeg(start: 0, duration: 4 * TICK, from: 1, to: 0.1),
+        CompositionBuilder.VolumeLeg(start: 4 * TICK, duration: 40 * TICK, from: 0.1, to: 1),
+    ]
+    let enveloped = AudioTrackDSP(
+        segments: [], parameters: .empty,
+        dynamics: AudioTrackDynamics(settings: settings, envelope: AudioTrackEnvelope(legs: legs)))
+    for speed in [0.25, 0.5, 3] {
+        let course = Course(legs: [(48000, 1), (60000, speed)])
+        let x = hiss(120_000, amplitude: 0.1, seed: 3)
+        let out = through([x, x], enveloped, course: course, sizes: [4096, 512, 1920])
+        var worst: Float = 0
+        for n in 158..<x.count { worst = max(worst, abs(out[0][n] - x[n - 158])) }
+        say("T22", worst <= 2e-6, "×1 then ×\(speed): a track limiter at rest under a moving envelope is a pure delay within \(worst) (want ≤ 2e-6)")
+    }
+}
+
+// An isolated ×1 clip that begins inside a block, after a slow one.
+do {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("ap7-\(UUID().uuidString).wav")
+    defer { try? FileManager.default.removeItem(at: file) }
+    var worst: Float = 9
+    var why = ""
+    do {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+        let count = 48000
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
+        buffer.frameLength = AVAudioFrameCount(count)
+        for i in 0..<count { buffer.floatChannelData![0][i] = Float(i) / 65536 }
+        try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        let json = """
+            {"version": \(RC_FORMAT_VERSION), "canvas": {"width": 320, "height": 180, "fps": [30, 1],
+             "background": [0, 0, 0, 1]},
+             "media": [{"id": 1, "path": "/x.wav", "kind": "audio", "duration": 120000000,
+                        "has_video": false, "has_audio": true}],
+             "tracks": [{"id": 2, "name": "T"}],
+             "clips": [{"id": 10, "track": 2, "start": 600000, "duration": 600000,
+                        "source": {"kind": "media", "media": 1, "in": 0}, "audio": {"isolation": 1}}],
+             "next_id": 90}
+            """
+        let p = try ReelProject.from(json: json)
+        let segments = p.plan?.audioTracks.first?.segments ?? []
+        guard let render = IsolatedAudio(contentsOf: file), let segment = segments.first else {
+            throw NSError(domain: "the render or the plan did not load", code: 1)
+        }
+        let isolation = AudioIsolationTrack(
+            segments: segments, shift: .none, dsp: AudioDSPParameters(snapshot: p.snapshot),
+            renders: [IsolationSegmentKey(segment): render])
+        // 24,000 samples at ×0.5 fill the first second.
+        let dry = [Float](repeating: -1, count: 24000 + 40000)
+        let out = through([dry, dry], .inert, course: Course(legs: [(24000, 0.5)]), sizes: [4096], isolation: isolation)
+        worst = 0
+        for n in 0..<dry.count { worst = max(worst, abs(out[0][n] - (n < 24000 ? -1 : Float(n - 24000) / 65536))) }
+    } catch { why = " \(error)" }
+    say("T22", worst <= 1e-6, "an isolated clip at ×1 from inside a block after one at ×0.5: every sample its own, within \(worst)\(why)")
+}
+
+/// `input` through a tap over `course`, metered. The player holds blocks of
+/// each track ready whatever they cover (measured: 3.4 to 4 of a slow clip's),
+/// so a block is handed over `ahead` blocks before its own turn; beside it
+/// `beside`, a ×1 track, at its own pace.
+func metered(
+    _ input: [[Float]], _ track: AudioTrackDSP, _ course: Course, ahead: Int = 4,
+    rate: Int = 48000, beside: ProbeTrack? = nil
+) -> (reading: LiveLoudnessReading, fed: Int64, dark: Int, quietest: Double) {
+    let sink = LevelMeterSink()
+    let live = LiveLoudness()
+    let length = course.place(Double(input[0].count))
+    let own = LevelMeterTrack(
+        id: 1, ramps: nil, sounding: [0..<Ticks(length * Double(TICK) / Double(rate))], sink: sink, retimed: true)
+    var now = 100.0
+    var dark = 0
+    var clock = 0.0
+    var quietest = 0.0
+    var ends: [Double] = []
+    /// Every block handed over: nothing is left to measure.
+    var done = false
+    /// The meter's 30 Hz ticks until the timeline reaches `to`.
+    func play(to: Double) {
+        while clock < to {
+            clock += Double(rate) / 30
+            now += 1.0 / 30
+            beside?.write(to: min(Int64(clock) / 4096 * 4096 + 4 * 4096, Int64(length)))
+            live.consume([own] + (beside.map { [$0.meter] } ?? []), rate: 1, now: now)
+            if !live.reading.measuring, !done { dark += 1 }
+            if clock > Double(rate), clock < length { quietest = min(quietest, live.reading.momentaryLUFS ?? 0) }
+        }
+    }
+    _ = through(input, track, course: course, sizes: [4096], sink: sink, rate: rate) { _, to in
+        ends.append(to)
+        if ends.count >= ahead { play(to: ends[ends.count - ahead]) }
+    }
+    done = true
+    for end in ends.suffix(ahead - 1) { play(to: end) }
+    live.consume([own] + (beside.map { [$0.meter] } ?? []), rate: 1, now: now)
+    return (live.reading, live.fedFrames, dark, quietest)
+}
+
+func tone(_ count: Int, _ db: Double, _ hz: Double = 997, rate: Int = 48000) -> [Float] {
+    (0..<count).map { Float(dbfs(db) * sin(2 * Double.pi * hz * Double($0) / Double(rate))) }
+}
+
+do {
+    for speed in [0.1, 0.25, 0.4, 0.5, 1.5, 3, 8] {
+        let count = Int(8 * 48000 * speed)
+        // Two short pieces a block at ×8, so more of it is joins.
+        let within = speed > 3 ? 0.4 : 0.25
+        let x = tone(count, -23)
+        let got = metered([x, x], .inert, Course(legs: [(Double(count), speed)]))
+        let r = got.reading
+        say("T23", near(r.integratedLUFS, -23, within) && near(r.shortTermLUFS, -23, within)
+            && near(r.truePeakDBTP, -23, 0.1) && r.resets == 0 && got.dark == 0
+            && got.fed == (r.toFrame ?? 0) - (r.fromFrame ?? -1)
+            && abs(Double(got.fed) - Double(count) / speed) <= 2,
+            "a −23 dBFS tone at ×\(speed): I \(fmt(r.integratedLUFS)) S \(fmt(r.shortTermLUFS)) TP \(fmt(r.truePeakDBTP)), "
+                + "resets \(r.resets), \(got.fed) frames of \(Int(Double(count) / speed)), \(got.dark) ticks not measuring")
+    }
+    // Six speeds on one track, its cuts inside blocks and off the frame grid, the
+    // right channel 6 dB under the left, at both rates.
+    for rate in [48000, 44100] {
+        let speeds = [0.5, 2, 0.25, 1, 0.1, 8]
+        let course = Course(legs: speeds.map { (3 * Double(rate) * $0 + 0.4, $0) })
+        let count = Int(3 * Double(rate) * speeds.reduce(0, +))
+        let (l, r) = (tone(count, -20, rate: rate), tone(count, -26, rate: rate))
+        let got = metered([l, r], .inert, course, rate: rate)
+        let wanted = -20 + 10 * log10((1 + pow(10, -0.6)) / 2)
+        let length = Int(course.place(Double(count)))
+        say("T23", near(got.reading.integratedLUFS, wanted, 0.3) && near(got.reading.truePeakDBTP, -20, 0.1)
+            && got.reading.resets == 0 && abs(Int(got.fed) - length) <= 14 && got.dark == 0,
+            "×0.5, ×2, ×0.25, ×1, ×0.1, ×8 on one track at \(rate) Hz: I \(fmt(got.reading.integratedLUFS)) (want \(fmt(wanted))) "
+                + "TP \(fmt(got.reading.truePeakDBTP)), resets \(got.reading.resets), \(got.fed) frames of \(length), \(got.dark) ticks not measuring")
+    }
+    // A cut off the frame grid into a very slow clip: no hole at the join.
+    for ticks in [620_620.0, 640_640, 680_680, 720_720] {
+        let first = ticks / 12.5
+        let x = tone(Int(first) + 20_000, -1)
+        let r = metered([x, x], .inert, Course(legs: [(first, 1), (20_000, 0.1)])).reading
+        say("T23", near(r.truePeakDBTP, -1, 0.1) && r.resets == 0,
+            "×1 for \(Int(ticks)) ticks, then ×0.1, a −1 dBFS tone: TP \(fmt(r.truePeakDBTP)) (want −1 ±0.1)")
+    }
+    // A limited clip's peaks stay under its ceiling through the joins.
+    if let track = dsp([(0, 60, #""audio": {"volume": 1, "limiter": {"ceiling_db": -6}}"#)]) {
+        for speed in [0.4, 0.5, 1.5, 3] {
+            let loud = [hiss(240_000, amplitude: 0.9, seed: 5), hiss(240_000, amplitude: 0.9, seed: 6)]
+            let r = metered(loud, track, Course(legs: [(240_000, speed)])).reading
+            say("T23", (r.truePeakDBTP ?? 9) <= -5.98 && (r.truePeakDBTP ?? -99) > -6.5,
+                "a −6 dBTP limiter at ×\(speed): the meter's true peak \(fmt(r.truePeakDBTP)) (want −6.5 … −5.98)")
+        }
+    } else { say("T23", false, "the schedule did not build") }
+    // The short end of a block a cut leaves in a slow clip, bright sound.
+    for (samples, covers) in [(1000, 2000), (500, 5000), (300, 1200), (1080, 10751)] {
+        let x = tone(samples, -6, 9000)
+        func peak(_ y: [Float]) -> Double {
+            let meter = LoudnessMeter(sampleRate: 48000, channelCount: 1)!
+            // Faded in and out: a tone switched on rings the interpolator by itself.
+            let z = y.enumerated().map { i, v in v * min(1, Float(min(i, y.count - 1 - i)) / 100) } + [Float](repeating: 0, count: 64)
+            z.withUnsafeBufferPointer { meter.feed($0.baseAddress!, frames: z.count) }
+            return meter.finish().truePeakDBTP
+        }
+        let chunk = MixChunk(start: 0, frames: samples, channels: 1, sampleRate: 48000, left: x, right: [])
+        let fitted = chunk.fitted(to: covers)
+        let (before, after) = (peak(x), peak(fitted.left))
+        say("T23", fitted.frames == covers && fitted.left.count == covers && after <= before + 0.1,
+            "\(samples) samples of 9 kHz over \(covers) frames: true peak \(fmt(before)) → \(fmt(after)) (want no more than +0.1)")
+    }
+    // Any chunk over any stretch: every frame written, no sample read past an end.
+    var bad = 0
+    for samples in Array(1...300) + [511, 1000, 1087, 1088, 1089, 2048, 4095, 4096] {
+        for covers in Array(1...130) + [511, 1024, 1365, 2731, 4097, 8192, 16384, 40960] {
+            guard let pieces = MixChunk.pieces(of: samples, over: covers) else { continue }
+            for (i, piece) in pieces.enumerated() {
+                let end = i + 1 < pieces.count ? pieces[i + 1].out + MixChunk.joinFrames : covers
+                if piece.source < 0 || piece.source + end - piece.out > samples || end > covers { bad += 1 }
+            }
+            if pieces.first?.out != 0 || pieces.first?.source != 0 { bad += 1 }
+        }
+    }
+    say("T23", bad == 0, "\(bad) pieces outside their chunk (want 0)")
+    // The track beside a slow clip is neither stalled by its lead nor lost at its end.
+    let frames: Int64 = 12 * 48000
+    for (name, course) in [
+        ("×0.1", Course(legs: [(57_600, 0.1)])), ("×0.25", Course(legs: [(144_000, 0.25)])),
+        ("×0.1 for 4 s, then ×1", Course(legs: [(19_200, 0.1)])),
+        ("×0.25 for 4 s, then ×1", Course(legs: [(48_100, 0.25)])),
+    ] {
+        var count = 0
+        while course.place(Double(count + 1)) <= Double(frames) { count += 1 }
+        let quiet = hiss(count, amplitude: 0.0001, seed: 7)
+        let beside = ProbeTrack(sine(997, amplitude: dbfs(-20), rate: 48000), sounding: [0..<frames], rate: 48000)
+        let both = metered([quiet, quiet], .inert, course, beside: beside)
+        let r = both.reading
+        say("T23", near(r.integratedLUFS, -20, 0.05) && near(r.truePeakDBTP, -20, 0.1) && r.resets == 0
+            && both.dark == 0 && both.quietest > -20.2,
+            "a −20 dBFS tone at ×1 beside a near-silent clip at \(name): I \(fmt(r.integratedLUFS)) TP \(fmt(r.truePeakDBTP)) (want −20), "
+                + "the quietest M \(fmt(both.quietest)), resets \(r.resets), \(both.dark) ticks not measuring")
+    }
+}
+
+/// One 4,096-sample chunk of a −20 dBFS tone at timeline frame `at` over `covers`.
+func lay(_ sink: LevelMeterSink, _ at: Int64, covers: Int) {
+    var x = (0..<4096).map { Float(dbfs(-20) * sin(2 * Double.pi * 997 * Double(at + Int64($0)) / 48000)) }
+    x.withUnsafeMutableBufferPointer { p in
+        var pointers: [UnsafeMutablePointer<Float>?] = [p.baseAddress]
+        pointers.withUnsafeMutableBufferPointer {
+            sink.capture($0, count: 1, frames: 4096, start: at, sampleRate: 48000, covers: covers)
+        }
+    }
+}
+
+// The start of a play as the player was logged: the slow track two blocks in before
+// the ×1 track's first, which begins 0.117 s on. And an edit while a slow clip plays
+// alone: a new build's sinks start behind the sum by all the clip had run ahead.
+do {
+    let live = LiveLoudness()
+    let sounding: [Range<Ticks>] = [0..<(60 * TICK)]
+    let slow = LevelMeterTrack(id: 0, ramps: nil, sounding: sounding, sink: LevelMeterSink(), retimed: true)
+    let plain = LevelMeterTrack(id: 1, ramps: nil, sounding: sounding, sink: LevelMeterSink())
+    var now = 10.0
+    func tick(_ meters: [LevelMeterTrack]) { now += 1.0 / 30; live.consume(meters, rate: 1, now: now) }
+    lay(slow.sink, 0, covers: 40960)
+    tick([slow, plain])
+    lay(slow.sink, 40960, covers: 40960)
+    var at: Int64 = 5616
+    lay(plain.sink, at, covers: 4096)
+    tick([slow, plain])
+    var dark = 0
+    for block in 1..<60 {
+        at += 4096
+        lay(plain.sink, at, covers: 4096)
+        if block % 10 == 0 { lay(slow.sink, Int64(block / 10 + 1) * 40960, covers: 40960) }
+        for _ in 0..<3 { tick([slow, plain]) }
+        if !live.reading.measuring { dark += 1 }
+    }
+    let r = live.reading
+    say("T23", r.resets == 0 && r.fromFrame == 0 && dark == 0 && live.fedFrames == at + 4096,
+        "a play's start beside a clip at ×0.1, the ×1 track 0.117 s in: resets \(r.resets), from \(r.fromFrame ?? -1), "
+            + "\(dark) blocks not measuring, \(live.fedFrames) frames of \(at + 4096)")
+
+    for (speed, behind) in [(0.25, 1.42), (0.1, 3.3)] {
+        let covers = Int(4096 / speed)
+        let alone = LiveLoudness()
+        var build = LevelMeterTrack(id: 0, ramps: nil, sounding: sounding, sink: LevelMeterSink(), retimed: true)
+        var next: Int64 = 0
+        for _ in 0..<12 {
+            lay(build.sink, next, covers: covers)
+            next += Int64(covers)
+            now += 0.1
+            alone.consume([build], rate: 1, now: now)
+        }
+        let before = alone.reading
+        build = LevelMeterTrack(id: 0, ramps: nil, sounding: sounding, sink: LevelMeterSink(), retimed: true)
+        next -= Int64(behind * 48000)
+        for _ in 0..<12 {
+            lay(build.sink, next, covers: covers)
+            next += Int64(covers)
+            now += 0.1
+            alone.consume([build], rate: 1, now: now)
+        }
+        let after = alone.reading
+        // A rebuild somewhere else altogether is still a jump.
+        build = LevelMeterTrack(id: 0, ramps: nil, sounding: sounding, sink: LevelMeterSink(), retimed: true)
+        lay(build.sink, next - 9 * 48000, covers: covers)
+        now += 0.1
+        alone.consume([build], rate: 1, now: now)
+        say("T23", before.resets == 0 && after.resets == 0 && after.fromFrame == 0 && after.toFrame == next
+            && abs((after.integratedLUFS ?? 9) - (before.integratedLUFS ?? -9)) <= 0.1 && alone.reading.resets == 1,
+            "an edit under a clip at ×\(speed) alone, \(behind) s behind the sum: resets \(after.resets) (want 0), from \(after.fromFrame ?? -1), "
+                + "to \(after.toFrame ?? -1) of \(next), I \(fmt(before.integratedLUFS)) → \(fmt(after.integratedLUFS)); one 9 s behind: resets \(alone.reading.resets) (want 1)")
+    }
+}
+
+// The player's filler in a slow clip stands for as much timeline as a block does.
+do {
+    let sink = LevelMeterSink()
+    let context = AudioTapContext(
+        track: .inert, isolation: nil, meter: sink, retimed: Course(legs: [(1e6, 0.25)]).spans)
+    context.prepare(
+        channelCount: 1, sampleRate: 48000, maxFrames: 4096,
+        formatFlags: AudioFormatFlags(kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved),
+        bitsPerChannel: 32)
+    var silence = [Float](repeating: 0, count: 4096)
+    silence.withUnsafeMutableBytes { raw in
+        var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
+            mNumberChannels: 1, mDataByteSize: 4096 * 4, mData: raw.baseAddress))
+        context.process(
+            &list, frames: 4096, time: CMTime(value: 48000, timescale: 48000), startOfStream: false,
+            sourced: false)
+    }
+    let mark = sink.ring.drain().chunks.first
+    say("T23", mark?.start == 48000 && mark?.frames == 0 && mark?.streamEnd == 48000 + 16384,
+        "a filler at ×0.25: a mark from \(mark?.start ?? -1) to \(mark?.streamEnd ?? -1) (want 48000 to 64384)")
+}
+
+// What the builder tells the tap, and what the column says.
+do {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("ap7-\(UUID().uuidString).wav")
+    defer { try? FileManager.default.removeItem(at: file) }
+    var spans: [AudioRetimedSpan] = []
+    var why = ""
+    do {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 480_000)!
+        buffer.frameLength = 480_000
+        try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let segments = try decoder.decode([PlanSegment].self, from: Data("""
+            [{"clip": 3, "media": 1, "source_in": 0, "source_duration": 600000, "start": 0, "duration": 600000},
+             {"clip": 4, "media": 1, "source_in": 600000, "source_duration": 600000, "start": 600000, "duration": 2400000},
+             {"clip": 5, "media": 9, "source_in": 0, "source_duration": 600000, "start": 3000000, "duration": 1200000}]
+            """.utf8))
+        let track = AVMutableComposition().addMutableTrack(withMediaType: .audio, preferredTrackID: 1)!
+        var assets: [UInt32: AVURLAsset] = [:], reversed: [UInt32: AVURLAsset] = [:]
+        spans = try CompositionBuilder.fill(
+            track, segments: segments, mediaType: .audio, urls: [1: file], reverse: .none,
+            assets: &assets, reversedAssets: &reversed,
+            shift: CompositionBuilder.AudioShift(trackLead: 1975, scaledSourceLead: 0))
+    } catch { why = " \(error)" }
+    say("T24", spans == [AudioRetimedSpan(start: 598_025, end: 2_998_025, source: 600_000)],
+        "a clip at ×1, one at ×0.25 and one with no file, placed 1,975 ticks early: \(spans)\(why)")
+    var r = LiveLoudnessReading.empty
+    let plain = LoudnessPanelView.footerNote(r)
+    r.speedsApproximate = true
+    let speeds = LoudnessPanelView.footerNote(r)
+    r.tracksApproximate = true
+    let both = LoudnessPanelView.footerNote(r)
+    r.offSpeed = true
+    let live = LiveLoudness()
+    let sink = LevelMeterSink()
+    live.consume([LevelMeterTrack(id: 0, ramps: nil, sounding: [], sink: sink, retimed: true)], rate: 1, now: 0)
+    let on = live.reading.speedsApproximate
+    live.consume([LevelMeterTrack(id: 0, ramps: nil, sounding: [], sink: sink)], rate: 1, now: 0.1)
+    say("T24", plain == LoudnessPanelView.preMasterNote && speeds.contains("Keep pitch speed changes approximate")
+        && !speeds.contains("dynamics") && both.contains("track dynamics and Keep pitch speed changes")
+        && LoudnessPanelView.footerNote(r) == LoudnessPanelView.offSpeedNote && on && !live.reading.speedsApproximate,
+        "the footer names Keep pitch speed changes, both when both, and off speed first; the reading takes the flag and drops it")
+}

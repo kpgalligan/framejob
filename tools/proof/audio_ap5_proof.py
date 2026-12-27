@@ -82,7 +82,9 @@ wanted beside the chain.
   10 s renders both again.
 - I11: a `freeze_frame` still has no audio properties: `paste_attributes`
   and `set_audio` with `isolation` are refused in the core's sentence, no
-  file is rendered and the export is unchanged.
+  file is rendered and the export is unchanged: every sample but the volume
+  ramp where the movie's sound resumes after the still, whose 25 ms macOS
+  itself renders one of two or three ways, 2 LSB apart at most (#834).
 - I8: `paste_attributes` carries `isolation` onto another clip.
 - I9: `set_audio {isolation: 1.5}` is refused with the core's sentence.
 - I10: `set_audio {isolation: 0}` on an isolated clip: `get_project` holds no
@@ -243,11 +245,11 @@ MUTANTS = [
     # tap, and the tap zeroes a buffer when it has no span.
     ("pending-silent", ["P1"], [
         ("CompositionBuilder+AudioTracks.swift", SILENT_BUILDER_OLD, SILENT_BUILDER_NEW),
-        ("AudioTap.swift",
+        ("AudioTap+Make.swift",
          "        guard track.isActive || !(isolation?.isEmpty ?? true) || meter != nil else { return nil }\n",
          "        guard track.isActive || isolation != nil || meter != nil else { return nil }\n"),
         ("AudioTap.swift",
-         "        if isolates, let isolation = isolation {\n",
+         "        if isolates, step == 1, let isolation = isolation {\n",
          "        if isolation?.isEmpty ?? false {\n"
          "            for index in 0..<count {\n"
          "                if let data = list[index].mData {\n"
@@ -255,7 +257,7 @@ MUTANTS = [
          "                }\n"
          "            }\n"
          "        }\n"
-         "        if isolates, let isolation = isolation {\n")]),
+         "        if isolates, step == 1, let isolation = isolation {\n")]),
     # A time-scaled segment taken for a ×1 one: a tapped request for it.
     ("scaled-isolated", ["P4"], [
         ("IsolationCache.swift",
@@ -452,6 +454,10 @@ class Doc:
 
     def close(self):
         attempt(self.client, "close_project", {"project": self.path, "discard": True})
+
+
+# AVFoundation's volume ramp, 25 ms at 48 kHz, and the frames it may run over.
+RAMP_FRAMES = 1200 + 64
 
 
 def decode(path):
@@ -862,13 +868,31 @@ def i11(client, state):
         again = doc.export("i11-isolated")
         time.sleep(HOLD_S + 1)
         files = folder_files(doc, "isolated")
-        same = len(plain) == len(again) and np.array_equal(plain, again)
+        resumes = (stills[0]["start"] + stills[0]["duration"]) * SR // SEC if stills else 0
+        same, moved = same_but_ramp(plain, again, resumes)
         row("I11", len(stills) == 1 and all(refused) and same and not files,
             f"isolation on a freeze_frame still: paste_attributes: {got.get('error', got)}; "
             f"set_audio: {direct.get('error', direct)}; isolated files {files}; export equals "
-            f"the one before: {same} ({len(again)} frames)")
+            f"the one before: {same} ({len(again)} frames, {moved})")
     finally:
         doc.close()
+
+
+def same_but_ramp(a, b, resumes):
+    """(whether two exports are the same samples but for macOS's own rounding
+    in the volume ramp from frame `resumes`, what differs). The ramp is
+    RAMP_FRAMES long: AVFoundation renders one with no code of ours in the
+    path two or three ways, 2 LSB of 16 bits apart at most (#834)."""
+    if len(a) != len(b):
+        return False, f"{len(a)} against {len(b)} frames"
+    at = np.nonzero(a != b)[0]
+    if not len(at):
+        return True, "every sample equal"
+    most = float(np.abs(a - b).max()) * 32768
+    inside = resumes <= at[0] and at[-1] < resumes + RAMP_FRAMES
+    return inside and most <= 2.001, (
+        f"{len(at)} differ by at most {most:.2f} LSB, frames {at[0]} to {at[-1]}, the ramp from "
+        f"{resumes}")
 
 
 def i8_i9(client, state):

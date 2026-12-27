@@ -1,4 +1,4 @@
-"""The live loudness meter (road map "audio" AP7, spec §11 AU-70..AU-78, AU-161).
+"""The live loudness meter (road map "audio" AP7, spec §11 AU-70..AU-78, AU-161, AU-170).
 
     python3 tools/proof/audio_ap7_proof.py --probe [--mutants] [--sources DIR]
     python3 tools/proof/audio_ap7_proof.py <dir>/agent.sock
@@ -47,10 +47,32 @@ Signals are written into sinks' rings as two or three tracks whose writes lead b
        tick at rate 0 that took 8192 frames rendered ahead leaves a resume; a stream that
        ran on at x2, before or after a stop (or two), is not resumed.
 
-`--mutants` runs the twenty-one mutants, each over its own copy of app/Sources, and scores
+  T19  a clip AVFoundation scales after the tap (AU-170): `AudioTapClock` over ×1, ×0.5,
+       ×2, ×0.1, ×1 against each sample's place by hand, in blocks of 128 to 100,000.
+  T20  the noise reducer, compressor and limiter at ×0.1 to ×8 in 4,096-sample blocks give
+       the samples they give at ×1; without the spans, at ×0.1, ×0.25 and ×0.4, they do not.
+       A seek of 0.2, −0.68 or 3.6 s inside a ×0.25 clip is still a fresh chain.
+  T21  an action's pan at ×0.25, ×0.5 and ×2 is its place's, sample by sample, with
+       or without blocks of no usable time, and so is a leveller's gain.
+  T22  a cut between two speeds inside a block changes the clip at its own sample; a track
+       limiter at rest under a moving envelope is a pure delay across a change of speed.
+       Two clips at one speed turn at the cut's sample; the head stages' earlier cut gives
+       the same samples in 4,096- and 64-sample blocks; an isolated ×1 clip that begins
+       inside a block after a slow one plays its own samples.
+  T23  the meter: a −23 dBFS tone at ×0.1 to ×8 reads I and S −23 ±0.25 (±0.4 at ×8) and
+       TP −23 ±0.1, no reset, every timeline frame fed once, measuring at every tick, each
+       block handed over four ahead as the player does. The same of six speeds on one track
+       at 48 and 44.1 kHz; cuts off the frame grid into ×0.1 leave no hole; a −6 dBTP
+       limiter's peaks stay under it through the joins, and a short chunk's bright sound under
+       its own; no chunk of any length reads past its end; a ×1 track beside a slow clip, or
+       one that ends, is neither stalled nor lost; the start of a play beside one, and an edit
+       under one, do not reset; a filler's mark covers what its block would.
+  T24  `fill` answers the span it scaled and no other; the footer names what is approximate.
+
+`--mutants` runs the forty-nine mutants, each over its own copy of app/Sources, and scores
 each killed when its named row fails. Output under tools/proof/work/audio-ap7-probe.
 
-With a socket (an instance launched by `proof_app.py launch`), L1-L4 drive the real
+With a socket (an instance launched by `proof_app.py launch`), L1-L6 drive the real
 player over MCP (L1-L3 described at `live_rows`). Exit 0 when every row passes.
 """
 import argparse
@@ -65,7 +87,7 @@ import swift_build
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/audio-ap7-probe"
-ROWS = [f"T{n}" for n in range(1, 19)]
+ROWS = [f"T{n}" for n in range(1, 25)]
 
 MUTANTS = [
     ("mono-in-one-channel", "T10", "LiveLoudness+Sum.swift",
@@ -87,8 +109,8 @@ MUTANTS = [
      "guard chunk.end > reached else { return }",
      "if chunk.start < reached { self.reached = chunk.start }"),
     ("stall-guard-removed", "T12", "LiveLoudness+Sum.swift",
-     "if owed < leading - Self.frames(Self.stallLag, rate) { continue }",
-     "if false, owed < leading - Self.frames(Self.stallLag, rate) { continue }"),
+     "if owed < leading - Self.frames(Self.stallLag, rate) - lead { continue }",
+     "if false, owed < leading - Self.frames(Self.stallLag, rate) - lead { continue }"),
     ("not-sounding-only-past-last-span", "T16", "LiveLoudness+Sum.swift",
      "spanFrames = track.sounding.map { LiveLoudness.frames($0, rate: rate) }",
      "spanFrames = track.sounding.isEmpty ? [] : [LiveLoudness.frames("
@@ -107,7 +129,8 @@ MUTANTS = [
     ("filler-captured", "T17", "AudioTap.swift",
      "guard sourced else {", "guard sourced || true else {"),
     ("filler-unmarked", "T17", "AudioTap.swift",
-     "meter.mark(start: first, frames: frames, sampleRate: Int(sampleRate))", "_ = first"),
+     "meter.mark(\n                start: first, frames: max(1, Int((end - place).rounded())),\n"
+     "                sampleRate: Int(sampleRate))", "_ = first"),
     ("mark-reads-as-overrun", "T18", "LevelMeter.swift",
      "guard header.frames >= 0, header.frames <= Self.capacityFrames,",
      "guard header.frames > 0, header.frames <= Self.capacityFrames,"),
@@ -128,6 +151,74 @@ MUTANTS = [
      "stop(holding: drained)", "stop()"),
     ("resume-through-another-rate", "T18", "LiveLoudness.swift",
      "item.lane.resuming = false", "_ = item"),
+    # AU-170
+    ("speed-upside-down", "T19", "AudioTapClock.swift",
+     "source > 0 ? Double(end - start) / Double(source) : 1",
+     "source > 0 ? Double(source) / Double(end - start) : 1"),
+    ("edge-not-crossed", "T19", "AudioTapClock.swift",
+     "end: edge + max(0, Double(n) - left) * next)", "end: at + Double(n) * step)"),
+    ("block-counted-as-frames", "T20", "AudioTap.swift",
+     "position = ticks(place: end)", "position = start + ticks(frames: frames)"),
+    ("pan-by-the-sample", "T21", "AudioTap.swift", "panRamp?.step = step", "_ = panRamp"),
+    ("leveller-by-the-sample", "T21", "AudioLevellerStage.swift",
+     "(Double(firstFrame) + Double(i) * step)", "(Double(firstFrame) + Double(i))"),
+    ("looked-up-by-the-sample", "T21", "AudioTap.swift",
+     "let moved = step == 1 ? offset : Int(Double(offset) * step)", "let moved = offset"),
+    ("block-of-one-speed", "T22", "AudioTap.swift",
+     "next = clock.stretch(from: end, samples: frames - offset)",
+     "next = AudioTapClock.Stretch(start: end, samples: frames - offset, step: next.step, "
+     "end: end + Double(frames - offset) * next.step)"),
+    ("envelope-ahead-in-frames", "T22", "AudioTap.swift",
+     "var at = clock.place(latency, after: first)", "var at = first + Double(latency)"),
+    ("meter-told-samples", "T23", "AudioTap.swift", "covers: covers)", "covers: next.samples)"),
+    ("joined-with-a-step", "T23", "LiveLoudness+Retimed.swift",
+     "if i > 0, k < joinFrames {", "if false, k < joinFrames {"),
+    ("lump-reads-as-stopped", "T23", "LiveLoudness+Retimed.swift",
+     "max(Self.liveWindow, 1.5 * Double(lump) / Double(max(1, rate ?? 48_000)))", "Self.liveWindow"),
+    ("lump-stalls-the-others", "T23", "LiveLoudness+Sum.swift",
+     "- Self.frames(Self.stallLag, rate) - lead { continue }",
+     "- Self.frames(Self.stallLag, rate) - lump { continue }"),
+    ("filler-counted-as-frames", "T23", "AudioTap.swift",
+     "frames: max(1, Int((end - place).rounded()))", "frames: frames"),
+    ("scaled-not-told", "T24", "CompositionBuilder.swift",
+     "                scaled.append(", "                _ = (scaled, "),
+    # The regressions AU-170's review found green (2026-12-26).
+    ("lump-forgotten-at-the-cut", "T23", "LiveLoudness+Sum.swift",
+     "static let lumpsKept = 8", "static let lumpsKept = 1"),
+    ("first-chunk-is-a-jump", "T23", "LiveLoudness+Sum.swift",
+     "lead > 0 && start >= reached", "false && start >= reached"),
+    ("lead-lost-in-a-rebuild", "T23", "LiveLoudness.swift",
+     "LiveLoudnessLane(meter, lump: held)", "LiveLoudnessLane(meter)"),
+    ("any-first-chunk-joins", "T23", "LiveLoudness+Sum.swift",
+     "- Self.frames(Self.behindTolerance, rate) - lead", "- 600 * Int64(rate)"),
+    ("hole-at-the-cut", "T23", "AudioTap.swift", "joinSlack: Int64 = 12", "joinSlack: Int64 = 2"),
+    ("short-chunk-repeated", "T23", "LiveLoudness+Retimed.swift",
+     "min(pieceFrames, frames / 2)", "pieceFrames"),
+    ("one-chunk-a-block", "T23", "AudioTap.swift",
+     "let next = clock.stretch(from: at, samples: frames - offset)",
+     "let next = { (s: AudioTapClock.Stretch) in AudioTapClock.Stretch(start: s.start, "
+     "samples: frames - offset, step: s.step, end: s.start + Double(frames - offset) * s.step) }("
+     "clock.stretch(from: at, samples: frames - offset))"),
+    ("clock-at-48-khz", "T23", "AudioTap.swift",
+     "clock = AudioTapClock(spans: retimed, rate: self.sampleRate)",
+     "clock = AudioTapClock(spans: retimed, rate: 48000)"),
+    ("never-a-seek-when-slow", "T20", "AudioTap.swift",
+     "if startOfStream || abs(start - position) > Self.seekTolerance {",
+     "if startOfStream || (clock.isEmpty && abs(start - position) > Self.seekTolerance) {"),
+    ("untimed-block-in-frames", "T21", "AudioTap.swift",
+     "gridPosition = Int64(end.rounded())", "gridPosition = gridBase + Int64(frames)"),
+    ("cut-in-timeline-frames", "T22", "AudioTap.swift",
+     "step == 1 ? timeline : min(rest, max(1, Int((Double(timeline) / step).rounded(.up))))",
+     "min(rest, timeline)"),
+    ("head-cut-dropped", "T22", "AudioTap.swift",
+     "length = min(length, samples(headRun.length))", "_ = headRun.length"),
+    ("isolated-from-the-block", "T22", "AudioTap.swift",
+     """                    frame: Int64(
+                        (next.start * Double(IsolationRenderer.sampleRate) / Double(sampleRate))
+                            .rounded()),""",
+     "                    frame: frame + Int64(offset),"),
+    ("speeds-not-said", "T24", "LoudnessPanelView.swift",
+     "case (false, true): return speedsApproximateNote", "case (false, true): return preMasterNote"),
 ]
 
 
@@ -175,7 +266,7 @@ def probe(sources):
     sys.stdout.write(stdout)
     good = check("the probe exited 0", not problem, problem)
     missing = [row for row in ROWS if row not in rows]
-    good &= check("every row T1..T18 ran", not missing, ", ".join(missing))
+    good &= check("every row T1..T24 ran", not missing, ", ".join(missing))
     passed = sum(1 for row in ROWS if rows.get(row))
     good &= passed == len(ROWS)
     print(f"\n{passed}/{len(ROWS)} rows passed")
@@ -209,7 +300,7 @@ def mutants(sources, only=None):
     return 0 if chosen and killed == len(chosen) else 1
 
 
-# ---- L1-L4: the real player, over MCP -----------------------------------------
+# ---- L1-L6: the real player, over MCP -----------------------------------------
 
 LIVE_WORK = ROOT / "tools/proof/work/audio-ap7"
 SEC = 600_000
@@ -230,6 +321,14 @@ def live_rows(socket):
            paused (AU-161: it reset `jump` on the tree before it): no reset, from_frame
            kept, to_frame moved on each time; then `set_playhead` to 6 s while paused
            and a fourth play: resets +1, `jump`, from_frame within 0.5 s past 6 s.
+       L5  (AU-170) a stereo pink-noise clip alone at ×0.25, ×0.4, ×0.5 and ×1.5 with Keep
+           pitch on, 4 s of each: no reset but the one asked for, `speeds_approximate`
+           true, 3 s or more measured, I within 0.6 LU of the noise's own at ×1 and the
+           true peak within 1 dB of it; at ×1 the flag is false.
+       L6  (AU-170) a pink-noise clip at ×1 on one track beside the same 40 dB down at
+           ×0.25, ×0.1 and ×0.5 with Keep pitch on, 6 s played: I within 0.3 LU of the ×1
+           clip alone, no reset. Nothing is played after a pause: macOS then plays a slowed
+           clip beside another track from the wrong place.
        L4  `loudness_meter` in tools/list with `reset` described; the instance's log
            holds no `Frame Job: ` line."""
     sys.argv[1:] = [socket]  # phase5_proof reads its socket at import
@@ -356,6 +455,82 @@ def live_rows(socket):
             f"play: resets {four['resets']} ({four['last_reset']}), meter "
             f"[{four['from_frame']}, {four['to_frame']})")
 
+        # L5
+        steady = LIVE_WORK / "steady.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "anoisesrc=d=8:c=pink:a=0.2:seed=5:r=48000", "-ac", "2", "-c:a",
+                        "pcm_s16le", str(steady)], check=True)
+        alone = p5.Session(mcp, "ap7-speeds")
+        try:
+            slow = alone.place("steady.wav", at=0, track=alone.tracks()[0])
+            held, notes, own = [], [], None
+            for speed in (1, 0.25, 0.4, 0.5, 1.5):
+                if speed != 1:
+                    alone.op("set_speed", clip=slow, rate=speed, keep_pitch=True)
+                alone.op("set_playhead", t=SEC // 2)
+                before = alone.op("loudness_meter", reset=True)
+                deadline = time.monotonic() + 60
+                while True:
+                    try:
+                        alone.op("play_preview", seconds=4)
+                        break
+                    except ToolError as error:
+                        if "nothing to play" not in str(error) or time.monotonic() > deadline:
+                            raise
+                        time.sleep(0.5)
+                heard = alone.op("loudness_meter")
+                level, top = heard["integrated_lufs"], heard["true_peak_dbtp"]
+                seconds = ((heard["to_frame"] or 0) - (heard["from_frame"] or 0)) / (
+                    heard["sample_rate"] or 48000)
+                own = own or (level, top)
+                held.append(None not in (level, top, *own) and seconds >= 3
+                            and heard["resets"] == before["resets"]
+                            and heard.get("speeds_approximate") is (speed != 1)
+                            and abs(level - own[0]) <= 0.6 and abs(top - own[1]) <= 1)
+                notes.append(f"×{speed}: I {level} TP {top}, {seconds:.2f} s, resets "
+                             f"+{heard['resets'] - before['resets']}, approximate "
+                             f"{heard.get('speeds_approximate')}")
+            row("L5", all(held) and len(held) == 5, "; ".join(notes))
+        finally:
+            alone.op("close_project", discard=True)
+
+        # L6
+        beside = p5.Session(mcp, "ap7-beside")
+        try:
+            beside.place("steady.wav", at=0, track=beside.tracks()[0])
+            beside.place("steady.wav", at=8 * SEC, track=beside.tracks()[0])
+
+            def listen():
+                beside.op("set_playhead", t=SEC // 2)
+                beside.op("loudness_meter", reset=True)
+                deadline = time.monotonic() + 60
+                while True:
+                    try:
+                        went = beside.op("play_preview", seconds=6)
+                        return {**beside.op("loudness_meter"), "played": (
+                            round(went["from"] / SEC, 2), round(went["to"] / SEC, 2))}
+                    except ToolError as error:
+                        if "nothing to play" not in str(error) or time.monotonic() > deadline:
+                            raise
+                        time.sleep(0.5)
+
+            bare = listen()["integrated_lufs"]
+            under = beside.place("steady.wav", at=0, track=beside.add_track())
+            beside.op("set_audio", clips=[under], patch={"volume": 0.01})
+            held, notes = [], []
+            for speed in (0.25, 0.1, 0.5):
+                beside.op("set_speed", clip=under, rate=speed, keep_pitch=True)
+                asked = beside.op("loudness_meter")["resets"] + 1
+                one = listen()
+                held.append(None not in (bare, one["integrated_lufs"])
+                            and abs(one["integrated_lufs"] - bare) <= 0.3
+                            and one["resets"] == asked)
+                notes.append(f"beside ×{speed}: I {one['integrated_lufs']}, resets "
+                             f"+{one['resets'] - asked}, played {one['played']}")
+            row("L6", all(held) and len(held) == 3, f"alone I {bare}; " + "; ".join(notes))
+        finally:
+            beside.op("close_project", discard=True)
+
         # L4
         listed = mcp.schemas()
         schema = listed.get("loudness_meter", {}).get("inputSchema", {}).get("properties", {})
@@ -374,7 +549,7 @@ def live_rows(socket):
             pass
     passed = sum(results)
     print(f"\n{passed}/{len(results)} rows passed")
-    return 0 if passed == len(results) == 4 else 1
+    return 0 if passed == len(results) == 6 else 1
 
 
 def fmt(value):

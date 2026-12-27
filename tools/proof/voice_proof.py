@@ -267,11 +267,11 @@ MUTANTS = [
     # tap zeroes a buffer when it has no span (AP5's mutant, on the voice).
     ("pending-silent", ["V1"], [
         ("CompositionBuilder+AudioTracks.swift", SILENT_BUILDER_OLD, SILENT_BUILDER_NEW),
-        ("AudioTap.swift",
+        ("AudioTap+Make.swift",
          "        guard track.isActive || !(isolation?.isEmpty ?? true) || meter != nil else { return nil }\n",
          "        guard track.isActive || isolation != nil || meter != nil else { return nil }\n"),
         ("AudioTap.swift",
-         "        if isolates, let isolation = isolation {\n",
+         "        if isolates, step == 1, let isolation = isolation {\n",
          "        if isolation?.isEmpty ?? false {\n"
          "            for index in 0..<count {\n"
          "                if let data = list[index].mData {\n"
@@ -279,7 +279,7 @@ MUTANTS = [
          "                }\n"
          "            }\n"
          "        }\n"
-         "        if isolates, let isolation = isolation {\n")]),
+         "        if isolates, step == 1, let isolation = isolation {\n")]),
     ("export-no-wait", ["V8"], [
         ("RetimedSound.swift",
          "        add(VoiceCache.requests(plan: plan, dsp: dsp, urls: urls, reverse: reverse))\n",

@@ -14,10 +14,27 @@ final class LiveLoudnessLane {
     /// Stopped, and no audio delivered since: what continues its stream is a
     /// resume wherever the sum stood (spec §11 AU-161).
     var resuming = false
+    /// The timeline its last few chunks of audio covered, 0 for one at ×1
+    /// (AU-170): the player goes on at a slow clip's pace past its end, until
+    /// what it holds ready is played.
+    private var lumps: [Int64] = []
+    var lump: Int64 { lumps.max() ?? 0 }
+
+    func note(_ chunk: MixChunk) {
+        lumps.append(chunk.retimed ? Int64(chunk.frames) : 0)
+        if lumps.count > Self.lumpsKept { lumps.removeFirst() }
+    }
+
+    static let lumpsKept = 8
     private var spanRate = 0
     private var spanFrames: [Range<Int64>] = []
 
-    init(_ track: LevelMeterTrack) { self.track = track }
+    /// `lump` is the longest one of the build this one replaces, so an edit made
+    /// while a slow clip plays is judged by how far that clip had run ahead.
+    init(_ track: LevelMeterTrack, lump: Int64 = 0) {
+        self.track = track
+        lumps = [lump]
+    }
 
     /// Its `sounding` spans on the frame grid: f is in one when f's tick
     /// (`f·600000/rate`, rounded down) is.
@@ -84,10 +101,13 @@ extension LiveLoudness {
                     !continues(chunk.start, after: $0, rate: rate)
                         || (!lane.resuming
                             && end.map { !continues(chunk.start, after: $0, rate: rate) } ?? false)
-                } ?? (reached != nil)
+                } ?? (reached.map { !opens(chunk.start, at: $0, rate: rate) } ?? false)
                 lane.stream = chunk.streamEnd
                 end = chunk.streamEnd
-                if chunk.frames > 0 { lane.resuming = false }
+                if chunk.frames > 0 {
+                    lane.resuming = false
+                    lane.note(chunk)
+                }
                 if let dropped = lane.awaiting {
                     if !moved, dropped < Self.frames(Self.stallLag, rate) {
                         lane.awaiting = dropped + Int64(chunk.frames + chunk.filler)
@@ -145,6 +165,16 @@ extension LiveLoudness {
             }
         }
         advance(rate: rate, now: now)
+    }
+
+    /// Whether a track's FIRST chunk joins the measurement where it stands
+    /// (AU-170). Beside a slow clip the sum runs seconds ahead of the playhead,
+    /// so a track that starts a little after it, or a rebuild's that starts
+    /// behind it, has not moved. With no slow clip a first chunk is a move, as
+    /// it was.
+    func opens(_ start: Int64, at reached: Int64, rate: Int) -> Bool {
+        lead > 0 && start >= reached - Self.frames(Self.behindTolerance, rate) - lead
+            && start <= reached + Self.frames(Self.stallLag, rate) + lead
     }
 
     func continues(_ start: Int64, after end: Int64, rate: Int) -> Bool {
@@ -211,7 +241,7 @@ extension LiveLoudness {
             // it is not waited on.
             guard let owed = lane.firstSounding(from: delivered, rate: rate) else { continue }
             // A stalled track is silence, not waited on.
-            if owed < leading - Self.frames(Self.stallLag, rate) { continue }
+            if owed < leading - Self.frames(Self.stallLag, rate) - lead { continue }
             if let wait = lane.firstSounding(from: max(delivered, at), rate: rate) {
                 limit = min(limit, wait)
             }

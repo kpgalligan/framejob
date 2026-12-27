@@ -104,8 +104,8 @@ MUTANTS = [
                    "        trackLead = dynamics?.settings.limiter == nil ? 0 : "
                    "CompositionBuilder.AudioShift.limiterLead",
                    "        trackLead = 0")]),
-    ("M10", "B4", [("AudioTap.swift", "fromFrame: first + latency, rate: sampleRate)",
-                    "fromFrame: first + leadFrames(track.trackLead), rate: sampleRate)")]),
+    ("M10", "B4", [("AudioTap.swift", "var at = clock.place(latency, after: first)",
+                    "var at = first + Double(leadFrames(track.trackLead))")]),
     # The last drain handed back as one buffer of whatever is left (#414).
     ("M11", "B2", [("ExportMixRead.swift",
                     "                ? min(groups.map(\\.available).max() ?? 0, Self.blockFrames)",

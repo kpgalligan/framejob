@@ -52,10 +52,13 @@ struct AudioLevellerRun {
     let settings: AudioLevellerSettings
     let firstFrame: Int64
     let ticksPerFrame: Double
+    /// Timeline frames per sample (`AudioTapClock`, AU-170).
+    let step: Double
 
-    init(settings: AudioLevellerSettings, firstFrame: Int64, rate: Int64) {
+    init(settings: AudioLevellerSettings, firstFrame: Int64, rate: Int64, step: Double = 1) {
         self.settings = settings
         self.firstFrame = firstFrame
+        self.step = step
         ticksPerFrame = Double(ReelTime.perSecond) / Double(max(rate, 1))
     }
 
@@ -72,7 +75,7 @@ struct AudioLevellerRun {
         var from: Float = 1
         var to: Float = 1
         for i in 0..<frames {
-            let tick = Double(firstFrame + Int64(i)) * ticksPerFrame
+            let tick = (Double(firstFrame) + Double(i) * step) * ticksPerFrame
             let at = curve.position(atTick: tick)
             if at.index != held || at.next != heldNext {
                 // The step after the last one is usually the next one in.

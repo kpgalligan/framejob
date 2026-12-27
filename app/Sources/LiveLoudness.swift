@@ -56,6 +56,9 @@ struct LiveLoudnessReading: Equatable {
     /// The build runs track compressors or limiters, which the preview runs
     /// per composition track (spec §11 AU-153): the footer says approximate.
     var tracksApproximate = false
+    /// The build plays a clip at a constant speed with Keep pitch on, whose
+    /// sound is read before the speed change (AU-170): the footer says so too.
+    var speedsApproximate = false
 
     static let empty = LiveLoudnessReading(
         momentaryLUFS: nil, shortTermLUFS: nil, integratedLUFS: nil, truePeakDBTP: nil,
@@ -106,9 +109,13 @@ final class LiveLoudness {
         _ meters: [LevelMeterTrack], rate playRate: Float, now: TimeInterval,
         tracksApproximate: Bool = false
     ) {
-        if reading.tracksApproximate != tracksApproximate {
+        let speedsApproximate = meters.contains(where: \.retimed)
+        if reading.tracksApproximate != tracksApproximate
+            || reading.speedsApproximate != speedsApproximate
+        {
             var next = reading
             next.tracksApproximate = tracksApproximate
+            next.speedsApproximate = speedsApproximate
             commit(next)
         }
         syncLanes(meters)
@@ -154,7 +161,7 @@ final class LiveLoudness {
         if rates.count <= 1, let sampleRate = rate, meter != nil {
             admit(drained, rate: sampleRate, now: now)
         }
-        let live = lastAdvance.map { now - $0 <= Self.liveWindow } ?? false
+        let live = lastAdvance.map { now - $0 <= liveWindow(rate: rate) } ?? false
         bars = live ? mixBars() : nil
         refresh(measuring: live)
     }
@@ -227,10 +234,11 @@ final class LiveLoudness {
     private func syncLanes(_ meters: [LevelMeterTrack]) {
         let ids = meters.map { ObjectIdentifier($0.sink) }
         guard ids != order else { return }
+        let held = lump
         var next: [ObjectIdentifier: LiveLoudnessLane] = [:]
         for meter in meters {
             let id = ObjectIdentifier(meter.sink)
-            next[id] = lanes[id] ?? LiveLoudnessLane(meter)
+            next[id] = lanes[id] ?? LiveLoudnessLane(meter, lump: held)
         }
         lanes = next
         order = ids

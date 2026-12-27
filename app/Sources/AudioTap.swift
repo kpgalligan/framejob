@@ -68,6 +68,13 @@ final class AudioTapContext {
     /// Voice isolation's crossfade (spec §11 AU-53, AU-54), run on the base
     /// pointers BEFORE the chain; nil or empty when no clip has a render.
     private let isolation: AudioIsolationTrack?
+    /// The segments AVFoundation scales after this tap (spec §11 AU-170), and
+    /// the same on this tap's own frame grid, made in `prepare`.
+    private let retimed: [AudioRetimedSpan]
+    private var clock = AudioTapClock(spans: [], rate: 48000)
+    /// Where the last stretch handed to the meter ended, on a track with a
+    /// retimed segment, so rounding leaves no hole between two of them.
+    private var captured: Int64 = 0
     /// Whether `prepare` accepted a 48 kHz format: a tap at any other rate
     /// passes dry, the renders being 48 kHz frames.
     private var isolates = false
@@ -109,10 +116,14 @@ final class AudioTapContext {
     /// at 48 kHz) and far shorter than any jump a scrub makes.
     private static let seekTolerance: Ticks = ReelTime.perSecond / 10
 
-    init(track: AudioTrackDSP, isolation: AudioIsolationTrack?, meter: LevelMeterSink?) {
+    init(
+        track: AudioTrackDSP, isolation: AudioIsolationTrack?, meter: LevelMeterSink?,
+        retimed: [AudioRetimedSpan] = []
+    ) {
         self.track = track
         self.isolation = isolation
         self.meter = meter
+        self.retimed = retimed
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) {
@@ -169,6 +180,8 @@ final class AudioTapContext {
         behind = trackStage == nil ? [] : [Float](repeating: 1, count: stageFrames)
         channels = Array(repeating: nil, count: channelCount)
         self.sampleRate = sampleRate >= 1 ? Ticks(sampleRate) : 48000
+        clock = AudioTapClock(spans: retimed, rate: self.sampleRate)
+        captured = 0
         position = 0
         positionFrame = 0
         gridPosition = 0
@@ -206,103 +219,61 @@ final class AudioTapContext {
                 method: .roundHalfAwayFromZero
             ).value
             : positionFrame
-        positionFrame = frame + Int64(frames)
         // The buffer's first frame at the tap's rate, the automation's grid.
         let gridBase = time.isNumeric
             ? CMTimeConvertScale(
                 time, timescale: CMTimeScale(sampleRate), method: .roundHalfAwayFromZero
             ).value
             : gridPosition
-        gridPosition = gridBase + Int64(frames)
-
-        // Isolation first (AU-54): the crossfade of the dry input with the
-        // clip's render, on the whole buffer, before every stage of the chain.
-        if isolates, let isolation = isolation {
-            for index in 0..<count {
-                channels[index] = list[index].mData?.assumingMemoryBound(to: Float.self)
-            }
-            channels.withUnsafeMutableBufferPointer { pointers in
-                isolation.apply(
-                    UnsafeMutableBufferPointer(rebasing: pointers[0..<count]), count: count,
-                    frames: frames, at: frame)
-            }
-        }
-
         // A seek, a loop or a fresh stream: the compressor's envelope and
         // the reducer's delay line belong to the position we just left, and
         // so does the track stage's state.
-        let jumped = startOfStream || abs(start - position) > Self.seekTolerance
-        if jumped { trackStage?.reset() }
-        if let chain = chain {
-            if jumped { chain.reset() }
-
-            // A buffer that straddles a cut is processed in runs, so a clip's
-            // pan begins exactly at its own first sample rather than up to a
-            // buffer early. The stages keep their state across the boundary —
-            // they are track inserts, not per-clip effects. On a limited track
-            // the spans are looked up `lookupLead` ahead: its media was placed
-            // that much early, and the limiter's delay brings it back (AU-23).
-            // The head stages (pick, EQ, hum) run before the noise reducer, so
-            // on a noise-reduced track they look `headLead` further ahead, and
-            // a run ends at a cut of either lookup (AU-34). An automated
-            // span's run takes its settings at its anchor on the absolute
-            // grid and ends at a grid boundary or a point (AU-87), the
-            // head's included; pan then moves per sample.
-            var offset = 0
-            while offset < frames {
-                let at = start + track.lookupLead + ticks(frames: offset)
-                let run = self.run(from: at, remaining: frames - offset)
-                var length = run.length
-                var params = run.dsp
-                var head: AudioClipDSP?
-                var panRamp: AudioPanRamp?
-                let lookup = gridBase + Int64(offset) + leadFrames(track.lookupLead)
-                if let index = run.span, let automation = track.spans[index].automation {
-                    let control = automation.control(
-                        atFrame: lookup, spanStart: track.spans[index].start, rate: sampleRate)
-                    (params, panRamp) = (control.settings, control.pan)
-                    length = min(length, control.frames)
-                }
-                if track.headLead != 0 {
-                    let ahead = self.run(from: at + track.headLead, remaining: frames - offset)
-                    length = min(length, ahead.length)
-                    head = ahead.dsp
-                    if let index = ahead.span, let automation = track.spans[index].automation {
-                        let control = automation.control(
-                            atFrame: lookup + leadFrames(track.headLead),
-                            spanStart: track.spans[index].start, rate: sampleRate)
-                        head = control.settings
-                        length = min(length, control.frames)
-                    }
-                }
-                guard length > 0 else { break }
-                for index in 0..<count {
-                    channels[index] = list[index].mData?
-                        .assumingMemoryBound(to: Float.self).advanced(by: offset)
-                }
-                channels.withUnsafeMutableBufferPointer { pointers in
-                    chain.process(
-                        UnsafeMutableBufferPointer(rebasing: pointers[0..<count]),
-                        frames: length, params: params, head: head, panRamp: panRamp,
-                        leveller: params.leveller.map {
-                            AudioLevellerRun(settings: $0, firstFrame: lookup, rate: sampleRate)
-                        })
-                }
-                offset += length
-            }
+        if startOfStream || abs(start - position) > Self.seekTolerance {
+            trackStage?.reset()
+            chain?.reset()
         }
-        position = start + ticks(frames: frames)
-        runTrackStage(list, count: count, frames: frames, gridBase: gridBase)
+
+        // The whole block is one stretch at ×1 unless AVFoundation scales
+        // some of it after this tap (AU-170); then it is walked in stretches
+        // of one speed, each placed where its first sample lies.
+        let place = time.isNumeric && time.timescale > 0
+            ? Double(time.value) * Double(sampleRate) / Double(time.timescale) : Double(gridBase)
+        let whole = clock.isEmpty ? nil : clock.stretch(from: place, samples: frames)
+        var end = place + Double(frames)
+        if let first = whole, first.samples < frames || first.step != 1 {
+            var offset = 0
+            var next = first
+            while true {
+                runStretch(
+                    list, count: count, offset: offset, frames: next.samples,
+                    start: ticks(place: next.start),
+                    frame: Int64(
+                        (next.start * Double(IsolationRenderer.sampleRate) / Double(sampleRate))
+                            .rounded()),
+                    gridBase: Int64(next.start.rounded()), place: next.start, step: next.step)
+                offset += next.samples
+                end = next.end
+                guard offset < frames else { break }
+                next = clock.stretch(from: end, samples: frames - offset)
+            }
+            position = ticks(place: end)
+            positionFrame = Int64(
+                (end * Double(IsolationRenderer.sampleRate) / Double(sampleRate)).rounded())
+            gridPosition = Int64(end.rounded())
+        } else {
+            runStretch(
+                list, count: count, offset: 0, frames: frames, start: start, frame: frame,
+                gridBase: gridBase, place: Double(gridBase), step: 1)
+            position = start + ticks(frames: frames)
+            positionFrame = frame + Int64(frames)
+            gridPosition = gridBase + Int64(frames)
+        }
 
         // AFTER the chain, and over the whole buffer rather than per run: what
         // the meter is asked for is the level this track hands the mix, and
-        // the pan and the compressor have moved it. The run loop above left
-        // `channels` pointing into the LAST run, so the base pointers are
-        // written back before the sink reads them.
+        // the pan and the compressor have moved it.
         guard let meter = meter else { return }
-        for index in 0..<count {
-            channels[index] = list[index].mData?.assumingMemoryBound(to: Float.self)
-        }
+        aim(list, count: count, offset: 0)
         channels.withUnsafeMutableBufferPointer { pointers in
             meter.measure(
                 UnsafeMutableBufferPointer(rebasing: pointers[0..<count]), count: count,
@@ -314,49 +285,183 @@ final class AudioTapContext {
         // and a filler is placed as a MARK: where the stream stands and how
         // many frames it stood for, none of its samples (AU-161).
         guard time.isNumeric, time.timescale > 0 else { return }
-        let first = Int64(
-            (Double(time.value) * Double(sampleRate) / Double(time.timescale)).rounded())
+        let first = Int64(place.rounded())
         guard sourced else {
-            meter.mark(start: first, frames: frames, sampleRate: Int(sampleRate))
+            meter.mark(
+                start: first, frames: max(1, Int((end - place).rounded())),
+                sampleRate: Int(sampleRate))
             return
         }
-        channels.withUnsafeMutableBufferPointer { pointers in
-            meter.capture(
-                UnsafeMutableBufferPointer(rebasing: pointers[0..<count]), count: count,
-                frames: frames, start: first, sampleRate: Int(sampleRate))
+        capture(list, count: count, frames: frames, place: place, to: meter)
+    }
+
+    /// Points `channels` at the block's sample `offset`.
+    private func aim(_ list: UnsafeMutableAudioBufferListPointer, count: Int, offset: Int) {
+        for index in 0..<count {
+            channels[index] = list[index].mData?
+                .assumingMemoryBound(to: Float.self).advanced(by: offset)
         }
+    }
+
+    /// How far apart two stretches may be and still be one stream: a sample
+    /// that spans a cut ends up to one step past it, 10 frames at ×0.1, and
+    /// the reported starts are rounded.
+    private static let joinSlack: Int64 = 12
+
+    /// Hands the meter the block: whole on a track nothing scales; else a
+    /// chunk per stretch with the timeline frames it covers (AU-170), each
+    /// beginning where the last ended.
+    private func capture(
+        _ list: UnsafeMutableAudioBufferListPointer, count: Int, frames: Int, place: Double,
+        to meter: LevelMeterSink
+    ) {
+        var offset = 0
+        var at = place
+        while offset < frames {
+            let next = clock.stretch(from: at, samples: frames - offset)
+            var first = Int64(next.start.rounded())
+            if !clock.isEmpty, abs(first - captured) <= Self.joinSlack { first = captured }
+            let covers = next.step == 1 ? next.samples : Int(Int64(next.end.rounded()) - first)
+            captured = first + Int64(max(0, covers))
+            aim(list, count: count, offset: offset)
+            channels.withUnsafeMutableBufferPointer { pointers in
+                meter.capture(
+                    UnsafeMutableBufferPointer(rebasing: pointers[0..<count]), count: count,
+                    frames: next.samples, start: first, sampleRate: Int(sampleRate),
+                    covers: covers)
+            }
+            offset += next.samples
+            at = next.end
+        }
+    }
+
+    /// One stretch of a block at one speed, `step` timeline frames a sample
+    /// (1 for all of a block nothing scales): isolation, the chain and the
+    /// track stage over samples `[from, from + frames)`, whose first lies at
+    /// tick `start`, 48 kHz frame `frame` and grid frame `gridBase`.
+    private func runStretch(
+        _ list: UnsafeMutableAudioBufferListPointer, count: Int, offset from: Int, frames: Int,
+        start: Ticks, frame: Int64, gridBase: Int64, place: Double, step: Double
+    ) {
+        // Isolation first (AU-54): the crossfade of the dry input with the
+        // clip's render, before every stage of the chain. A scaled segment
+        // has none (AU-55): its source is already processed.
+        if isolates, step == 1, let isolation = isolation {
+            aim(list, count: count, offset: from)
+            channels.withUnsafeMutableBufferPointer { pointers in
+                isolation.apply(
+                    UnsafeMutableBufferPointer(rebasing: pointers[0..<count]), count: count,
+                    frames: frames, at: frame)
+            }
+        }
+        if let chain = chain {
+            // A buffer that straddles a cut is processed in runs, so a clip's
+            // pan begins exactly at its own first sample rather than up to a
+            // buffer early. The stages keep their state across the boundary —
+            // they are track inserts, not per-clip effects. On a limited track
+            // the spans are looked up `lookupLead` ahead: its media was placed
+            // that much early, and the limiter's delay brings it back (AU-23).
+            // The head stages (pick, EQ, hum) run before the noise reducer, so
+            // on a noise-reduced track they look `headLead` further ahead, and
+            // a run ends at a cut of either lookup (AU-34). An automated
+            // span's run takes its settings at its anchor on the absolute
+            // grid and ends at a grid boundary or a point (AU-87), the
+            // head's included; pan then moves per sample. Lookups and the
+            // lengths they answer are timeline frames, turned into samples
+            // by `step`.
+            var offset = 0
+            while offset < frames {
+                let moved = step == 1 ? offset : Int(Double(offset) * step)
+                let rest = frames - offset
+                let ahead = step == 1 ? rest : Int((Double(rest) * step).rounded(.up)) + 1
+                func samples(_ timeline: Int) -> Int {
+                    step == 1 ? timeline : min(rest, max(1, Int((Double(timeline) / step).rounded(.up))))
+                }
+                let at = start + track.lookupLead + ticks(frames: moved)
+                let run = self.run(from: at, remaining: ahead)
+                var length = samples(run.length)
+                var params = run.dsp
+                var head: AudioClipDSP?
+                var panRamp: AudioPanRamp?
+                let lookup = gridBase + Int64(moved) + leadFrames(track.lookupLead)
+                if let index = run.span, let automation = track.spans[index].automation {
+                    let control = automation.control(
+                        atFrame: lookup, spanStart: track.spans[index].start, rate: sampleRate)
+                    (params, panRamp) = (control.settings, control.pan)
+                    panRamp?.step = step
+                    length = min(length, samples(control.frames))
+                }
+                if track.headLead != 0 {
+                    let headRun = self.run(from: at + track.headLead, remaining: ahead)
+                    length = min(length, samples(headRun.length))
+                    head = headRun.dsp
+                    if let index = headRun.span, let automation = track.spans[index].automation {
+                        let control = automation.control(
+                            atFrame: lookup + leadFrames(track.headLead),
+                            spanStart: track.spans[index].start, rate: sampleRate)
+                        head = control.settings
+                        length = min(length, samples(control.frames))
+                    }
+                }
+                guard length > 0 else { break }
+                aim(list, count: count, offset: from + offset)
+                channels.withUnsafeMutableBufferPointer { pointers in
+                    chain.process(
+                        UnsafeMutableBufferPointer(rebasing: pointers[0..<count]),
+                        frames: length, params: params, head: head, panRamp: panRamp,
+                        leveller: params.leveller.map {
+                            AudioLevellerRun(
+                                settings: $0, firstFrame: lookup, rate: sampleRate, step: step)
+                        })
+                }
+                offset += length
+            }
+        }
+        runTrackStage(list, count: count, from: from, frames: frames, place: place, step: step)
     }
 
     private func ticks(frames: Int) -> Ticks {
         Ticks(frames) * ReelTime.perSecond / sampleRate
     }
 
+    /// The tick of a place on the tap's grid, to the nearest.
+    private func ticks(place: Double) -> Ticks {
+        Ticks((place * Double(ReelTime.perSecond) / Double(sampleRate)).rounded())
+    }
+
     /// The track's compressor and limiter after the chain (spec §11 AU-153),
-    /// post-fader though the tap is not: frame `gridBase + i` is gained by the
-    /// envelope at grid frame `gridBase + i + L` — the timeline frame the
-    /// track's lead put there — the stage runs and delays it L frames, and
-    /// the result is divided by the envelope at `gridBase + i`, the frame it
-    /// now sits at (0 where E < 2⁻²⁰), so the fader downstream puts back
-    /// exactly what was taken off. L is the stage's latency in frames at the
-    /// tap's own rate, never the lead in ticks, so the ×E and the ÷E of one
-    /// sample are the same number at any rate.
+    /// post-fader though the tap is not: the sample at grid frame g is gained
+    /// by the envelope at `g + L` — the timeline frame the track's lead put
+    /// there — the stage runs and delays it L frames, and the result is
+    /// divided by the envelope at g, the frame it now sits at (0 where
+    /// E < 2⁻²⁰), so the fader downstream puts back exactly what was taken
+    /// off. L is the stage's latency in frames at the tap's own rate, never
+    /// the lead in ticks, so the ×E and the ÷E of one sample are the same
+    /// number at any rate. In a stretch that is scaled after the tap both
+    /// follow the samples' own places, L of them on (AU-170).
     private func runTrackStage(
-        _ list: UnsafeMutableAudioBufferListPointer, count: Int, frames: Int, gridBase: Int64
+        _ list: UnsafeMutableAudioBufferListPointer, count: Int, from: Int, frames: Int,
+        place: Double, step: Double
     ) {
         guard let stage = trackStage, let dynamics = track.dynamics else { return }
-        let latency = Int64(stage.latency(dynamics.settings))
+        let latency = stage.latency(dynamics.settings)
         var offset = 0
         while offset < frames {
             let length = min(stageFrames, frames - offset)
-            let first = gridBase + Int64(offset)
-            for index in 0..<count {
-                channels[index] = list[index].mData?
-                    .assumingMemoryBound(to: Float.self).advanced(by: offset)
-            }
+            let first = place + Double(offset) * step
+            aim(list, count: count, offset: from + offset)
             ahead.withUnsafeMutableBufferPointer { gains in
                 guard let e = gains.baseAddress else { return }
-                dynamics.envelope.fill(
-                    e, frames: length, fromFrame: first + latency, rate: sampleRate)
+                var at = clock.place(latency, after: first)
+                var done = 0
+                while done < length {
+                    let next = clock.stretch(from: at, samples: length - done)
+                    dynamics.envelope.fill(
+                        e + done, frames: next.samples, from: next.start, step: next.step,
+                        rate: sampleRate)
+                    done += next.samples
+                    at = next.end
+                }
                 for index in 0..<count {
                     guard let data = channels[index] else { continue }
                     vDSP_vmul(data, 1, e, 1, data, 1, vDSP_Length(length))
@@ -369,7 +474,8 @@ final class AudioTapContext {
             }
             behind.withUnsafeMutableBufferPointer { gains in
                 guard let e = gains.baseAddress else { return }
-                dynamics.envelope.fill(e, frames: length, fromFrame: first, rate: sampleRate)
+                dynamics.envelope.fill(
+                    e, frames: length, from: first, step: step, rate: sampleRate)
                 for index in 0..<count {
                     guard let data = channels[index] else { continue }
                     for i in 0..<length {
@@ -429,91 +535,5 @@ final class AudioTapContext {
             }
         }
         return nil
-    }
-}
-
-/// Builds the `MTAudioProcessingTap` for one composition audio track.
-enum AudioTap {
-    /// nil when the track needs no processing AND is not being metered, or
-    /// when MediaToolbox refuses to make a tap — in which case the track plays
-    /// and exports unprocessed and unmetered, which is the old behaviour
-    /// rather than a failed build.
-    ///
-    /// A `meter` alone is enough to earn a tap: a metering build wants a level
-    /// from every audio track, including the ones no clip has asked anything
-    /// of. That tap builds no chain and touches no sample — it fetches its
-    /// source audio, hands it straight on, and measures it.
-    ///
-    /// An `isolation` with spans earns one too (spec §11 AU-53); an empty one
-    /// — every render still pending — does not, so the clip plays dry
-    /// through exactly the path it had.
-    static func make(
-        for track: AudioTrackDSP?, isolation: AudioIsolationTrack?, meter: LevelMeterSink?
-    ) -> MTAudioProcessingTap? {
-        let track = track ?? .inert
-        guard track.isActive || !(isolation?.isEmpty ?? true) || meter != nil else { return nil }
-        // Retained here, released in `finalize` (or below, if no tap is made):
-        // the tap owns the context and outlives every Swift reference to it.
-        let context = Unmanaged.passRetained(
-            AudioTapContext(track: track, isolation: isolation, meter: meter)).toOpaque()
-        var callbacks = MTAudioProcessingTapCallbacks(
-            version: kMTAudioProcessingTapCallbacksVersion_0,
-            clientInfo: context,
-            init: { _, clientInfo, storageOut in storageOut.pointee = clientInfo },
-            finalize: { tap in
-                Unmanaged<AudioTapContext>
-                    .fromOpaque(MTAudioProcessingTapGetStorage(tap)).release()
-            },
-            prepare: { tap, maxFrames, format in
-                let context = Unmanaged<AudioTapContext>
-                    .fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-                context.prepare(
-                    channelCount: Int(format.pointee.mChannelsPerFrame),
-                    sampleRate: format.pointee.mSampleRate, maxFrames: Int(maxFrames),
-                    formatFlags: format.pointee.mFormatFlags,
-                    bitsPerChannel: format.pointee.mBitsPerChannel)
-            },
-            unprepare: { tap in
-                Unmanaged<AudioTapContext>
-                    .fromOpaque(MTAudioProcessingTapGetStorage(tap))
-                    .takeUnretainedValue().unprepare()
-            },
-            process: { tap, numberFrames, _, bufferListInOut, numberFramesOut, flagsOut in
-                let context = Unmanaged<AudioTapContext>
-                    .fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-                var timeRange = CMTimeRange()
-                // The source audio must be fetched even when nothing will be
-                // done to it: this call is what hands the buffer on.
-                guard MTAudioProcessingTapGetSourceAudio(
-                    tap, numberFrames, bufferListInOut, flagsOut, &timeRange,
-                    numberFramesOut) == noErr
-                else {
-                    numberFramesOut.pointee = 0
-                    return
-                }
-                // `MTAudioProcessingTapFlags` is a plain bit field, not an
-                // `OptionSet`: the header declares it `uint32_t`.
-                let startOfStream =
-                    flagsOut.pointee & MTAudioProcessingTapFlags(
-                        kMTAudioProcessingTapFlag_StartOfStream) != 0
-                // Source audio has a duration; the player's filler has none
-                // (zero while paused or at a seek, not numeric before the
-                // first buffer), measured for AU-161.
-                context.process(
-                    bufferListInOut, frames: Int(numberFramesOut.pointee),
-                    time: timeRange.start, startOfStream: startOfStream,
-                    sourced: timeRange.duration.isNumeric && timeRange.duration.value > 0)
-            })
-
-        var tap: MTAudioProcessingTap?
-        guard MTAudioProcessingTapCreate(
-            kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PreEffects,
-            &tap) == noErr
-        else {
-            // The context was retained for a tap that does not exist.
-            Unmanaged<AudioTapContext>.fromOpaque(context).release()
-            return nil
-        }
-        return tap
     }
 }

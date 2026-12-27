@@ -206,8 +206,9 @@ extension CompositionBuilder {
                     usesNoiseReduction: trackDSP?.usesNoiseReduction ?? false,
                     usesLimiter: trackDSP?.usesLimiter ?? false,
                     usesTrackLimiter: (trackDSP?.trackLead ?? 0) > 0)
+                var retimed: [AudioRetimedSpan] = []
                 if try !fillSilence(track, for: family) {
-                    try fill(
+                    retimed = try fill(
                         track, segments: family.segments, mediaType: .audio, urls: urls,
                         reverse: reverse, assets: &assets, reversedAssets: &reversedAssets,
                         shift: shift, ramps: ramps, processed: processed)
@@ -222,12 +223,13 @@ extension CompositionBuilder {
                     meters.append(
                         LevelMeterTrack(
                             id: family.id, ramps: planTrack.ramps, sounding: family.sounding,
-                            sink: sink))
+                            sink: sink, retimed: !retimed.isEmpty))
                 }
                 inputParameters.append(
                     audioParameters(
                         for: track, segments: family.segments, ramps: planTrack.ramps,
-                        onset: onset, dsp: trackDSP, isolation: isolation, meter: sink))
+                        onset: onset, dsp: trackDSP, isolation: isolation, meter: sink,
+                        retimed: retimed))
             }
         }
         return (inputParameters, meters, owners)
@@ -262,7 +264,7 @@ extension CompositionBuilder {
     static func audioParameters(
         for track: AVMutableCompositionTrack, segments: [PlanSegment], ramps: [PlanRamp]?,
         onset: Ticks?, dsp: AudioTrackDSP?, isolation: AudioIsolationTrack? = nil,
-        meter: LevelMeterSink?
+        meter: LevelMeterSink?, retimed: [AudioRetimedSpan] = []
     ) -> AVAudioMixInputParameters {
         let parameters = AVMutableAudioMixInputParameters(track: track)
         if let pitch = segments.compactMap({ $0.pitch }).first {
@@ -278,7 +280,7 @@ extension CompositionBuilder {
                 fromStartVolume: Float(leg.from), toEndVolume: Float(leg.to),
                 timeRange: CMTimeRange(start: time(leg.start), duration: time(leg.duration)))
         }
-        if let tap = AudioTap.make(for: dsp, isolation: isolation, meter: meter) {
+        if let tap = AudioTap.make(for: dsp, isolation: isolation, meter: meter, retimed: retimed) {
             parameters.audioTapProcessor = tap
         }
         return parameters

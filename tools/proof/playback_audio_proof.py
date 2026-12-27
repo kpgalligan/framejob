@@ -66,7 +66,7 @@ MUTANTS = {
         ".first",
         "", ["N1", "N2"]),
     "always-sounding": (
-        "LevelMeter.swift", "sounding.contains { $0.contains(t) }", "true",
+        "LevelMeterTrack.swift", "sounding.contains { $0.contains(t) }", "true",
         ["M1", "M2", "M4"]),
     "plan-track-spans": (
         "CompositionBuilder+AudioTracks.swift", "sounding: family.sounding",

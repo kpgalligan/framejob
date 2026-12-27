@@ -250,9 +250,11 @@ struct AudioPanRamp: Equatable {
     /// The run's first lookup frame, and ticks per frame at the tap's rate.
     let firstFrame: Int64
     let ticksPerFrame: Double
+    /// Timeline frames per sample (`AudioTapClock`, AU-170).
+    var step = 1.0
 
     func pan(sample i: Int) -> Double {
-        let tick = Double(firstFrame + Int64(i)) * ticksPerFrame
+        let tick = (Double(firstFrame) + Double(i) * step) * ticksPerFrame
         let width = toTick - fromTick
         let f = width > 0 ? min(max((tick - fromTick) / width, 0), 1) : 0
         return from + (to - from) * f

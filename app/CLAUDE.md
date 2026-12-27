@@ -3288,7 +3288,12 @@ the key map behind it.
   taps and the box sum as element-wise vDSP, never scalar loops, which miss
   the tap's real-time deadline in the Debug app's `-Onone` build). A track
   whose clips ask for none is bit-identical. `AudioTap.swift` is the tap
-  (`AudioTapContext`, `AudioTap.make`); `AudioTapSchedule.swift` is what a
+  (`AudioTapContext`; `AudioTap.make` in `AudioTap+Make.swift`), which walks a
+  block in stretches of one speed (`AudioTapClock.swift`, spec §11 AU-170: a
+  constant speed with Keep pitch on is scaled AFTER the tap, so its samples are
+  not timeline frames; `CompositionBuilder.fill` answers the spans it scaled,
+  never the block's own reported duration, which is the inverse);
+  `AudioTapSchedule.swift` is what a
   track's tap is told when the composition is built (`AudioDSPSpan`,
   `AudioTrackDSP`, `AudioDSPParameters`, `AudioDSPSource`), a pure move out of
   it (road map "audio" AP0). `AudioAutomation.swift` (road map "audio" AP8b,
@@ -4183,7 +4188,10 @@ free.
   release publish; the drain detects an overwrite rather than waiting); a
   buffer with no duration (the player's filler while paused and at a seek)
   is written as a MARK, its frame and length and no samples (AU-161).
-  `LiveLoudness.swift` (+`Sum`) drains every ring on the meter's 30 Hz tick
+  `LevelMeterTrack.swift` is one metered track (its envelope, `sounding`,
+  whether any of it is `retimed`). `LiveLoudness.swift` (+`Sum`, +`Retimed`: a
+  chunk read before a speed change, fitted to the frames it covers, AU-170)
+  drains every ring on the meter's 30 Hz tick
   (the timer is in `.common` modes) and sums the tracks by frame × envelope
   into a `LoudnessMeter`, measured only at ×1, with `manual`, `jump` and
   `overrun` resets; a track still on the old position after a seek drops

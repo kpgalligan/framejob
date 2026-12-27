@@ -413,3 +413,55 @@ It is new because [`audio-4.md`](audio-4.md) had reached the spec's ~500-line sp
   skipped; (e) Match through its sheet, "… 10.6 LU short of the reference's −15.9 LUFS, …"), and
   red 3/9 on a Debug build with `land`'s post disabled, every leg's foot empty. The mutants' and
   the Release run's scores are `tools/proof/README.md`'s. Manual check SE-47 is how it reads.
+- **AU-170 — A tap's block is placed on the timeline by the clip's speed (#834, 2026-12-25; amends
+  AU-54, AU-70, AU-72, AU-87, AU-153 and AU-162).** (Asked for by the owner, with the meter's
+  approximate reading. Recorded before the code.) A LIVE retimed segment (a constant speed with
+  Keep pitch on) is scaled by AVFoundation after the tap (AU-162), so a block of n samples there
+  covers n ÷ speed of timeline. The tap counted every block as n frames of it. Measured on Release
+  with 4,096-frame preview blocks:
+  - **The preview's chain started again.** Under about ×0.46 the next block begins more than
+    `seekTolerance` past where the last was thought to end, so it read as a seek and the noise
+    reducer, compressor and limiter were reset: 8 of 11 blocks at ×0.25. An export's first block is
+    4,096 frames and the rest are small, so an export was reset once, 0.2 to 0.34 s in.
+  - **The live meter summed the wrong frames.** Above ×1 it dropped what overlapped and joined the
+    rest with steps, which read as peaks (V17 (h): +0.25 dBTP from a tap holding −1); below ×1 the
+    holes were silence (×0.5: 2.5 LU low), and under about ×0.46 every block was a `jump`, so it
+    showed nothing.
+  - **Settings moved in steps.** An automated setting ran at the wrong rate inside a block and
+    caught up at the next; a cut inside a block changed settings at the wrong sample.
+  (a) **The rule.** `fill` answers the spans it scaled, and the tap is given them
+  (`AudioTapClock`): a block is walked in stretches of one speed, each sample's timeline place
+  exact from the span's own two lengths. The block's own reported duration is not used:
+  AVFoundation gives n × speed there, the inverse (×2 answers 171 ms for 43). The next block's
+  start was predicted within half a frame in 20,020 of 20,023 logged blocks across three cuts of
+  speed, and within one frame in the rest.
+  (b) **What reads it.** Where the last block ended (so a seek is a seek), the span and automation
+  lookups, the pan and leveller per sample, the track envelope's ×E and ÷E (E at the place the
+  sample will leave the stage, L samples on), the isolation crossfade (×1 spans only) and the
+  meter's copy. A track with no such span runs the code it ran, to the same bytes. The leads
+  (AU-23, AU-34) stay in timeline ticks, so at another speed the audio is misplaced by the leads'
+  difference, as before.
+  (c) **The meter is approximate there, and says so.** What it is handed is the sound BEFORE the
+  speed change. Each stretch goes into the ring with the frames it covers, and the reader fits it
+  to them (`LiveLoudness+Retimed.swift`): whole pieces at their own pitch, the first and last at
+  the stretch's own ends so blocks join as they were, crossfaded over 64 frames at equal gain,
+  which cannot lift a held peak; a chunk too short for whole pieces takes shorter ones. A
+  varispeed resample was dropped: it moves the pitch, and with it the K-weighting. The footer names Keep pitch speed changes as approximate, beside AU-153's
+  track dynamics, and `loudness_meter` answers `speeds_approximate`. Reading the sound after the
+  change was not possible (one tap per input, before the scaled edit); showing "—" was the other
+  choice, and would have left most edited talk with no reading.
+  (d) **A slow clip's tap runs ahead.** The player holds about four blocks of each track ready
+  whatever they cover, so at ×0.25 that track leads the others by 1.2 s. `liveWindow` is lengthened
+  by what a block covers and `stallLag` by five of them, while any of a track's last eight blocks
+  was retimed: the reading stays live between blocks and past the clip's end, and a track beside it
+  is waited for, not taken as stalled. A track's first chunk is judged by the same lead: the start
+  of a play beside a slow clip, and an edit's rebuild under one, join the measurement (AU-72).
+  A limit, and not the meter's: after a pause macOS can play a slowed clip beside another track
+  from the wrong place (#835, measured with none of Frame Job's code in the path), and the meter reads
+  what is played, as a `jump`. No allowance is made for it here.
+  (e) **What it reads against the export** (Release, the owner's recording, 9 s, no effects):
+  ×0.25 +0.15 LU, ×0.4 +0.14, ×0.5 +0.15, ×1.5 +0.8, ×3 +2.0. The speed change itself takes the
+  level off a sped-up clip, after the tap; its true peak is up to 5 dB under the meter's.
+  Proof: `audio_ap7_proof.py` T19–T24, L5 and L6, `audio_ap6_proof.py` V17 (h).
+  Twenty-eight mutants, over the usual ten: ten are regressions a review of this change made by hand
+  and found green, three hold what a second one found, and each has its row.

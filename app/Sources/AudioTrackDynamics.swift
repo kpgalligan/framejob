@@ -112,6 +112,13 @@ struct AudioTrackEnvelope: Equatable {
 
     /// `out[i]` = E at frame `fromFrame + i` at `rate` frames per second.
     func fill(_ out: UnsafeMutablePointer<Float>, frames: Int, fromFrame: Int64, rate: Ticks) {
+        fill(out, frames: frames, from: Double(fromFrame), step: 1, rate: rate)
+    }
+
+    /// `out[i]` = E at timeline frame `from + i × step` (`AudioTapClock`, AU-170).
+    func fill(
+        _ out: UnsafeMutablePointer<Float>, frames: Int, from: Double, step: Double, rate: Ticks
+    ) {
         guard frames > 0 else { return }
         guard !legs.isEmpty, rate > 0 else {
             out.update(repeating: 1, count: frames)
@@ -120,9 +127,9 @@ struct AudioTrackEnvelope: Equatable {
         let ticksPerFrame = Double(ReelTime.perSecond) / Double(rate)
         // The last leg starting at or before the first frame's tick, walked
         // forward from there: ticks only grow along the buffer.
-        var index = lastLeg(startingBy: Double(fromFrame) * ticksPerFrame)
+        var index = lastLeg(startingBy: from * ticksPerFrame)
         for i in 0..<frames {
-            let tick = Double(fromFrame + Int64(i)) * ticksPerFrame
+            let tick = (from + Double(i) * step) * ticksPerFrame
             while index + 1 < legs.count, Double(legs[index + 1].start) <= tick { index += 1 }
             out[i] = Float(value(at: tick, from: index))
         }

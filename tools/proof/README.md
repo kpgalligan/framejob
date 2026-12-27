@@ -27430,7 +27430,7 @@ I5 lag 0.000 with the old render pruned; I6 lag +0.007, floor 10.9 dB lower; I7 
 floor moved 0.00 dB and Keep pitch off sample for sample. `--mutants` 10/10 killed, each by its
 named row alone.
 
-## Road map "audio" AP7 — live loudness and true-peak metering (`audio_ap7_proof.py` T1–T18, L1–L4; twenty-one mutants; spec §11 AU-70…AU-78, AU-161)
+## Road map "audio" AP7 — live loudness and true-peak metering (`audio_ap7_proof.py` T1–T24, L1–L6; forty-nine mutants; spec §11 AU-70…AU-78, AU-161, AU-170)
 
 The live loudness meter (`LiveLoudness.swift`, `LiveLoudness+Sum.swift`) rebuilds the true mix on
 the main thread from each tap's `MixRing` (`LevelMeter.swift`) and measures it with the
@@ -27460,8 +27460,14 @@ signal is split over three tracks at 0.5, 0.3 and 0.2 under unity envelopes.
 | T16 | a 0.3 s and a 1 s gap between two clips on one track, and on one of two tracks: no reset, frames fed = to − from, I within 0.01 LU of the reference with silence in the gap |
 | T17 | the tap (AU-161, #405): a 4,096-frame buffer of non-silent samples through `AudioTapContext.process` with `sourced: false` (the player's filler: no duration) drains as one mark — its frame, its length, no samples, not an overrun; a sourced buffer drains as audio with its samples; a buffer with no time, filler or not, drains nothing; 63 fillers at one frame and then audio drain as 63 marks and the audio with no overrun |
 | T18 | marks in the sum (AU-161), as the player was measured to deliver them: (a) a seek — each track's fillers of the old position, track 1's at the seek's frame, and in a later tick track 2's stale filler, its own at the seek's frame and track 1's first audio, the audio 3,072 and 4,096 frames past the seek — resets once (`jump`), `from_frame` the first audio, frames fed = to − from, I within 0.01 LU of the reference with track 2 silent until its own first frame; (b) pause and continue — a stop with a buffer per track never summed, three fillers at each stream's end, audio 3,072 and 7,167 frames on — and (c) a long pause, 63 fillers a track drained by a second stop, audio 3,072 and 2,560 frames on: no reset, `from_frame` kept, frames fed = to − from, I within 0.01 LU of the reference with silence from the reached frame to the audio; (d) a stop, then audio 5,375 frames past the stream with no filler: a `jump`; (f) a seek 20 s on while paused, its two marks a track drained by a second stop, the same seek just before the first stop, and a seek 2 s back while paused, each with audio 3,072 and 4,096 frames past the marks: no reset at the stop, then one `jump`, `from_frame` the first audio, frames fed = to − from, I within 0.01 LU of the reference with track 2 silent until its own first frame; (g) a tick at rate 0 that takes 8,192 frames a track rendered ahead, then three fillers where the stream stands and audio 3,072 and 2,560 frames on: no reset, as (b); (e) ×2 for a second and two stops, and a stop and then ×2, each then ×1 where the stream stands: a `jump` |
+| T19 | (AU-170) `AudioTapClock` over ×1, ×0.5, ×2, ×0.1, ×1 against each sample's place worked out by hand, in blocks of 128, 1,000, 4,096 and 100,000 |
+| T20 | the noise reducer, compressor and limiter at ×0.1 to ×8 in 4,096-sample blocks give the samples they give at ×1, and without the spans at ×0.1, ×0.25 and ×0.4 do not; a seek of 0.2, −0.68 or 3.6 s inside a ×0.25 clip is a fresh chain |
+| T21 | an action's pan and a leveller's gain at ×0.25, ×0.5 and ×2 are their place's, sample by sample, blocks of no usable time included |
+| T22 | a cut, between two speeds or at one, turns at its own sample; the channel pick's earlier cut on a noise-reduced track gives one output at 4,096 and 64; a track limiter at rest under a moving envelope is a pure delay across a change of speed; an isolated ×1 clip beginning inside a block after a slow one plays its own samples |
+| T23 | the meter, each block handed over four ahead as the player does: a tone at ×0.1 to ×8, six speeds on one track at 48 and 44.1 kHz, cuts off the frame grid into ×0.1, a limiter's peaks through the joins, a short chunk's bright sound, every length of chunk, a ×1 track beside a slow clip and past its end, the start of a play beside one, an edit under one, a filler's length |
+| T24 | `CompositionBuilder.fill` answers the span it scaled and no other; the column's note names what is approximate |
 
-`--mutants` runs twenty-one, each a replacement in a copied `app/Sources` (its anchor asserted once),
+`--mutants` runs forty-nine, each a replacement in a copied `app/Sources` (its anchor asserted once),
 scored killed when its named row fails:
 
 | Mutant | Edit | Must fail |
@@ -27487,9 +27493,15 @@ scored killed when its named row fails:
 | `stop-adopts-a-seek` | a stop takes whatever it drains as the track's stream, a seek's mark too (the diff read's finding) | T18 |
 | `tick-at-rest-drops-its-drain` | a tick at rate 0 stops without what it drained, so the stream does not move past it | T18 |
 | `resume-through-another-rate` | playing at another rate does not end a track's resuming | T18 |
+| `speed-upside-down`, `edge-not-crossed` | a span's stretch, and the sample that crosses its end | T19 |
+| `block-counted-as-frames`, `never-a-seek-when-slow` | the next block of a slow clip read as a seek, as before AU-170; a real one missed | T20 |
+| `pan-by-the-sample`, `leveller-by-the-sample`, `looked-up-by-the-sample`, `untimed-block-in-frames` | samples counted as timeline frames | T21 |
+| `block-of-one-speed`, `envelope-ahead-in-frames`, `cut-in-timeline-frames`, `head-cut-dropped`, `isolated-from-the-block` | what changes inside a block | T22 |
+| `meter-told-samples`, `joined-with-a-step`, `lump-reads-as-stopped`, `lump-stalls-the-others`, `lump-forgotten-at-the-cut`, `first-chunk-is-a-jump`, `lead-lost-in-a-rebuild`, `any-first-chunk-joins`, `filler-counted-as-frames`, `hole-at-the-cut`, `short-chunk-repeated`, `one-chunk-a-block`, `clock-at-48-khz` | what the meter is handed and how long it waits | T23 |
+| `scaled-not-told`, `speeds-not-said` | the builder's answer; the note | T24 |
 
 **With a socket** (`python3 tools/proof/audio_ap7_proof.py <dir>/agent.sock`, an instance
-`proof_app.py launch` started), L1–L4 drive the real player through `play_preview` and the dev
+`proof_app.py launch` started), L1–L6 drive the real player through `play_preview` and the dev
 tool `loudness_meter`. The project: a 10 s stereo tone (440/660 Hz, a 1 s fade-in) on track 1,
 mono pink noise on track 2 as two clips with a 0.4 s gap at 3.0–3.4 s (ffmpeg fixtures under
 `work/audio-ap7/`). L1 resets, plays 8 s at ×1 from 0, exports `audio_wav` and measures the
@@ -27499,12 +27511,16 @@ export over `[from_frame, to_frame)` with `phase5_proof.py`'s BS.1770-4 (K-weigh
 resets, plays 4 s from 4 s with `seek_to` 1 s: `resets` +1, `jump`, and I within 0.01 LU of L1's
 export over `[from_frame, to_frame)`, 1.5 s or more (AU-161). L3 resets and plays 2 s twice
 from 1 s, and a third time after 6 s paused (AU-161): no reset, `from_frame` kept; then `set_playhead` to 6 s while paused and a fourth play: `resets` +1, `jump`, `from_frame` within 0.5 s past 6 s (a guard: the player did not reach T18 (f)'s defect by this sequence, so `stop-adopts-a-seek` built into a Debug app passed it too, 2026-11-11; T18 (f) is the row that fails). L4: the tool listed with `reset` described, and the
-instance's log holds no `Frame Job: ` line. Needs ffmpeg.
+instance's log holds no `Frame Job: ` line. L5 (AU-170): pink noise alone at ×0.25, ×0.4, ×0.5 and
+×1.5 with Keep pitch on reads within 0.6 LU and 1 dB of itself at ×1, with no reset. L6: the noise
+at ×1 beside the same 40 dB down at ×0.25, ×0.1 and ×0.5 reads within 0.3 LU of itself alone, with no
+reset. Needs ffmpeg. Run it on a quiet machine: beside three probe builds the player stalled
+and L3, L5 and L6 failed on ×1 sound too.
 
 ```sh
-python3 tools/proof/audio_ap7_proof.py --probe             # T1–T18
-python3 tools/proof/audio_ap7_proof.py --probe --mutants   # 21 mutants, about 50 minutes (`--only a,b` for some)
-python3 tools/proof/audio_ap7_proof.py <dir>/agent.sock    # L1–L4
+python3 tools/proof/audio_ap7_proof.py --probe             # T1–T24
+python3 tools/proof/audio_ap7_proof.py --probe --mutants   # 49 mutants, about 2 hours (`--only a,b` for some)
+python3 tools/proof/audio_ap7_proof.py <dir>/agent.sock    # L1–L6
 ```
 
 **What the player taught the instrument (Debug, 2026-10-30).** The first L2/L3 runs failed: a
@@ -34832,5 +34848,35 @@ with the app of 6435b464. Beside it: `phase3_proof.py` 125/125, `phase4_proof.py
 `input_fixes_proof.py` 24/24, `co9_proof.py` 12/12, `cu9b_proof.py` 11/11, `switch_speaker_proof.py` 16/16,
 `vr6_proof.py` 7/7, `filler_sheet_proof.py` 15/15, `docs_bugs_c4_proof.py` 41/41, `ai_docs_c3_proof.py`
 10/10. `audio_sync_proof.py` 46/54, its eight red rows wanting the owner's recordings, with
-`before-zero-dropped` and `neighbour-dropped` killed. Red without the change too: `silence2_proof.py`
+`before-zero-dropped` and `neighbour-dropped` killed. With the recordings in place,
+on the same Release app: 54/54. Red without the change too: `silence2_proof.py`
 97/100 (#833), `silence2_probe.py` 74/75 (#830) and the six of #834. `make gate` PASS.
+
+## #834 — a clip AVFoundation scales after the tap, and a freeze frame's export that differs from run to run (`audio_ap5_proof.py` I11)
+
+I11 compared two exports byte for byte and failed about one run in three. The project was not the
+cause: its movie's sound resumes after the still through a 25 ms volume ramp, and AVFoundation
+renders such a ramp more than one way. Measured with none of Frame Job's code in the path (a
+composition, a ramp and an `AVAssetReaderAudioMixOutput`, read 60 times): two different outputs from
+uncompressed sound and three from AAC, and one with no ramp. In I11's exports the runs differ in 248
+samples between frames 240780 and 241189, by 2 LSB of 16 bits at most.
+
+I11 now holds every sample equal outside that ramp, and the ramp's within 2 LSB. Recorded
+2026-12-25 on Release, `--instance --only I11` six times: green each time, and three of the six met
+the difference.
+
+**V17 (h)** was the live meter's fault, not the limiter's (spec §11 AU-170; the rows are
+`audio_ap7_proof.py` T19–T24, L5 and L6 above). Recorded 2026-12-26 on Release: `audio_ap7_proof.py`
+24/24 with its forty-nine mutants killed, and 6/6 live three times on a quiet machine; the app before
+the change fails L5 (14 and 20 resets and no reading at ×0.25 and ×0.4) and L6. `audio_ap6_proof.py`
+102/102, V17 (h)'s tap at −1.0000 dBTP. Beside it: `audio_ap4_probe.py` 11/11, `audio_ap4_proof.py` 30/30,
+`audio_ap5_proof.py` 37/37, `audio_ap6_probe.py` 17/17, `audio_ap6b_probe.py` 18/18, `audio_ap6b_proof.py`
+35/35, `audio_ap8b_proof.py` 17/17, `audio_ap10_proof.py` 16/16, `audio_ap10b_proof.py` 12/12,
+`audio_ap10c_proof.py` 13/13, `audio_ap11_proof.py` 13/13, `audio_ap12_proof.py` 16/16, `eq_probe.py` 12/12,
+`eq_proof.py` 33/33, `limiter_probe.py` 9/9, `limiter_proof.py` 19/19, `voice_proof.py` 51/51,
+`playback_audio_proof.py` 9/9, `loudness_normalize_proof.py` 37/37, `phase5_chrome.py` 81/81,
+`audio_sync_proof.py` 54/54. `retimed_audio_proof.py` 12/13, its A3 red without the change too (#834).
+
+An export of a clip nothing scales is the same bytes as before. One slower than about ×0.46 with Keep
+pitch on differs from 0.1 s in, where its effects were once started again; one at ×1.5, in its last
+65 ms.

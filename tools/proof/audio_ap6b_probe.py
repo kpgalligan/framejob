@@ -213,8 +213,8 @@ MUTANTS = [
     ("M14 memo-ignores-speech", "L6", [
         (LEVELS, "entry.speech == entry.media.flatMap({ snapshot.media($0)?.speech }),", "true,")]),
     ("M15 gain-run-relative", "L4", [
-        (STAGE, "let tick = Double(firstFrame + Int64(i)) * ticksPerFrame",
-         "let tick = Double(Int64(i)) * ticksPerFrame")]),
+        (STAGE, "let tick = (Double(firstFrame) + Double(i) * step) * ticksPerFrame",
+         "let tick = Double(i) * step * ticksPerFrame")]),
     ("M17 no-detection-pending", "L6", [
         (LEVELS, ": .unmeasurable(reason: noSpeechDetection)", ": .pending(what: \"speech\")")]),
     # #413: the curves keyed by the whole plan text, automation included.

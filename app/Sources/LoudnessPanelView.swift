@@ -23,10 +23,24 @@ final class LoudnessPanelView: NSView {
         "The mix as the preview plays it, with track compressors and limiters approximate, "
         + "before the export's loudness and master limiter."
 
+    /// A build with a clip at a constant speed that keeps its pitch, and one
+    /// with both (spec §11 AU-170).
+    static let speedsApproximateNote =
+        "The mix as the preview plays it, with Keep pitch speed changes approximate, "
+        + "before the export's loudness and master limiter."
+    static let bothApproximateNote =
+        "The mix as the preview plays it, with track dynamics and Keep pitch speed changes "
+        + "approximate, before the export's loudness and master limiter."
+
     /// The footer's sentence for a reading: off speed, approximate, or pre-master.
     static func footerNote(_ reading: LiveLoudnessReading) -> String {
-        reading.offSpeed
-            ? offSpeedNote : reading.tracksApproximate ? approximateNote : preMasterNote
+        if reading.offSpeed { return offSpeedNote }
+        switch (reading.tracksApproximate, reading.speedsApproximate) {
+        case (true, true): return bothApproximateNote
+        case (true, false): return approximateNote
+        case (false, true): return speedsApproximateNote
+        case (false, false): return preMasterNote
+        }
     }
 
     private let content = NSView()
