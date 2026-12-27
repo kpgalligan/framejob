@@ -27510,11 +27510,11 @@ export over `[from_frame, to_frame)` with `phase5_proof.py`'s BS.1770-4 (K-weigh
 `resets` unchanged by the gap, `last_reset` `manual`, `measuring` false after the play. L2
 resets, plays 4 s from 4 s with `seek_to` 1 s: `resets` +1, `jump`, and I within 0.01 LU of L1's
 export over `[from_frame, to_frame)`, 1.5 s or more (AU-161). L3 resets and plays 2 s twice
-from 1 s, and a third time after 6 s paused (AU-161): no reset, `from_frame` kept; then `set_playhead` to 6 s while paused and a fourth play: `resets` +1, `jump`, `from_frame` within 0.5 s past 6 s (a guard: the player did not reach T18 (f)'s defect by this sequence, so `stop-adopts-a-seek` built into a Debug app passed it too, 2026-11-11; T18 (f) is the row that fails). L4: the tool listed with `reset` described, and the
+from 1 s, and a third time after 6 s paused (AU-161): no reset, `from_frame` kept; then `set_playhead` to 4 s while paused and a fourth play: `resets` +1, `jump`, `from_frame` within 0.5 s past 4 s (6 s until #835, which is a jump only when the plays before it reached 7.0 s: a run reached 6.9; a guard: the player did not reach T18 (f)'s defect by this sequence, so `stop-adopts-a-seek` built into a Debug app passed it too, 2026-11-11; T18 (f) is the row that fails). L4: the tool listed with `reset` described, and the
 instance's log holds no `Frame Job: ` line. L5 (AU-170): pink noise alone at ×0.25, ×0.4, ×0.5 and
 ×1.5 with Keep pitch on reads within 0.6 LU and 1 dB of itself at ×1, with no reset. L6: the noise
 at ×1 beside the same 40 dB down at ×0.25, ×0.1 and ×0.5 reads within 0.3 LU of itself alone, with no
-reset. Needs ffmpeg. Run it on a quiet machine: beside three probe builds the player stalled
+reset, and so it does after four more plays of 1.3 s that each go on from a pause (AU-171). Needs ffmpeg. Run it on a quiet machine: beside three probe builds the player stalled
 and L3, L5 and L6 failed on ×1 sound too.
 
 ```sh
@@ -34880,3 +34880,38 @@ the change fails L5 (14 and 20 resets and no reading at ×0.25 and ×0.4) and L6
 An export of a clip nothing scales is the same bytes as before. One slower than about ×0.46 with Keep
 pitch on differs from 0.1 s in, where its effects were once started again; one at ×1.5, in its last
 65 ms.
+
+## #835 — a pause after a slowed clip (`slow_resume_proof.py`, `slow_resume_probe.swift`; spec §11 AU-171)
+
+After a pause macOS can go on with a clip slowed inside the composition seconds from its place, when
+another audio track plays beside it. Measured first with none of Frame Job's code: an `AVPlayer` over
+an `AVMutableComposition`, a file whose samples say where they are and a tap per track, so a block's
+place can be scored against the playhead. What that taught the instrument:
+
+- **A block always agrees with its own label.** The whole block is misplaced, label and samples
+  together, so scoring one against the other finds nothing. Score it against the playhead.
+- **It is a matter of timing.** The same case went 0 of 8 and then 8 of 20. Twenty pauses a case, of
+  random lengths, is the least that says anything, and a short play says little: a clip that had
+  ended 3.9 s before the pause still went wrong, once enough of it had been played.
+- **The player reads ahead** by four or five blocks of each track, whatever they cover: a track at
+  ×0.25 is about 1.5 s past the playhead when all is well.
+
+`slow_resume_proof.py` starts no instance. Its probe drives the real `Playback` and the live meter
+over projects made from ops; its docstring lists the rows. Two things it needs: a `default.metallib`
+beside the probe (with no compositor the player stalls at every play after a seek), and a machine
+with nothing heavy on it.
+
+```sh
+python3 tools/proof/slow_resume_proof.py              # D1–D3, R1–R6, M1–M3
+python3 tools/proof/slow_resume_proof.py --mutants    # nineteen, about 9 minutes
+```
+
+Recorded 2026-12-27: 12/12, nineteen mutants killed (`late-block-kept` once its row put the slowed clip
+beside a ×1 track, where a late block does harm). On Release: `audio_ap7_proof.py` 6/6 live, L6 with
+its twelve plays from a pause, and 24/24; `audio_ap5_proof.py` 37/37, `audio_ap6_proof.py` 102/102,
+`audio_ap10_proof.py` 16/16, `audio_ap10c_proof.py` 13/13, `loudness_normalize_proof.py` 37/37,
+`playback_audio_proof.py` 9/9, `scope_playhead_probe.py` 16/16, `playhead_echo_probe.py` 34/34,
+`document_close_probe.py` 8/8; `retimed_audio_proof.py` 12/13 (A3, #834). In a Debug build that logged
+every block, with the fix off: 7 of 30 pauses wrong at ×0.25 and ×0.5; with it on, 0 of 30. Red with
+and without the change: `media_less_playback_probe.py` 19/32 and `playback_prefetch_proof.py` 12 to 14
+of 15 (#836). `make gate` PASS.

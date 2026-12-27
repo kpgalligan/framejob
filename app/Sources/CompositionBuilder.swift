@@ -45,6 +45,9 @@ struct BuiltComposition {
     /// AU-152) and what tells the meter it is approximate (AU-153). Every
     /// build carries it, metering or not.
     var trackDynamics: [UInt32: AudioTrackDynamicsSettings] = [:]
+    /// Where a pause can lose the player its place in the sound (spec §11
+    /// AU-171), in ticks: `Playback+SlowResume.swift` reads it.
+    var slowedSound: [Range<Ticks>] = []
 
     /// A copy whose read is every composition audio track owned by one of
     /// `tracks`, the timeline track ids one stem holds.
@@ -153,7 +156,7 @@ enum CompositionBuilder {
         let isolated = isolatedAudio(plan: plan, urls: urls, reverse: reverse, dsp: dsp)
         // A voiced clip's ready renders, in place of its isolation (AU-143).
         let voiced = voicedAudio(plan: plan, urls: urls, reverse: reverse, dsp: dsp)
-        let (inputParameters, meters, owners) = try withExtendedLifetime(rampAssets) {
+        let (inputParameters, meters, owners, retimed) = try withExtendedLifetime(rampAssets) {
             try addAudioTracks(
                 to: composition, plan: plan, urls: audioURLs, reverse: reverse, dsp: dsp,
                 metering: metering, assets: &audioAssets, reversedAssets: &reversedAssets,
@@ -216,7 +219,9 @@ enum CompositionBuilder {
             videoComposition: AVVideoComposition(configuration: videoConfiguration),
             videoConfiguration: videoConfiguration, audioMix: audioMix, planJSON: planJSON,
             meters: meters, output: plan.output, recipeKey: recipeKey, audioOwners: owners,
-            trackDynamics: dsp.trackDynamics.filter { Set(owners.values).contains($0.key) })
+            trackDynamics: dsp.trackDynamics.filter { Set(owners.values).contains($0.key) },
+            slowedSound: BuiltComposition.slowedSound(
+                in: retimed, audioTracks: inputParameters.count))
     }
 
     // MARK: - The media-less timeline

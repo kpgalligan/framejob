@@ -621,6 +621,12 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Answer:** does Keep pitch sound clean?
 - **Source:** #299, spec §11 SY-39, SY-40.
 
+**SE-14b — A slowed clip goes on from where it paused**
+- **Do:** on one track put a clip of speech at ×1, and on another a clip of different speech at ×0.5 with Keep pitch on. Play a few seconds in, press Space, press Space again, and do that ten times, some presses quick and some slow. Then do it once more a few seconds after the slowed clip has ended.
+- **Expect:** each time both voices go on from the words they stopped at, together, about half a second after the press, with no words skipped and no click.
+- **Answer:** does the slowed voice always go on from where it paused?
+- **Source:** #835, spec §11 AU-171 (`slow_resume_proof.py` reads where the player asks for its sound, not what is heard).
+
 **SE-15 — Importing many long files at once keeps sound playing**
 - **Do:** import 20 or more long audio files at once (File ▸ Add Media…, ⇧⌘I), then at once play a clip, and set a speed ramp on another clip and play it.
 - **Expect:** playback is heard, the ramp's sound arrives, and the waveforms fill in over time.

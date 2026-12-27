@@ -177,6 +177,32 @@ extension LiveLoudness {
             && start <= reached + Self.frames(Self.stallLag, rate) + lead
     }
 
+    /// The stop cleared the sound the player held (spec §11 AU-171), so each
+    /// track goes on from the playhead, `t`, and not from the end of what it
+    /// had delivered. Its stream is wound back there, or to where it next
+    /// sounds, and what follows is asked the rules as after any stop; none has
+    /// old sound left to wait out. With nothing measured no track has a stream
+    /// to go on from. Nothing is wound back when the playhead is further
+    /// behind the sum than a track can run ahead: a seek back just before the
+    /// stop, whose sound the meter never had, and the next play is the jump it
+    /// was.
+    func restarts(at t: Ticks) {
+        guard let rate, let reached else {
+            for lane in allLanes { lane.stream = nil }
+            return
+        }
+        let from = Self.frames(t..<t, rate: rate).lowerBound
+        guard from >= reached - Self.frames(Self.stallLag, rate) - lead - lump else { return }
+        for lane in allLanes {
+            // A block on its way as the stop came is the old stream's, never heard.
+            _ = lane.track.sink.ring.drain()
+            lane.awaiting = nil
+            if let stream = lane.stream, let owed = lane.firstSounding(from: from, rate: rate) {
+                lane.stream = min(stream, owed)
+            }
+        }
+    }
+
     func continues(_ start: Int64, after end: Int64, rate: Int) -> Bool {
         start >= end - Self.frames(Self.behindTolerance, rate)
             && start <= end + Self.frames(Self.aheadTolerance, rate)

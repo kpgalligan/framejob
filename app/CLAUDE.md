@@ -2557,7 +2557,7 @@ the key map behind it.
   the Camera Log section reads.
 
 **Playback and rendering.**
-- `Playback.swift` (+`Meter`, +`PreviewQuality`, +`Step`, +`Scope`, +`Prefetch`, +`Loop`) — one
+- `Playback.swift` (+`Meter`, +`PreviewQuality`, +`Step`, +`Scope`, +`Prefetch`, +`Loop`, +`SlowResume`) — one
   `AVPlayer` over the plan's composition; the transport, JKL, the rate KVO;
   a structural rebuild's item swap is covered by a hold (spec §11 #654, §7.6
   rule 3): `holds`, one `PreviewHold` per player layer (the editor's and,
@@ -2581,7 +2581,11 @@ the key map behind it.
   transport is not reversing, `actionAtItemEnd` is `.none`
   (`syncItemEndAction`), and the periodic observer or the item-end
   notification wraps it, the notification alone for a loop running past the
-  item (#466). **Only a seek someone ASKED for reports a time**:
+  item (#466). `+SlowResume` (spec §11 AU-171, #835): a play that came near a
+  slowed clip (`BuiltComposition.slowedSound`, two or more audio tracks) is
+  noted, and the rate KVO's stop then makes the player drop the sound it holds,
+  because macOS can go on with it seconds from its place
+  (`slow_resume_proof.py`). **Only a seek someone ASKED for reports a time**:
   `seek(to:)` is that door, and Playback's own RESTORES — the rebuild's item
   swap and re-seek, the paused refresh's round trip — go through `startSeek`
   silently and report once, only if they come to rest off the last reported
@@ -4198,7 +4202,9 @@ free.
   its stale buffers until it moves; a mark is asked the rules as silence
   and summed nowhere, and after a stop a track's audio that continues its
   own stream is a resume, not a move, the stream moved by what the stop
-  dropped only where that continues it (AU-161). While it is measuring,
+  dropped only where that continues it (AU-161); after a stop that cleared the
+  player's sound, `restarts(at:)` winds each track's stream back to the
+  playhead, so the next play is a resume too (AU-171). While it is measuring,
   `Playback.meterReading()` answers its bars (the mix's last 100 ms), else
   `LevelMeterTrack.mix`. `LoudnessPanelView.swift` is View ▸ Loudness
   Meter's 132 pt column and `EditorViewController+Loudness.swift` its

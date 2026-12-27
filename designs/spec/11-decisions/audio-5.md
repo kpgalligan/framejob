@@ -458,10 +458,41 @@ It is new because [`audio-4.md`](audio-4.md) had reached the spec's ~500-line sp
   of a play beside a slow clip, and an edit's rebuild under one, join the measurement (AU-72).
   A limit, and not the meter's: after a pause macOS can play a slowed clip beside another track
   from the wrong place (#835, measured with none of Frame Job's code in the path), and the meter reads
-  what is played, as a `jump`. No allowance is made for it here.
+  what is played, as a `jump`. **Amended by AU-171:** Frame Job now clears that sound at the pause.
   (e) **What it reads against the export** (Release, the owner's recording, 9 s, no effects):
   ×0.25 +0.15 LU, ×0.4 +0.14, ×0.5 +0.15, ×1.5 +0.8, ×3 +2.0. The speed change itself takes the
   level off a sped-up clip, after the tap; its true peak is up to 5 dB under the meter's.
   Proof: `audio_ap7_proof.py` T19–T24, L5 and L6, `audio_ap6_proof.py` V17 (h).
   Twenty-eight mutants, over the usual ten: ten are regressions a review of this change made by hand
   and found green, three hold what a second one found, and each has its row.
+- **AU-171 — A pause after a slowed clip clears what the player holds ready (#835, 2026-12-26;
+  amends AU-170 (d) and AU-72).** (Asked for by the owner. Recorded before the code.) macOS can go
+  on after a pause with a live slowed clip's sound seconds from its place. Measured with none of
+  Frame Job's code (`AVPlayer`, a file whose samples say where they are, a tap per track, over
+  1,500 pauses): at ×0.25 beside a ×1 track a quarter to a half of pauses, by 1 to 18 s of timeline (×0.1: up to 52 s), and
+  seen at every speed tried from ×0.1 to ×0.9.
+  - **When.** Two or more audio tracks, one with sound slowed inside the composition, `spectral` or
+    `varispeed`, that this run of play has reached. It lasts after the clip has ended (seen 3.9 s on)
+    and begins up to 0.43 s before it, while its first blocks are held ready. Never seen with
+    one track alone, at ×1.1 to ×3, with `time_domain` (SY-26's near-unity band), after a real seek,
+    or at a change of rate or a loop's wrap while playing.
+  - **What clears it.** Anything that makes the player drop the sound it holds: a seek elsewhere, a
+    new item, the mix taken off and put back. A seek to the same time does not, nor does a pre-roll.
+  (a) **The rule.** While playing, `Playback` notes that the play came within 2 s (times the rate) of
+  a span slowed below ×0.98, in a build with two or more audio tracks. The stop that follows sets the
+  item's `audioTimePitchAlgorithm` to another value and back, which drops the held sound, makes no new
+  tap, leaves the picture up (the paused frame is composed again) and forgets the note; at the item's end only the note goes. 0 wrong in 500 pauses and more, every kind
+  of seek after one included. A play that reached no such clip resumes as it did.
+  (b) **What it costs.** That one resume starts in about 0.5 s, as a play after moving the playhead
+  does, not 0.07 s. At the stop rather than at the play, because it is 50 ms quicker there and a
+  play after a seek then pays nothing. 4K60 beside itself at ×0.5: 0.57 s and every frame
+  composed, where the quick resume took 0.11 s and dropped a fifth to a third of the first second.
+  (c) **The meter.** Each track then starts again at the playhead, behind what it had delivered (by
+  over 4 s at ×0.1). `LiveLoudness.restarts(at:)` winds each lane's stream back there, or to where it
+  next sounds, and AU-72's and AU-161's rules do the rest: a play from there is a resume, a seek made
+  while paused is not. A playhead further behind the sum than a track can run ahead (a seek back just
+  before the stop) winds nothing back: the next play is a jump, as it was. A limit: after a stop just
+  before a clip slower than about ×0.3, a seek back while paused can leave its first 0.7 s unread.
+  (d) **Turned down.** `time_domain` for every slowed clip (the preview would not sound like the
+  export), a new `AVPlayerItem` (the picture is swapped too), a new mix (new taps) and rendering
+  ahead (AU-162).

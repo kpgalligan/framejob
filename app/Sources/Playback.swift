@@ -25,7 +25,7 @@ import AppKit
 /// `Playback+PreviewQuality.swift`, `stepFrames` and the main hop `onMain` in `+Step`,
 /// `seekAfterRebuild`, `seekFinished`, `report` and `refreshPausedFrame` in `+Scope`,
 /// the playing preview's graphics prefetch, `syncPrefetch(from:)`, in `+Prefetch` (G-36),
-/// `loopEnd` and `itemPlayedToEnd()` in `+Loop`.
+/// `loopEnd` and `itemPlayedToEnd()` in `+Loop`, the stop after a slowed clip in `+SlowResume`.
 ///
 /// Road map 2's phase 8 hung two more things off the player, and both are here
 /// because both are about the PLAYER rather than about the document: View ▸
@@ -138,6 +138,8 @@ final class Playback {
     /// ignored, so one the item swap cancelled cannot end a newer seek.
     var seekSerial = 0
     var lastKnownTime: Ticks = 0
+    /// This run of play has reached a slowed clip (`Playback+SlowResume.swift`, AU-171).
+    var reachedSlowed = false
     private var timeObserver: Any?
     private var rateObservation: NSKeyValueObservation?
     private var itemEndObserver: NSObjectProtocol?
@@ -177,7 +179,13 @@ final class Playback {
                 // is the only thing that reliably learns the transport
                 // stopped, including when AVFoundation stops it itself at the
                 // end of an item or on a stall.
-                if rate == 0 { self.stopMetering() } else { self.startMetering() }
+                if rate == 0 {
+                    self.stopMetering()
+                    self.clearSlowedSound()
+                } else {
+                    self.startMetering()
+                    self.noteSlowedSound(at: self.currentTime, rate: rate)
+                }
                 self.syncPrefetch(from: self.currentTime, seeking: self.isSeeking)
                 self.syncItemEndAction()
                 self.onRateChanged?(rate)
@@ -438,6 +446,7 @@ final class Playback {
             // WYSIWYG.
             item.seekingWaitsForVideoCompositionRendering = true
             built = composition
+            reachedSlowed = false
             builtPlanJSON = composition.planJSON
             builtAudioDSP = audioDSP
             isSeeking = false
@@ -557,8 +566,9 @@ final class Playback {
     /// deliver a callback late, for a seek since superseded or an item since
     /// swapped out, and that one is dropped (#204, #209).
     private func timeAdvanced(_ time: CMTime) {
-        if restoring { return }
         let ticks = max(0, CompositionBuilder.ticks(time))
+        if player.rate != 0 { noteSlowedSound(at: currentTime, rate: player.rate) }
+        if restoring { return }
         if player.rate == 0, ticks != currentTime || ticks == reported { return }
         if !isSeeking { lastKnownTime = ticks }
         report(ticks)

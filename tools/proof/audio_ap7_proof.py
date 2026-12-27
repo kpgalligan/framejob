@@ -319,16 +319,18 @@ def live_rows(socket):
            (AU-161: on the tree before it the filler read 0.0654 LU low).
        L3  reset, then two plays of 2 s back to back from 1 s, and a third after 6 s
            paused (AU-161: it reset `jump` on the tree before it): no reset, from_frame
-           kept, to_frame moved on each time; then `set_playhead` to 6 s while paused
-           and a fourth play: resets +1, `jump`, from_frame within 0.5 s past 6 s.
+           kept, to_frame moved on each time; then `set_playhead` to 4 s while paused
+           (over 1 s behind the sum, which has reached about 7) and a fourth play:
+           resets +1, `jump`, from_frame within 0.5 s past 4 s.
        L5  (AU-170) a stereo pink-noise clip alone at ×0.25, ×0.4, ×0.5 and ×1.5 with Keep
            pitch on, 4 s of each: no reset but the one asked for, `speeds_approximate`
            true, 3 s or more measured, I within 0.6 LU of the noise's own at ×1 and the
            true peak within 1 dB of it; at ×1 the flag is false.
        L6  (AU-170) a pink-noise clip at ×1 on one track beside the same 40 dB down at
            ×0.25, ×0.1 and ×0.5 with Keep pitch on, 6 s played: I within 0.3 LU of the ×1
-           clip alone, no reset. Nothing is played after a pause: macOS then plays a slowed
-           clip beside another track from the wrong place.
+           clip alone, no reset. Then four more plays of 1.3 s, each going on from a pause
+           (AU-171): still no reset, I within 0.3 LU, and what was measured one stretch,
+           less than 6 s past where the last play ended.
        L4  `loudness_meter` in tools/list with `reset` described; the instance's log
            holds no `Frame Job: ` line."""
     sys.argv[1:] = [socket]  # phase5_proof reads its socket at import
@@ -436,7 +438,7 @@ def live_rows(socket):
         three = meter()
         # A seek made while paused is not a resume (AU-161 (c)): no reset asked for,
         # a second for the seek to land and the player's fillers to reach the taps.
-        session.op("set_playhead", t=6 * SEC)
+        session.op("set_playhead", t=4 * SEC)
         time.sleep(1)
         play(2)
         four = meter()
@@ -446,12 +448,12 @@ def live_rows(socket):
             and two["from_frame"] == one["from_frame"] == three["from_frame"]
             and (three["to_frame"] or 0) > (two["to_frame"] or 0) > (one["to_frame"] or 0)
             and four["resets"] == three["resets"] + 1 and four["last_reset"] == "jump"
-            and 6 * rate <= (four["from_frame"] or 0) <= 6.5 * rate
+            and 4 * rate <= (four["from_frame"] or 0) <= 4.5 * rate
             and (four["to_frame"] or 0) - (four["from_frame"] or 0) >= 1.5 * rate,
             f"resets {before['resets']}, {one['resets']}, {two['resets']}, after 6 s paused "
             f"{three['resets']} ({three['last_reset']}); from {one['from_frame']}, "
             f"{two['from_frame']}, {three['from_frame']}; to {one['to_frame']}, "
-            f"{two['to_frame']}, {three['to_frame']}; then a seek to 6 s while paused and a "
+            f"{two['to_frame']}, {three['to_frame']}; then a seek to 4 s while paused and a "
             f"play: resets {four['resets']} ({four['last_reset']}), meter "
             f"[{four['from_frame']}, {four['to_frame']})")
 
@@ -525,9 +527,20 @@ def live_rows(socket):
                 held.append(None not in (bare, one["integrated_lufs"])
                             and abs(one["integrated_lufs"] - bare) <= 0.3
                             and one["resets"] == asked)
+                for rest in (0, 0.1, 0.5, 1):
+                    time.sleep(rest)
+                    went = beside.op("play_preview", seconds=1.3)
+                on = beside.op("loudness_meter")
+                ran = (on["to_frame"] or 0) / (on["sample_rate"] or 48000) - went["to"] / SEC
+                held.append(on["resets"] == asked and on["from_frame"] == one["from_frame"]
+                            and (on["to_frame"] or 0) > (one["to_frame"] or 0) and 0 <= ran < 6
+                            and None not in (bare, on["integrated_lufs"])
+                            and abs(on["integrated_lufs"] - bare) <= 0.3)
                 notes.append(f"beside ×{speed}: I {one['integrated_lufs']}, resets "
-                             f"+{one['resets'] - asked}, played {one['played']}")
-            row("L6", all(held) and len(held) == 3, f"alone I {bare}; " + "; ".join(notes))
+                             f"+{one['resets'] - asked}, played {one['played']}; after four pauses "
+                             f"I {on['integrated_lufs']}, resets +{on['resets'] - asked}, "
+                             f"{ran:.2f} s past the playhead")
+            row("L6", all(held) and len(held) == 6, f"alone I {bare}; " + "; ".join(notes))
         finally:
             beside.op("close_project", discard=True)
 

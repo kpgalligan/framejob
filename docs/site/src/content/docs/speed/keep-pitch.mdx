@@ -47,7 +47,7 @@ An export waits for every render it needs, so that sound is never silent in the 
 
 If a render fails, the export stops with "Clip N's retimed audio could not be rendered: …". Frame Job doesn't try that render again while it stays open, so the clip stays silent in the preview. Change the clip's timing to start a new render, or quit and reopen Frame Job.
 
-With Keep pitch on, a constant speed needs no render and plays straight away.
+With Keep pitch on, a constant speed needs no render and plays straight away. After you pause a play that reached a clip slowed this way, with other sound on the timeline, the next play takes about half a second to start. It's the same short wait as after moving the playhead.
 
 ## Good to know
 

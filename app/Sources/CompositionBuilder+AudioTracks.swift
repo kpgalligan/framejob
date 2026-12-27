@@ -168,8 +168,9 @@ extension CompositionBuilder {
         voiced: [IsolationSegmentKey: IsolatedAudio] = [:]
     ) throws -> (
         inputParameters: [AVAudioMixInputParameters], meters: [LevelMeterTrack],
-        owners: [CMPersistentTrackID: UInt32]
+        owners: [CMPersistentTrackID: UInt32], retimed: [AudioRetimedSpan]
     ) {
+        var allRetimed: [AudioRetimedSpan] = []
         var inputParameters: [AVAudioMixInputParameters] = []
         var meters: [LevelMeterTrack] = []
         var owners: [CMPersistentTrackID: UInt32] = [:]
@@ -213,6 +214,7 @@ extension CompositionBuilder {
                         reverse: reverse, assets: &assets, reversedAssets: &reversedAssets,
                         shift: shift, ramps: ramps, processed: processed)
                 }
+                allRetimed += retimed
                 let isolation = isolated.isEmpty && voiced.isEmpty
                     ? nil
                     : AudioIsolationTrack(
@@ -232,7 +234,7 @@ extension CompositionBuilder {
                         retimed: retimed))
             }
         }
-        return (inputParameters, meters, owners)
+        return (inputParameters, meters, owners, allRetimed)
     }
 
     // MARK: - Audio
