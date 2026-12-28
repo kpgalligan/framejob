@@ -19,8 +19,8 @@ enum CutoutSubject: String, Codable, CaseIterable {
 }
 
 /// Which masks (`video.cutout.quality`): `best` is read from a file and
-/// refused by the ops until Best masks are made, which waits for S-KEY1's
-/// CO-S1 (d) (CO-41).
+/// refused by the ops: CO-S1 (d) kept no Best on S-KEY1, so none are made
+/// (spec §11 CO-41, CO-43).
 enum CutoutQuality: String, Codable, CaseIterable {
     case standard, best
 }

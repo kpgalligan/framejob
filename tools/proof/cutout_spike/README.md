@@ -1,9 +1,9 @@
 # The cutout spikes — road map "creator-jobs", CO0
 
 What the road map measures before any cutout code is written:
-- **CO-S1:** which segmentation, at what rate and read size, and how fast. Run here for speed only: S-KEY1 (the keyed truth) does not exist yet.
+- **CO-S1:** which segmentation, at what rate and read size, and how fast. `cutout_spike.py` runs its speed; `skey1_spike.py` runs its quality rows on S-KEY1.
 - **CO-S2:** how the mask reaches the compositor — a second composition track filled from mask chunks, or, when that fails, a per-media mask pack.
-- **CO-S3** (the edge refinement) is not run: it needs S-KEY1. The runner prints `CO-S3 owed: S-KEY1 missing (CO4 shipped r0, spec §11 CO-40; runs when S-KEY1 exists)`.
+- **CO-S3** (the edge refinement): `skey1_spike.py`, on S-KEY1 (spec §11 CO-43).
 - **CJ-S2 rule 1 for the mask request** (road map CO1's head, `--only device`): which device the `masks` kind is pinned to. Three runs of every frame of `push_1080.mov` on each of the CPU, the GPU and the Neural Engine, each run's SHA-256 over all its masks' bytes and its realtime factor; `deciders.device_rule` picks. A pick other than the Neural Engine re-measures Standard on it (`--only s1 --device <pick>`). The answer is in "CO1's record" and spec §11 CO-1 and CO-11.
 
 **The answers are not here.** They are in `designs/creator-jobs.md`'s "CO0's record" (the VERDICT lines and the rows) and in spec §11 CO-1, CO-3, CO-4 and CO-7 (`designs/spec/11-decisions/creator-jobs-3.md`). Each rule is the road map's own entry under "Every spike, with its rule", fixed at CJ0a. R0 recomputes CJ-7's hash of the entry through `creator_spike/rule.py` and refuses a changed rule (`RULE CHANGED <id>`, exit 1, nothing written). Each `results.json` (`tools/proof/work/creator_spike/CO-S1/`, `CO-S2/`) stores its value as `rule_sha256`.
@@ -24,7 +24,7 @@ python3 tools/proof/cutout_spike/cutout_spike.py --only s1-sth1 --device gpu   #
 - **1:** an instrument failure (a probe that does not build, a probe crash, a fixture that does not probe as made, CO-S2 run before CO-S1's results exist, the pack's free-space check), a selftest row, or `RULE CHANGED`.
 - **2:** not performed: `core/target/release/libframejob_core.a` or `build/codecs/stamp.json` is missing (`swift_build.build` links both).
 
-**Owed, never a failure.** S-KEY1's rows (CO-S1 (a) flicker, (b) the rate by B, (d) Best, (e) the read size, (f) the rotated composite; and CO-S3) are printed `SKIP` with their reason (S-TH1's speed rows run under `--only s1-sth1` since road map CJ7; `mask_speed` hands Vision the track's orientation, `.up` for the fixtures), and their VERDICT fields read `owed`. S-TH4 is replaced by an `ffmpeg` HLG variable-frame-rate fixture in CO-S2 (1).
+**Not `cutout_spike.py`'s.** S-KEY1's rows (CO-S1 (a), (d), (e), (f) and CO-S3) are `skey1_spike.py`'s; (b), the rate by B, is owed until S-KEY1 has a gesturing segment. This runner prints them `SKIP` (S-TH1's speed rows run under `--only s1-sth1` since road map CJ7; `mask_speed` hands Vision the track's orientation, `.up` for the fixtures), and their VERDICT fields read `owed`. S-TH4 is replaced by an `ffmpeg` HLG variable-frame-rate fixture in CO-S2 (1).
 
 ## Fixtures
 
@@ -42,6 +42,10 @@ All under `tools/proof/media/cutout/` (untracked), reused while they probe as ma
 |---|---|
 | `cutout_spike.py` | The runner: R0, the fixtures, the builds, every row, `results.json` and the VERDICT lines. |
 | `deciders.py` | The rules as pure functions (`s1_speed_only`, `s2_track`, `s2_pack`, `device_rule`, `nearest`, `reversed_time`, `analysed_frames`, `expected_mask`) and `selftest()`. Stdlib only. |
+| `skey1.py` | S-KEY1's truth: the key, the three backgrounds, the composites at 1080p and 4K and their turned twins (numpy). Everything it writes stays in `tools/proof/media/creator/S-KEY1/`. |
+| `skey1_spike.py` | The runner for S-KEY1's rows and CO-S3: masks, scores, speed, the edge grids, `results.json` and the VERDICT lines; its docstring says how each open point of the rules is settled (numpy). |
+| `mask_frames.swift` | One candidate's masks of a whole movie through the app's own analysis reader, built with `app/Sources`. |
+| `edge_probe.swift`, `edge_probe.metal` | CO-S3's candidates in a standalone Metal probe: `quality` (B, J and shimmer a frame), `cover` (one frame's coverage, to look at) and `cost` (GPU milliseconds). |
 | `mask_speed.swift` | CO-S1's probe, Vision only, built from this file alone. `job` (one candidate at one rate and read size, every frame decoded through `AVAssetReaderTrackOutput` 32BGRA, a fresh request per sampled frame pinned to the Neural Engine, or to an optional device), `first` (a fresh process's first request), `dump` (Standard's masks with their times) and `devices` (CO1: person `.balanced` on every frame pinned to one device, the SHA-256 of all its masks' bytes). |
 | `mask_track_probe.swift` | CO-S2's probe entry, built with `app/Sources`. The cases are projects built through `ReelProject`/`ReelOps`, planned by the core and built by `CompositionBuilder.build`; the mask tracks (`2001 + i`) are made by `makeTrack` and filled by `fill`. `ProbeCompositor` (a `Compositor` subclass) and `ProbeConvertingCompositor` record every picture and mask pair before the real compositor runs. Modes: `fixtures`, `registration`, `colour`, `codec`, `playback`, `build`, `fixed` and `pack`. |
 | `mask_track_writer.swift` | The bar code, the bar-code movies, mask frames (a ramp over the top half, the analysed index over the bottom), the nearest-hold sample placement (`chunkSamples`), the two pinned encodings, the native decode, the fixed cost and (3)/(4)'s codec row. |

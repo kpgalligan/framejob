@@ -28,8 +28,8 @@ pub enum CutoutSubject {
     Foreground,
 }
 
-/// Which masks: Standard, or Best, which waits for S-KEY1's CO-S1 (d) (CO-41).
-/// A file's `best` reads; the ops refuse it until Best masks are made (CO-20).
+/// Which masks: Standard, or Best, which CO-S1 (d) did not keep on S-KEY1, so
+/// none are made (CO-41, CO-43). A file's `best` reads; the ops refuse it (CO-20).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CutoutQuality {

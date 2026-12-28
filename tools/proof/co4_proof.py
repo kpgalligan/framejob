@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Road map "creator-jobs" CO4 — the cutout's edges: r0 ships, CO-S3 and Best owed for S-KEY1
-(spec §11 CO-40, CO-41, CO-42).
+"""Road map "creator-jobs" CO4 — the cutout's edges: the documented amount on canned masks, and
+the app's own edge on S-KEY1's keyed composites (spec §11 CO-40, CO-41, CO-42, CO-43).
 
     python3 tools/proof/co4_proof.py [--only B0,E4,…] [--mutant NAME] [--app PATH]
 
-S-KEY1 (`samples/README.md`) does not exist, so CO-S3 has not run and r0 — CO-27's smoothstep
-remap in `cutoutCover` — is the edge. This proof holds Edge to its documented amount (CO-40): at
+r0 — CO-27's smoothstep remap in `cutoutCover` — is the edge. This proof holds Edge to its documented amount (CO-40): at
 Feather 0 the outline lies where the mask is m½(e) — `0.5 − 0.5·e` for |e| ≤ 0.5,
 `0.375 − 0.25·e` above, `0.625 − 0.25·e` below — so on a mask edge rising over R display
 pixels Edge ±1 moves it 3R/8.
@@ -16,11 +15,22 @@ pixels Edge ±1 moves it 3R/8.
 - B0 the probe builds. A failed build is a scored FAIL of B0 and of every app row, since the
   canned packs are the probe's.
 
-**Owed rows** (printed `SKIP <row> <reason>` while `tools/proof/media/creator/S-KEY1/` is
-absent; once it exists each is a scored FAIL until CO-S1's owed rows and CO-S3 have run):
-- E1 B on S-KEY1's composites at 1080p within 10 % of CO-S3's.
-- E2 the same in an HLG project within 2 %.
-- E3 `play_preview`'s count within CO-S3's cost bound.
+**S-KEY1's rows** (printed `SKIP <row> <reason>` while the owner's recording,
+`tools/proof/media/creator/S-KEY1/source.mov`, is absent; a scored FAIL naming the command when it is
+there and `skey1_spike.py` has not made its composites and CO-S3's results), in one launch, no
+flags. `KEYED` frames of each composite, spread over its three segments, drawn at scale 1 on a
+1920 × 1080 transparent canvas with masks the app makes itself:
+- E1 the app's B — the mean |alpha − truth| over the 8 px band round the truth's edge — within
+  10 % of CO-S3's for the edge the app draws (`SHIPPED`) on the same frames, averaged over all of
+  them, and within 1 % on every frame: the average alone passes with no remap at all, because the
+  composites' errors cancel. CO-S3 picked another edge (spec §11 CO-43) and the app draws r0 until
+  that phase lands; the row says so, and is no claim that the picked edge ships.
+- E2 the same frames in an HLG project: B within 2 % of the SDR project's, and the two alphas
+  within one level of each other over each frame's band, on average.
+- E3 playback keeps up: over 6 s `play_preview` composes with the cutout at least 99 % of the
+  fewest frames it composes without, the median of five interleaved plays; and the cutout is
+  drawn, every tick two short plays share having another picture. CO-S3's cost bound is its own
+  measurement (`skey1_spike.py`), since a frame's 33 ms hide a millisecond.
 
 **App rows** over MCP (`proof_app.binary()`, `RC_PROOF_APP`, or `--app`) on a scratch
 `CFFIXED_USER_HOME`, each document closed after its row, in two launches:
@@ -51,6 +61,7 @@ Prints `scores: P/N`; exits 0 iff every scored row passed.
 
 import argparse
 import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -84,17 +95,18 @@ RAMP_START, RAMP_TEXELS, SCALE = 240.5, 32, CW / 512
 POSITION_TOLERANCE = 1.0
 SHIFT, SHIFT_TOLERANCE = 45.0, 1.0
 CANNED = ["-RCDevAnalysisCanned", "YES", "-RCDevAnalysisHold", "3600"]
-OWED = {
-    "E1": "S-KEY1 is missing: CO-S3 has not run, r0 ships (CO-40); B on its composites is owed",
-    "E2": "S-KEY1 is missing: CO-S3 has not run, r0 ships (CO-40); B on its composites is owed, "
-          "and r0's HLG coverage equals SDR's by CO2a2's D7",
-    "E3": "no refinement ships, so CO-S3's cost bound has nothing to measure; r0's playback is "
-          "JOB-61's",
-}
+SHIPPED = "r0"
+SPIKE = ROOT / "tools/proof/work/creator_spike/CO-S3/results.json"
+MAKE = "python3 tools/proof/cutout_spike/skey1_spike.py (numpy)"
+FRAME = SEC // 30
+# Frames of each 1,200-frame composite: still, turning, leaning out, coming back, leaving.
+KEYED = [40, 200, 360, 500, 560, 640, 760, 850, 930, 1000, 1060, 1130, 1180]
+B_WITHIN, FRAME_WITHIN, HLG_WITHIN, HLG_LEVELS, PLAY_MIN = 0.10, 0.01, 0.02, 1.0, 0.99
+PLAYS = 5
 PROBE_ROWS = ["B0"]
-OWED_ROWS = ["E1", "E2", "E3"]
+KEY_ROWS = ["E1", "E2", "E3"]
 APP_ROWS = ["E4", "E4r", "Z1"]
-ROWS = PROBE_ROWS + OWED_ROWS + APP_ROWS
+ROWS = PROBE_ROWS + KEY_ROWS + APP_ROWS
 
 SHADER = "app/Resources/Shaders/Compositor.metal"
 MUTANTS = {
@@ -105,6 +117,12 @@ MUTANTS = {
         SHADER, "    float lo = clamp(c - w * 0.5, 0.0, 1.0);\n"
         "    float hi = clamp(c + w * 0.5, 0.0, 1.0);\n",
         "    float lo = c - w * 0.5;\n    float hi = c + w * 0.5;\n")]),
+    "no-remap": (["E1"], [(
+        SHADER, "    return smoothstep(lo, hi, m);\n", "    return m;\n")]),
+    "hlg-bends-mask": (["E2"], [(
+        SHADER, "    float m = mask.sample(samp, uv).r;\n",
+        "    float m = u.hlgOutput > 0.5 ? pow(mask.sample(samp, uv).r, 1.25)\n"
+        "                                : mask.sample(samp, uv).r;\n")]),
 }
 
 results = {}
@@ -170,14 +188,20 @@ def probe_row():
     check("B0", True, f"built {binary.name}")
 
 
-def owed_rows():
-    present = SKEY1.is_dir()
-    for row in OWED_ROWS:
-        if present:
-            check(row, False, f"S-KEY1 exists ({SKEY1}): CO-S1's owed rows and CO-S3 must run "
-                  "before E1–E3 (CO-40)")
-        else:
-            skip(row, OWED[row])
+def keyed_ready():
+    """CO-S3's results when S-KEY1's rows can run; else None, the rows skipped or failed."""
+    if not (SKEY1 / "source.mov").exists():
+        for row in KEY_ROWS:
+            skip(row, "S-KEY1 is missing (samples/README.md)")
+        return None
+    needed = [SKEY1 / "truth.raw", SKEY1 / "band.raw", SPIKE,
+              *(SKEY1 / f"{b}_1080.mov" for b in ("screen", "photo", "wall"))]
+    absent = [p.name for p in needed if not p.exists()]
+    if absent:
+        for row in KEY_ROWS:
+            check(row, False, f"S-KEY1 is here and {', '.join(absent)} is not: run {MAKE}")
+        return None
+    return json.loads(SPIKE.read_text())
 
 
 # ---- the app rows ---------------------------------------------------------------------------
@@ -212,6 +236,17 @@ class Canvas(co2a_proof.Doc):
         clip = self.project()["clips"][0]["id"]
         self.call("set_video", clips=[clip], patch={"scale": 1.0, "cutout": {}})
         return clip
+
+    def analyse(self, media, to):
+        """The masks of 0…`to`, made by the app; its answer."""
+        for _ in range(120):
+            try:
+                return self.call("get_media_analysis", media=media, kind="masks",
+                                 **{"from": 0, "to": to})
+            except mcp.ToolError as error:
+                if "call again to continue" not in str(error):
+                    raise
+        raise RuntimeError("the masks analysis did not finish in 120 calls")
 
     def edge(self, clip, e):
         self.call("set_video", clips=[clip], patch={"cutout": {"edge": e, "feather": 0.0}})
@@ -276,17 +311,7 @@ def e4r(client):
     try:
         media, _, _ = doc.media(push, "push")
         clip = doc.clip(media)
-        answer = None
-        for _ in range(60):
-            try:
-                answer = doc.call("get_media_analysis", media=media, kind="masks",
-                                  **{"from": 0, "to": 2 * SEC})
-                break
-            except mcp.ToolError as error:
-                if "call again to continue" not in str(error):
-                    raise
-        if answer is None:
-            raise RuntimeError("the masks analysis did not finish in 60 calls")
+        answer = doc.analyse(media, 2 * SEC)
         check("E4r", answer.get("subject_found") is True,
               f"get_media_analysis over 0–2 s: subject_found {answer.get('subject_found')}, "
               f"{answer.get('frames')} frames, mask_size {answer.get('mask_size')}")
@@ -306,6 +331,103 @@ def e4r(client):
               f"{counts[1.0]} (strictly increasing)")
     finally:
         co2a_proof.close(client, doc.path)
+
+
+def plane(name, n):
+    with open(SKEY1 / name, "rb") as handle:
+        handle.seek(n * CW * CH)
+        return handle.read(CW * CH)
+
+
+def band_error(alpha, n):
+    """B on composite frame `n`: the mean |alpha − truth| over the band, 0…1."""
+    truth, band = plane("truth.raw", n), plane("band.raw", n)
+    total = count = 0
+    for a, t, inside in zip(alpha, truth, band):
+        if inside:
+            total += abs(a - t)
+            count += 1
+    return total / count / 255
+
+
+def apart(one, other, n):
+    """The mean difference of two alphas over frame `n`'s band, in levels."""
+    gaps = [abs(a - b) for a, b, inside in zip(one, other, plane("band.raw", n)) if inside]
+    return sum(gaps) / len(gaps)
+
+
+def played(doc, clip, cutout):
+    """6 s of the preview from the start, and the pictures of a short play before it."""
+    doc.call("set_video", clips=[clip], patch={"cutout": {} if cutout else None})
+    doc.call("set_playhead", t=0)
+    short = doc.call("play_preview", seconds=0.5, await_start=True, digests=True)["digests"]
+    doc.call("set_playhead", t=0)
+    return doc.call("play_preview", seconds=6, await_start=True), short
+
+
+def keyed(client, spike):
+    """E1, E2 and E3 over S-KEY1's three composites."""
+    app, hlg, want, plays, gaps = [], [], [], [], []
+    for name in ("screen", "photo", "wall"):
+        doc = Canvas(client, f"keyed-{name}")
+        try:
+            media = doc.call("import_media", path=str(SKEY1 / f"{name}_1080.mov"))["media"]
+            clip = doc.clip(media)
+            doc.analyse(media, 40 * SEC)
+            rows = spike["per_frame"][SHIPPED][name]
+            shots = {n: doc.alpha(n * FRAME, f"sdr-{n}") for n in KEYED}
+            mine = [band_error(shots[n], n) for n in KEYED]
+            theirs = [rows[n] for n in KEYED]
+            print(f"  {name}: B {[round(b, 4) for b in mine]} against CO-S3's "
+                  f"{[round(b, 4) for b in theirs]}", flush=True)
+            app += mine
+            want += theirs
+            if "E2" in selected:
+                doc.call("set_canvas", output="hlg")
+                for n in KEYED:
+                    lifted = doc.alpha(n * FRAME, f"hlg-{n}")
+                    hlg.append(band_error(lifted, n))
+                    gaps.append(apart(lifted, shots[n], n))
+                doc.call("set_canvas", output="sdr")
+            if "E3" in selected and name == "screen":
+                for _ in range(PLAYS):
+                    without = played(doc, clip, False)  # first: the clip starts cut out
+                    plays.append((played(doc, clip, True), without))
+        finally:
+            co2a_proof.close(client, doc.path)
+    b, w = sum(app) / len(app), sum(want) / len(want)
+    worst = max(abs(a - t) / t for a, t in zip(app, want))
+    picked = spike["verdict"]["ships"]
+    if picked != SHIPPED and "E1" in selected:
+        print(f"  OWED CO-S3 picked {picked}; the app draws {SHIPPED} until that phase lands "
+              "(CO-43)", flush=True)
+    check("E1", worst <= FRAME_WITHIN,
+          f"every frame's B within {100 * FRAME_WITHIN:.0f} % of CO-S3's {SHIPPED}: the worst "
+          f"{100 * worst:.2f} % off")
+    check("E1", abs(b - w) <= B_WITHIN * w,
+          f"the app's B {b:.4f} against CO-S3's {SHIPPED} {w:.4f} on the same {len(app)} frames: "
+          f"{100 * (b / w - 1):+.2f} % (within {100 * B_WITHIN:.0f} %)")
+    if hlg:
+        h = sum(hlg) / len(hlg)
+        check("E2", abs(h - b) <= HLG_WITHIN * b,
+              f"B in the HLG project {h:.4f} against the SDR project's {b:.4f}: "
+              f"{100 * (h / b - 1):+.2f} % (within {100 * HLG_WITHIN:.0f} %)")
+        check("E2", max(gaps) <= HLG_LEVELS,
+              f"the HLG project's alpha against the SDR project's over each frame's band: the "
+              f"worst mean difference {max(gaps):.3f} levels (within {HLG_LEVELS})")
+    if plays:
+        cut, whole = ([p[i][0]["frames_composed"] for p in plays] for i in (0, 1))
+        middle = sorted(cut)[PLAYS // 2]
+        check("E3", min(whole) > 0 and middle >= PLAY_MIN * min(whole),
+              f"play_preview over 6 s composed {cut} frames with the cutout (median {middle}) and "
+              f"{whole} without; compose_ms {plays[0][0][0]['compose_ms']} and "
+              f"{plays[0][1][0]['compose_ms']}")
+        (_, a), (_, z) = plays[0]
+        shared = set(a) & set(z)
+        same = [t for t in shared if a[t] == z[t]]
+        check("E3", shared and not same,
+              f"the preview draws the cutout: of {len(shared)} ticks both short plays composed, "
+              f"{len(same)} show the same picture")
 
 
 def launch_rows(binary, arguments, log, bodies):
@@ -337,7 +459,10 @@ def launch_rows(binary, arguments, log, bodies):
     check("Z1", not lines, f"{log.name}: grep 'Frame Job: ' printed {lines[:3] or 'nothing'}")
 
 
-def app_rows(binary):
+def app_rows(binary, spike):
+    if spike and selected & set(KEY_ROWS):
+        launch_rows(binary, [], WORK / "instance-keyed.log",
+                    [(set(KEY_ROWS), lambda client: keyed(client, spike))])
     if "E4" in selected:
         launch_rows(binary, CANNED, WORK / "instance.log", [({"E4"}, e4)])
     if "E4r" in selected:
@@ -397,12 +522,12 @@ def main():
         print(f"CO4 — the cutout's edges, r0 ({proof_app.config()} build)", flush=True)
     if "B0" in selected:
         probe_row()
-    owed_rows()
-    if built and selected & set(APP_ROWS):
+    spike = keyed_ready() if selected & set(KEY_ROWS) else None
+    if (built and selected & set(APP_ROWS)) or spike:
         binary = binary or proof_app.binary()
         if binary.suffix == ".app":
             binary = proof_app.executable(binary)
-        app_rows(binary)
+        app_rows(binary, spike)
     failed = [name for name, runs in results.items() if not all(ok for ok, _ in runs)]
     passed = [name for name in results if name not in failed]
     print(f"\nscores: {len(passed)}/{len(results)}" + (f"; failed {failed}" if failed else ""))

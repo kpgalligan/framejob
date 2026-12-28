@@ -5,14 +5,14 @@
                                                       [--device cpu|gpu|neural_engine]
                                                       [--build-only] [--selftest]
 
-CO-S1 (speed only: S-KEY1 is missing) — `mask_speed`, built from its own file
+CO-S1 (speed only: its S-KEY1 rows are `skey1_spike.py`'s) — `mask_speed`, built from its own file
 alone: every candidate (person `.balanced`, person `.accurate`, the person
 instance mask scaled) × every rate (every frame, 15 and 10 a second) on
 `push_1080.mov` at the source size and on `push_4k.mov` at the source size
 and a long side of 1920, three runs each, the median kept; the first request
-of a fresh process per candidate; then `deciders.s1_speed_only`. S-KEY1's and
-S-TH1's rows are skipped by name and owed (J, B, flicker, Best, the read
-size, the rotation).
+of a fresh process per candidate; then `deciders.s1_speed_only`. S-KEY1's
+rows (J, B, flicker, Best, the read size, the rotation) are `skey1_spike.py`'s
+and S-TH1's `--only s1-sth1`'s; both are skipped here by name.
 
 CO-S2 — `mask_track_probe`, built from `app/Sources` with
 `mask_track_writer.swift`: the bar-code fixtures, then per encoding (HEVC
@@ -23,7 +23,7 @@ of `push_1080`, (5) playback, (6) build; per encoding (2) colour and the
 fixed cost of one chunk; then `deciders.s2_track`. `--pack` (and
 automatically when the track answers `none`) measures the per-media mask pack
 on (1), (2), (5), (6) after a free-space check, then `deciders.s2_pack`.
-CO-S3 is not run (S-KEY1 missing).
+CO-S3 is `skey1_spike.py`'s.
 
 `--only device` (road map CO1's head) — CJ-S2's rule 1 read for the mask
 request: `mask_speed devices` on every frame of `push_1080.mov`, person
@@ -381,8 +381,8 @@ def s1(binaries, results, device=None):
                     "mask": rows[f"{standard}/push_1080/source"]["mask"],
                     "first_call_ms": (firsts.get(verdict["standard"]) or {}).get(
                         "first_call_ms"), "device": device or "neural_engine"})
-    owed = ["S-KEY1 missing: J, B (gesture), flicker, Best (d), the read size (e) and the "
-            "rotated composite (f) are owed, and CO-S3",
+    owed = ["J, B, flicker, Best (d), the read size (e) and the rotated composite (f), and "
+            "CO-S3: skey1_spike.py",
             "S-TH1 missing: its speed rows are owed"]
     for line in owed:
         log(f"SKIP {line}")
@@ -699,7 +699,7 @@ def main(argv=None):
         return 1
     if args.build_only:
         return 0
-    log("CO-S3 owed: S-KEY1 missing (CO4 shipped r0, spec §11 CO-40; runs when S-KEY1 exists)")
+    log("CO-S3 and CO-S1's rows on S-KEY1: skey1_spike.py (spec §11 CO-43)")
     lines, status = [], 0
     try:
         if "s1" in only:

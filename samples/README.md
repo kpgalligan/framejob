@@ -22,7 +22,7 @@ face and voice); the road map's "Samples the owner supplies" says what each meas
 | S-TH3 | `tools/proof/media/creator/S-TH3/` | 1 min on the iPhone 18 Pro in Apple Log | not yet |
 | S-TH4 | `tools/proof/media/creator/S-TH4/` | The iPhone 18 Pro at its defaults (HDR, HLG, variable frame rate), 1 min landscape and 20 s portrait | not yet |
 | S-TH5 | `tools/proof/media/creator/S-TH5/` | 1 min of hard cases for person segmentation: backlit, busy background, turned away, small in frame | not yet |
-| S-KEY1 | `tools/proof/media/creator/S-KEY1/` | The owner before an evenly lit plain green or blue cloth, 1080p30, still, gesturing, turning and leaning out | not yet |
+| S-KEY1 | `tools/proof/media/creator/S-KEY1/` | The owner before a green cloth, on an iPhone 18 Pro Max: `source.mov`, the camera original, HEVC Main 3840 × 2160 SDR (BT.709), about 30 fps, 12 min 23 s, stored upside down (rotation −180). Still, turning, looking down, leaning out, leaving and coming back; `cutout_spike/skey1.py` names the seconds used and writes its truth and composites beside it. **No gesturing hands yet**: about 20 s of them, both in frame, is owed | 2026-12, in part |
 | S-RT1 | `tools/proof/media/creator/S-RT1/` | The retake script in `tools/proof/retake_spike/SCRIPT.md`, read on the RØDE, 3–5 min | not yet |
 | S-ST1 | `tools/proof/media/creator/S-ST1/` | A screen tutorial with the camera beside it, made with today's recorder, 5–8 min | not yet |
 | S-ST2 | `tools/proof/media/creator/S-ST2/` | After CU1b: a narrated screen tutorial, 10–20 min, Cursor In the picture | not yet |

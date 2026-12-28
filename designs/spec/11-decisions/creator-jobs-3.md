@@ -45,7 +45,8 @@ or tool is in `ModelKeys.keyed` (CJ-3).
   the person instance mask, scaled, 0.696×, 1.457× and 2.260× (mask at the read size, first
   request 415.0 ms). Three lanes shared the machine (one-minute load 2.8…52 across the rows). Owed to
   S-KEY1, before CO4: J, B, flicker and rule (a), the rate by B (b), Best (d), the read size (e)
-  and the rotated composite (f); S-TH1's speed rows; and CO-S3, at CO4's head.
+  and the rotated composite (f); S-TH1's speed rows; and CO-S3, at CO4's head. (All but (b)
+  answered 2026-12-27: CO-43.)
   **CJ-S2 rule 1 re-run for the mask request (CO1's head, 2026-11-01, `rule_sha256`
   `c41417fb…95bb2b11`, matching CJ0a's table):** `VERDICT device=gpu branch=1
   identical=cpu:yes,gpu:yes,neural_engine:yes realtime=cpu:0.34,gpu:1.89,neural_engine:1.60

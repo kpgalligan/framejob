@@ -28706,9 +28706,9 @@ python3 tools/proof/cursor_spike/cursor_spike.py --only s1,s2 --person         #
 ## Road map "creator-jobs" CO0 — the cutout spikes (`cutout_spike/`)
 
 The spikes behind Remove Background:
-- **CO-S1:** which segmentation, at what rate and read size, and how fast. Run for speed only, since S-KEY1 (the keyed truth) does not exist yet.
+- **CO-S1:** which segmentation, at what rate and read size, and how fast. `cutout_spike.py` runs its speed; `skey1_spike.py` its quality rows, on S-KEY1 (below).
 - **CO-S2:** how the mask reaches the compositor. Either a second composition track filled from mask chunks, measured on registration, colour, codec loss, size, playback and build, or the per-media mask pack.
-- **CO-S3** (edge refinement) is owed until S-KEY1 exists, because it needs it; CO4 shipped r0 (spec §11 CO-40).
+- **CO-S3** (edge refinement) is `skey1_spike.py`'s: it picked a guided filter, not built yet (spec §11 CO-43).
 
 Each is judged by its own entry under the road map's "Every spike, with its rule". R0 refuses a rule whose CJ-7 hash is not CJ0a's (`RULE CHANGED <id>`, exit 1), through `creator_spike/rule.py`. `tools/proof/cutout_spike/README.md` has the fixtures, the exit codes and the instruments. **The answers are in `designs/creator-jobs.md`'s "CO0's record"** and in spec §11 CO-1, CO-3, CO-4 and CO-7.
 
@@ -28722,6 +28722,8 @@ Where things run:
 python3 tools/proof/cutout_spike/cutout_spike.py --selftest           # deciders.py's rows
 python3 tools/proof/cutout_spike/cutout_spike.py --only s1            # then --only s2 (it reads CO-S1's results)
 python3 tools/proof/cutout_spike/cutout_spike.py --only s2 --pack     # the mask pack measured whatever the track answers
+python3 tools/proof/cutout_spike/skey1_spike.py                       # S-KEY1: needs numpy and the owner's recording
+python3 tools/proof/cutout_spike/skey1_spike.py --only edge           # one part: make (5 min), masks (8), speed (9), edge (2)
 ```
 
 ## Road map "creator-jobs" CO1 — person masks on the Mac (`co1_proof.py` P1–P11, M1–M9, Z1; nine mutants; `cutout_spike/` `--only device`; `creator_spike/lane_spike.py --playback --kind masks`; spec §11 CO-10…CO-15)
@@ -29972,10 +29974,10 @@ RC_PROOF_APP=release python3 tools/proof/co3_proof.py --mutant NAME
 
 The recorded runs are in `designs/creator-jobs.md`'s CO3 record.
 
-## Road map "creator-jobs" CO4 — edges (`co4_proof.py` B0, E1–E3 skipped, E4, E4r, Z1; two mutants; spec §11 CO-40…CO-42)
+## Road map "creator-jobs" CO4 — edges (`co4_proof.py` B0, E1–E4, E4r, Z1; four mutants; spec §11 CO-40…CO-43)
 
-S-KEY1 does not exist, so CO-S3 has not run and r0 — CO-27's smoothstep remap in `cutoutCover`
-— is the shipped edge (CO-40). **`co4_proof.py`** builds `co2a_probe.swift` exactly as
+r0 — CO-27's smoothstep remap in `cutoutCover` — is the shipped edge (CO-40); CO-S3 picked a
+guided filter in its place, not built yet (CO-43). **`co4_proof.py`** builds `co2a_probe.swift` exactly as
 `co2a_proof.probe_rows` does (its `pack` mode's `ramp` kind is CO4's: every mask 512 × 288,
 column i `round(255·clamp((i − 240)/32, 0, 1))`), points `co2a_proof`'s `PROBE` and `WORK` at
 its own (`tools/proof/work/co4`) and reuses `install_pack`, `barcode_fixtures`,
@@ -29986,14 +29988,15 @@ read the alpha of `render_frame`'s PNG.
 | Row | What it holds |
 |---|---|
 | B0 | the probe builds (a failure fails every app row too) |
-| E1, E2, E3 | `SKIP` by name while `tools/proof/media/creator/S-KEY1/` is absent (B on S-KEY1's composites, the same in HLG, CO-S3's cost bound); a scored FAIL once it exists, until CO-S1's owed rows and CO-S3 have run |
+| E1, E2, E3 | `SKIP` by name while S-KEY1's recording is absent; a scored FAIL when it is there and `skey1_spike.py` has not run. E1 the app's B on 39 frames of S-KEY1's composites against the spike's r0: within 1 % a frame and 10 % over all. E2 the same in an HLG project within 2 %, the alphas within a level. E3 playback keeps up with the cutout, and draws it |
 | E4 | the canned launch (`-RCDevAnalysisCanned YES -RCDevAnalysisHold 3600`): `barcode.mov` over a canned `ramp` pack, `render_frame` at 1 s at Edge −1, −0.5, 0, 0.5 and 1; on rows 100, 540 and 980 the contour where alpha crosses 127.5 (linear between pixel centres) within 1 px of `3.75·(240.5 + 32·m½(e))`, and X(0) − X(1) and X(−1) − X(0) each 45 ± 1 px |
 | E4r | the second launch, no flags: `push_1080.mov`'s masks made by `get_media_analysis` over 0–2 s, `render_frame` at 1.5 s at Edge −1, 0 and +1: alpha never falls by more than one level as Edge rises, and the count of alpha ≥ 128 strictly increases (the three counts printed) |
 | Z1 | each launch's `grep "Frame Job: "` empty |
 
 Mutants (`--mutant NAME`, each in a tree copy built as the run's configuration; the tree's
 mutated file's SHA-256 read before and after): `edge-sign` (E4, E4r: `c = 0.5 + 0.5·edge`),
-`no-clamp` (E4: `lo` and `hi` unclamped).
+`no-clamp` (E4: `lo` and `hi` unclamped), `no-remap` (E1: the bare mask drawn) and
+`hlg-bends-mask` (E2: the mask bent by a power of 1.25 in an HLG project). The last two need S-KEY1.
 
 ```sh
 python3 tools/proof/co4_proof.py --only B0

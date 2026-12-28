@@ -8,6 +8,9 @@ CO-S1 and CO-S2) applied to the rows the runner hands it:
   person `.balanced` at the first rate of every frame, 15 and 10 a second
   whose median realtime factor at 1080p30 is at least 1.0; none → 10 a second,
   recorded as a risk. Read size, Best, flicker and rotation are owed.
+- `s1_keyed(rows)` — CO-S1's (a), (c), (d), (e) and (f) on S-KEY1 (#439), at every frame:
+  (b), the rate, needs the gesturing segment and stays owed.
+- `s3_rule(b, extra)` — CO-S3: which edge ships.
 - `s2_track(rows, s1)` — CO-S2's six conditions per (encoding, L), the chunk
   length L (the shortest passing (5) and (6) whose per-chunk fixed cost adds
   under 5 % to analysis time per minute), the encoding (the smaller MB per
@@ -45,6 +48,14 @@ PLAYBACK_MIN = 0.99            # (5): with masks ≥ 99 % of without
 BUILD_MAX_MS = 100.0           # (6): median build, with − without
 FIXED_PCT_MAX = 5.0            # L: per-chunk fixed cost, % of analysis time
 DEVICES = ("cpu", "gpu", "neural_engine")
+FLICKER_MAX = 2.0              # CO-S1 (a): levels
+J_WITHIN = 0.02                # (c)
+BEST_GAIN, BEST_REALTIME = 0.15, 0.25  # (d)
+READ_J, READ_B = 0.005, 0.02   # (e)
+TURNED_J = 0.01                # (f)
+S3_NEAR = 1.1                  # CO-S3: B within 1.1 × the lowest
+S3_COST = {"1080": 1.0, "4k": 3.0}  # CO-S3: ms a frame above r0
+EPSILON = 1e-9                 # a bound met exactly is met
 CPU_BAR = 1.0                  # CJ-S2 rule 1's CPU branch, read for masks: 1.0× at 1080p30
 
 
@@ -160,6 +171,65 @@ def s1_speed_only(rows):
         factor = (rows.get(f"{STANDARD}/10/push_1080/source") or {}).get("realtime")
     return {"standard": STANDARD, "rate": chosen, "realtime_1080": factor, "risk": risk,
             "read_size": "owed", "best": "owed", "flicker": "owed", "rotation": "owed"}
+
+
+def s1_keyed(rows):
+    """CO-S1 on S-KEY1 at every frame. `rows["candidates"][name]` = {"flicker" (levels), "j",
+    "b", "realtime_1080"}; `rows["read"]` = {"source": {"j", "b"}, "1920": {…}} and
+    `rows["turned"]` = {"j", "j_unrotated"}, both Standard's own, or missing (owed)."""
+    table = rows["candidates"]
+    out = [n for n in table if table[n]["flicker"] > FLICKER_MAX]                       # (a)
+    left = [n for n in table if n not in out]
+    answer = {"out": out, "rate": "owed", "standard": None, "best": None, "read_size": "owed",
+              "rotation": "owed"}
+    if not left:
+        return answer
+    top = max(table[n]["j"] for n in left)
+    fit = [n for n in left if table[n]["realtime_1080"] >= 1.0
+           and table[n]["j"] >= top - J_WITHIN - EPSILON]                                # (c)
+    if fit:
+        answer["standard"] = max(fit, key=lambda n: table[n]["realtime_1080"])
+        base = table[answer["standard"]]["b"]
+        lowest = min(left, key=lambda n: table[n]["b"])                                  # (d)
+        gain = 1 - table[lowest]["b"] / base if base else 0.0
+        answer["lowest_b"], answer["gain"] = lowest, gain
+        if lowest != answer["standard"] and gain >= BEST_GAIN - EPSILON \
+                and table[lowest]["realtime_1080"] >= BEST_REALTIME:
+            answer["best"] = lowest
+    read = rows.get("read") or {}
+    if "source" in read and "1920" in read:                                              # (e)
+        a, b = read["source"], read["1920"]
+        same = abs(a["j"] - b["j"]) <= READ_J + EPSILON \
+            and abs(a["b"] - b["b"]) <= READ_B * a["b"] + EPSILON
+        answer["read_size"] = "1920" if same else "source"
+    turned = rows.get("turned")
+    if turned:                                                                           # (f)
+        near = abs(turned["j"] - turned["j_unrotated"]) <= TURNED_J + EPSILON
+        answer["rotation"] = "ok" if near else "STOP"
+    return answer
+
+
+def s3_rule(b, extra):
+    """CO-S3. `b` = {"r0": B, …} on the composites, r2 once for each of its forms; `extra` =
+    {name: {"1080", "4k"}} for each but r0: milliseconds a frame above r0. The cheapest candidate whose B is at most 1.1 ×
+    the lowest ships, inside the cost bound (r0 costs nothing above itself); `unsettled` where
+    the rule's text answers nothing."""
+    lowest = min(b.values())
+    cost = {"r0": {"1080": 0.0, "4k": 0.0}, **extra}
+    near = [n for n in b if b[n] <= S3_NEAR * lowest + EPSILON]
+    inside = {n: cost[n]["1080"] <= S3_COST["1080"] and cost[n]["4k"] <= S3_COST["4k"] for n in b}
+    fit = [n for n in near if inside[n]]
+    if fit:
+        ships = min(fit, key=lambda n: (cost[n]["1080"], cost[n]["4k"]))
+    elif not any(inside[n] for n in b if n != "r0"):
+        ships = "r0"
+    else:
+        # The near one is dear and the other, inside the bound, is not near: the rule names
+        # no answer for this, so neither does this function.
+        ships = "unsettled"
+    better = min((n for n in b if n != "r0"), key=lambda n: b[n])
+    return {"ships": ships, "near": near, "inside": inside, "lowest": lowest,
+            "file": better if ships == "r0" and b[better] * S3_NEAR < b["r0"] else None}
 
 
 def fixed_pct(chunk_s, fixed_s, realtime_1080):
@@ -306,6 +376,61 @@ def selftest():
     got = s1(0.2, 0.4, 0.6)
     row("S1 none reaching 1.0× → 10, risk", got["rate"] == "10" and got["risk"]
         and got["realtime_1080"] == 0.6 and got["best"] == "owed", got)
+
+    # CO-S1 on S-KEY1: each letter, at and past its bound.
+    def keyed(**change):
+        table = {"balanced": {"flicker": 0.5, "j": 0.96, "b": 0.20, "realtime_1080": 4.0},
+                 "accurate": {"flicker": 0.5, "j": 0.97, "b": 0.10, "realtime_1080": 0.5}}
+        for name, values in change.items():
+            table[name].update(values)
+        return table
+    got = s1_keyed({"candidates": keyed()})
+    row("S1k Standard the fast one, Best the lower B", got["standard"] == "balanced"
+        and got["best"] == "accurate" and got["read_size"] == "owed", got)
+    got = s1_keyed({"candidates": keyed(accurate={"flicker": 2.0})})
+    row("S1k (a) exactly 2 levels stays", got["out"] == [] and got["best"] == "accurate", got)
+    got = s1_keyed({"candidates": keyed(accurate={"flicker": 2.01})})
+    row("S1k (a) over 2 levels is out", got["out"] == ["accurate"] and got["best"] is None, got)
+    got = s1_keyed({"candidates": keyed(balanced={"j": 0.94})})
+    row("S1k (c) J 0.03 below, the other too slow → no Standard at every frame",
+        got["standard"] is None, got)
+    got = s1_keyed({"candidates": keyed(balanced={"j": 0.94}, accurate={"realtime_1080": 1.0})})
+    row("S1k (c) the other at exactly 1.0× is Standard", got["standard"] == "accurate"
+        and got["best"] is None, got)
+    got = s1_keyed({"candidates": keyed(accurate={"b": 0.17})})
+    row("S1k (d) exactly 15 % lower is kept", got["best"] == "accurate", got)
+    got = s1_keyed({"candidates": keyed(accurate={"b": 0.171})})
+    row("S1k (d) 14.5 % lower is not", got["best"] is None, got)
+    got = s1_keyed({"candidates": keyed(accurate={"realtime_1080": 0.24})})
+    row("S1k (d) under 0.25× is not", got["best"] is None, got)
+    for j, b, want in ((0.955, 0.204, "1920"), (0.954, 0.200, "source"), (0.96, 0.205, "source"),
+                       (0.965, 0.196, "1920")):
+        got = s1_keyed({"candidates": keyed(), "read": {"source": {"j": 0.96, "b": 0.20},
+                                                        "1920": {"j": j, "b": b}}})
+        row(f"S1k (e) J {j}, B {b} at 1920 → {want}", got["read_size"] == want, got["read_size"])
+    for j, want in ((0.95, "ok"), (0.949, "STOP")):
+        got = s1_keyed({"candidates": keyed(), "turned": {"j": j, "j_unrotated": 0.96}})
+        row(f"S1k (f) J {j} turned → {want}", got["rotation"] == want, got["rotation"])
+
+    # CO-S3: r0 near enough, a refinement kept, the cheaper of two, the cost bound.
+    cheap, dear = {"1080": 0.3, "4k": 1.0}, {"1080": 1.2, "4k": 2.0}
+    got = s3_rule({"r0": 0.11, "r1": 0.10, "r2": 0.105}, {"r1": cheap, "r2": cheap})
+    row("S3 r0 at exactly 1.1 × the lowest ships", got["ships"] == "r0", got)
+    got = s3_rule({"r0": 0.15, "r1": 0.105, "r2": 0.10}, {"r1": cheap, "r2": {"1080": 0.5,
+                                                                             "4k": 1.0}})
+    row("S3 the cheaper of two near ones", got["ships"] == "r1", got)
+    got = s3_rule({"r0": 0.15, "r1": 0.14, "r2": 0.10}, {"r1": cheap, "r2": {"1080": 1.0,
+                                                                            "4k": 3.0}})
+    row("S3 the only near one, at exactly the bound", got["ships"] == "r2", got)
+    got = s3_rule({"r0": 0.15, "r1": 0.12, "r2": 0.10}, {"r1": dear, "r2": dear})
+    row("S3 both dear → r0, the better filed", got["ships"] == "r0" and got["file"] == "r2", got)
+    got = s3_rule({"r0": 0.15, "r1": 0.13, "r2c": 0.10, "r2g": 0.105},
+                  {"r1": cheap, "r2c": {"1080": 0.6, "4k": 0.8}, "r2g": {"1080": 0.2, "4k": 0.4}})
+    row("S3 the cheaper of r2's forms, not the lowest", got["ships"] == "r2g", got)
+    got = s3_rule({"r0": 0.15, "r1": 0.14, "r2": 0.10}, {"r1": cheap, "r2": dear})
+    row("S3 the near one dear, the other not near → unsettled", got["ships"] == "unsettled", got)
+    got = s3_rule({"r0": 0.10, "r1": 0.12, "r2": 0.13}, {"r1": cheap, "r2": cheap})
+    row("S3 r0 the lowest → r0, nothing filed", got["ships"] == "r0" and got["file"] is None, got)
 
     # The device rule for masks — each branch.
     def dev(cpu, gpu, ane):

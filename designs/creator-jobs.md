@@ -6794,6 +6794,51 @@ and (3) are left in the instrument.
 S-KEY1 exists — one issue, filed after this commit names it; JOB-60, the person's look at real
 edges. No `CLAUDE.md` edit.
 
+**S-KEY1 (2026-12-27, #439).** The owner recorded S-KEY1 but for its gesturing part, and
+`cutout_spike/skey1_spike.py` ran CO-S1's owed rows and CO-S3 on it (both `rule_sha256` matching;
+`CO-S1-SKEY1/results.json`, `CO-S3/results.json`; an Apple M6, everything on the GPU). `skey1.py`
+keys 1,200 frames (15 s still, 15 s turning, 10 s leaning out, back and away) and puts the person
+over a screen recording, trees under a slow pan and a dark wall; each composite's truth is the
+alpha it was made with. The decisions are CO-43's.
+
+- `VERDICT CO-S1 standard=person-balanced best=None lowest_b=person-accurate gain=7.3% out=none
+  read_size=1920 rotation=ok rate=owed`
+
+  | Candidate, 1080p | J | B | Flicker (levels) | Realtime |
+  |---|---|---|---|---|
+  | person `.balanced` | 0.9932 | 0.0741 | 0.119 | 1.67× |
+  | person `.accurate` | 0.9933 | 0.0686 | 0.128 | 0.53× |
+  | instance, scaled | 0.9953 | 0.1020 | 0.215 | 1.03× |
+
+  (a) none is near 2 levels. (d) `.accurate` misses the 15 %. (e) Standard on the 4K composites:
+  B 0.0727 read at 4K and 0.0720 at 1920 (−0.9 %), J 0.9933 and 0.9931, 1.54× and 1.67×. By
+  composite B moves −1.0, +3.0 and −3.8 %, about what a re-encode moves it. (f) J 0.9933 stored a
+  quarter turn round, through the app's own reader. (b) is owed: no gesturing hands.
+- `VERDICT CO-S3 ships=r2g`, over 1,100 frames a composite, the other 100 used to tune:
+
+  | Edge | B | J | Above r0, 1080p | 4K |
+  |---|---|---|---|---|
+  | r0, what the app draws | 0.0706 | 0.9933 | — | — |
+  | r1, joint bilateral | 0.0654 | 0.9941 | +0.20 ms | +0.69 ms |
+  | r2, the filtered mask | 0.0534 | 0.9952 | +0.67 ms | +1.01 ms |
+  | r2, colour coefficients | 0.0534 | 0.9954 | +0.63 ms | +0.83 ms |
+  | r2, grey coefficients | 0.0546 | 0.9946 | +0.18 ms | +0.39 ms |
+
+  All three forms of r2 are within 1.1 × the lowest B and r1 is not; the grey guide is the
+  cheapest. Its weak spot is the dark wall (0.0613, the colour guide 0.0538). No edge shimmers:
+  0.0163 a frame on the still segment, r0 0.0158, the truth itself 0.0192. A blur of the same size
+  that follows no edge gains less (0.0654 at best).
+- **How far to trust it.** The composites' edge colours are smooth, which suits a guided filter:
+  over the camera's own edge pixels the colour guide gains 18 % and not 26 % (a review's re-score
+  of 42 frames), the grey guide still 21 %. A first key was twice as soft as the camera's edge
+  and was replaced; a colour-guided filter had the lowest B with either. One person, one shoot, one camera.
+- **Beside the rules.** Feather 1 alone takes r0's B to 0.0640, at no cost.
+- **E1–E3 now run** (`co4_proof.py`, 7/7 on Release): they hold the edge the app draws, r0, to
+  the spike's r0. E1 the same B on all 39 frames to 0.01 %; E2 B +0.18 % in HLG, the alphas 0.11
+  levels apart at worst; E3 a median of 191 frames with the cutout, 181 to 203 without. Mutants, each once on
+  Release: `no-remap` (E1), `hlg-bends-mask` (E2), `edge-sign` and `no-clamp`, all CAUGHT. The first two
+  pass the averages and fail only the per-frame checks, which a review asked for.
+
 ### TX6 — the review pass: long pauses and fillers
 
 - **What a person gets:** Review, in the tab's bar, strikes long pauses (over 1 s, keeping 0.2 s at
@@ -11259,7 +11304,7 @@ owns the rest).
 | FC-S3 and FC-S2 (paid) | FC4's and FC5's heads | FC4, FC5 |
 | TX-S1's cloud arm (paid) | the owner's run | TX1 |
 | CJ-S2 rule 5, CJ-S3 (a) and (c) | S-TH2…S-TH4 | CJ3, CJ2a |
-| CO-S1 (a), (b), (d), (e), (f), CO-S3 | S-KEY1 | CO0 |
+| CO-S1 (b) | S-KEY1's gesturing segment | CO0 |
 | VR-S2's T1 and T2 rows | the CJ-5 trials | VR2a1 |
 | JOB-10, 11, 12, 13, 14, 31, 60, 62 | a person at the machine | `docs/manual-checks.md` |
 | CP1 and TX8's T1 | the owner; T1 is cut from S-TH1, its speech on the RØDE only from 71.9 s of the movie | CP1, TX8 |

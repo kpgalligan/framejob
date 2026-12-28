@@ -39,6 +39,7 @@ nothing here is keyed (CJ-3).
     S-KEY1 rows. A refinement it picks is a new phase, with its own decisions, its own proof
     (CO4's E1–E3: B on S-KEY1's composites against CO-S3's, the same in an HLG project, the
     preview's cost bound) and its own mutants; until then E1–E3 are skipped by name and owed.
+    (Run 2026-12-27: CO-43.)
 - **CO-41 — No Best yet; Best is never a default.** CO-S1 kept no Best (its rule (d) needs
   S-KEY1), so there is no `masks_best` kind, no Quality row (CO-30 stands) and `best` stays
   refused in CO-20's sentence ("video.cutout.quality must be standard: Best masks are not made
@@ -47,7 +48,7 @@ nothing here is keyed (CJ-3).
 - **CO-42 — CO4's proof.** `co4_proof.py`: B0 its probe (`co2a_probe.swift`, whose `pack` mode
   gains the `ramp` kind: every mask 512 × 288, column i `round(255·clamp((i − 240)/32, 0, 1))`)
   builds; E1, E2 and E3 skipped by name while `tools/proof/media/creator/S-KEY1/` is absent, and
-  each a scored failure once it exists; E4 the documented amount on a 1920 × 1080 transparent
+  each a scored failure once it exists (they run since CO-43); E4 the documented amount on a 1920 × 1080 transparent
   canvas — the bar code at scale 1 over a canned `ramp` pack (a ramp of 32 texels, 120 display
   pixels), at Edge −1, −0.5, 0, 0.5 and 1, Feather 0: on rows 100, 540 and 980 the contour where
   alpha crosses 127.5 within 1 px of `3.75·(240.5 + 32·m½(e))`, and Edge 0 → +1 and −1 → 0 each
@@ -56,6 +57,17 @@ nothing here is keyed (CJ-3).
   count of pixels with alpha ≥ 128 strictly increasing; Z1 each launch's log free of `Frame
   Job: `. Two mutants on Release: Edge's sign reversed (E4, E4r) and `lo`/`hi` unclamped (E4).
   JOB-60 (`docs/manual-checks.md`) is the person's look at real edges.
+
+- **CO-43 — What S-KEY1 answered (2026-12-27, #439).** CO-S1's (a), (d), (e) and (f) and CO-S3,
+  their rules unchanged (`rule_sha256` `035665d1…9fd05a`, `84ae6916…152e9319f`), on 1,200 keyed
+  frames over three backgrounds. The record is under CO4's in `designs/creator-jobs.md`.
+  - **Standard stays** person `.balanced`. **No Best:** `.accurate`'s B is 7.3 % lower and the
+    rule asks 15 %, so CO-41 stands, now for that reason. **Rotation** is fine.
+  - **Read size: a long side of 1920** for a larger source, not the source's own. Not built:
+    `AnalysisMasks` reads at the source size, and changing its stamp re-makes every mask.
+  - **The edge: a guided filter with a grey guide** (r2, radius 4 at twice the mask's size, eps
+    0.01), then r0's remap. Not built: it is a phase of its own, waiting on the owner.
+  - **(b), the rate, is owed** until S-KEY1 has a gesturing segment; it stays every frame.
 
 CO-50…CO-56 are CO5's (Text Behind Subject), recorded before its code. The owner's answer of
 2026-11-01 for CO5: Behind Subject is **a clip flag**, not a track flag — a title is placed per
