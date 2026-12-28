@@ -17,14 +17,16 @@ import AppKit
 final class RelinkSheetController: NSViewController {
     /// Weak: a dialog must never keep a closing document alive.
     private weak var document: ProjectDocument?
-    /// The missing entries as the sheet opened. The sheet blocks every edit
-    /// while it is up, so this list cannot go stale under it.
-    private let missing: [MediaSnapshot]
+    /// The missing entries as the sheet opened, less those found or removed
+    /// under it (`projectChanged`).
+    private var missing: [MediaSnapshot]
     /// media id → the file the user chose for it. Applied on Apply, not on
     /// pick, so Cancel really does leave the project untouched.
     private var replacements: [UInt32: URL] = [:]
     private var rows: [RelinkRowView] = []
     private var applyButton: NSButton!
+    private let list = NSStackView()
+    private let footnote = sheetFootnote("")
 
     /// Documents this sheet has already been offered for. A WEAK set: an
     /// `ObjectIdentifier` of a closed document can be reused by the next one
@@ -59,7 +61,6 @@ final class RelinkSheetController: NSViewController {
     // MARK: - View
 
     override func loadView() {
-        let list = NSStackView()
         list.orientation = .vertical
         list.alignment = .leading
         list.spacing = 0
@@ -91,18 +92,50 @@ final class RelinkSheetController: NSViewController {
         let cancelButton = sheetCancelButton(target: self, action: #selector(cancelClicked(_:)))
         applyButton = StickerButton(
             title: "Relink", style: .primary, target: self, action: #selector(applyClicked(_:)))
-        let count = missing.count == 1 ? "1 file" : "\(missing.count) files"
         view = makeSheetView(
             title: "Missing media",
             hint: "The project opened without these files: their clips keep their place on the "
                 + "timeline and show a slate until the files are found.",
             content: scroll,
             buttonRow: makeButtonRow(
-                cancel: cancelButton, apply: applyButton, leading: [sheetFootnote(count)]))
+                cancel: cancelButton, apply: applyButton, leading: [footnote]))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         syncApply()
     }
 
+    /// An agent may relink or remove a file the sheet lists (spec §11 #832 (f)):
+    /// its row goes, with the choice made for it, unless the file it names now
+    /// is missing too. The sheet closes with its last row.
+    @objc private func projectChanged(_ note: Notification) {
+        guard let document, view.window != nil else { return }
+        let overtaken = missing.filter { !document.stillNames($0) }
+        guard !overtaken.isEmpty else { return }
+        for entry in overtaken {
+            replacements[entry.id] = nil
+            guard let index = missing.firstIndex(where: { $0.id == entry.id }) else { continue }
+            let now = document.project.snapshot.media(entry.id)
+            if let now, mediaURL(for: now) == nil {
+                missing[index] = now
+                rows.first { $0.media == entry.id }?.show(now)
+            } else {
+                missing.remove(at: index)
+                rows.first { $0.media == entry.id }?.removeFromSuperview()
+                rows.removeAll { $0.media == entry.id }
+            }
+        }
+        syncApply()
+        closeIfFound()
+    }
+
+    /// Not from under an open Locate… panel, which calls this when it ends.
+    private func closeIfFound() {
+        if missing.isEmpty, isSheetFree { closeOvertakenSheet() }
+    }
+
     private func syncApply() {
+        footnote.stringValue = missing.count == 1 ? "1 file" : "\(missing.count) files"
         applyButton?.isEnabled = !replacements.isEmpty
     }
 
@@ -128,8 +161,9 @@ final class RelinkSheetController: NSViewController {
         }
         #endif
         panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let url = panel.url, let self = self else { return }
-            self.chose(url, for: media)
+            guard let self else { return }
+            if response == .OK, let url = panel.url { self.chose(url, for: media) }
+            DispatchQueue.main.async { self.closeIfFound() }
         }
     }
 
@@ -137,6 +171,7 @@ final class RelinkSheetController: NSViewController {
     /// still unmatched. Only a file that exists AND is not already spoken for
     /// is taken. Internal so a probe chooses without the Locate… panel.
     func chose(_ url: URL, for media: UInt32) {
+        guard missing.contains(where: { $0.id == media }) else { return }
         replacements[media] = url
         let folder = url.deletingLastPathComponent()
         for entry in missing where entry.id != media && replacements[entry.id] == nil {
@@ -202,14 +237,12 @@ final class RelinkRowView: NSView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.stringValue = media.name
         nameLabel.font = DS.sans(13, weight: .semibold)
         nameLabel.textColor = DS.textStrong
         nameLabel.lineBreakMode = .byTruncatingMiddle
 
-        pathLabel.stringValue = media.path
         pathLabel.font = DS.mono(10)
-        pathLabel.textColor = DS.textFaint
+        show(media)
         pathLabel.lineBreakMode = .byTruncatingHead
         // A label resists compression by default, which would push the
         // Locate… button off the card instead of shortening the path.
@@ -243,6 +276,14 @@ final class RelinkRowView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("RelinkRowView does not support NSCoder")
+    }
+
+    /// The entry as it is stored, with nothing chosen for it.
+    func show(_ media: MediaSnapshot) {
+        nameLabel.stringValue = media.name
+        pathLabel.stringValue = media.path
+        pathLabel.textColor = DS.textFaint
+        locateButton.title = "Locate…"
     }
 
     /// Repaints from the sheet's decision: the chosen path in the strong ink,

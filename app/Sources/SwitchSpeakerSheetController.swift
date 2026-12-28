@@ -12,7 +12,8 @@ import AppKit
 /// and the summary says what Switch would do, or every refusal, one per line. Switch plans once
 /// more on the document's current handle before it applies, because the ops name ids a trial
 /// predicted; a refusal then stays in the summary with the sheet open. Minimum shot, Cut before
-/// speech, Crosstalk shows and Ignore bleed are remembered, written only when changed.
+/// speech, Crosstalk shows and Ignore bleed are remembered, written only when changed. An edit made
+/// under the sheet plans again, over the clips it was opened with (spec §11 #832 (g)).
 ///
 /// **The one-microphone form** (SW8, spec §11 SW-85): when the implied pairing is the faces mode
 /// (one microphone, two or more angles), a Microphone popup and "Cameras:" naming every angle
@@ -29,12 +30,15 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     private weak var document: ProjectDocument?
     private let opened: SpeakerSwitch.Settings
     private let pairing: SpeakerSwitch.Pairing
+    /// The clips selected at open, whatever an agent selects under the sheet.
+    private let chosen: [UInt32]
     /// The one-microphone form (SW-85).
     private let faces: Bool
     private let microphones: [UInt32]
     private let angles: [UInt32]
     private let names: [UInt32: String]
     private var accepted = false
+    private var finished = false
     private var edit: SpeakerSwitch.Edit?
 
     private var micPopups: [NSPopUpButton] = []
@@ -56,7 +60,8 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     init(document: ProjectDocument) {
         self.document = document
         let snapshot = document.editedProject.snapshot
-        let selection = document.selection.sorted().compactMap { snapshot.clip($0) }
+        self.chosen = document.selection.sorted()
+        let selection = chosen.compactMap { snapshot.clip($0) }
         let implied = SpeakerSwitch.defaults(selection: selection, in: snapshot)
         let faces = SpeakerSwitch.mode(implied.pairing) == .faces
         var opened = SpeakerSwitch.Settings.remembered(.standard)
@@ -88,7 +93,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         }
         let snapshot = document.editedProject.snapshot
         let first = SpeakerSwitch.read(
-            from: document, clips: nil, pairing: nil, range: nil, settings: opened)
+            from: document, clips: chosen, pairing: nil, range: nil, settings: opened)
         let micTitles = SpeakerSwitch.titles(microphones, in: snapshot)
         let angleTitles = SpeakerSwitch.titles(angles, in: snapshot)
 
@@ -166,7 +171,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         rows.append([NSGridCell.emptyContentView, muteBox])
 
         let replaceable = first.map {
-            SpeakerSwitch.replaceable($0, selection: document.selection, in: snapshot)
+            SpeakerSwitch.replaceable($0, selection: Set(chosen), in: snapshot)
         } ?? []
         if !replaceable.isEmpty {
             let titles = SpeakerSwitch.titles(replaceable, in: snapshot)
@@ -192,6 +197,9 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
                 + "microphone. Run Synchronize Audio first. One undo step.",
             content: sheetColumn([makeSheetGrid(rows), summaryLabel]),
             buttonRow: makeButtonRow(cancel: cancel, apply: apply), width: Self.width)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         replan()
     }
 
@@ -259,8 +267,12 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     /// `read` → `plan` → `edit` over the document's current handle: the edit and the summary's
     /// text, or the refusals one per line.
     private func planned(_ document: ProjectDocument) -> (SpeakerSwitch.Edit?, String) {
+        let snapshot = document.editedProject.snapshot
+        guard chosen.contains(where: { snapshot.clip($0) != nil }) else {
+            return (nil, ProjectDocument.sheetClipsGone)
+        }
         guard let input = SpeakerSwitch.read(
-            from: document, clips: nil, pairing: chosenPairing, range: nil, settings: settings)
+            from: document, clips: chosen, pairing: chosenPairing, range: nil, settings: settings)
         else {
             return (nil, "The project's audio plan could not be read. Try again in a moment.")
         }
@@ -271,14 +283,14 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
             let container = document.editedProject
             let replacing = writePopup.numberOfItems > 0 ? track(of: writePopup) : nil
             if let replacing, let why = SpeakerSwitch.replaceRefusal(
-                replacing, input: input, selection: document.selection, in: container.snapshot)
+                replacing, input: input, selection: Set(chosen), in: container.snapshot)
             {
                 return (nil, why)
             }
             do {
                 switch try SpeakerSwitch.edit(
                     shots, input: input, muteCameras: muteBox.state == .on, replacing: replacing,
-                    selection: document.selection, in: container)
+                    selection: Set(chosen), in: container)
                 {
                 case .edit(let edit):
                     return (edit, SpeakerSwitch.summary(shots, added: added, names: names))
@@ -289,6 +301,10 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
                 return (nil, error.localizedDescription)
             }
         }
+    }
+
+    @objc private func projectChanged(_ note: Notification) {
+        if !finished { replan() }
     }
 
     /// Plans again on main and says what Switch would do.
@@ -334,6 +350,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
     // MARK: - Commit
 
     @objc private func cancelClicked(_ sender: Any?) {
+        finished = true
         dismiss(self)
     }
 
@@ -344,6 +361,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         var settings = self.settings
         // SW-85: the one-microphone form's Minimum shot is never remembered.
         if faces { settings.minShot = opened.minShot }
+        finished = true
         dismiss(self)
         document.applyEdit(SpeakerSwitch.actionName, edit.ops)
         document.selection = edit.selection

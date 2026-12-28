@@ -8,7 +8,7 @@ import AppKit
 /// The sheet opens with the remembered values (`SpeedUpTypingSettings.remembered`), reads the
 /// files off the main thread ("Reading cursor files…", Apply disabled), then plans on main at
 /// every control change and says what Apply would do, or why it would change nothing, or the
-/// refusal. A media with sound under a stretch whose speech has not been detected yet makes the
+/// refusal; an edit made under the sheet plans again (spec §11 #832 (g)). A media with sound under a stretch whose speech has not been detected yet makes the
 /// sheet WAIT: it starts the pass once (`ProjectDocument.generateCaches()`, idempotent), plans
 /// again on each `speech` cache landing, and gives up after `SpeedUpTyping.waitLimit`. Apply
 /// commits the speech ops and the `retime_range` ops through `SpeedAudioDrop.commit` — its
@@ -23,12 +23,15 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     private weak var document: ProjectDocument?
     private let clipIDs: [UInt32]
     private let opened: SpeedUpTypingSettings
+    /// The files `tracks` was, or is being, read from; nil until the sheet is up.
+    private var files: [UInt32: URL]?
     private var tracks: [UInt32: ReelCursor]?
     private var planned: (speechOps: [ReelOp], plan: SpeedUpTypingPlan)?
     private var waitStarted: Date?
     private var passStarted = false
     private var giveUpTimer: Timer?
     private var accepted = false
+    private var finished = false
 
     private let rateField = SheetNumberField()
     private let shortestField = SheetNumberField()
@@ -89,23 +92,59 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
             buttonRow: makeButtonRow(cancel: cancel, apply: apply))
         NotificationCenter.default.addObserver(
             self, selector: #selector(cacheChanged(_:)), name: .mediaCacheDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
     }
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        guard tracks == nil, let document else { return }
+        if files == nil { read() }
+    }
+
+    /// An edit under the sheet (spec §11 #832 (g)): planned again, on files read again when the
+    /// clips have others now.
+    @objc private func projectChanged(_ note: Notification) {
+        guard !finished, files != nil else { return }
+        read()
+    }
+
+    /// The clips' cursor files, off main unless they are the ones already read, then the plan.
+    private func read() {
+        guard let document else { return }
         let snapshot = document.editedProject.snapshot
         let clips = clipIDs.compactMap { snapshot.clip($0) }
-        let files: [UInt32: URL]
+        let now: [UInt32: URL]
         do {
-            files = try AutoZoom.cursorFiles(clips, in: snapshot)
+            guard !clips.isEmpty else {
+                throw AutoZoom.Refusal(message: ProjectDocument.sheetClipsGone)
+            }
+            now = try AutoZoom.cursorFiles(clips, in: snapshot)
         } catch {
+            files = [:]
+            tracks = nil
+            planned = nil
+            stopWaiting()
+            applyButton?.isEnabled = false
             summaryLabel.stringValue = error.localizedDescription
             return
         }
+        if now == files {
+            replan()
+            return
+        }
+        files = now
+        tracks = nil
+        planned = nil
+        stopWaiting()
+        applyButton?.isEnabled = false
+        summaryLabel.stringValue = "Reading cursor files…"
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let read = Result { try AutoZoom.readTracks(files) }
-            DispatchQueue.main.async { self?.didRead(read) }
+            let read = Result { try AutoZoom.readTracks(now) }
+            DispatchQueue.main.async {
+                guard let self, self.files == now else { return }
+                self.didRead(read)
+            }
         }
     }
 
@@ -227,6 +266,7 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
     // MARK: - Commit
 
     @objc private func cancelClicked(_ sender: Any?) {
+        finished = true
         dismiss(self)
     }
 
@@ -235,10 +275,16 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
         replan()
         guard let document, let planned, !planned.plan.ops.isEmpty else { return }
         let (settings, opened) = (self.settings, self.opened)
+        let ops = planned.speechOps + planned.plan.ops
         SpeedAudioDrop.commit(
-            SpeedUpTyping.actionName, planned.speechOps + planned.plan.ops, to: document,
-            asking: view.window,
+            SpeedUpTyping.actionName, ops, to: document, asking: view.window,
+            stands: { [weak self] in
+                guard let self else { return true }
+                let now = self.planned.map { $0.speechOps + $0.plan.ops } ?? []
+                return now.map(\.json) == ops.map(\.json)
+            },
             before: { [weak self] in
+                self?.finished = true
                 if let self { self.dismiss(self) }
                 settings.remember(changedFrom: opened, in: .standard)
             })

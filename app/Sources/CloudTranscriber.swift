@@ -131,6 +131,18 @@ final class CloudTranscriber {
         }
     }
 
+    /// The transcript in `cache` that serves captions of the file at `url` with `options`: what a
+    /// run with no client may use.
+    static func kept(
+        _ entry: MediaSnapshot, url: URL, options: TranscriptOptions, in cache: URL
+    ) -> MediaTranscript.File? {
+        guard let source = MediaImporter.CacheStamp.stamp(for: entry, url: url),
+            MediaTranscript.readStamp(for: entry.id, in: cache)?.serves(
+                TranscriptStamp(source: source, options: options), for: .captions) == true
+        else { return nil }
+        return MediaTranscript.read(for: entry.id, in: cache)
+    }
+
     /// The synchronous body, road map 6 §5a. Call it off the main thread; a
     /// tool that already runs on the server thread calls it directly.
     ///
@@ -182,10 +194,7 @@ final class CloudTranscriber {
             for id in order {
                 if cancel.isCancelled { throw Transcriber.TranscribeError.cancelled }
                 guard let entry = media[id], let url = grouped[id]?.first?.source,
-                    let source = MediaImporter.CacheStamp.stamp(for: entry, url: url),
-                    MediaTranscript.readStamp(for: id, in: cacheDirectory)?.serves(
-                        TranscriptStamp(source: source, options: options), for: .captions) == true,
-                    let file = MediaTranscript.read(for: id, in: cacheDirectory)
+                    let file = Self.kept(entry, url: url, options: options, in: cacheDirectory)
                 else { throw AccessError.credentialRequired }
                 keylessFiles[id] = file
             }

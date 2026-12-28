@@ -1332,7 +1332,10 @@ detail there.
   recording's cursor file is a second copy (spec §11 CU-51): planned after
   its movie as a `CursorCopy` named for the movie's destination stem, copied
   only once that movie copy landed in the run, and recorded by
-  `set_media_cursor` (no bookmark) only once its own copy did.
+  `set_media_cursor` (no bookmark) only once its own copy did. It never
+  writes over a file that took a planned name meanwhile. `+Landing` holds the
+  sheet's finished run against the project: a media relinked or removed
+  meanwhile keeps that, and its copy goes (spec §11 #832).
 - `GraphicStore.swift` — one document's `graphics/` (road map 10 §5f):
   where it is (`<package>/graphics`, or an untitled document's
   `<NSTemporaryDirectory()>/FrameJob/<UUID>-graphics`, re-pointed by
@@ -3880,6 +3883,9 @@ free.
   the card's controls to what a run would receive), the estimate's readout,
   §5e's two hint texts, the notes and `beginCloud`; +`Commit`: the run's one
   exit, `cloudReportLines` and the menu command with its validator arm;
+  +`Landing`: the card reading the project again until Generate, and a run held
+  against the timeline it lands on, clip by clip, a cut clip read again with no
+  client, spec §11 #832;
   +`Download`: the Download row; +`Style`: the Style popup, the preview and
   the Replace checkbox with its list — `style`, `replaceExisting` and
   `pagesRequest` COMPUTED off those controls; +`Looks`: the three look
@@ -4224,7 +4230,9 @@ free.
   `ExportSheetController.swift` (+`Options`, +`Resolve`, +`Presets`,
   `ExportPresetsStore.swift`, whose `write` moves a file it cannot read aside
   first (spec §11 #756), `ExportSheetCommit.swift`: Export… and Add
-  to Queue, the save panel and the job; `ExportSheetDynamicRange.swift`: the
+  to Queue, the save panel and the job; `ExportSheetFollow.swift`: the card
+  reading the project again at every change, behind the save panel too, and
+  `settingsToWrite()`, what that panel's answer is written with (#832); `ExportSheetDynamicRange.swift`: the
   Dynamic Range row, only in an HLG project, HDR (HLG) · HDR10 (PQ) · SDR
   version on the rows that carry HDR and a disabled "SDR version" on every
   other, never part of `ExportChoice`, spec §11 HD-14) · `ExportProgressSheetController.swift`
@@ -4246,8 +4254,13 @@ free.
   of range in the field, Remove Silences' and Export's) ·
   `RelinkSheetController.swift` ·
   `GraphicFileSheetController.swift`. A sheet
-  captures a project handle and trusts it; every editor action and
-  `handleEditorKey` refuse while one is attached. The export card's controls
+  follows the project: every editor action and `handleEditorKey` refuse while
+  one is attached, but an agent edits under it, so a sheet reads the project
+  again on `.projectDocumentDidChange`, or holds what it was opened on against
+  the project at the end and says so through `refuse(_:_:)`
+  (`ProjectDocument+StaleSheet.swift`, which also holds `stillNames(_:)` and
+  the two tests a sheet asks before it closes itself: `dismiss` raises for a
+  controller nobody presents; spec §11 #748, #832). The export card's controls
   are a VALUE (`ExportChoice`); presets store control choices, not resolved
   overrides; `apply(_:)`'s order is load-bearing and documented there; the
   burn-in checkbox rides as a `RecipeOptions`, not an override. The

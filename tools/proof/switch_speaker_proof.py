@@ -155,8 +155,8 @@ MUTANTS = {
     "whole-track-hidden": ("S8", [(EDIT, "if !all.isEmpty, all.allSatisfy({ ids.contains($0.id) && inside($0) }) {",
                                    "if !all.isEmpty {")]),
     "sheet-min-shot-not-passed": ("S10", [(
-        SHEET, "from: document, clips: nil, pairing: chosenPairing, range: nil, settings: settings)",
-        "from: document, clips: nil, pairing: chosenPairing, range: nil,\n"
+        SHEET, "from: document, clips: chosen, pairing: chosenPairing, range: nil, settings: settings)",
+        "from: document, clips: chosen, pairing: chosenPairing, range: nil,\n"
         "            settings: { var s = settings; s.minShot = SpeakerSwitch.Settings().minShot; "
         "return s }())")]),
     "replace-clear-removed": ("S11", [(EDIT, REPLACE_LIFT, "if false, " + REPLACE_LIFT[3:])]),

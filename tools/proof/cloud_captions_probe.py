@@ -8196,10 +8196,10 @@ MUTANTS = {
     # before CT-1 refuses a keyless run (KL's no-`disfluencies` row).
     "keyless-strict-marker": (
         "CloudTranscriber.swift",
-        "                    MediaTranscript.readStamp(for: id, in: cacheDirectory)?.serves(\n"
-        "                        TranscriptStamp(source: source, options: options), for: .captions) == true,\n",
-        "                    MediaTranscript.readStamp(for: id, in: cacheDirectory)\n"
-        "                        == TranscriptStamp(source: source, options: options),\n",
+        "            MediaTranscript.readStamp(for: entry.id, in: cache)?.serves(\n"
+        "                TranscriptStamp(source: source, options: options), for: .captions) == true\n",
+        "            MediaTranscript.readStamp(for: entry.id, in: cache)\n"
+        "                == TranscriptStamp(source: source, options: options)\n",
         "a marker with no `disfluencies` key refuses a keyless run again (KL)"),
     "keyless-omits-deferred": (
         "CloudTranscriber.swift",

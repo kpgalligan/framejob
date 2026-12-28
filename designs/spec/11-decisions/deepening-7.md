@@ -319,3 +319,61 @@ file holds #827, and a new decision of this kind is appended here. It is new bec
   a nest that is not the one open. Mapping the playhead through the clip that
   shows the nest was dropped: two clips can show one nest, and a nest inside a
   nest has no single path. Proof: `sound_timing_proof.py` N1, N2.
+- **#832 — Eleven more sheets, and two questions, follow an edit made under
+  them.** (Asked for by the owner, 2026-12-28. Recorded before the code. Extends
+  #748.) A sheet whose reading is quick reads again at every change of the
+  project, of the range or of the open nest, over the clips it was opened with,
+  so what it shows is what its button does. One that ran for minutes, or asked
+  about one state, checks at the end what it was measured from, that and no
+  more: an edit elsewhere never throws the work away.
+  (a) **Generate Captions** reads again until Generate. A run is then held
+  against the timeline it lands on, clip by clip. A clip that only moved takes
+  its captions with it. One that was cut, trimmed or re-timed, or all of them
+  when the canvas changed, is read again, the pieces a cut made of it with it,
+  and only from files the run had: from the transcript it has just made with
+  AssemblyAI, with no key in hand, so nothing is uploaded or paid for twice.
+  A piece is a clip made since that plays what a clip of the run played and
+  that clip no longer does, so a copy, or a piece of a clip nobody chose, gets
+  nothing. A clip that has gone gets none; one that plays another file, or whose
+  transcript was not kept, gets none and is named, the others keeping theirs. A
+  file merely out of reach, on a drive that has gone, was heard already and
+  counts. Replace takes the tracks the card named, less one that was given a
+  clip meanwhile, which is said. With another nest open, or no clip of the run
+  left, nothing is placed and the card says so. A transcript goes along with a
+  project saved meanwhile, as #748's does.
+  Refusing any changed project (#733's rule for the tool) was dropped: the tool
+  answers a caller that can ask again, and here a person has waited.
+  (b) **Export** reads its range, its sizes and its Dynamic Range row again,
+  the chosen rows kept while they exist, and goes on doing so behind the save
+  panel, so the file is made by the settings of the project it is made from. A
+  range cleared behind the panel, or settings the project no longer takes,
+  write nothing, and the inspector's foot says so.
+  (c) **Consolidate Media** leaves alone, and counts in its report, each file
+  that was relinked or removed while it copied, and removes the copy it made
+  for it. It never writes over a file that took one of its names meanwhile, an
+  agent's `consolidate_media` being the one way there is: that copy is a failure
+  in the report.
+  (d) **Retime Range** does nothing, and says so, with another nest or range
+  than it was opened on, or a clip placed, cut or timed otherwise: its two times
+  name other footage then, and nothing says where they went. A grade, a volume
+  or an import is no matter.
+  (e) **Speed** and **Speed Ramp** show the clips as they are now. A rate or a
+  Preserve pitch nobody has set here follows the clip's own. A ramp's span is
+  worked out from the range each time, so a trim leaves it on its footage. With
+  no clip left the sheet closes.
+  (f) **Missing media** drops the row of a file that was relinked or removed,
+  and closes with the last. A relink lands only on an entry that still names the
+  file it named when the new one was chosen, whichever door it came from, since
+  reading that file can take minutes; an alert names one that does not.
+  A person's own second choice for a media still wins over their first.
+  (g) **Auto Zoom, Speed Up Typing, Switch by Speaker** and **Follow Subject**
+  plan again, and read a cursor file or an analysis again when the clips need
+  another. Switch by Speaker keeps the clips it was opened with, whatever is
+  selected under it.
+  (h) The question a speed above the audio ceiling asks (#212) is about one
+  edit: when the sheet under it would now make another, Set Speed makes none
+  and the sheet stays with its new readout. In the inspector SR-27 (h) stands.
+  (i) The questions before **Remove Track** and **Remove Media** act only on
+  the clips they counted; with others there now nothing is removed, and the
+  inspector's foot says so.
+  Proof: `sheet_edits_proof.py`.

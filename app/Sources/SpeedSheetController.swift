@@ -20,6 +20,10 @@ import AppKit
 /// `applying` runs past a refusal, so a mixed selection reads the applied
 /// clips' new lengths beside the refused clips' old ones, which is exactly
 /// what Apply will write.
+///
+/// The sheet follows the project (spec §11 #832 (e)): an agent can change a
+/// selected clip under it, so the readout is worked out again at every change,
+/// and a rate or a Preserve pitch nobody touched follows the clips' own.
 final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     /// Weak, like every sheet's back-reference: the document must be free to
     /// close even with a dialog mid-air.
@@ -27,16 +31,25 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     /// Clip ids, not snapshots: a `ClipSnapshot` captured at open time would
     /// be a stale copy of a value the document replaces wholesale on every
     /// edit (the inspector rule, and the same reasoning applies here).
-    private let clips: [UInt32]
+    private let opened: [UInt32]
+    /// Those of `opened` that are still media clips here.
+    private var clips: [UInt32] {
+        guard let snapshot = document?.editedProject.snapshot else { return [] }
+        return opened.filter { snapshot.clip($0)?.source.hasSourceBound == true }
+    }
 
-    /// The rate the selection started at — 1 when the clips disagree — so
+    /// The rate the selection has — 1 when the clips disagree — so
     /// "changed nothing" can be told from "set them all to what one of them
     /// already was".
-    private let originalRate: Double
-    private let originalKeepPitch: Bool
+    private var originalRate: Double = 1
+    private var originalKeepPitch = true
     /// True when the selection did not agree on a rate. Then ×1 IS a change —
     /// it normalises them — even though it equals `originalRate`.
-    private let ratesDiffer: Bool
+    private var ratesDiffer = false
+    /// Whether the person has set the rate, or Preserve pitch, themselves.
+    private var rateTouched = false
+    private var pitchTouched = false
+    private var finished = false
 
     private let rateField = SheetNumberField()
     private let presetPopup = NSPopUpButton(frame: .zero, pullsDown: true)
@@ -54,19 +67,44 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
 
     init(document: ProjectDocument, clips: [UInt32]) {
         self.document = document
-        self.clips = clips
+        self.opened = clips
+        super.init(nibName: nil, bundle: nil)
+        measure()
+    }
+
+    /// What the clips have now.
+    private func measure() {
         // The EDITED project: this sheet is opened on the SELECTION, and with
         // a nest open the selection is the nest's clips (road map 2's phase
         // 9). At the top level it is `document.project` as before.
-        let snapshot = document.editedProject.snapshot
+        guard let snapshot = document?.editedProject.snapshot else { return }
         let speeds = clips.compactMap { snapshot.clip($0)?.speed }
         let first = speeds.first ?? 1
         let uniform = speeds.allSatisfy { $0 == first } && first > 0
-        self.ratesDiffer = !uniform
-        self.originalRate = uniform ? first : 1
-        self.originalKeepPitch =
+        ratesDiffer = !uniform
+        originalRate = uniform ? first : 1
+        originalKeepPitch =
             clips.compactMap { snapshot.clip($0)?.audioProps.keepPitch }.first ?? true
-        super.init(nibName: nil, bundle: nil)
+    }
+
+    /// An edit under the sheet, or another nest (spec §11 #832 (e)).
+    @objc private func projectChanged(_ note: Notification) {
+        guard !finished, view.window != nil else { return }
+        guard !clips.isEmpty else {
+            durationLabel.stringValue = ""
+            closeIfEmpty()
+            return
+        }
+        let was = originalRate
+        measure()
+        if !rateTouched, originalRate != was { rateField.value = originalRate }
+        if !pitchTouched { pitchCheckbox.state = originalKeepPitch ? .on : .off }
+        syncReadout()
+    }
+
+    /// Asked again once the question on the sheet has been answered.
+    private func closeIfEmpty() {
+        if !finished, clips.isEmpty, isSheetFree { closeOvertakenSheet() }
     }
 
     @available(*, unavailable)
@@ -111,6 +149,9 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
             buttonRow: makeButtonRow(
                 cancel: cancelButton, apply: applyButton,
                 leading: [SpeedRateControls.rangeFootnote()]))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         syncReadout()
     }
 
@@ -272,6 +313,7 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
 
     @objc private func presetChosen(_ sender: Any?) {
         guard let preset = SpeedRateControls.preset(of: presetPopup) else { return }
+        rateTouched = true
         rateField.value = preset
         // The pull-down always shows its own title, so put it back.
         presetPopup.selectItem(at: 0)
@@ -279,7 +321,12 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     @objc private func pitchChanged(_ sender: Any?) {
+        pitchTouched = true
         syncReadout()
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        rateTouched = true
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
@@ -305,6 +352,7 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
         guard endSheetFieldEditing() else { return }
         let rate = self.rate
         let keepPitch = self.keepPitch
+        let clips = self.clips
         guard ratesDiffer || rate != originalRate || keepPitch != originalKeepPitch else {
             dismiss(self)
             return
@@ -315,6 +363,16 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
         }
         SpeedAudioDrop.commit(
             "Set Speed", Self.ops(for: clips, rate: rate, keepPitch: keepPitch), to: document,
-            asking: view.window, before: { [weak self] in if let self { self.dismiss(self) } })
+            asking: view.window,
+            stands: { [weak self] in
+                guard let self else { return true }
+                DispatchQueue.main.async { self.closeIfEmpty() }
+                return self.clips == clips && self.rate == rate && self.keepPitch == keepPitch
+            },
+            before: { [weak self] in
+                self?.finished = true
+                if let self { self.dismiss(self) }
+            },
+            declined: { [weak self] in DispatchQueue.main.async { self?.closeIfEmpty() } })
     }
 }

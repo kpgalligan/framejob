@@ -381,6 +381,17 @@ extension EditorViewController {
         alert.addButton(withTitle: "Cancel")
         alert.beginSheetModal(for: window) { [weak document] response in
             guard response == .alertFirstButtonReturn, let document = document else { return }
+            // Only the clips the question counted (spec §11 #832 (i)).
+            let now = document.editedProject.snapshot
+            guard now.track(track.id) != nil,
+                Set(now.clips(onTrack: track.id).map(\.id)) == Set(clips.map(\.id))
+            else {
+                document.refuse(
+                    "remove_track",
+                    "the clips on “\(track.name)” changed while you were being asked, so nothing "
+                        + "was removed. Choose Remove Track again.")
+                return
+            }
             // A sheet's completion is not an AppKit event: the grouped entry
             // point is mandatory here (app/CLAUDE.md's undo pitfall).
             document.performGroupedEdit(

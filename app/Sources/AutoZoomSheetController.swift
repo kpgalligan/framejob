@@ -11,7 +11,8 @@ import AppKit
 /// off the main thread ("Reading cursor files…", Zoom disabled), then plans on main at every
 /// control change and says what it would do, or the refusal. Zoom applies the plan, then writes
 /// only the keys whose value changed. Zoom on typing is on, and enabled, only when a file has
-/// typing stretches, and is never remembered.
+/// typing stretches, and is never remembered. An edit made under the sheet plans again (spec §11
+/// #832 (g)).
 ///
 /// **The dev accept** (`-RCDevAutoZoomAccept YES`, dev tools only): the sheet presses Zoom once
 /// its first plan exists, with its controls as set (AU-128's precedent).
@@ -22,9 +23,12 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     private weak var document: ProjectDocument?
     private let clipIDs: [UInt32]
     private let opened: AutoZoomSettings
+    /// The files `tracks` was, or is being, read from; nil until the sheet is up.
+    private var files: [UInt32: URL]?
     private var tracks: [UInt32: ReelCursor]?
     private var plan: AutoZoomPlan?
     private var accepted = false
+    private var finished = false
 
     private let zoomField = SheetNumberField()
     private let leadField = SheetNumberField()
@@ -99,23 +103,57 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
                 + "Each zoom is an ordinary action. One undo step.",
             content: sheetColumn([grid, summaryLabel]),
             buttonRow: makeButtonRow(cancel: cancel, apply: zoom))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
     }
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        guard tracks == nil, let document else { return }
+        if files == nil { read() }
+    }
+
+    /// An edit under the sheet (spec §11 #832 (g)): planned again, on files read again when the
+    /// clips have others now.
+    @objc private func projectChanged(_ note: Notification) {
+        guard !finished, files != nil else { return }
+        read()
+    }
+
+    /// The clips' cursor files, off main unless they are the ones already read, then the plan.
+    private func read() {
+        guard let document else { return }
         let snapshot = document.editedProject.snapshot
         let clips = clipIDs.compactMap { snapshot.clip($0) }
-        let files: [UInt32: URL]
+        let now: [UInt32: URL]
         do {
-            files = try AutoZoom.cursorFiles(clips, in: snapshot)
+            guard !clips.isEmpty else {
+                throw AutoZoom.Refusal(message: ProjectDocument.sheetClipsGone)
+            }
+            now = try AutoZoom.cursorFiles(clips, in: snapshot)
         } catch {
+            files = [:]
+            tracks = nil
+            plan = nil
+            zoomButton?.isEnabled = false
             summaryLabel.stringValue = error.localizedDescription
             return
         }
+        if now == files {
+            replan()
+            return
+        }
+        files = now
+        tracks = nil
+        plan = nil
+        zoomButton?.isEnabled = false
+        summaryLabel.stringValue = "Reading cursor files…"
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let read = Result { try AutoZoom.readTracks(files) }
-            DispatchQueue.main.async { self?.didRead(read) }
+            let read = Result { try AutoZoom.readTracks(now) }
+            DispatchQueue.main.async {
+                guard let self, self.files == now else { return }
+                self.didRead(read)
+            }
         }
     }
 
@@ -126,8 +164,8 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
         case .success(let tracks):
             self.tracks = tracks
             let typing = AutoZoom.hasTyping(tracks)
+            if typing != typingBox.isEnabled { typingBox.state = typing ? .on : .off }
             typingBox.isEnabled = typing
-            typingBox.state = typing ? .on : .off
             replan()
             #if FRAMEJOB_DEV_TOOLS
             if plan != nil, !accepted, UserDefaults.standard.bool(forKey: Self.devAcceptKey) {
@@ -197,6 +235,7 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
     // MARK: - Commit
 
     @objc private func cancelClicked(_ sender: Any?) {
+        finished = true
         dismiss(self)
     }
 
@@ -205,6 +244,7 @@ final class AutoZoomSheetController: NSViewController, NSTextFieldDelegate {
         replan()
         guard let document, let plan else { return }
         let settings = self.settings
+        finished = true
         dismiss(self)
         if !plan.ops.isEmpty {
             document.applyEdit(AutoZoom.actionName, plan.ops)

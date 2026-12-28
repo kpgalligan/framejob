@@ -436,7 +436,10 @@ settle()
 /// Clip ▸ Speed Ramp… on A over `span` (the call `presentSpeedRampSheet`
 /// makes); nil when it did not attach.
 func rampSheet(span: (from: Ticks, to: Ticks)?) -> (NSWindow, SpeedRampSheetController)? {
-    controller.presentAsSheet(SpeedRampSheetController(document: doc, clip: a, span: span))
+    // The sheet works its span out from the document's range (spec §11 #832 (e)).
+    let start = doc.editedProject.snapshot.clip(a)?.start ?? 0
+    doc.inOutRange = span.map { (start: start + $0.from, end: start + $0.to) }
+    controller.presentAsSheet(SpeedRampSheetController(document: doc, clip: a))
     guard waitUntil(3, { window.attachedSheet != nil }) != nil,
         let sheet = window.attachedSheet,
         let ramp = sheet.contentViewController as? SpeedRampSheetController

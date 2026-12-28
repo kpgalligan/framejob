@@ -100,6 +100,8 @@ enum MediaConsolidator {
         var cursorAliases: [CursorCopy] = []
         /// The names of cursor files that resolve to nothing; left alone.
         var missingCursors: [String] = []
+        /// Every media entry as it was planned from (`landing`).
+        var entries: [MediaSnapshot] = []
 
         /// True when there is nothing to do — every file is already inside
         /// the package and correctly linked.
@@ -120,6 +122,8 @@ enum MediaConsolidator {
         let cancelled: Bool
         /// The plan's `missingCursors`, reported (CU-51).
         var missingCursors: [String] = []
+        /// The copies of files that were relinked or removed while the run went (`landing`).
+        var overtaken = 0
 
         /// The sentence the sheet and the agent both report.
         var summary: String {
@@ -133,6 +137,11 @@ enum MediaConsolidator {
             if !failures.isEmpty {
                 parts.append(
                     "\(failures.count) file\(failures.count == 1 ? "" : "s") could not be copied.")
+            }
+            if overtaken > 0 {
+                parts.append(
+                    "\(overtaken) file\(overtaken == 1 ? " was" : "s were") relinked or removed "
+                        + "meanwhile and left alone.")
             }
             if !missing.isEmpty {
                 parts.append(
@@ -268,7 +277,7 @@ enum MediaConsolidator {
             directory: directory, copies: copies, relinks: relinks, aliases: aliases,
             missing: missing, bytes: bytes, cursorCopies: cursors.copies,
             cursorRelinks: cursors.relinks, cursorAliases: cursors.aliases,
-            missingCursors: cursors.missing)
+            missingCursors: cursors.missing, entries: media)
     }
 
     /// The cursor lists as `plan` builds them, and the copies by resolved
@@ -400,7 +409,14 @@ enum MediaConsolidator {
         }
 
         var cancelled = false
-        // The movie copies that really landed, which a cursor copy waits on.
+        // `plan` chose names nothing had, so a file that is there now was put there since, by
+        // another consolidation of this project (spec §11 #832 (c)): it is somebody's media.
+        let taken = " — another file took its name in the package meanwhile"
+        // One put there between the test and the copy is not the half-written copy to clear up.
+        func tookName(_ error: any Error) -> Bool {
+            (error as? CocoaError)?.code == .fileWriteFileExists
+        }
+        // The copies that really landed, which a cursor copy and an alias wait on.
         var landed = Set<String>()
         for entry in plan.copies {
             if cancel?.isCancelled == true {
@@ -408,14 +424,11 @@ enum MediaConsolidator {
                 break
             }
             progress?(plan.bytes > 0 ? Double(written) / Double(plan.bytes) : 0, entry.name)
+            guard !manager.fileExists(atPath: entry.destination.path) else {
+                failures.append(entry.name + taken)
+                continue
+            }
             do {
-                // A destination left behind by an interrupted run holds a
-                // half-written file AND its name; removing it first is what
-                // makes a second Consolidate finish the job instead of
-                // making a duplicate beside the stub.
-                if manager.fileExists(atPath: entry.destination.path) {
-                    try manager.removeItem(at: entry.destination)
-                }
                 try manager.copyItem(at: entry.source, to: entry.destination)
                 ops.append(.relinkMedia(media: entry.media, path: entry.destination.path))
                 landed.insert(entry.destination.path)
@@ -423,13 +436,13 @@ enum MediaConsolidator {
                 written += entry.bytes
             } catch {
                 failures.append(entry.name + " — " + error.localizedDescription)
-                try? manager.removeItem(at: entry.destination)
+                if !tookName(error) { try? manager.removeItem(at: entry.destination) }
             }
         }
         // An alias points at another row's copy, so it may only be recorded
         // once that copy is really on disk — a failed or skipped copy leaves
         // both rows pointing at the original file, which still opens.
-        for entry in plan.aliases where manager.fileExists(atPath: entry.destination.path) {
+        for entry in plan.aliases where landed.contains(entry.destination.path) {
             ops.append(.relinkMedia(media: entry.media, path: entry.destination.path))
         }
         // The cursor files, each after its movie (CU-51): copied only once
@@ -441,21 +454,23 @@ enum MediaConsolidator {
             }
             guard entry.movie.map({ landed.contains($0.path) }) ?? true else { continue }
             progress?(plan.bytes > 0 ? Double(written) / Double(plan.bytes) : 0, entry.name)
+            guard !manager.fileExists(atPath: entry.destination.path) else {
+                failures.append(entry.name + taken)
+                continue
+            }
             do {
-                if manager.fileExists(atPath: entry.destination.path) {
-                    try manager.removeItem(at: entry.destination)
-                }
                 try manager.copyItem(at: entry.source, to: entry.destination)
                 ops.append(cursorOp(entry))
+                landed.insert(entry.destination.path)
                 copied += 1
                 written += entry.bytes
             } catch {
                 failures.append(entry.name + " — " + error.localizedDescription)
-                try? manager.removeItem(at: entry.destination)
+                if !tookName(error) { try? manager.removeItem(at: entry.destination) }
             }
         }
         for entry in plan.cursorAliases
-        where manager.fileExists(atPath: entry.destination.path)
+        where landed.contains(entry.destination.path)
             && (entry.movie.map({ landed.contains($0.path) }) ?? true)
         {
             ops.append(cursorOp(entry))

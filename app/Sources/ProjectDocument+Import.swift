@@ -94,19 +94,43 @@ extension ProjectDocument {
     /// On both doors an unreadable file is presented at once; `present(_:)`
     /// shows each alert in turn.
     func relinkMedia(_ choices: [(media: UInt32, url: URL)], alertingRefusals: Bool = false) {
-        relinkNext(choices, index: 0, ops: [], alertingRefusals: alertingRefusals)
+        let asked = choices.compactMap { project.snapshot.media($0.media) }
+        relinksAsked += 1
+        relinkNext(
+            choices, asked: asked, number: relinksAsked, index: 0, ops: [],
+            alertingRefusals: alertingRefusals)
     }
 
     private func relinkNext(
-        _ choices: [(media: UInt32, url: URL)], index: Int, ops: [ReelOp],
-        alertingRefusals: Bool
+        _ choices: [(media: UInt32, url: URL)], asked: [MediaSnapshot], number: Int, index: Int,
+        ops: [ReelOp], alertingRefusals: Bool
     ) {
         guard index < choices.count else {
+            // Reading a file can take minutes, and an agent may relink or remove the media
+            // meanwhile: that choice is dropped, and said (spec §11 #832 (f)).
+            // Between two choices of the person's own the later one stands, with nothing to say.
+            func own(_ entry: MediaSnapshot) -> Int? {
+                guard let last = relinksLanded[entry.id],
+                    last.path == project.snapshot.media(entry.id)?.path
+                else { return nil }
+                return last.asked
+            }
+            let changed = asked.filter { !stillNames($0) }
+            for entry in changed where own(entry) == nil {
+                present(RelinkOvertakenAlert(name: entry.name))
+            }
+            let late = Set(changed.filter { own($0).map { $0 > number } ?? true }.map(\.id))
+            let ops = ops.filter { op in
+                !((op.args["media"] as? NSNumber).map { late.contains($0.uint32Value) } ?? false)
+            }
             guard !ops.isEmpty else { return }
             let refusals = alertingRefusals ? relinkRefusals(ops) : []
             // The probe's completion is not an AppKit event: the grouped
             // entry point is mandatory (app/CLAUDE.md's undo pitfall).
             performGroupedEdit("Relink Media", ops)
+            for entry in asked where !late.contains(entry.id) {
+                relinksLanded[entry.id] = project.snapshot.media(entry.id).map { ($0.path, number) }
+            }
             generateCaches()
             for refusal in refusals { present(RelinkRefusalAlert(refusal: refusal)) }
             return
@@ -132,7 +156,8 @@ extension ProjectDocument {
                 self.present(error)
             }
             self.relinkNext(
-                choices, index: index + 1, ops: collected, alertingRefusals: alertingRefusals)
+                choices, asked: asked, number: number, index: index + 1, ops: collected,
+                alertingRefusals: alertingRefusals)
         }
     }
 
@@ -157,6 +182,15 @@ extension ProjectDocument {
     struct RelinkRefusalAlert: LocalizedError {
         let refusal: ReelRefusal
         var errorDescription: String? { refusal.reason }
+    }
+
+    /// A relink that came too late, as an alert.
+    struct RelinkOvertakenAlert: LocalizedError {
+        let name: String
+        var errorDescription: String? {
+            "“\(name)” was relinked or removed while the file you chose was being read, so it was "
+                + "left as it is now."
+        }
     }
 
     // MARK: - The copy's progress window (spec §11 #228-P)

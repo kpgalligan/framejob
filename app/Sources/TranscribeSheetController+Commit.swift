@@ -36,6 +36,7 @@ extension TranscribeSheetController {
     /// against the snapshot this sheet opened with: recognition is minutes
     /// long and an agent can edit a document while a sheet is up, and
     /// `CaptionLayout.place` reads ids off a probe of the handle it is given.
+    /// `landed` has already held the cues' times against that handle.
     /// The commit goes through `performGroupedEdit` because a queue completion
     /// is not an AppKit event — the road map says `applyEdit` here, and
     /// following it would silently merge the captions into whatever edit came
@@ -67,12 +68,9 @@ extension TranscribeSheetController {
         }
         let plan: CaptionLayout.Plan
         do {
-            let replacing = replaceExisting
-                ? CaptionLayout.replaceableTracks(
-                    in: document.editedProject.snapshot, jobs: jobs(in: scope))
-                : []
+            let (replacing, kept) = replacedTracks(in: document.editedProject.snapshot)
             plan = try CaptionLayout.place(
-                result.cues, problems: result.problems, in: document.editedProject,
+                result.cues, problems: result.problems + kept, in: document.editedProject,
                 style: style, looks: looks, replacing: replacing)
         } catch {
             statusLabel.stringValue = error.localizedDescription
@@ -97,7 +95,7 @@ extension TranscribeSheetController {
     /// FILES, because a person chose files and an id is the tool's
     /// vocabulary.
     private var mediaNames: [UInt32: String] {
-        var out: [UInt32: String] = [:]
+        var out: [UInt32: String] = run?.entries.mapValues(\.name) ?? [:]
         for entry in snapshot.media { out[entry.id] = entry.name }
         return out
     }

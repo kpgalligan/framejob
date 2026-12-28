@@ -34919,3 +34919,49 @@ its twelve plays from a pause, and 24/24; `audio_ap5_proof.py` 37/37, `audio_ap6
 every block, with the fix off: 7 of 30 pauses wrong at ×0.25 and ×0.5; with it on, 0 of 30. Red with
 and without the change: `media_less_playback_probe.py` 19/32 and `playback_prefetch_proof.py` 12 to 14
 of 15 (#836). `make gate` PASS.
+
+## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-four mutants; spec §11 #832)
+
+A probe over the real sheets and real documents, no app and no key, in six processes at the same time.
+Most rows ask one question: does a sheet that was up through an edit say, or place, what a sheet opened
+after the edit does? So the expected answer is a fresh sheet's, never a number typed here. Its docstring
+lists the rows.
+
+- **An edit under a run is made on the turn that pressed the button.** The run ends on the main queue,
+  so nothing of it can land before the edit, and no wait or hold is needed.
+- **G8 to G13 make the reading's outcome here** and hand it to `finishCloud`: a file that goes away, a
+  refused upload or a transcript that was not kept cannot be timed against a real run.
+- **E3 to E5 answer the save panel ahead** through the demo driver (`-RCDevDemoDriver YES`), then export
+  for real and measure the file.
+- W1's cameras play a tone, so its summary is a list of reasons: it shows that the sheet planned again
+  and over which clips, never a cut.
+
+```sh
+python3 tools/proof/sheet_edits_proof.py [--only G3,E3] [--mutant captions-never-move]
+```
+
+| Mutants | Rows |
+|---|---|
+| `captions-read-once`, `captions-never-move`, `captions-of-a-cut-clip-kept`, `pages-kept` | G1; G2; G3, G4; G5 |
+| `pieces-forgotten`, `copies-captioned`, `ids-tell-clips` | G3, G4; G11; G11 |
+| `another-file-read`, `offline-file-forgotten`, `refused-file-read-again`, `one-lost-all-lost`, `replace-by-the-spans-now` | G7; G10; G9; G13; G12 |
+| `export-range-once`, `export-size-reset`, `export-not-followed-behind-the-panel`, `lost-range-exports-everything` | E1, E3; E1; E3, E4; E4 |
+| `consolidate-points-back`, `copies-left-behind`, `writes-over-a-name`, `moved-copies-left` | C1; C1; C2; C3 |
+| `retime-anyway`, `ramp-not-seen`, `question-answers-another-edit` | R1; R1; R1, S2 |
+| `speed-not-followed`, `half-typed-written-over`, `ramp-span-from-open` | S1; S3; P1 |
+| `found-file-keeps-its-choice`, `relink-lands-late`, `second-choice-loses` | M1; M2; M3 |
+| `cursor-file-read-once`, `switch-follows-the-selection`, `follow-asks-once`, `gone-clip-still-followed` | A1, T1; W1; F1; F2 |
+| `removes-what-was-not-counted` | Q1, Q2 |
+
+Recorded 2026-12-28: 36/36, the thirty-four mutants CAUGHT. On Release: `input_fixes_proof.py` 24/24,
+`number_fields_proof.py` 36/36, `retime_proof.py` 12/12, `speed_sheet_probe.py` 10/10,
+`speed_audio_probe.py` 20/20, `relink_sheet_probe.py` 12/12, `sheet_queue_probe.py` 10/10,
+`keys_proof.py` 11/11, `docs_bugs_a1_proof.py` 41/41, `docs_bugs_b4_proof.py` 14/14,
+`docs_bugs_b5_proof.py` 20/20, `docs_bugs_c2_proof.py` 39/39, `docs_bugs_c3_proof.py` 29/29,
+`word_captions_chrome.py` 50/50, `word_looks_sheet_proof.py` 9/9, `cu5_proof.py` 9/9, `cu7_proof.py`
+12/12, `cu9b_proof.py` 11/11, `own_media_proof.py` 23/23, `queued_export_proof.py` 26/26,
+`switch_speaker_proof.py` 16/16, `vr2b_proof.py` 13/13, `demo_reach_proof.py` 12/12,
+`container_rewrap_probe.py` 66/66. Red without the change too: `cloud_captions_probe.py` 868/876 (#834),
+`caption_retime_probe.py` 19/20 (#829), `docs_bugs_b3_proof.py` C1 (#830), `vr4_proof.py` R8 and
+`track_menu_probe.py` 19/25 (#839). `ramp_proof.py` 42/43, U1 red in two runs and right in two: CK05's
+export has two answers (Apple's time-pitch), as its baseline's notes above say. `make gate` PASS.

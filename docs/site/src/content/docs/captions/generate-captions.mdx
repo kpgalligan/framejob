@@ -142,6 +142,14 @@ On this Mac, the detail line names the clip being recognised. With AssemblyAI, i
 
 The wait advances on the clock, and it holds at 95% rather than pretending to finish.
 
+### If the project changes meanwhile
+
+Your own editing is off while the sheet is up, but an agent can still edit the project. Before you choose **Generate**, the sheet keeps up with it. After that, the captions are fitted to the timeline as it is when the run ends:
+
+- A clip that only moved takes its captions with it.
+- A clip that was cut, trimmed or given another speed is read again, and so is every clip if the canvas changed. With AssemblyAI that uses the transcript the run has just made, so nothing is uploaded or paid for twice.
+- A clip that was deleted gets no captions. One that now plays another file gets none either, and the report names it.
+
 ## Cancel a run
 
 Choose **Cancel** while a run goes. The detail line reads "Stopping…" until the run ends, then the card reads "The transcription was cancelled." and the button becomes **Close**. Nothing is placed. If the sheet closes mid-run, that stops the run too.
@@ -168,6 +176,9 @@ A run that fails shows the error on the same card, and nothing is placed.
 | No speech was recognized in the audio that was transcribed. | Every clip was read, and none held any words. |
 | The transcription failed: … | No captions came out, and at least one clip couldn't be read. It gives the first three reasons. |
 | The project closed before the captions could be placed. | The project was gone by the time the run ended. |
+| The project moved in or out of a nest while it was transcribed… | An agent opened or left a nest during the run. Generate again where you want the captions. |
+| Every clip that was transcribed has gone or plays something else now… | There was nothing left to put captions on. |
+| The timeline changed while it was transcribed, and the transcript could not be kept… | A clip had to be read again and AssemblyAI's transcript couldn't be saved. Generating again uploads the file again. |
 
 ## What the sheet remembers
 

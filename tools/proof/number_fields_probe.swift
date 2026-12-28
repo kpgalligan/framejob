@@ -340,7 +340,7 @@ row("L1", retime)
 /// The Speed Ramp sheet over the whole clip, `text` typed in Rate.
 func ramp(_ e: Editor, _ text: String, shape: String? = nil) -> [String: Any] {
     guard let (sheet, _) = e.sheet(
-        SpeedRampSheetController(document: e.doc, clip: e.clips[0], span: nil)),
+        SpeedRampSheetController(document: e.doc, clip: e.clips[0])),
         let field = fields(sheet).first
     else { return ["failed": "no Speed Ramp sheet"] }
     if let shape, let popup = walk(sheet.view).compactMap({ $0 as? NSPopUpButton })

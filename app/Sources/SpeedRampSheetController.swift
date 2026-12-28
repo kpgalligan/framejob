@@ -13,7 +13,8 @@ import AppKit
 /// `clip_state`'s `speed` before the edit, the target and the return from the
 /// new actions' `end.speed`, the hold from their spans. A refusal or an error
 /// prints the core's own sentence and disables Apply, so the sheet shows the
-/// refusal before it applies. No rate is computed here.
+/// refusal before it applies. No rate is computed here. An edit made under the
+/// sheet runs it again (spec §11 #832 (e)).
 final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     /// Weak, like every sheet's back-reference: the document must be free to
     /// close even with a dialog mid-air.
@@ -21,8 +22,12 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     /// The clip's id, not a snapshot: the document replaces its snapshot on
     /// every edit (`SpeedSheetController`'s reasoning).
     private let clip: UInt32
-    /// CLIP time, or nil for the whole clip.
-    private let span: (from: Ticks, to: Ticks)?
+    /// CLIP time, or nil for the whole clip: worked out from the timeline's
+    /// range each time, so a trim under the sheet leaves it on its footage.
+    private var span: (from: Ticks, to: Ticks)? {
+        guard let document, let clip = document.editedProject.snapshot.clip(clip) else { return nil }
+        return Self.span(of: clip, range: document.inOutRange)
+    }
 
     private let shapePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let rateField = SheetNumberField()
@@ -31,6 +36,7 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     private let holdPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let readoutLabel = NSTextField(wrappingLabelWithString: "")
     private var applyButton: NSButton?
+    private var finished = false
 
     /// A dip's and a burst's hold choices, as fractions of the span: "None",
     /// "25%", "50%" (the default, the core's own) and "75%".
@@ -40,10 +46,9 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
     static let initialShape: SpeedRampShape = .speedDip
     static let initialHold: Double = 0.5
 
-    init(document: ProjectDocument, clip: UInt32, span: (from: Ticks, to: Ticks)?) {
+    init(document: ProjectDocument, clip: UInt32) {
         self.document = document
         self.clip = clip
-        self.span = span
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -201,7 +206,23 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
             buttonRow: makeButtonRow(
                 cancel: cancelButton, apply: apply,
                 leading: [SpeedRateControls.rangeFootnote()]))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         syncControls()
+    }
+
+    /// An edit under the sheet, another range or another nest.
+    @objc private func projectChanged(_ note: Notification) {
+        guard !finished, view.window != nil else { return }
+        syncControls()
+        closeIfEmpty()
+    }
+
+    /// Asked again once the question on the sheet has been answered.
+    private func closeIfEmpty() {
+        let there = document?.editedProject.snapshot.clip(clip)?.source.hasSourceBound == true
+        if !finished, !there, isSheetFree { closeOvertakenSheet() }
     }
 
     private func menuItem(_ title: String, _ value: Any?) -> NSMenuItem {
@@ -300,8 +321,18 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
             dismiss(self)
             return
         }
+        let op = currentOp
         SpeedAudioDrop.commit(
-            shape.displayName, [currentOp], to: document, asking: view.window,
-            before: { [weak self] in if let self { self.dismiss(self) } })
+            shape.displayName, [op], to: document, asking: view.window,
+            stands: { [weak self] in
+                guard let self else { return true }
+                DispatchQueue.main.async { self.closeIfEmpty() }
+                return self.currentOp.json == op.json && self.applyButton?.isEnabled == true
+            },
+            before: { [weak self] in
+                self?.finished = true
+                if let self { self.dismiss(self) }
+            },
+            declined: { [weak self] in DispatchQueue.main.async { self?.closeIfEmpty() } })
     }
 }

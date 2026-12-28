@@ -210,7 +210,7 @@ extension ExportSheetController {
     /// Hiding is a tidiness of the popup's (`visibleSizes`), so a choice of
     /// "1080p" on a 1920 × 1080 document has to land on "Document size" rather
     /// than be dropped: it is the same export.
-    private func applySize(_ choice: ExportChoice) {
+    func applySize(_ choice: ExportChoice) {
         if let row = choice.sizeRow {
             if let index = visibleSizes.firstIndex(where: { $0.id == row }) {
                 sizePopup.selectItem(at: index)

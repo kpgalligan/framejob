@@ -10,9 +10,9 @@ import AppKit
 /// `RelinkSheetController`); this is only the seam that puts them up.
 ///
 /// **Every editor action is validated false while a sheet is attached**
-/// (`EditorViewController.validateUserInterfaceItem`), which is what lets a
-/// sheet capture a project handle and trust it: the document cannot change
-/// under an open dialog.
+/// (`EditorViewController.validateUserInterfaceItem`), but an agent's are not:
+/// a sheet follows `.projectDocumentDidChange`, or checks at the end what it was
+/// opened on (spec §11 #748, #832).
 extension EditorViewController {
 
     // MARK: - Export
@@ -137,8 +137,7 @@ extension EditorViewController {
             NSSound.beep()
             return
         }
-        let span = SpeedRampSheetController.span(of: clip, range: document.inOutRange)
-        presentAsSheet(SpeedRampSheetController(document: document, clip: clip.id, span: span))
+        presentAsSheet(SpeedRampSheetController(document: document, clip: clip.id))
     }
 
     // MARK: - Missing media

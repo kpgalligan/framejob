@@ -175,9 +175,8 @@ extension TranscribeSheetController {
     /// media for the life of the sheet.
     ///
     /// `refresh` runs on every keystroke in the Vocabulary field, and a stat
-    /// of two files per media per keystroke is a spin, not a readout. What
-    /// the facts hold cannot change under an open sheet anyway: every editor
-    /// action validates false while one is attached.
+    /// of two files per media per keystroke is a spin, not a readout. A change
+    /// of the project empties it (`reread`).
     func cloudFacts(for jobs: [Transcriber.Job]) -> [CloudEstimate.Facts] {
         guard let cache = document?.cacheDirectory else { return [] }
         var order: [UInt32] = []
@@ -312,6 +311,7 @@ extension TranscribeSheetController {
             "Transcribing \(jobs.count) clip\(jobs.count == 1 ? "" : "s") with AssemblyAI…"
         var records: [UInt32: MediaSnapshot] = [:]
         for entry in snapshot.media { records[entry.id] = entry }
+        startRun(jobs)
         let run = CloudTranscriber(
             client: client,
             cacheDirectory: cache, media: records)
@@ -321,26 +321,72 @@ extension TranscribeSheetController {
         cloudDetected = options.languageCode == nil
         run.run(
             jobs: jobs, options: options, refresh: request.refresh,
-            frame: max(snapshot.canvas.fps.frameDuration, 1), pages: pagesRequest, cancel: token,
+            frame: captionFrame, pages: pagesRequest, cancel: token,
             progress: { [weak self] fraction, name in
                 DispatchQueue.main.async { self?.progressed(fraction, name) }
             },
             completion: { [weak self] outcome in
                 guard let self = self else { return }
-                self.finishCloud(outcome, report: run.report)
+                let made = Set(run.report.uploaded.map(\.media)).union(run.report.cached)
+                self.run?.transcribed = made
+                self.run?.unkept = Set(
+                    run.report.uploaded.filter { !$0.transcriptWritten || !$0.stampWritten }
+                        .map(\.media))
+                // A save meanwhile moved the folder the project reads (#748).
+                for media in made {
+                    _ = MediaTranscript.carry(media, from: cache, to: self.document?.cacheDirectory)
+                }
+                self.finishCloud(outcome, report: run.report, options: options)
+            })
+    }
+
+    /// The clips an edit changed under the run, from the transcript it has just made (spec §11
+    /// #832 (a)): no client, so nothing is uploaded, and a clip whose transcript was not kept gets
+    /// no captions.
+    private func readAgain(_ jobs: [Transcriber.Job], options: TranscriptOptions) {
+        let cache = document?.cacheDirectory
+        var records: [UInt32: MediaSnapshot] = [:]
+        for entry in snapshot.media { records[entry.id] = entry }
+        let kept = Set(jobs.filter { job in
+            guard let cache, let entry = records[job.media],
+                self.run?.unkept.contains(job.media) != true
+            else { return false }
+            return CloudTranscriber.kept(entry, url: job.source, options: options, in: cache) != nil
+        }.map(\.media))
+        lose(jobs.filter { !kept.contains($0.media) })
+        let jobs = jobs.filter { kept.contains($0.media) }
+        guard let cache, !jobs.isEmpty else {
+            let none = Transcriber.Outcome(cues: [], problems: [], clips: [])
+            return landed(.success(none)) { [weak self] jobs in
+                self?.readAgain(jobs, options: options)
+            }
+        }
+        let run = CloudTranscriber(client: nil, cacheDirectory: cache, media: records)
+        cloud = run
+        run.run(
+            jobs: jobs, options: options, refresh: false, frame: captionFrame,
+            pages: pagesRequest, cancel: token,
+            completion: { [weak self] outcome in
+                self?.landed(outcome) { [weak self] jobs in
+                    self?.readAgain(jobs, options: options)
+                }
             })
     }
 
     /// A Stop between worker success and main delivery still prevents placement.
     func finishCloud(
-        _ outcome: Result<Transcriber.Outcome, any Error>, report: CloudTranscriber.Report
+        _ outcome: Result<Transcriber.Outcome, any Error>, report: CloudTranscriber.Report,
+        options: TranscriptOptions? = nil
     ) {
         precondition(Thread.isMainThread)
         cloudReport = report
         if case .success = outcome, token.isCancelled {
             finish(.failure(Transcriber.TranscribeError.cancelled))
         } else {
-            finish(outcome)
+            landed(outcome) { [weak self] jobs in
+                guard let options else { return }
+                self?.readAgain(jobs, options: options)
+            }
         }
     }
 }

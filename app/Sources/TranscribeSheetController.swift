@@ -12,9 +12,10 @@ import AppKit
 /// action is the thing `ReverseProgressSheetController.viewDidDisappear`
 /// records as not working here — a sheet dismissed a moment ago is still
 /// `window.attachedSheet` and the next presentation is refused. Staying one
-/// sheet also keeps the bargain that lets this card be trusted: every editor
-/// action validates false while a sheet is attached, so the clips it counted
-/// in `init` are the clips that will be transcribed.
+/// sheet is also what lets the card follow the project (spec §11 #832): an
+/// agent can edit under it, so until Generate it reads the project again at
+/// every change, and a run is held against the timeline it lands on
+/// (`TranscribeSheetController+Landing.swift`).
 ///
 /// **A model is installed HERE and nowhere else** (spec §11 W-8). The
 /// Language popup lists every locale the engine supports, a row whose model
@@ -73,17 +74,17 @@ final class TranscribeSheetController: NSViewController {
     /// close even with a dialog mid-air.
     weak var document: ProjectDocument?
 
-    /// Everything a run reads, taken off the document once. The document
-    /// cannot change under an open sheet, which is what makes that safe.
-    let snapshot: ProjectSnapshot
+    /// Everything a run reads, taken off the document at open and by `reread`.
+    var snapshot: ProjectSnapshot
     /// The source maps of the handle `snapshot` came from (spec §11 SR-20 (d)).
-    let sourceMaps: SourceMaps
+    var sourceMaps: SourceMaps
     /// The plan of the handle `snapshot` came from, so what is heard is the
     /// open nest's when one is open (spec §11 TX-35).
-    private let plan: CompositionPlan?
-    let mediaURLs: [UInt32: URL]
+    var plan: CompositionPlan?
+    var mediaURLs: [UInt32: URL]
+    /// The clips selected at open, whatever an agent selects under the sheet.
     private let selection: Set<UInt32>
-    private let inOutRange: (start: Ticks, end: Ticks)?
+    var inOutRange: (start: Ticks, end: Ticks)?
     var languages: [Transcriber.Language]
 
     /// Where the AssemblyAI key comes from, where the region and the
@@ -103,7 +104,7 @@ final class TranscribeSheetController: NSViewController {
     let speakersCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     let vocabularyField = NSTextField()
     let refreshCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
-    private let scopePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    let scopePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     let summaryLabel = NSTextField(labelWithString: "")
     let noteLabel = NSTextField(wrappingLabelWithString: "")
     /// The engine's own hint. `makeSheetView` takes `hint: nil` and this
@@ -163,9 +164,10 @@ final class TranscribeSheetController: NSViewController {
 
     var didStart = false
     var didFinish = false
+    /// The run and what it has heard (`+Landing.swift`).
+    var run: Run?
 
-
-    private static let scopes = Scope.allCases
+    static let scopes = Scope.allCases
     /// The grid rows that belong to AssemblyAI alone.
     static let cloudRows = [3, 4, 5]
 
@@ -177,8 +179,7 @@ final class TranscribeSheetController: NSViewController {
     ) {
         self.document = document
         // The container the cues will LAND in, not the document — see
-        // `CaptionImporter.plan`'s paragraph. A scope cannot change under
-        // an open sheet, so capturing it here is as safe as the rest.
+        // `CaptionImporter.plan`'s paragraph.
         self.snapshot = document.editedProject.snapshot
         self.sourceMaps = document.editedProject.sourceMap
         self.plan = document.editedProject.plan
@@ -211,10 +212,9 @@ final class TranscribeSheetController: NSViewController {
         }
     }
 
-    /// The ids of the clips `plan` plays out loud, walked once per sheet:
-    /// `plan` is taken at init and cannot change under an open sheet. Nil
-    /// with no plan, which filters nothing (spec §11 TX-35).
-    private lazy var heardIDs: Set<UInt32>? = plan.map(Transcriber.heardIDs(in:))
+    /// The ids of the clips `plan` plays out loud, walked once per reading of
+    /// it. Nil with no plan, which filters nothing (spec §11 TX-35).
+    lazy var heardIDs: Set<UInt32>? = plan.map(Transcriber.heardIDs(in:))
 
     /// What a run over `scope` reads. In/out range and Whole timeline read
     /// only the clips `heardIDs` holds; Selected clips reads every clip the
@@ -333,9 +333,7 @@ final class TranscribeSheetController: NSViewController {
         // nothing with speech in it is offering a run whose only answer is
         // "there was nothing to transcribe".
         scopePopup.menu?.autoenablesItems = false
-        for (index, scope) in Self.scopes.enumerated() where jobs(in: scope).isEmpty {
-            scopePopup.item(at: index)?.isEnabled = false
-        }
+        syncScopes()
         scopePopup.selectItem(at: Self.scopes.firstIndex(of: defaultScope) ?? 2)
         scopePopup.font = DS.sans(13)
         scopePopup.target = self
@@ -395,6 +393,9 @@ final class TranscribeSheetController: NSViewController {
         // A key saved or removed while this card is up must not leave a
         // dead Generate button behind it (spec §11 CJ-10).
         ModelKeys.observe(self, selector: #selector(settingsChanged(_:)))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         applyEngine()
         refresh()
     }
@@ -526,15 +527,24 @@ final class TranscribeSheetController: NSViewController {
         showProgress()
         statusLabel.stringValue =
             "Transcribing \(jobs.count) clip\(jobs.count == 1 ? "" : "s")…"
+        startRun(jobs)
+        recognize(jobs, language: language)
+    }
+
+    /// The run's reading, and a second one of the clips an edit changed meanwhile.
+    private func recognize(_ jobs: [Transcriber.Job], language: Transcriber.Language) {
         transcriber.run(
-            jobs: jobs, language: language,
-            frame: max(snapshot.canvas.fps.frameDuration, 1), pages: pagesRequest, cancel: token,
+            jobs: jobs, language: language, frame: captionFrame, pages: pagesRequest, cancel: token,
             progress: { [weak self] fraction, name in
                 // The run's own queue: every UI touch hops, the way
                 // `ConsolidateProgressSheetController` bounces its.
                 DispatchQueue.main.async { self?.progressed(fraction, name) }
             },
-            completion: { [weak self] outcome in self?.finish(outcome) })
+            completion: { [weak self] outcome in
+                self?.landed(outcome) { [weak self] jobs in
+                    self?.recognize(jobs, language: language)
+                }
+            })
     }
 
     /// Swaps the card. The settings are gone rather than disabled: a run that

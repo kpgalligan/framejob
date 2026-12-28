@@ -222,8 +222,9 @@ extension MediaPane {
         let users = binding.documentSnapshot.clipsUsing(media)
         // A LUT that is a media's Camera Log (spec §11 GR-16) is used too:
         // `with_clips` clears those conversions with the looks.
-        let converted = entry.kind == .lut
-            ? binding.documentSnapshot.mediaConverted(by: media).count : 0
+        let conversions = entry.kind == .lut
+            ? binding.documentSnapshot.mediaConverted(by: media).map(\.id) : []
+        let converted = conversions.count
         guard !users.isEmpty || converted > 0 else {
             binding.apply("Remove Media", [.removeMedia(media: media)])
             return
@@ -267,7 +268,22 @@ extension MediaPane {
                 : "Remove and Delete Clips")
         alert.addButton(withTitle: "Cancel")
         alert.beginSheetModal(for: window) { response in
-            guard response == .alertFirstButtonReturn else { return }
+            guard response == .alertFirstButtonReturn, let document = binding.document else {
+                return
+            }
+            // Only what the question counted (spec §11 #832 (i)).
+            let now = document.project.snapshot
+            guard now.media(media) != nil,
+                Set(now.clipsUsing(media).map(\.id)) == Set(users.map(\.id)),
+                entry.kind != .lut
+                    || Set(now.mediaConverted(by: media).map(\.id)) == Set(conversions)
+            else {
+                document.refuse(
+                    "remove_media",
+                    "what uses “\(entry.name)” changed while you were being asked, so nothing "
+                        + "was removed. Choose Remove again.")
+                return
+            }
             binding.applyGrouped(
                 "Remove Media", [.removeMedia(media: media, withClips: true)])
         }

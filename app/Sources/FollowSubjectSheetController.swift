@@ -12,7 +12,8 @@ import AppKit
 /// every change. With something missing a following kind shows the pending summary, and Follow
 /// remembers, dismisses and hands the requests to the editor (`analyze`) on the main queue's next
 /// turn after `viewDidDisappear` — the Analyzing sheet and the commit are
-/// `EditorViewController+FollowSubject.swift`'s. Center reads no subjects, so it plans at once and
+/// `EditorViewController+FollowSubject.swift`'s. An edit made under the sheet asks and reads all of
+/// it again (spec §11 #832 (g)). Center reads no subjects, so it plans at once and
 /// never analyzes. Follow plans again on the document's current handle before it applies.
 ///
 /// **The dev accept** (`-RCDevFollowAccept YES`, dev tools only): the sheet presses Follow once,
@@ -34,6 +35,9 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
     private var requestError: String?
     private var subjects: [UInt32: [String: Any]]?
     private var asked = false
+    /// The reading whose subjects are wanted: an older one's come too late.
+    private var reading = 0
+    private var finished = false
     private var plan: FollowSubject.Plan?
     private var accepted = false
     /// Set by Follow when the analysis is to be made: handed to `analyze` after disappearing.
@@ -105,13 +109,32 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
                 + "clips' own position and scale. One undo step.",
             content: sheetColumn([grid, summaryLabel]),
             buttonRow: makeButtonRow(cancel: cancel, apply: follow))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(projectChanged(_:)), name: .projectDocumentDidChange,
+            object: document)
         whereEmptyPopup.isEnabled = opened.follow != .center
     }
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        guard !asked, let document else { return }
+        guard !asked else { return }
         asked = true
+        ask()
+    }
+
+    @objc private func projectChanged(_ note: Notification) {
+        if asked, !finished { ask() }
+    }
+
+    /// What analysis is missing for the clips as they are now, and, with nothing missing, their
+    /// subjects, read off main.
+    private func ask() {
+        guard let document else { return }
+        requests = []
+        requestError = nil
+        subjects = nil
+        reading += 1
+        let this = reading
         do {
             requests = try FramingAnalysis.requests(
                 clips: FollowSubject.analysed(clipIDs, in: document.editedProject), in: document)
@@ -123,7 +146,10 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
             let clips = clipIDs
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let read = FollowSubject.subjects(clips, in: project, cacheDir: cacheDir)
-                DispatchQueue.main.async { self?.didRead(read) }
+                DispatchQueue.main.async {
+                    guard let self, self.reading == this else { return }
+                    self.didRead(read)
+                }
             }
         }
         refresh()
@@ -153,6 +179,12 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
             follow: follow, zoom: zoomField.value / 100, whereEmpty: empty)
     }
 
+    /// The clips that are still there.
+    private var present: [UInt32] {
+        guard let snapshot = document?.editedProject.snapshot else { return [] }
+        return clipIDs.filter { snapshot.clip($0) != nil }
+    }
+
     /// Whether Follow must make the analysis first: a following kind with requests missing.
     private func pending(_ settings: FollowSubjectSettings) -> Bool {
         settings.follow.follows && requestError == nil && !requests.isEmpty
@@ -169,7 +201,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
             summaryLabel.stringValue = requestError
         } else if pending(settings) {
             summaryLabel.stringValue = FollowSubject.pendingSummary(
-                files: Set(requests.map(\.media.id)).count, clips: clipIDs.count)
+                files: Set(requests.map(\.media.id)).count, clips: present.count)
             enabled = true
         } else if settings.follow.follows, subjects == nil {
             summaryLabel.stringValue = Self.reading
@@ -187,9 +219,11 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
     /// refusal.
     private func planned(_ settings: FollowSubjectSettings) -> (FollowSubject.Plan?, String) {
         guard let document else { return (nil, "") }
+        let present = self.present
+        guard !present.isEmpty else { return (nil, ProjectDocument.sheetClipsGone) }
         do {
             switch try FollowSubject.plan(
-                clipIDs, subjects: settings.follow.follows ? (subjects ?? [:]) : [:],
+                present, subjects: settings.follow.follows ? (subjects ?? [:]) : [:],
                 settings: settings, project: document.editedProject)
             {
             case .plan(let plan): return (plan, FollowSubject.summary(plan))
@@ -225,6 +259,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
     // MARK: - Commit
 
     @objc private func cancelClicked(_ sender: Any?) {
+        finished = true
         dismiss(self)
     }
 
@@ -237,6 +272,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
         if pending(settings) {
             settings.remember(changedFrom: opened, in: .standard)
             handOff = (settings, requests)
+            finished = true
             dismiss(self)
             return
         }
@@ -247,6 +283,7 @@ final class FollowSubjectSheetController: NSViewController, NSTextFieldDelegate 
             return
         }
         settings.remember(changedFrom: opened, in: .standard)
+        finished = true
         dismiss(self)
         document.performGroupedEdit(FollowSubject.actionName, made.ops)
     }

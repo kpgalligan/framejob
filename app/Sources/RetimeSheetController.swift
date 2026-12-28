@@ -14,6 +14,11 @@ import AppKit
 /// window: Set Speed closes the sheet and applies, Cancel leaves it up with
 /// nothing applied. What the core refuses comes back as `applyEdit`'s strip.
 ///
+/// The range is the one the sheet was opened on. With another nest open, another
+/// range, or a clip placed, cut or timed otherwise, its two times name other
+/// footage, so Apply closes the sheet, changes nothing and says so (spec §11
+/// #832 (d)).
+///
 /// **The dev accept** (`-RCDevRetimeAccept YES`, dev tools only): the sheet
 /// presses its own Apply once it is up, so a proof can drive the menu item to
 /// its edit (AU-128's precedent).
@@ -27,6 +32,9 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
     /// close even with a dialog mid-air.
     private weak var document: ProjectDocument?
     private let range: (from: Ticks, to: Ticks)
+    /// The container `range` was read in, and what played where in it.
+    private let asked: [Played]
+    private let scope: UInt32?
     private let originalKeepPitch: Bool
 
     private let rateField = SheetNumberField()
@@ -37,6 +45,8 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
     init(document: ProjectDocument, range: (from: Ticks, to: Ticks)) {
         self.document = document
         self.range = range
+        self.asked = Self.played(in: document.editedProject)
+        self.scope = document.scope
         // The EDITED project: inside a nest the range is the nest's.
         self.originalKeepPitch = Self.initialKeepPitch(
             in: document.editedProject.snapshot, from: range.from, to: range.to)
@@ -138,10 +148,54 @@ final class RetimeSheetController: NSViewController, NSTextFieldDelegate {
             dismiss(self)
             return
         }
+        guard stands() else { return overtaken(document) }
         SpeedAudioDrop.commit(
             "Retime Range",
             Self.ops(from: range.from, to: range.to, rate: rate, keepPitch: keepPitch),
             to: document, asking: view.window,
+            stands: { [weak self, weak document] in
+                guard let self, let document else { return true }
+                if self.stands() { return true }
+                // The question's own sheet is on its way out of this one.
+                DispatchQueue.main.async { self.overtaken(document) }
+                return false
+            },
             before: { [weak self] in if let self { self.dismiss(self) } })
+    }
+
+    /// Whether the document is still what the range was read from.
+    private func stands() -> Bool {
+        guard let document else { return false }
+        let now = document.inOutRange
+        return document.scope == scope && now?.start == range.from && now?.end == range.to
+            && Self.played(in: document.editedProject) == asked
+    }
+
+    /// One clip's footage and its place. A grade, a volume or a new media moves none.
+    private struct Played: Equatable {
+        let id: UInt32
+        let track: UInt32
+        let start: Ticks
+        let duration: Ticks
+        let source: ClipSource
+        let speed: Double
+        let ramp: [ActionSnapshot]
+    }
+
+    private static func played(in project: ReelProject) -> [Played] {
+        project.snapshot.clips.map {
+            Played(
+                id: $0.id, track: $0.track, start: $0.start, duration: $0.duration,
+                source: $0.source, speed: $0.speed,
+                ramp: $0.actions.filter { $0.end.speed != nil })
+        }
+    }
+
+    private func overtaken(_ document: ProjectDocument) {
+        closeOvertakenSheet()
+        document.refuse(
+            "retime_range",
+            "the timeline or its in/out range changed while the Retime Range sheet was open, so "
+                + "nothing was retimed. Choose Retime Range again.")
     }
 }

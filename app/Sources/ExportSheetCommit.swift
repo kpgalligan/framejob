@@ -25,9 +25,7 @@ extension ExportSheetController {
     }
 
     /// Hands off to the save panel, then to `EditorViewController`'s
-    /// `beginExport` — or, for Add to Queue, its `enqueueExport`. The settings
-    /// are captured BEFORE the dismissal: after it this controller's window is
-    /// gone and its controls are on their way out of the view tree. Everything
+    /// `beginExport` — or, for Add to Queue, its `enqueueExport`. Everything
     /// above the handoff is the same for both buttons and is written once for
     /// that reason: a queued job is not a second kind of export, it is this
     /// one held until its turn.
@@ -59,6 +57,7 @@ extension ExportSheetController {
         // queueing a job is as much a choice as exporting one, so both
         // buttons record it.
         currentChoice.remember()
+        rangeLost = false
         let name = suggestedName(for: settings, in: editor)
         dismiss(self)
 
@@ -70,8 +69,10 @@ extension ExportSheetController {
         if let type = Exporter.contentType(for: settings) {
             panel.allowedContentTypes = [type]
         }
-        let land: (URL) -> Void = { [weak editor] url in
-            guard let editor else { return }
+        // The closure keeps this card, which goes on following the project
+        // until the panel is answered (`ExportSheetFollow.swift`).
+        let land: (URL) -> Void = { [self, weak editor] url in
+            guard let editor, let settings = settingsToWrite() else { return }
             // The handoff, and the only place the two buttons differ. The
             // project and its media are read on the far side of it, at the
             // moment the destination is known — which for a queued job is the

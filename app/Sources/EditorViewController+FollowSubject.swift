@@ -43,6 +43,8 @@ extension EditorViewController {
         }
         let asked = document.project
         let scope = document.scope
+        // Those still there: one may have gone while the sheet was up (spec §11 #832 (g)).
+        let targets = FollowSubject.targets(Set(targets), in: document.editedProject)
         let rows = requests.map {
             AnalyzingSheetController.Row(name: FollowSubject.rowName($0), request: $0)
         }

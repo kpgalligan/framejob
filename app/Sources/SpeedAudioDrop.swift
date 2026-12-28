@@ -208,10 +208,13 @@ enum SpeedAudioDrop {
     /// applies, Cancel runs `declined`. With no window to ask on it beeps and
     /// runs `declined`, applying nothing. A document that changed while the
     /// question was up is planned again on Set Speed (SR-27 (h)), not asked
-    /// again.
+    /// again. `stands` is a sheet's say in that: false when what was asked
+    /// about is no longer what the sheet would send, and then nothing is
+    /// applied and the sheet stays (spec §11 #832 (h)).
     static func commit(
         _ name: String, _ ops: [ReelOp], to document: ProjectDocument, asking window: NSWindow?,
-        before: @escaping () -> Void = {}, declined: @escaping () -> Void = {}
+        stands: @escaping () -> Bool = { true }, before: @escaping () -> Void = {},
+        declined: @escaping () -> Void = {}
     ) {
         let (rawName, rawOps) = (name, ops)
         let handle = document.project
@@ -230,6 +233,10 @@ enum SpeedAudioDrop {
         ask(crossing, on: window) { [weak document] confirmed in
             guard confirmed else {
                 declined()
+                return
+            }
+            guard stands() else {
+                NSSound.beep()
                 return
             }
             before()

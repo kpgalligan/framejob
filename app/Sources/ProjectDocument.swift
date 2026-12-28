@@ -1156,4 +1156,8 @@ final class ProjectDocument: NSDocument {
 
     /// The alerts `present(_:)` holds until the last one ends (`+Alerts`).
     var alertQueue = DocumentAlertQueue()
+    /// This window's own relinks: how many were asked for, and where the last to land pointed
+    /// each media, with its number (`+Import`).
+    var relinksAsked = 0
+    var relinksLanded: [UInt32: (path: String, asked: Int)] = [:]
 }

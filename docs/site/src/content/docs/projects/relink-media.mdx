@@ -43,6 +43,8 @@ When a project opens with files missing, the **Missing media** sheet comes up. I
 
 The sheet is offered once, when the project's window opens, and doesn't appear over another sheet. After that, use the Media tab.
 
+If an agent relinks or removes a listed file while the sheet is up, its row goes, and the sheet closes with the last one.
+
 ### Locate one file, find the rest
 
 Choosing a file also looks in that file's folder for the other missing files, by name. So a shoot moved as one folder is usually found with one **Locate…**.
@@ -60,6 +62,7 @@ This works for any file, missing or not, so you can use it to swap one file for 
 Frame Job reads the new file the way it reads an import:
 
 - **It must be the same kind of file.** You can't relink a movie to a sound file, for example. From the Media tab you get a beep and the reason at the foot of the inspector. In the sheet, the other relinks are applied first and then an alert gives the reason. The row stays as it was either way.
+- **It must still be wanted.** Reading a file can take a while. If an agent relinks or removes the media meanwhile, that change stands and an alert says so. If you choose twice for one file, your later choice stands.
 - **It must be readable.** A file Frame Job can't open brings up an alert, and the sheet's other choices still go through.
 - **A WebM or MKV is copied as it is on import.** See [WebM and Matroska files](/projects/webm-and-matroska/). Choosing **Cancel** during the copy leaves that file out of the relink. A file macOS can't open can go through the same [ffmpeg step](/projects/ffmpeg-conversion/) as an import.
 

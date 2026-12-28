@@ -6,9 +6,8 @@ import AppKit
 ///
 /// The shape is the export's: decide everything up front, put a sheet up, do
 /// the work on another queue, and commit through `ProjectDocument` when it is
-/// over. Every editor action validates false while a sheet is attached
-/// (`EditorViewController.validateUserInterfaceItem`), which is what lets the
-/// sheet trust the plan it was handed — the model cannot change under it.
+/// over. An agent can edit while it runs, so what landed is held against the
+/// project first (`MediaConsolidator.landing`, spec §11 #832).
 extension EditorViewController {
 
     /// The menu item. An untitled project has no package to copy into, so
@@ -198,9 +197,10 @@ final class ConsolidateProgressSheetController: NSViewController {
     /// cancelled. The ops are applied here, on the main thread, through the
     /// grouped entry point: a queue completion is not an AppKit event
     /// (app/CLAUDE.md's undo pitfall).
-    private func finished(_ outcome: MediaConsolidator.Outcome) {
+    private func finished(_ ran: MediaConsolidator.Outcome) {
         didFinish = true
         bar.doubleValue = 1
+        let outcome = document.map { MediaConsolidator.landing(ran, of: plan, in: $0) } ?? ran
         // Unconditionally, and before the ops: a run that failed or was
         // cancelled may still have created `media/` inside the package, and
         // that alone is what makes NSDocument refuse every later save.
