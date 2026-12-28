@@ -1812,16 +1812,12 @@ def limits_part(mcp):
     check(state(mcp)["playhead"] == SEC,
           "inside a nest set_playhead is NEST-LOCAL: what you send is what you get back")
 
-    # The limit road map 2 records: `set_range`'s handler defaults its end to
-    # `document.project.duration` where the playhead is `editedProject`'s, so
-    # an open-ended range inside a nest runs to the whole TIMELINE's end.
+    # Road map 2's limit, lifted by spec §11 #770: the range is the nest's as
+    # the playhead is, so an open end is the NEST's, as Mark ▸ Set In has it.
     open_ended = mcp.call_with("set_range", {"start": 0})["in_out_range"]
-    check(open_ended["end"] == document_duration,
-          f"…while set_range's open end defaults to the DOCUMENT's duration "
-          f"({open_ended['end']}) and not the nest's ({nest_duration}): set_range stays in "
-          "PROJECT time inside a nest where set_playhead is nest-local. Road map 2 records "
-          "that as a limit rather than a defect; this check is here so that changing it is "
-          "noticed rather than discovered")
+    check(open_ended["end"] == nest_duration,
+          f"…and set_range's open end defaults to the nest's duration ({open_ended['end']} "
+          f"against {nest_duration}), not the document's")
 
     mcp.call_with("set_scope", {})
     outside = state(mcp)

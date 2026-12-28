@@ -286,13 +286,14 @@ final class Exporter {
             }
             // A module that does not compile refuses the export here, through
             // `startWriting`'s `.failure` arm, before the destination is touched.
-            // Every clip's cursor track is waited for first (spec §11 CU-37 (b)).
+            // Every clip's cursor track is waited for first (spec §11 CU-37 (b)), but for a
+            // sound file, which draws none (#755).
             var cursorWarnings: [ExportCursorWarning] = []
             let result = Exporter.graphicsRefusal(
                 project: project, settings: settings, graphics: graphics
             ).map { Result<BuiltComposition, any Error>.failure($0) } ?? Result {
                 try sources.require()
-                cursorWarnings = try Exporter.waitForCursors(
+                cursorWarnings = settings.isAudioOnly ? [] : try Exporter.waitForCursors(
                     project: project, key: key, at: nil, options: options.delivering(settings),
                     cancelled: { self?.isCancelled ?? true })
                 return try Exporter.withRampAudio(plan: plan, urls: urls, settings: settings,

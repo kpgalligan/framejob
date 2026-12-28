@@ -23,13 +23,15 @@ extension AgentServer {
                     + "where they stand. Without clip, it picks among the clips of a video "
                     + "file or a picture playing at at on a shown track that is not a matte "
                     + "track: the front-most selected one, else the front-most with a cutout, "
-                    + "else the front-most. Works on the top-level timeline only (set_scope with no "
+                    + "else the front-most. A clip filmed in 3D at at is passed over, since the "
+                    + "subject on a 3D card covers nothing in front of the card. Works on the top-level timeline only (set_scope with no "
                     + "nest first). The selection is left as it was. Answers {ok, clip (the "
                     + "clip the title is behind), track (the new track's id), text (the "
                     + "title's clip id), duration (ticks), cutout_added, project}. Refused, "
-                    + "nothing done: a nest open, an empty content, no such clip at at, or a "
+                    + "nothing done: a nest open, an empty content, no such clip at at, a "
                     + "named clip that is not a clip of a video file or a picture on a shown, "
-                    + "non-matte track. Any drawing clip but an adjustment or nest clip can be "
+                    + "non-matte track, or a clip filmed in 3D when it is the one named or "
+                    + "selected or the only one there. Any drawing clip but an adjustment or nest clip can be "
                     + "put behind the subject by hand with set_video {behind_subject: true}.",
                 [
                     "clip": [

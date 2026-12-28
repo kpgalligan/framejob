@@ -77,8 +77,8 @@ extension AgentServer {
                     + "no further step, and any of them can be retimed with move_clip or "
                     + "restyled with set_text. Times snap to the frame grid; a cue that "
                     + "overlapped the next one is shortened to meet it. The result reports how "
-                    + "many cues landed and, under skipped, every entry the file was too "
-                    + "malformed to read, with its line number.",
+                    + "many cues landed and, under skipped, every entry that did not, with its "
+                    + "line number and why: too malformed to read, or no room on the track.",
                 [
                     "path": [
                         "type": "string",
@@ -87,8 +87,8 @@ extension AgentServer {
                     "track": [
                         "type": "integer",
                         "description": "Put the captions on this existing track instead of a "
-                            + "new one. Cues the overlap rule refuses there are dropped, so "
-                            + "prefer omitting it.",
+                            + "new one. Cues the overlap rule refuses there are left out and "
+                            + "named under skipped, so prefer omitting it.",
                     ],
                 ], required: ["path"]),
         ]

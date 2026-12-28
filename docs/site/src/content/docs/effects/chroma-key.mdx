@@ -39,7 +39,9 @@ The colour to remove. It starts as pure green, and the swatch takes any colour. 
 
 Choose **Pick from Canvas** and the preview reads "Click to pick the key color · Esc to cancel". One click on the picture sets **Key Color**. The button works with the key off, and a pick turns it on.
 
-A pick reads the clip as the key sees it, without the clip's own key, grade and opacity. So picking again reads the same green the first pick did, even though that green is now a hole. A clip in front of it at that point still covers it, and you get what's visible there.
+A pick reads the clip as the key sees it: its own picture, without its key, grade, opacity, [filters](/effects/filters/), blend mode, [Obscure](/effects/obscure/) regions, the dimming of a [Spotlight](/effects/spotlight/) or the light of [Film in 3D](/canvas/film-in-3d/), and with the background [Remove Background](/effects/remove-background/) took away. What an action does to any of those is left out too, and so is every [adjustment clip](/color/adjustment-clips/). So picking again reads the same green the first pick did, even though that green is now a hole. A clip in front of it at that point still covers it, and you get what's visible there. With several clips selected, one that's hidden at the playhead stays hidden.
+
+A [transition](/motion/transitions/) isn't left out, so pick where the clip plays on its own.
 
 Picking again changes only the colour. It keeps the **Tolerance**, **Softness** and **Spill** you set.
 

@@ -32,7 +32,7 @@ use std::collections::HashMap;
 
 use crate::cursor_props::with_base_cursor;
 use crate::edit_clip::clip_end;
-use crate::model::{Clip, Enabled, Project, Source, VideoProps};
+use crate::model::{Clip, Enabled, Project, Source, Transition, TransitionKind, VideoProps};
 use crate::outcome::Outcome;
 use crate::source_window::source_read_by;
 use crate::time::{Ticks, TIMESCALE};
@@ -350,6 +350,12 @@ impl Project {
     /// every mark at or after `at` moves by the same length, and the ones
     /// before it never reach `at`.
     ///
+    /// **Refused, nothing moved, when a linked partner that starts before `at`
+    /// would land on a clip that stays**, in THE overlap rule's sentence (spec
+    /// §11 #768): it moves with its clip (AU-91), and only it can come closer
+    /// to anything, every other moved clip going away from what stays. An
+    /// overlap the rule allows gets its transition, as `close_gap`'s does.
+    ///
     /// `Err` for a length still negative after snapping; an identity for zero.
     pub fn insert_time(&self, at: Ticks, length: Ticks) -> Result<Outcome, String> {
         let at = self.snapped(at).max(0);
@@ -361,6 +367,14 @@ impl Project {
             return Ok(Outcome::Identity);
         }
 
+        // The tracks of the partners that start before `at` and move all the same.
+        let mut led: Vec<u32> = Vec::new();
+        for clip in shifted(self, at).iter().filter_map(|id| self.clip(*id)) {
+            if clip.start < at && !led.contains(&clip.track) {
+                led.push(clip.track);
+            }
+        }
+
         let mut next = self.clone();
         // A positive shift has no floor to refuse.
         let _ = shift_clips(&mut next, at, length);
@@ -369,7 +383,12 @@ impl Project {
                 marker.time = marker.time.saturating_add(length);
             }
         }
-        self.finish(next)
+        for track in &led {
+            if let Err(why) = next.check_overlap_rule(&[], *track, &[]) {
+                return Ok(Outcome::Refused(why));
+            }
+        }
+        self.finish_placement(next, &led)
     }
 
     /// Holds the frame under `at` for `duration` (default two seconds),
@@ -393,7 +412,8 @@ impl Project {
     ///
     /// `Err` for an unknown clip, a non-media source, an `at` outside the
     /// clip, or a duration under one frame; refused, in the rule's own
-    /// sentence, if the still would break the overlap rule.
+    /// sentence, if the still would break the overlap rule or the room it
+    /// needs cannot be made (`insert_time`).
     pub fn freeze_frame(
         &self,
         clip: u32,
@@ -492,7 +512,16 @@ impl Project {
         if let Err(why) = next.check_overlap_rule(std::slice::from_ref(&still), still.track, &[]) {
             return Ok(Outcome::Refused(why));
         }
+        let id = still.id;
         next.clips.push(still);
+        // At the first frame of a clip that dissolves in, the still takes that
+        // clip's place in the overlap, and an overlap is a transition (#768).
+        // The still alone: an overlap elsewhere here is as the person left it.
+        if next.overlap_before(id).is_some() {
+            if let Some(slot) = next.clip_mut(id) {
+                slot.transition_in = Some(Transition::minted(TransitionKind::default()));
+            }
+        }
         self.finish(next)
     }
 }

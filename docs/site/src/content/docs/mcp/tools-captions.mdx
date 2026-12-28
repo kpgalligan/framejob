@@ -195,7 +195,7 @@ They're ordinary text clips in the Caption preset, so they burn in on export wit
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `path` | string | Yes | The absolute or `~` path to the `.srt` or `.vtt` file. |
-| `track` | integer | No | Put the captions on this existing track instead of a new one, which the menu can't do. Cues that would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) there are dropped. A cue with a smaller overlap is placed, and the later of the two clips gets a Cross Dissolve. It's safer to leave this out. |
+| `track` | integer | No | Put the captions on this existing track instead of a new one, which the menu can't do. Cues that would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule) there are left out and listed under `skipped`. A cue with a smaller overlap is placed, and the later of the two clips gets a Cross Dissolve. It's safer to leave this out. |
 | `project` | string | No | The path of the open project to act on, as `get_project` reports it. The frontmost project when left out. |
 
 **What it answers**
@@ -206,7 +206,7 @@ They're ordinary text clips in the Caption preset, so they burn in on export wit
 | `captions` | How many text clips were made. It's smaller than `cues` when a track you named turned some away. |
 | `track_name` | The new track's name. Absent when you named a track. |
 | `trimmed` | How many cues were shortened, when any were. |
-| `skipped` | Every entry it couldn't read or place, with its line number, when there are any. |
+| `skipped` | Every entry it couldn't read or place, with its line number and the reason, when there are any: "line 14: no room on track 3, where clip 7 already is". |
 
 It also has the ids of what it created and the `project` summary. It's one undo step, **Import Captions**.
 

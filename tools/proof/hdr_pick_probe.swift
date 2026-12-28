@@ -6,11 +6,11 @@
 // driven through the app's own code with no window: what
 // `EditorViewController.chromaKeyPicked(at:)` does once the click is mapped to
 // a canvas point. The package is opened as a `ProjectDocument`, the session's
-// `suppression` applied to a copy of the project (pure, never published), the
+// `bared` copy of the project (pure, never published) made, the
 // frame composed by `Exporter.renderFrame` at the tick, and the pixel read by
 // `CanvasEyedropperSession.color(at:in:canvas:)`; the key written is
-// `session.chroma(picked:)`'s. Existing API only, so the probe builds on the
-// tree before T3-1 (the control) and after it.
+// `session.chroma(picked:)`'s. Over the base tree hdr_proof.py swaps the
+// `session.bared` line for that tree's own `suppression` op (`BASE_PICK`).
 //
 // Two optional keys (grading-3 T3-1, revision 2): `"png"`, a path the composed
 // frame is written to through `FrameWriter.write(_:as: .png, to:)` (what
@@ -101,7 +101,7 @@ func picked(_ spec: [String: Any]) -> [String: Any] {
         return ["tag": tag, "error": "the package would not open"]
     }
     let edited = document.editedProject
-    let project = (try? edited.applying([session.suppression])).project ?? edited
+    let project = session.bared(edited, at: tick)
     guard let frame = Exporter.renderFrame(
         project: project, urls: document.mediaURLs(), at: tick, maxWidth: nil)
     else { return ["tag": tag, "error": "Exporter.renderFrame answered nil"] }

@@ -157,7 +157,7 @@ on 2026-11-11 because this file had passed the spec's ~500-line split rule (#548
   Reset writes every key its `differs` reads, or `differs` reads only what
   the Reset writes — measured for every derived section, and made true for
   Shape (whose Reset writes only `radius`) and Stroke (whose Reset writes
-  `StrokeProps()`, where the default is no stroke) by an explicit
+  `StrokeProps()`, the default; #778) by an explicit
   `differs`; the existing Reset closures are unchanged. A section with a
   row that animates, while an action is selected, shows **Clear** instead,
   and only while the action keys one of its rows: it removes those keys

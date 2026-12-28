@@ -40,6 +40,8 @@ Here's what the command does:
 
 It works with a clip of a video file or a picture that's playing at the playhead, with its picture on, on a shown track that isn't a matte track. Of those, it takes the front-most selected clip, else the front-most with Remove Background on, else the front-most.
 
+A clip [filmed in 3D](/canvas/film-in-3d/) at the playhead can't have a title behind its person, because the person is on a card and the title isn't. The command passes over such a clip. If it's the clip you selected, or the only one there, nothing is added and the foot of the inspector says why. Turn off **Film in 3D** on the clip and choose the command again. To film the two together, then [nest the clip with its title and film the nest](/canvas/film-in-3d/#film-a-nest-as-one-card). If the camera is flat at the playhead and moves later, the title goes behind the person and comes to the front when the camera leaves flat.
+
 The item is greyed while a [nest](/editing/nests/) is open, and when no such clip plays at the playhead.
 
 ## Behind subject by hand
@@ -58,7 +60,7 @@ Any clip that draws can go behind a subject, except an adjustment clip, a nest c
 
 The section comes after **Transform**, **3D Camera** and **3D Look** and is closed by default, and its header reads "on" or "off". The box is off by default and shows as mixed over a selection that disagrees. Changing it is one undo step, **Behind Subject**, and **Reset** turns it off.
 
-With one clip selected and the box on, the section says "No cut-out clip is behind it at the playhead." when nothing cuts the clip there.
+With one clip selected and the box on, the section says "No cut-out clip is behind it at the playhead." when nothing cuts the clip there. If there is one and only the 3D camera stops it, the section says "The cut-out clip behind it is filmed in 3D, so its subject can't cover this one."
 
 With an [action](/motion/edit-an-action/) selected, the box sets the action's end, and the clip switches at the action's end. The row shows "at end".
 

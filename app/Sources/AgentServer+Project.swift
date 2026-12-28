@@ -373,7 +373,7 @@ extension AgentServer {
             document.inOutRange = nil
         } else {
             let from = max(0, start ?? document.inOutRange?.start ?? 0)
-            let to = max(0, end ?? document.inOutRange?.end ?? document.project.duration)
+            let to = max(0, end ?? document.inOutRange?.end ?? document.editedProject.duration)
             guard to > from else {
                 throw ToolError(
                     message: "The range end (\(to)) must be after its start (\(from)); "

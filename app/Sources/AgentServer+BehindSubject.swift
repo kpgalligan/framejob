@@ -23,7 +23,8 @@ extension AgentServer {
         let snapshot = document.project.snapshot
         let plan: BehindSubjectPlan.Plan
         switch BehindSubjectPlan.plan(
-            in: snapshot, at: at, selection: document.selection, clip: clip)
+            in: snapshot, at: at, selection: document.selection, clip: clip,
+            filmed: BehindSubjectPlan.filmed(in: document.project.recipe(at: at)))
         {
         case .success(let planned): plan = planned
         case .failure(let refusal): throw ToolError(message: refusal.sentence)

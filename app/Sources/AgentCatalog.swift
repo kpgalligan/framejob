@@ -354,10 +354,18 @@ extension AgentServer {
                 "Sets the in/out range — Mark ▸ Set In (I) and Set Out (O). View state, not an "
                     + "edit: nothing is undoable and the project is untouched. Call it with NO "
                     + "bounds to clear the range (⌥X). export {range: \"in_out\"} writes only "
-                    + "this span; get_project reports it as in_out_range.",
+                    + "this span; get_project reports it as in_out_range. With a nest open the "
+                    + "range is the nest's, in its own time.",
                 [
-                    "start": ["type": "integer", "description": "In point, \(ticks)"],
-                    "end": ["type": "integer", "description": "Out point, \(ticks)"],
+                    "start": [
+                        "type": "integer",
+                        "description": "In point, \(ticks) Left out, it stays, or is 0.",
+                    ],
+                    "end": [
+                        "type": "integer",
+                        "description": "Out point, \(ticks) Left out, it stays, or is the end of "
+                            + "the timeline (of the nest that is open).",
+                    ],
                 ]),
             tool(
                 "set_selection",

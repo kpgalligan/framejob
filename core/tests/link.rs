@@ -263,6 +263,89 @@ fn a_shift_moves_a_partner_that_starts_before_the_boundary() {
     assert_eq!(start(&after, 11), 3 * SEC - SEC / 2);
 }
 
+/// Picture 10 at 12 to 18 s on track 2, its sound 11 leading it from 8 s to
+/// `sound_end` on track 1, and another sound, 12, at 11 to 16 s beside it.
+fn led_over_another(sound_end: i64) -> Vec<Value> {
+    let mut clips = link(
+        half(10, 2, 12 * SEC, 6 * SEC, 5 * SEC, true),
+        half(11, 1, 8 * SEC, sound_end - 8 * SEC, SEC, false),
+    )
+    .to_vec();
+    clips.push(half(12, 1, 11 * SEC, 5 * SEC, 0, false));
+    clips
+}
+
+#[test]
+fn inserted_time_never_slides_a_leading_sound_past_the_overlap_rule() {
+    // Spec §11 #768: sound 11 would go to 10 to 15 s, 4 s over clip 12.
+    let mut clips = led_over_another(13 * SEC);
+    clips.push(half(13, 3, 10 * SEC, 4 * SEC, 0, true));
+    let before = project(clips);
+    let why = "clips 11 and 12 would overlap by 2400000 ticks, more than half of the shorter \
+               clip (1500000 ticks)";
+    for op in [
+        json!({"op": "insert_time", "at": 12 * SEC, "length": 2 * SEC}),
+        json!({"op": "freeze_frame", "clip": 13, "at": 12 * SEC, "duration": 2 * SEC}),
+    ] {
+        before.refuses_with(&op, why);
+    }
+    // Room enough to clear clip 12 altogether is no overlap.
+    let after = before
+        .apply(&json!({"op": "insert_time", "at": 12 * SEC, "length": 8 * SEC}))
+        .value();
+    assert_eq!(start(&after, 11), 16 * SEC);
+    assert_eq!(start(&after, 12), 11 * SEC);
+}
+
+#[test]
+fn inserted_time_gives_a_leading_sound_its_dissolve() {
+    // The sound ends where clip 12 begins; 1 s of room puts it 1 s over it.
+    let after = project(led_over_another(11 * SEC))
+        .apply(&json!({"op": "insert_time", "at": 12 * SEC, "length": SEC}))
+        .value();
+    assert_eq!(start(&after, 11), 9 * SEC);
+    assert_eq!(
+        at(clip(&after, 12), "/transition_in/kind"),
+        &json!("cross_dissolve")
+    );
+}
+
+#[test]
+fn a_freeze_at_the_start_of_a_dissolve_dissolves_into_the_still() {
+    // Clip 14 wipes in over the last second of 13; frozen on its first frame,
+    // the still takes its place in the overlap, and 14 follows the still.
+    let mut later = half(14, 3, 3 * SEC, 5 * SEC, 0, true);
+    later["transition_in"] = json!({"kind": "wipe"});
+    let before = project(vec![half(13, 3, 0, 4 * SEC, 0, true), later]);
+    let after = before
+        .apply(&json!({"op": "freeze_frame", "clip": 14, "at": 3 * SEC, "duration": 2 * SEC}))
+        .value();
+    let still = clip(&after, 100);
+    assert_eq!(at(still, "/start"), &json!(3 * SEC));
+    assert_eq!(at(still, "/transition_in/kind"), &json!("cross_dissolve"));
+    assert_eq!(at(still, "/transition_in/audio"), &json!(true));
+    assert_eq!(start(&after, 14), 5 * SEC);
+    // Past the dissolve nothing overlaps the still, and nothing is minted.
+    let after = before
+        .apply(&json!({"op": "freeze_frame", "clip": 14, "at": 6 * SEC}))
+        .value();
+    assert_eq!(at(clip(&after, 101), "/transition_in"), &Value::Null);
+}
+
+#[test]
+fn inserted_time_judges_only_what_came_closer() {
+    // Track 3 holds an overlap past the rule from another day, all of it past
+    // the point: it moves as one, and it is not this edit's to refuse.
+    let mut clips = j_cut(12 * SEC, 4 * SEC, SEC);
+    clips.push(half(13, 3, 13 * SEC, 4 * SEC, 0, true));
+    clips.push(half(14, 3, 14 * SEC, 4 * SEC, 0, true));
+    let after = project(clips)
+        .apply(&json!({"op": "insert_time", "at": 12 * SEC, "length": SEC}))
+        .value();
+    assert_eq!(start(&after, 14), 15 * SEC);
+    assert_eq!(at(clip(&after, 14), "/transition_in"), &Value::Null);
+}
+
 // ---- copies (AU-96) -----------------------------------------------------
 
 #[test]

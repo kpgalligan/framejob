@@ -44,7 +44,10 @@ extension AgentServer {
                 "Opens a gap: every unlocked clip starting at or after `at` moves right by "
                     + "`length`. Straddling clips are left in place, so this makes room without "
                     + "cutting anything — split first if you want the gap inside a clip. Every "
-                    + "marker at or after `at` moves right by `length` too.",
+                    + "marker at or after `at` moves right by `length` too. A detached sound or "
+                    + "its picture that starts before `at` moves with its other half, and the call is "
+                    + "refused, nothing moved, when that would slide it too far over a clip that "
+                    + "stays.",
                 [
                     "at": "Where the gap opens, \(ticks)",
                     "length": "How much room, \(ticks)",

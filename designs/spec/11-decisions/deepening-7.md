@@ -377,3 +377,84 @@ file holds #827, and a new decision of this kind is appended here. It is new bec
   the clips they counted; with others there now nothing is removed, and the
   inspector's foot says so.
   Proof: `sheet_edits_proof.py`.
+- **#768 — Inserted time never slides a sound over another clip.** (Asked for by
+  the owner, 2026-12-28. Recorded before the code. Extends #427 and AU-91.)
+  Clips that start at or after the point move by one length, so among them, and
+  against those that stay, distances only grow. A linked partner that starts
+  before the point moves too, and that one can land on a clip that stays. So
+  `insert_time` holds each track such a partner is on against the overlap rule
+  and refuses, nothing moved, in the rule's sentence; an overlap within the rule
+  gets its Cross Dissolve. The other tracks are not judged: nothing there came
+  closer, and an old overlap there is not this edit's. `freeze_frame` and
+  `insert_clip` open their room with it and refuse alike. A still that takes a
+  dissolving clip's place in its overlap gets a Cross Dissolve too, the still
+  alone.
+  Leaving the partner behind was dropped: it would put the pair out of step.
+  Proof: `core/tests/link.rs`.
+- **#778 — A shape's Stroke is on by default.** (Asked for by the owner,
+  2026-12-28. Recorded before the code. Amends CI-9.) The core's new shape has a
+  6 px white stroke, the page says On, and the section's Reset writes it; only
+  Swift's `ShapeProps()`, which a row's default is read from, had none, so the
+  row's Reset to Default made a new shape vanish. Swift's now is the core's, its
+  `from` and `to` too. The section differs whenever the stroke is not the
+  default one, switched off included. Proof: `wrong_edits_proof.py` S1.
+- **#735 — A blurred backdrop is not filmed in 3D.** (Asked for by the owner,
+  2026-12-28. Recorded before the code. Extends VR-25.) The copy drops
+  `video.stage` with its motion: a card leaves the canvas showing round it, the
+  one thing a background exists to prevent. `reframe_clip`'s backdrop is the
+  same copy. Proof: `core/tests/background.rs`.
+- **#752 — Text Behind Subject says when the clip is filmed in 3D.** (Asked for
+  by the owner, 2026-12-28. Recorded before the code. Amends CO-53, CO-55.) A
+  subject cuts only what is on its own card (ST-14), and a title behind a subject
+  takes no camera of its own, so there is no such title to make. A clip on a card
+  at the title's start, as the recipe there has it, is passed over when the pick
+  is free. Named, or the only kind selected, or the only one there, it is refused
+  in a sentence that names Film in 3D and the way to film both, a nest of the
+  clip with its title, its own Film in 3D off; the menu item
+  stays on for that and puts the sentence at the inspector's foot. The section's
+  note says the clip behind is filmed in 3D when that is the reason. A camera
+  that leaves flat only later in the title is not refused: the title is right
+  where it starts, and the note says the rest. Proof: `wrong_edits_proof.py`
+  B1 to B4.
+- **#753 — Pick from Canvas reads the clip's own pixels.** (Asked for by the
+  owner, 2026-12-28. Recorded before the code.) The copy that is rendered for the
+  pick keeps each keyed clip's geometry and nothing else that changes a colour or
+  lets one through: besides its key, opacity and grade, its filters, its hidden
+  regions, the spotlight's dim (not its lens, which moves the picture), its blend,
+  its motion blur, a fade preset, Hide While Silent and the 3D look (not the
+  camera). A cutout stays, keeping its background, so a title behind the subject
+  is still covered. The same go from its actions' ends, so an action's key is off
+  for the pick as the clip's own is. Adjustment clips are off in the copy: one in
+  front graded the pick like a filter would. Of several keyed clips, one not
+  drawn at that moment stays as it is while another is. The copy is lent the
+  document's caches, or a reversed clip and a mask would be missing from it.
+  Left as they are: a transition's mix, a zoom or pop preset's fade, which come
+  with a move, and whatever covers the clip.
+  Proof: `wrong_edits_proof.py` K1 to K7.
+- **#841 — A frame of an open nest is rendered with the document's caches.**
+  (Recorded before the code, 2026-12-28; found reviewing #753.) They were
+  published for the whole project's handle only, and Save Frame, `render_frame`
+  and a pick render the open nest's own, so there a reversed clip was drawn
+  forwards and a cut-out one whole. They are published for both handles.
+  Proof: `wrong_edits_proof.py` K7.
+- **#755 — An audio-only export waits for nothing it doesn't draw.** (Asked for
+  by the owner, 2026-12-28. Recorded before the code. Amends CO-22 (e), CU-37
+  (b).) No mask and no cursor file is waited for, wanted or warned about, so
+  neither can hold up or fail a sound file. Proof: `wrong_edits_proof.py` X1, X2.
+- **#765 — `import_captions` names each cue a track had no room for.** (Asked
+  for by the owner, 2026-12-28. Recorded before the code.) `CaptionLayout.place`
+  tries the cues one at a time, and each one refused becomes a `skipped` entry
+  with its line and the clips in its way; the rule's own sentence would name the
+  caption by an id it never got. When none lands the error says the first few.
+  Refusing the whole file was dropped: the rest is what was asked for.
+  Proof: `wrong_edits_proof.py` C1, C2.
+- **#744 — Only what is drawn over a recording is a shortcut's overlay.** (Asked
+  for by the owner, 2026-12-28. Recorded before the code. Amends CU-91 (2b).) A
+  clip of a video or sound file, or a still of one, on a track named "Shortcuts"
+  is footage that landed there, the recording itself for one, and protects
+  nothing; nor does an adjustment clip, which draws nothing. Graphics, text, shapes, pictures and nests there still do. Where a
+  recording lands is unchanged. Proof: `core/tests/speed_up_typing.rs`.
+- **#770 — `set_range` fills in the open nest's end.** (Asked for by the owner,
+  2026-12-28. Recorded before the code.) With only a `start` and no range, the
+  end is the edited container's, as Mark ▸ Set In has it. Proof:
+  `wrong_edits_proof.py` N1.

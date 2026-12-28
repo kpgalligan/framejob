@@ -435,6 +435,20 @@ fn the_copy_keeps_every_video_property_it_does_not_overwrite() {
 }
 
 #[test]
+fn the_copy_is_not_filmed_in_3d() {
+    // Spec §11 #735: a tilted card in front, a flat picture behind it.
+    let project = backdrop_project();
+    let filmed = project.apply(
+        &json!({"op": "set_video", "clips": [10], "patch": {"stage": {"tilt": 30, "framing": 1.5}}}),
+    );
+    let after = filmed
+        .apply(&json!({"op": "add_blurred_background", "clip": 10}))
+        .value();
+    assert!(added(&after)["video"].get("stage").is_none());
+    assert_eq!(num(by_id(&after, "/clips", 10), "/video/stage/tilt"), 30.0);
+}
+
+#[test]
 fn a_fill_scale_past_the_layer_maximum_clamps_rather_than_refusing() {
     // Clip 22 shows a 16×16 source: max(1920/16, 1080/16) is 120, well past
     // SCALE_MAX. The op gives back the biggest legal magnification, the

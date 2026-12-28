@@ -104,7 +104,7 @@ enum CaptionImporter {
     enum CaptionError: LocalizedError {
         case unreadable(URL)
         case noCues(URL, [Problem])
-        case refused(URL)
+        case refused(URL, [Problem])
         case tooMany(URL, cues: Int, room: Int)
 
         var errorDescription: String? {
@@ -112,12 +112,11 @@ enum CaptionImporter {
             case .unreadable(let url):
                 return "“\(url.lastPathComponent)” could not be read as text."
             case .noCues(let url, let problems):
-                let detail = problems.prefix(3).map { $0.description }.joined(separator: "; ")
                 return "No captions could be read from “\(url.lastPathComponent)”."
-                    + (detail.isEmpty ? "" : " \(detail).")
-            case .refused(let url):
+                    + CaptionLayout.firstFew(problems)
+            case .refused(let url, let problems):
                 return "The captions in “\(url.lastPathComponent)” could not be placed on the "
-                    + "timeline."
+                    + "timeline." + CaptionLayout.firstFew(problems)
             case .tooMany(let url, let cues, let room):
                 return "“\(url.lastPathComponent)” holds \(cues) captions, more than this "
                     + "project has room for: \(room) more clip\(room == 1 ? "" : "s") would "
@@ -414,7 +413,7 @@ enum CaptionImporter {
         } catch let error as CaptionLayout.LayoutError {
             switch error {
             case .noCues(let problems): throw CaptionError.noCues(url, problems)
-            case .refused: throw CaptionError.refused(url)
+            case .refused(let problems): throw CaptionError.refused(url, problems)
             case .tooMany(let cues, let room):
                 throw CaptionError.tooMany(url, cues: cues, room: room)
             }

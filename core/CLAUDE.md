@@ -212,7 +212,7 @@ governs a module now.
   and refusals (rate ×2–×8, shortest 1–30 s, then per clip; reversed refused), each typing
   stretch clamped to the played window through `clip_time`, less every speech span of a media
   clip with sound under it (`speech_in_clip`) and each recorded press's overlay span
-  (Shortcuts-track clips holding it or starting within `MOST_LATE`, else `DEFAULT_DURATION`,
+  (Shortcuts-track clips, never footage or a still of it (#744), holding it or starting within `MOST_LATE`, else `DEFAULT_DURATION`,
   both `cursor_overlays.rs`'s; presses not filtered by `[from, to)`), every clip's pieces
   united (touching merged) before `shortest` and the 0.3 s margins, `needs_speech` when a
   counted media has no `speech`, and the `retime_range` ops right to left, tried in order on a
@@ -855,7 +855,8 @@ governs a module now.
   clip on that clip's own unlocked track, `closing_end`, every unlocked track
   shifting by that one amount, and the op refuses in the overlap rule's
   sentence when a track it moved breaks the rule, spec §11 #601), insert
-  time, `close_gap` (refuses rather than
+  time (refused when a partner that starts before the point would break the
+  rule on a clip that stays, #768), `close_gap` (refuses rather than
   closing part way, and refuses naming what is there when `at` is on a clip
   or nothing follows it, spec §11 #88), freeze frame, `Span` and `union`
   (`pub(crate)`, `edit_range.rs` shares them), `shift_clips`, `shifted` (what a shift moves: every unlocked
@@ -1092,8 +1093,8 @@ governs a module now.
 - `edit_background.rs` — `add_background` and `add_blurred_background`: one
   clip on a NEW back-most track, OPS rather than app-side composites because
   the composite carries constraints no half states. A blurred copy drops
-  `enabled.audio`, `audio.duck`, the transition, the actions and the label
-  (each a wrong picture or a wrong sound if carried) and refuses a nest.
+  `enabled.audio`, `audio.duck`, the transition, the actions, the label, the
+  motion, the cutout and the 3D camera (each a wrong picture or a wrong sound if carried) and refuses a nest.
   Default plate colour is white: the canvas is already black.
   `with_back_track` and `blurred_copy` (the copy alone, its three `Err`s in
   order) are `pub(crate)`: `reframe_clip`'s backdrop (`reframe_cover.rs`)

@@ -30,7 +30,7 @@ Frame Job splits the clip at the playhead, opens 2 s of empty time there, and fi
 
 The still has no sound, so the clip's own sound stops for the hold.
 
-If the playhead sits on the clip's first frame, there's nothing to cut. The still goes in and the whole clip moves after it.
+If the playhead sits on the clip's first frame, there's nothing to cut. The still goes in and the whole clip moves after it. If that clip was dissolving in, the still takes its place in the overlap, with a Cross Dissolve.
 
 ## When it is available
 
@@ -76,10 +76,11 @@ A [reversed](/speed/reverse/) clip is different. The still counts forwards throu
 
 ## Good to know
 
-Frame Job won't freeze where the cut or the still would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule). It beeps, the foot of the inspector says why, and nothing changes. Two places do this:
+Frame Job won't freeze where the cut or the still would break the [overlap rule](/editing/how-edits-work/#the-overlap-rule). It beeps, the foot of the inspector says why, and nothing changes. Three places do this:
 
 - In or near a [transition](/motion/transitions/), where the cut would leave a piece that the transition covers more than half of.
 - On a [locked track](/timeline/hide-and-lock-tracks/), because the rest of that track can't move out of the still's way.
+- Where a [detached sound](/audio/detach-and-attach/) and its picture, on other tracks, start on either side of the playhead. The two move together, and here the earlier one would slide too far over a clip that stays.
 
 ## With an agent
 

@@ -447,8 +447,9 @@ if let (_, _, pane) = clipPane("ellipse", playhead: 5, action: nil) {
     check("R8 a 500 × 500 ellipse at radius 0: Shape shows no button", kind != nil
             && kind?.header.buttonTitle == nil, title(kind))
     let stroke = section(shape, "shape.stroke")
-    check("R8 … and with no stroke, Stroke shows no button", stroke != nil
-            && stroke?.header.buttonTitle == nil, title(stroke))
+    // Stroke is on by default (spec §11 #778), so off differs.
+    check("R8 … and with no stroke, Stroke shows Reset",
+          stroke?.header.buttonTitle == "Reset", title(stroke))
 }
 
 if let (document, _, pane) = clipPane("stroke", playhead: 5, action: nil) {

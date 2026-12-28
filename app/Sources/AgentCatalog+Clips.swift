@@ -192,8 +192,8 @@ extension AgentServer {
                     + "scaled to FILL the canvas, centered, uncropped, blended normal and "
                     + "blurred at full strength. It is MUTED — its enabled becomes {video: "
                     + "true, audio: false}, or the mix would play one recording twice — and it "
-                    + "drops the original's audio.duck along with its transition, actions and "
-                    + "label. The duck goes because it is the one field of that group that "
+                    + "drops the original's audio.duck along with its transition, actions, "
+                    + "label, motion, cutout and 3D camera (stage). The duck goes because it is the one field of that group that "
                     + "lowers OTHER material: a copy keeping it would duck the whole mix, "
                     + "including the clip it was copied from. It is named \"Blurred "
                     + "Background\". Two objects are created, so new_tracks and new_clips both "
@@ -211,7 +211,7 @@ extension AgentServer {
                     + "cut — a clip straddling `at` on another track rides the shift whole, "
                     + "which is what keeps a music bed unbroken — but for a cut clip's linked "
                     + "partner on an unlocked track, which is cut at `at` too and paired with "
-                    + "it. One undo step.",
+                    + "it. Refused when the room can't be made, as insert_time is. One undo step.",
                 [
                     "track": trackDescription,
                     "media": "Media id — import_media returns one.",
@@ -401,7 +401,8 @@ extension AgentServer {
                 "freeze_frame",
                 "Holds one frame: the clip is split at `at`, a gap of `duration` is opened, and "
                     + "a still of that exact source frame fills it with the clip's own video "
-                    + "properties — ⇧⌘F. Media clips only.",
+                    + "properties — ⇧⌘F. Media clips only. Refused when the gap can't be "
+                    + "opened, as insert_time is.",
                 [
                     "clip": clipDescription,
                     "at": "The moment to freeze, \(ticks) Default: the playhead; required "

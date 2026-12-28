@@ -67,7 +67,7 @@ The range belongs to the window you're working in, not to the project:
 
 ## With an agent
 
-[`set_range`](/mcp/tools-view-state/#set_range) sets either end or both, and clears the range when called with neither. Given one end, the other keeps its value, or falls back to the start or the end of the project when there's no range yet. Unlike Set In and Set Out, it won't move the other point for you, so an end at or before the start is an error.
+[`set_range`](/mcp/tools-view-state/#set_range) sets either end or both, and clears the range when called with neither. Given one end, the other keeps its value, or falls back to the start or the end of the project, or of the nest that's open, when there's no range yet. Unlike Set In and Set Out, it won't move the other point for you, so an end at or before the start is an error.
 
 [`get_project`](/mcp/get-project/) reports the range as `in_out_range`, and [`export`](/mcp/tools-render-and-export/#export) with `range` set to `in_out` writes only that span. See [Tools: playhead, range and selection](/mcp/tools-view-state/).
 

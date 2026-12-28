@@ -201,7 +201,7 @@ Clips that cross `at` stay in place, so nothing is cut. To open a gap inside a c
 
 **Answers** the usual `ok` and `project`. The undo step is named Insert Time.
 
-**Won't run** when `length` is zero or negative once it's on the frame grid, which is an error.
+**Won't run** when `length` is zero or negative once it's on the frame grid, which is an error, or when a [detached sound](/audio/detach-and-attach/) or its picture that starts before `at` would slide too far over a clip that stays. That one moves with its other half, and the refusal is the [overlap rule](/editing/how-edits-work/#the-overlap-rule)'s: "clips 6 and 7 would overlap by 2400000 ticks, more than half of the shorter clip (1500000 ticks)". An overlap within the rule gets a Cross Dissolve.
 
 ## `close_gap`
 

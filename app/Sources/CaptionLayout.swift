@@ -106,7 +106,8 @@ enum CaptionLayout {
         /// whole batch where the Caption preset lives.
         let ops: [ReelOp]
         /// Clips this plan really creates — smaller than `cues` if the core
-        /// refused a placement on a track the caller chose.
+        /// refused a placement on a track the caller chose, each named in
+        /// `problems`.
         let clips: Int
         /// Cues that survived the producer and placement.
         let cues: Int
@@ -161,8 +162,8 @@ enum CaptionLayout {
         /// the first few reasons.
         case noCues([Problem])
         /// The core refused the whole batch — an `add_text_clip` onto a track
-        /// the caller named, in practice.
-        case refused
+        /// the caller named, in practice — with a problem for each cue.
+        case refused([Problem])
         /// More captions than the project has room for. Refused HERE rather
         /// than left to `format::check_caps`, which would throw
         /// "too many clips: 4097 (max 4096)" halfway through the batch — a
@@ -173,17 +174,23 @@ enum CaptionLayout {
         var errorDescription: String? {
             switch self {
             case .noCues(let problems):
-                let detail = problems.prefix(3).map { $0.description }.joined(separator: "; ")
                 return "No captions could be placed on the timeline."
-                    + (detail.isEmpty ? "" : " \(detail).")
-            case .refused:
+                    + CaptionLayout.firstFew(problems)
+            case .refused(let problems):
                 return "The captions could not be placed on the timeline."
+                    + CaptionLayout.firstFew(problems)
             case .tooMany(let cues, let room):
                 return "\(cues) captions is more than this project has room for: "
                     + "\(room) more clip\(room == 1 ? "" : "s") would fit, out of "
                     + "\(Int(RC_MAX_CLIPS))."
             }
         }
+    }
+
+    /// The first three problems as the end of an error's sentence; "" for none.
+    static func firstFew(_ problems: [Problem]) -> String {
+        let detail = problems.prefix(3).map { $0.description }.joined(separator: "; ")
+        return detail.isEmpty ? "" : " \(detail)."
     }
 
     // MARK: - Style
@@ -365,10 +372,11 @@ enum CaptionLayout {
         // invariant a refusal breaks — a caller-named track can refuse any
         // number of these placements, and then the patch would name clips
         // that do not exist.
-        guard let probed = try project.applying(ops).project else { throw LayoutError.refused }
+        let (probed, refused) = try probe(ops, for: kept, on: destination, in: project)
+        problems += refused
         let before = Set(snapshot.clips.map { $0.id })
         let created = probed.snapshot.clips.map { $0.id }.filter { !before.contains($0) }
-        guard !created.isEmpty else { throw LayoutError.refused }
+        guard !created.isEmpty else { throw LayoutError.refused(problems) }
         let at = preset.position(on: size)
         ops.append(
             .setVideo(
@@ -381,6 +389,36 @@ enum CaptionLayout {
             ops: ops, clips: created.count, cues: kept.count, trimmed: trimmed,
             problems: problems, trackName: track == nil ? name : nil, replaced: replacing,
             overTwoLines: overTwoLines)
+    }
+
+    /// `ops` applied purely, one at a time, and a problem for each cue the core had no room for
+    /// (spec §11 #765). The cues' ops are the last of the list, in `cues`' order. The reason names
+    /// the clips in the way: the rule's own sentence names the caption by an id it never got.
+    private static func probe(
+        _ ops: [ReelOp], for cues: [Placed], on track: UInt32, in project: ReelProject
+    ) throws -> (ReelProject, [Problem]) {
+        var current = project
+        var refused: [Problem] = []
+        for (index, op) in ops.enumerated() {
+            switch try current.applying(op) {
+            case .applied(let next): current = next
+            case .identity: break
+            case .refused(let why):
+                let cue = cues.indices.contains(index - (ops.count - cues.count))
+                    ? cues[index - (ops.count - cues.count)] : nil
+                guard let cue else { continue }
+                let there = current.snapshot.clips(onTrack: track).filter {
+                    $0.start < cue.end && cue.start < $0.end
+                }
+                let names = there.map { "clip \($0.id)" }.joined(separator: " and ")
+                refused.append(
+                    Problem(
+                        tag: cue.tag,
+                        reason: there.isEmpty
+                            ? why.reason : "no room on track \(track), where \(names) already is"))
+            }
+        }
+        return (current, refused)
     }
 
     /// Whether a Subtitles cue, as `place` writes it on `canvas` (the Caption preset, its

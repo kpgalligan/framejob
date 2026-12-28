@@ -126,7 +126,9 @@ fn stretches_of(
 }
 
 /// CU-91 (2b): every recorded shortcut's overlay span for `clip`, with no
-/// `[from, to)` filter on the presses.
+/// `[from, to)` filter on the presses. A clip of a file, or a still of one, is
+/// footage that landed on a "Shortcuts" track, the recording itself for one,
+/// and an adjustment clip draws nothing: none is an overlay (spec §11 #744).
 fn overlay_spans(project: &Project, clip: &Clip, track: &CursorTrack) -> Vec<(Ticks, Ticks)> {
     let shortcuts: BTreeSet<u32> = project
         .tracks
@@ -146,6 +148,12 @@ fn overlay_spans(project: &Project, clip: &Clip, track: &CursorTrack) -> Vec<(Ti
             .clips
             .iter()
             .filter(|c| shortcuts.contains(&c.track))
+            .filter(|c| {
+                !matches!(
+                    c.source,
+                    Source::Media { .. } | Source::Still { .. } | Source::Adjustment
+                )
+            })
         {
             let holds = c.start <= p && p < end(c);
             let soon = p < c.start && c.start <= p.saturating_add(late);

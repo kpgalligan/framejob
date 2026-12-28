@@ -237,6 +237,7 @@ The still takes the clip's picture settings as they stand at that moment. It has
 - The clip doesn't cover `at`, which is an error.
 - `duration` comes to under one frame on the frame grid, which is an error.
 - The still would break the overlap rule. This happens inside a [transition](/motion/transitions/) and on a [locked track](/timeline/hide-and-lock-tracks/), whose clips can't move out of the still's way.
+- The gap can't be opened, for the reason [`insert_time`](/mcp/tools-cut-and-delete/#insert_time) gives.
 
 ## Related
 

@@ -878,12 +878,13 @@ detail there.
   no `rc_*`) is the pure planner both doors run — the candidates at a time,
   the pick order, the new "Behind Subject" track's index above the run of
   matte tracks in front of the clip's track, min(4 s, the rest), three or
-  four ops, the three refusal sentences (a video file or a picture since
-  CO10b, CO-108), and `isCutBySubject`.
+  four ops, the four refusal sentences (a video file or a picture since
+  CO10b, CO-108; a clip `filmed(in:)` the recipe at the time, #752),
+  `isCutBySubject` and `isBehindFilmed`, the section's other note.
   `EditorViewController+BehindSubject.swift` is Insert ▸ Text Behind Subject
   (`applyEdit`, then `selectClips(addedSince:)`), with its validator arm
   `validateBehindSubjectAction` one line in the frozen file after
-  `validateCutoutAction`. `VideoPane+BehindSubject.swift` is the Behind
+  `validateCutoutAction` (on for a filmed clip too, which choosing it says). `VideoPane+BehindSubject.swift` is the Behind
   Subject section, registered after Transform when `allBehindable`
   (`structureSignature` carries `behind`). `AgentServer+BehindSubject.swift`
   is `text_behind_subject` (main thread, `performGroupedEdit`, the selection
@@ -1901,7 +1902,10 @@ the key map behind it.
   `enabled.video` (the Detach switch) is on, so a detached clip reads as audio.
 
 **Canvas.**
-- `PreviewCanvasView.swift` (frozen, 1073 lines) · `CanvasSessions.swift`
+- `PreviewCanvasView.swift` (frozen, 1073 lines) · `CanvasSessions.swift` ·
+  `CanvasEyedropperSession.swift` (a pure move out of it: the chroma pick and `bared(_:)`, the copy
+  of the project it reads, each keyed clip with its geometry and none of what else changes a colour
+  or lets one through, on the base and on its actions' ends, adjustment clips off, a hidden one of several left hidden, spec §11 #753)
   · `PreviewCanvasView+TextEditFrame.swift` · `+TextEditKeys`
   · `PreviewCanvasView+Keys.swift` — the picture at
   document size and the handle gestures. All coordinate mapping goes through
@@ -3413,7 +3417,7 @@ the key map behind it.
   Queue row's message and tooltip and the progress sheet's line and tooltip show after the
   graphic count, CU3b, spec §11 CU-38 (c)) ·
   `Exporter+Masks.swift` (road map creator-jobs CO2b, spec §11 CO-22 (e), (f): `waitForMasks`,
-  the export's wait for every person mask its range draws, called by `withRampAudio` BEFORE its
+  the export's wait for every person mask its range draws (none for a sound file, #755), called by `withRampAudio` BEFORE its
   image-sequence guard so GIF and APNG wait too, under a lane owner per export key released by
   `releaseMasks` inside `releaseRecipeKey`'s `ramp` deferral — `AnalysisLane.wait` asks
   `cancelled()` under the lane's lock — failing `cutoutFailed`; `waitForFrameMasks`,

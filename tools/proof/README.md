@@ -1528,10 +1528,10 @@ nothing about scoping at all. Section 6 therefore carries a marker, a media in
 use and a media in NOBODY's use (a media in use is refused for being in use,
 ahead of the scope), and copies the media row back as a descriptor. And the
 `set_range` limit road map 2 records is measurable rather than merely stated:
-inside a nest whose own duration is 1,200,000, `set_range {start: 0}` defaults
+inside a nest whose own duration is 1,200,000, `set_range {start: 0}` defaulted
 its end to the DOCUMENT's 2,400,000 where `set_playhead` is nest-local. Section
-9 pins it — a limit nobody measures is a limit nobody knows has moved — and
-pins beside it that the range is cleared on the way OUT as well as in.
+9 pinned it, and since spec §11 #770 pins the nest's end in its place, and
+beside it that the range is cleared on the way OUT as well as in.
 
 Mutation-tested against **nine** deliberate breakages, each in a copy of the
 tree under `/tmp` with ONE edit in it, `make app` run and the app RELAUNCHED
@@ -20469,10 +20469,10 @@ tag only with `setparams`; the untagged ProRes keeps the road map's bsf `unknown
 reads as `gbr/reserved/reserved`.
 
 - **The two probes.** `hdr_pick_probe.swift` is the chroma eyedropper without a window
-  (`CanvasEyedropperSession.suppression`, `Exporter.renderFrame`, `color(at:in:canvas:)`), with
+  (`CanvasEyedropperSession.bared`, `Exporter.renderFrame`, `color(at:in:canvas:)`), with
   an optional `"png"` written by `FrameWriter.write` and a `"plain"` path (an
-  `AVAssetImageGenerator` over the file itself: Apple's reading of its own labels). It uses
-  existing API only, so it is built twice: over the tree (or a mutant copy's `app/Sources`) and
+  `AVAssetImageGenerator` over the file itself: Apple's reading of its own labels). It is built
+  twice (the base with its own `suppression` in place of `bared`, `BASE_PICK`): over the tree (or a mutant copy's `app/Sources`) and
   over e4f9ec1's `app/Sources` and `app/Resources` (`git archive` into
   `tools/proof/work/hdr/base-e4f9ec1/`, made once), both linking the tree's unchanged core.
   `hdr_probe.swift` (P1–P4) drives `InputConversion` through both readers, `toBT709`, and an
@@ -34965,3 +34965,51 @@ Recorded 2026-12-28: 36/36, the thirty-four mutants CAUGHT. On Release: `input_f
 `caption_retime_probe.py` 19/20 (#829), `docs_bugs_b3_proof.py` C1 (#830), `vr4_proof.py` R8 and
 `track_menu_probe.py` 19/25 (#839). `ramp_proof.py` 42/43, U1 red in two runs and right in two: CK05's
 export has two answers (Apple's time-pitch), as its baseline's notes above say. `make gate` PASS.
+
+## Wrong edits — the docs audit's first batch (`wrong_edits_proof.py`, `wrong_edits_probe.swift`; thirty-eight mutants; spec §11 #735, #744, #752, #753, #755, #765, #768, #770, #778, #841)
+
+A probe through the app's own doors, no app and no key, in four processes at the same time: the agent's
+tools by `AgentServer.execute`, the inspector's rows and their menus, the canvas pick by its button, and
+`Exporter`. The core's three (#735, #744, #768) are rows of `core/tests`; their mutants run here, on a
+copy of `core/` with a target folder of its own. The docstring lists the rows.
+
+- **K1 to K7 read a colour the fixture fixes**: a flat green with a grey square. The hidden region of K1
+  is a pixelate whose block has its middle in the square, since a blur over flat green reads green.
+- **X1 holds every analysis six seconds** (`-RCDevAnalysisHold`): a sound file that waited for a mask
+  could not be done before that, and the movie, its control, is not.
+- **K7's file is labelled BT.709.** One with no labels comes back from the reverse in shifted colours (#840).
+
+```sh
+python3 tools/proof/wrong_edits_proof.py [--only K1,B2] [--mutant ends-left-on]
+```
+
+| Mutants | Rows |
+|---|---|
+| `stroke-default-off`, `stroke-off-is-no-difference` | S1 |
+| `filmed-not-asked`, `filmed-by-its-group`, `selected-passed-over`, `menu-off-when-filmed` | B1, B2; B1; B1; B2 |
+| `note-one-wording`, `note-for-any-film` | B3 |
+| `filters-left-on`, `regions-left-on`, `blend-left-on`, `fade-left-on`, `nothing-drawn-nothing-bared` | K1 |
+| `ends-left-on`, `end-spotlight-left-on`, `adjustments-left-on` | K2; K2; K3 |
+| `lens-dropped`, `camera-dropped`, `look-left-on` | K4 |
+| `cutout-left-on`, `end-cutout-left-on` | K5 |
+| `hidden-clip-shown`, `level-opacity-unread`, `caches-not-lent`, `nest-view-unpublished` | K6; K6; K7; K7 |
+| `sound-waits-for-masks`, `sound-waits-for-cursors` | X1; X2 |
+| `refused-cues-unsaid`, `wrong-cue-named`, `range-to-the-timelines-end` | C1, C2; C1; N1 |
+| `led-sound-not-judged`, `led-sound-hard-cut`, `every-moved-track-judged`, `freeze-hard-cut` | `link.rs` |
+| `backdrop-filmed` | `background.rs` |
+| `footage-is-an-overlay`, `stills-are-overlays`, `adjustments-are-overlays` | `speed_up_typing.rs` |
+
+Recorded 2026-12-28: 16/16, the thirty-eight mutants CAUGHT. On Release: `co2b_proof.py` 14/14,
+`co4_proof.py` 9/9, `co5_proof.py` 11/11, `co10_proof.py` 7/7, `cu9b_proof.py` 11/11, `cu10_proof.py`
+12/12, `retime_proof.py` 12/12, `sound_timing_proof.py` 36/36, `vr2b_proof.py` 13/13, `vr3_proof.py`
+15/15, `switch_speaker_proof.py` 16/16, `ap9_split_edits_proof.py` 10/10, `ramp_preset_proof.py` 12/12,
+`phase4_proof.py` 83/83, `phase5_proof.py` 90/90, `phase6_proof.py` 168/168, `phase9_proof.py` 258/258
+(its `set_range` row turned round with #770), `adjustment_proof.py` 36/36, `clip_inspector4_proof.py`
+46/46 (its Stroke row turned round with #778), `derived_proof.py` 13/13, `refusal_proof.py` 187/187,
+`op_argument_proof.py` 210/210, `obscure_hides_proof.py` 23/23, `queued_export_proof.py` 26/26,
+`background_render_proof.py` 15/15, `cursor_layer_proof.py` 30/30, `own_media_proof.py` 23/23,
+`docs_bugs_b1_proof.py` 12/12, `b2` 48/48, `c1` 35/35, `c3` 29/29, `c4` 41/41. Red without the change
+too, or for want of a file or a grant this Mac has not (#842): `phase8_proof.py` 78/79,
+`clip_catalog_proof.py` 23/24, `stage3d_proof.py` 66/69, `cursor_proof.py` 7/8, `hdr_proof.py` 66/78, and
+`ai_docs_b2_proof.py`, whose rows that need `lldb` did not run; its others pass, S1 only on a run by
+itself. #841 was shown on a reversed clip; its cut-out half was read, not run. `make gate` PASS.

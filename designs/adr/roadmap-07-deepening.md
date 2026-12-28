@@ -240,7 +240,8 @@ canvas fps changes (nests included), paste and unnest, reusing `source_window.rs
 **Placement commit ownership:** `edit_commit.rs` (`commit_replacements`, `commit_additions`,
 `finish_placement`, `finish`). `check_overlap_rule` stays the rule's owner and
 `set_gained_transitions` the only minting algorithm; `paste`/`unnest` keep overlap checks as
-fallback-track SEARCHES; roll and freeze still do not mint (orig §12.3, §12.8).
+fallback-track SEARCHES; roll and freeze still do not mint (a freeze
+does since #768, on its still, where that overlaps the clip before it) (orig §12.3, §12.8).
 
 **Historical chrome comparisons build the old app with the old core and header**
 (`tools/proof/reference_build.py`), never the current staticlib; a failed reference build is a

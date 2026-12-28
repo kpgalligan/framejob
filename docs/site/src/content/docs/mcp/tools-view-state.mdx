@@ -31,7 +31,7 @@ Sets or clears the [in/out range](/timeline/in-out-range/), as **Mark ▸ Set In
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `start` | integer | No | The In point, in ticks. Left out, it keeps the range's current In, or 0 when there's no range. |
-| `end` | integer | No | The Out point, in ticks. Left out, it keeps the range's current Out, or the project's end when there's no range. |
+| `end` | integer | No | The Out point, in ticks. Left out, it keeps the range's current Out, or the project's end when there's no range. With a nest open, it's the nest's end. |
 | `project` | string | No | The project to act on. Leave it out for the frontmost one. |
 
 Call it with neither bound to clear the range. A negative time is taken as 0.

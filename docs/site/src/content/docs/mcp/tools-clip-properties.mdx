@@ -174,7 +174,7 @@ The step does four things:
 
 The person's masks are made on your Mac, with no key. `analyze_cutout` says where they stand. See [Tools: reading analysis](/mcp/tools-analysis/#analyze_cutout).
 
-**Which clip it picks.** Without `clip`, it looks at the clips of a video file or a picture, with their video on, playing at `at`, on a shown track that isn't a matte track. It takes the front-most selected one, else the front-most with a cutout, else the front-most. The selection is left as it was.
+**Which clip it picks.** Without `clip`, it looks at the clips of a video file or a picture, with their video on, playing at `at`, on a shown track that isn't a matte track. It takes the front-most selected one, else the front-most with a cutout, else the front-most. A clip [filmed in 3D](/canvas/film-in-3d/) at `at` is passed over, because its subject covers nothing in front of the card. The selection is left as it was.
 
 **What it answers.**
 
@@ -195,6 +195,7 @@ The person's masks are made on your Mac, with no key. `analyze_cutout` says wher
 - No clip of a video file or a picture, with its video on, plays at `at` on a shown track that isn't a matte track.
 - The named clip isn't a clip of a video file or a picture, with its video on, on a shown track that isn't a matte track.
 - The named clip doesn't play at `at`.
+- The clip is filmed in 3D at `at`, and it's the one you named, the one selected or the only one there.
 
 To put any other drawing clip behind the subject by hand, use `set_video` with [`behind_subject`](/mcp/tools-set-video/#behind_subject). An adjustment or nest clip can't take it.
 

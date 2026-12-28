@@ -260,7 +260,12 @@ final class ReverseSource {
         /// dereferenced — it is here to name a document, and holding it
         /// strongly would keep a closed document's Rust project alive.
         let project: ObjectIdentifier
+        /// The open nest's view of it, which a frame of the canvas is rendered from (spec §11
+        /// #841); the same as `project` with no nest open.
+        let view: ObjectIdentifier
         let resolution: ReverseResolution
+
+        func names(_ handle: ObjectIdentifier) -> Bool { project == handle || view == handle }
     }
 
     /// A resolution held against one handle for the length of one write.
@@ -284,11 +289,15 @@ final class ReverseSource {
     private init() {}
 
     /// Publishes a document's resolution. Main thread, after every edit and
-    /// after every render that finishes.
-    func publish(_ resolution: ReverseResolution, project: ReelProject, for key: Int) {
+    /// after every render that finishes. `view` is the document's `editedProject`.
+    func publish(
+        _ resolution: ReverseResolution, project: ReelProject, view: ReelProject? = nil, for key: Int
+    ) {
         lock.lock()
         defer { lock.unlock() }
-        entries[key] = Entry(project: ObjectIdentifier(project), resolution: resolution)
+        entries[key] = Entry(
+            project: ObjectIdentifier(project), view: ObjectIdentifier(view ?? project),
+            resolution: resolution)
     }
 
     /// Drops a document's slot, the way `RecipeSource.unregister` does.
@@ -308,7 +317,7 @@ final class ReverseSource {
         let handle = ObjectIdentifier(project)
         lock.lock()
         defer { lock.unlock() }
-        return entries.values.first { $0.project == handle }?.resolution ?? .none
+        return entries.values.first { $0.names(handle) }?.resolution ?? .none
     }
 
     /// Holds `resolution` against `project` until `unpin`, so a composition
@@ -360,7 +369,7 @@ final class ReverseSource {
         let handle = ObjectIdentifier(project)
         lock.lock()
         defer { lock.unlock() }
-        if let published = entries.values.first(where: { $0.project == handle }) {
+        if let published = entries.values.first(where: { $0.names(handle) }) {
             return published.resolution
         }
         return pins[handle]?.resolution ?? .none

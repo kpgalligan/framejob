@@ -5,7 +5,8 @@ import AppKit
 /// where the flag switches at the action's end (CO-52) — one undo step "Behind Subject", mixed
 /// over a selection that disagrees, Reset writing false. With one clip selected and its flag on,
 /// a note says when no cut-out clip is behind it at the playhead: the document's recipe there
-/// names no subject group in the clip's cut (`BehindSubjectPlan.isCutBySubject`).
+/// names no subject group in the clip's cut (`BehindSubjectPlan.isCutBySubject`). When there is
+/// one and it is filmed in 3D, the note says that instead (`isBehindFilmed`, #752).
 extension VideoPane {
 
     /// The section's gate: no nest open, and a selection with pixels holding no adjustment clip
@@ -31,8 +32,10 @@ extension VideoPane {
                 let document = binding.document, document.scope == nil,
                 let recipe = document.project.recipe(at: document.playhead)
             else { return nil }
-            return BehindSubjectPlan.isCutBySubject(clip: clip.id, in: recipe) == true
-                ? nil : "No cut-out clip is behind it at the playhead."
+            if BehindSubjectPlan.isCutBySubject(clip: clip.id, in: recipe) == true { return nil }
+            return BehindSubjectPlan.isBehindFilmed(clip: clip.id, in: recipe)
+                ? "The cut-out clip behind it is filmed in 3D, so its subject can't cover this one."
+                : "No cut-out clip is behind it at the playhead."
         }
         return InspectorSection(
             id: "video.behind_subject", title: "Behind Subject",

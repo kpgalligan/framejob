@@ -206,14 +206,16 @@ extension EditorViewController {
 
         let urls = document.mediaURLs()
         let time = document.playhead
-        // `applying` is pure (§5.5): this handle is published nowhere and
-        // registers no undo step. It exists to be rendered and then dropped.
-        // Its other answers — an identity, meaning no clip had anything to
-        // suppress, a refusal, and a throw — leave the document's own handle
-        // as the right frame to sample, which is what `.project` on a `try?`
-        // collapses them to.
-        let project = (try? document.editedProject.applying([session.suppression])).project
-            ?? document.editedProject
+        // Published nowhere and no undo step: it exists to be rendered and
+        // then dropped.
+        let project = session.bared(document.editedProject, at: time)
+        // A handle of its own finds no cache by itself: the reversed files and the masks are the
+        // document's.
+        let own = project !== document.editedProject
+        if own {
+            ReverseSource.shared.pin(
+                ReverseSource.shared.resolution(for: document.recipeKey), for: project)
+        }
         let graphics = GraphicRegistry.shared.snapshot(for: document.recipeKey)
         // The keyed clips' media, read here; their reading (spec §11 HD-19 (c)) is chosen
         // on the queue, since a video's is a lookup in its file.
@@ -225,6 +227,7 @@ extension EditorViewController {
                 : .unlift
             let frame = Exporter.renderFrame(
                 project: project, urls: urls, at: time, maxWidth: nil, graphics: graphics)
+            if own { ReverseSource.shared.unpin(project) }
             let picked = frame.flatMap {
                 CanvasEyedropperSession.keyColor(
                     at: target, in: $0, canvas: snapshot, reading: reading)

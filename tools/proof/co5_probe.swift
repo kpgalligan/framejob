@@ -73,7 +73,7 @@ func planned(
     _ p: ReelProject, at: Ticks, selection: Set<UInt32> = [], clip: UInt32? = nil
 ) -> BehindSubjectPlan.Plan? {
     if case .success(let plan) = BehindSubjectPlan.plan(
-        in: p.snapshot, at: at, selection: selection, clip: clip)
+        in: p.snapshot, at: at, selection: selection, clip: clip, filmed: [])
     {
         return plan
     }
@@ -82,7 +82,7 @@ func planned(
 
 func refusal(_ p: ReelProject, at: Ticks, clip: UInt32? = nil) -> String? {
     if case .failure(let why) = BehindSubjectPlan.plan(
-        in: p.snapshot, at: at, selection: [], clip: clip)
+        in: p.snapshot, at: at, selection: [], clip: clip, filmed: [])
     {
         return why.sentence
     }

@@ -35,12 +35,13 @@ extension Exporter {
     /// kind — and waited on with no deadline but `cancelled`. No cache folder, an unreadable
     /// media or a failed job throws `cutoutFailed` naming the first window's clip of that media
     /// and kind (`foreground:` from that kind); a media still missing after a second landing too.
-    /// Never main.
+    /// An audio-only export draws nothing and waits for none (spec §11 #755). Never main.
     static func waitForMasks(
         plan: CompositionPlan, urls: [UInt32: URL], settings: ExportSettings, key: Int,
         cancelled: @escaping () -> Bool
     ) throws {
-        guard let project = RecipeSource.shared.project(for: key) else { return }
+        guard !settings.isAudioOnly, let project = RecipeSource.shared.project(for: key)
+        else { return }
         let snapshot = project.snapshot
         let range = settings.start..<(settings.start + max(settings.duration, 0))
         let windows = CutoutWants.windows(plan: plan, snapshot: snapshot, range: range)

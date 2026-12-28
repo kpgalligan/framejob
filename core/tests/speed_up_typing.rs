@@ -297,6 +297,52 @@ fn r9_a_shortcut_keeps_its_overlay_at_x1() {
 }
 
 #[test]
+fn footage_on_a_shortcuts_track_is_no_overlay() {
+    // Spec §11 #744: the recording itself landed on the front "Shortcuts"
+    // track, with a freeze right after the press and a camera over it.
+    let tracks = json!([{"id": 2, "name": "Shortcuts"}, {"id": 7, "name": "Shortcuts"}]);
+    let track = Track::open(&file(typing(0.5, 9.5), &[4.0]));
+    let mut clips = vec![
+        clip(10, 2, 1, 0, 30 * SEC, 0),
+        clip(11, 7, 3, 0, t(4.2), 0),
+        json!({"id": 12, "track": 7, "start": t(4.2), "duration": t(4.0),
+               "source": {"kind": "still", "media": 3, "at": 0}, "video": {}}),
+    ];
+    let media = || vec![screen(1), screen(3)];
+    let answer = plan(
+        &project(media(), tracks.clone(), clips.clone()),
+        &[&track],
+        json!({"clips": [10]}),
+    );
+    // As with no overlay at all: [4.0, 5.5) stays.
+    assert_eq!(ranges(&answer), vec![(t(0.8), t(3.7)), (t(5.8), t(9.2))]);
+    // Nor is an adjustment clip there, which draws nothing.
+    clips.truncate(1);
+    clips.push(
+        json!({"id": 14, "track": 7, "start": 0, "duration": 30 * SEC,
+               "source": {"kind": "adjustment"}, "video": {}}),
+    );
+    let answer = plan(
+        &project(media(), tracks.clone(), clips.clone()),
+        &[&track],
+        json!({"clips": [10]}),
+    );
+    assert_eq!(ranges(&answer), vec![(t(0.8), t(3.7)), (t(5.8), t(9.2))]);
+    // A picture drawn there still protects its own span, [4.0, 6.0).
+    clips.truncate(1);
+    clips.push(
+        json!({"id": 13, "track": 7, "start": t(4.0), "duration": t(2.0),
+               "source": {"kind": "shape"}, "video": {}, "shape": {}}),
+    );
+    let answer = plan(
+        &project(media(), tracks, clips),
+        &[&track],
+        json!({"clips": [10]}),
+    );
+    assert_eq!(ranges(&answer), vec![(t(0.8), t(3.7)), (t(6.3), t(9.2))]);
+}
+
+#[test]
 fn a_press_before_from_still_keeps_its_overlay() {
     let handle = one_screen();
     let track = Track::open(&file(typing(1.0, 12.0), &[4.0]));

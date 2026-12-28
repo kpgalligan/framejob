@@ -1947,14 +1947,24 @@ def wait_reverse(doc, tag):
 
 # ---- the pick probe -------------------------------------------------------------
 
-def build_probe(source, sources, name):
-    """`source` as `main.swift` over `sources` (an `app/Sources`), beside that
+# The pick probe's line that makes the copy, and the base tree's way of making it.
+BASE_PICK = ("    let project = session.bared(edited, at: tick)\n",
+             "    let project = (try? edited.applying([session.suppression])).project ?? edited\n")
+
+
+def build_probe(source, sources, name, swap=None):
+    """`source` (with `swap`'s first text, found once, made its second) as `main.swift` over `sources` (an `app/Sources`), beside that
     tree's `Compositor.metal` as `default.metallib` and `Blank.mp4`. (binary,
     None) or (None, why)."""
     folder = WORK / name
     folder.mkdir(parents=True, exist_ok=True)
     entry = folder / "main.swift"
-    entry.write_text(source.read_text())
+    text = source.read_text()
+    if swap:
+        if text.count(swap[0]) != 1:
+            return None, f"{source.name}: {swap[0].strip()!r} found {text.count(swap[0])} times"
+        text = text.replace(*swap)
+    entry.write_text(text)
     resources = Path(sources).parent / "Resources"
     shader = resources / "Shaders/Compositor.metal"
     air, library = folder / "Compositor.air", folder / "default.metallib"
@@ -2026,12 +2036,13 @@ def base_copy(package):
 def run_picks(sources, picks, name="hdr_pick_probe"):
     """`hdr_pick_probe.swift` built over `sources` (None: the base tree) over
     `picks`; {tag: answer row}, or {"error": why}."""
+    swap = BASE_PICK if sources is None else None
     if sources is None:
         sources, why = base_sources()
         name = "hdr_pick_probe_base"
         if sources is None:
             return {"error": why}
-    binary, why = build_probe(PICK_PROBE, sources, name)
+    binary, why = build_probe(PICK_PROBE, sources, name, swap)
     if binary is None:
         return {"error": f"the pick probe ({name}) did not build: {why}"}
     request, answer = WORK / f"{name}.json", WORK / f"{name}-answer.json"

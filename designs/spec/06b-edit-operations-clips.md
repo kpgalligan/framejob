@@ -68,7 +68,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   a copy keeping it would duck the mix including the clip it came from — along with its transition,
   its actions, its label (a `video.obscure` region an action moves is grown over everywhere
   it goes, #825), its
-  `video.cutout` (CO-20), its `video.behind_subject` (CO-52), its `video.motion_blur` (CU-113) and its `video.motion` (format version 8 — a backdrop that slid in or
+  `video.cutout` (CO-20), its `video.behind_subject` (CO-52), its `video.motion_blur` (CU-113),
+  its `video.stage` (#735) and its `video.motion` (format version 8 — a backdrop that slid in or
   pulsed behind the clip it copies would be two pictures of one recording disagreeing about where
   they are, and a slide would leave the canvas showing down one side, which is the one thing a
   background exists to prevent); it is named "Blurred Background". `Err` for an unknown clip, a NEST
@@ -82,8 +83,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   shift whole, which is what keeps a bed unbroken — but for a cut clip's linked partner on an
   unlocked track, which is cut at the same `at` and its second half paired with the cut clip's
   (§11 AU-92), so the pair stays in step through the inserted time. One op, so one undo step and
-  one tool. Refuses when the clip could not be placed after the room was made, which is what a
-  locked destination track gives.
+  one tool. Refuses when the room cannot be made (`insert_time`, §11 #768) or the clip could not be
+  placed after it was, which is what a locked destination track gives.
 - **`overwrite_clip {track, media, at}`** — The OVERWRITE edit: `[at, at + media length)` is cleared
   on `track` ALONE — cut at both bounds, whatever is left inside removed — and the media lands
   there. Nothing shifts and no other track is touched, but for a cut clip's linked partner on an
@@ -232,6 +233,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   it (File ▸ New Project from Range…, CJ5b).
 - **`insert_time {at, length}`** — Shifts every unlocked clip whose start ≥ `at` right by `length`.
   Straddling clips are left in place. Every marker at or after `at` moves right by `length` too.
+  A linked partner that starts before `at` moves with its clip, and the op refuses, nothing moved,
+  when that breaks the overlap rule on a clip that stays (§11 #768).
 - **`close_gap {track, at}`** — Closes the empty span on `track` that contains `at`, bounded by the
   nearest clip edges there (0 in front when nothing precedes it): everything from the gap's far side
   shifts left by its length, across every unlocked track, straddlers staying put. Refuses on a
@@ -295,8 +298,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   applies a preset, so a freeze taken mid-motion jumps to where the inspector said the clip was. On
   a ramped clip the still's source time is `in + round(S(at − start))`, the tick the split's halves
   meet at, and the speed actions divide as `split`'s do (§11 SR-18 (f)). The still's `video.cursor`
-  keeps the original's BASE `smoothing` and `hide_idle` (§11 CU-30).
-  Media sources only, an **error** on any other kind (as `rate_stretch`).
+  keeps the original's BASE `smoothing` and `hide_idle` (§11 CU-30). Refused as `insert_time` is
+  (§11 #768). Media sources only, an **error** on any other kind (as `rate_stretch`).
 - **`detach_audio {clip}`** — `enabled.audio = false` on the clip; a new clip with `enabled =
   {video: false, audio: true}`, same source/in/duration/speed and the audio props, on the track
   below (a track is inserted at index 0 if needed). Refuses, naming why (§11 #88), on a clip that

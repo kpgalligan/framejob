@@ -91,7 +91,8 @@ extension ProjectDocument {
         resolution.rampAudio = rampAudioDirectory
         resolution.isolated = isolatedAudioDirectory
         resolution.cache = intendedCacheDirectory
-        ReverseSource.shared.publish(resolution, project: project, for: recipeKey)
+        ReverseSource.shared.publish(
+            resolution, project: project, view: editedProject, for: recipeKey)
     }
 
     /// Renders whatever reversed asset is missing, behind a progress sheet.

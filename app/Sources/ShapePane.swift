@@ -81,7 +81,7 @@ final class ShapePane: InspectorPaneView {
             id: "shape.stroke", title: "Stroke",
             summary: { on() ? String(format: "%.1f px", current().width) : "off" },
             reset: { binding.apply("Stroke", shape: ShapePatch(stroke: .some(StrokeProps()))) },
-            differs: { binding.shapeProps.stroke.map { $0 != StrokeProps() } ?? false },
+            differs: { binding.shapeProps.stroke != StrokeProps() },
             defaultExpanded: false,
             rows: [
                 inspectorCheckRow(

@@ -158,11 +158,13 @@ struct ShapeProps: Codable, Equatable {
     /// it is in `model_props.rs`.
     let gradient: Gradient?
 
+    /// The core's `ShapeProps::default()`: a new shape is stroked and unfilled. An inspector
+    /// row's default is read from `ShapeProps()`, so it has to be this one (spec §11 #778).
     init(
         kind: ShapeKind = .rectangle, width: Double = 320, height: Double = 120,
-        stroke: StrokeProps? = nil, fill: RGBA? = nil, arrowStart: Bool = false,
+        stroke: StrokeProps? = StrokeProps(), fill: RGBA? = nil, arrowStart: Bool = false,
         arrowEnd: Bool = false, radius: Double = 0,
-        from: [Double] = [0, 0.5], to: [Double] = [1, 0.5], gradient: Gradient? = nil
+        from: [Double] = [0, 1], to: [Double] = [1, 0], gradient: Gradient? = nil
     ) {
         self.kind = kind
         self.width = width

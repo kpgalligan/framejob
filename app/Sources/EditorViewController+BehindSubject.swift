@@ -17,11 +17,11 @@ extension EditorViewController {
             return
         }
         let before = document.editedProject.snapshot
-        guard
-            case .success(let plan) = BehindSubjectPlan.plan(
-                in: before, at: document.playhead, selection: document.selection, clip: nil)
-        else {
-            NSSound.beep()
+        let plan: BehindSubjectPlan.Plan
+        switch behindSubjectPlan(in: document) {
+        case .success(let planned): plan = planned
+        case .failure(let refusal):
+            document.refuse(BehindSubjectPlan.actionName, refusal.sentence)
             return
         }
         document.applyEdit(
@@ -31,18 +31,25 @@ extension EditorViewController {
         inspector?.clipPicked()
     }
 
+    private func behindSubjectPlan(
+        in document: ProjectDocument
+    ) -> Result<BehindSubjectPlan.Plan, BehindSubjectPlan.Refusal> {
+        BehindSubjectPlan.plan(
+            in: document.editedProject.snapshot, at: document.playhead,
+            selection: document.selection, clip: nil,
+            filmed: BehindSubjectPlan.filmed(in: document.project.recipe(at: document.playhead)))
+    }
+
     /// The menu arm, answered from `validateUserInterfaceItem`'s default
-    /// case: on with no nest open and a plan at the playhead; nil for any
-    /// other action.
+    /// case: on with no nest open and a plan at the playhead, or a clip
+    /// there that only Film in 3D keeps from one, which choosing it says
+    /// (spec §11 #752); nil for any other action.
     func validateBehindSubjectAction(_ action: Selector) -> Bool? {
         guard action == #selector(insertTextBehindSubject(_:)) else { return nil }
         guard let document = document, document.scope == nil else { return false }
-        if case .success = BehindSubjectPlan.plan(
-            in: document.editedProject.snapshot, at: document.playhead,
-            selection: document.selection, clip: nil)
-        {
-            return true
+        switch behindSubjectPlan(in: document) {
+        case .success, .failure(.filmed): return true
+        case .failure: return false
         }
-        return false
     }
 }

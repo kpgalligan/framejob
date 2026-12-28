@@ -63,7 +63,7 @@ In one step:
 
 Only the destination track is cut. A clip straddling `at` on another track stays whole, which is what keeps a music bed unbroken. The exception is a cut clip's linked partner on an unlocked track, which is cut at `at` too and paired with it.
 
-It's refused when `track` is locked, because the room can't be made there, and when the split or the placing can't be done, with that step's own reason. A file `add_clip` can't place can't be inserted either. The undo step is called "Insert".
+It's refused when `track` is locked, because the room can't be made there, and when the split, the room or the placing can't be done, with that step's own reason. The room can't be made where [`insert_time`](/mcp/tools-cut-and-delete/#insert_time) won't run. A file `add_clip` can't place can't be inserted either. The undo step is called "Insert".
 
 ## `overwrite_clip`
 
@@ -185,7 +185,7 @@ The screencast backdrop, as [**Clip ▸ Add Blurred Background**](/canvas/backgr
 
 The copy is named "Blurred Background". It's scaled to fill the canvas, centred, uncropped, blended normally and blurred at full strength.
 
-Its sound is off, or the mix would play one recording twice. It drops the original's ducking, because a copy keeping it would duck the whole mix, and it drops its transition, actions and label too.
+Its sound is off, or the mix would play one recording twice. It drops the original's ducking, because a copy keeping it would duck the whole mix, and it drops its transition, actions, label, motion, Remove Background and [3D camera](/canvas/film-in-3d/) too.
 
 It answers both `new_tracks` and `new_clips`, and the track holds the lower id.
 

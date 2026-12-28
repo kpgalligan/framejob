@@ -13,6 +13,9 @@ import Foundation
 ///   a matte track.
 /// - **The pick:** the named clip; else the front-most selected candidate;
 ///   else the front-most candidate with a base cutout; else the front-most.
+/// - **Filmed in 3D** at `at` (`filmed(in:)`, read off the recipe there): a subject on a 3D card
+///   cuts nothing in front of the card, so such a clip is passed over when the pick is free, and
+///   refused when it is named, when no other clip is selected, or when there is no other (#752).
 /// - **The track:** a new "Behind Subject" track directly above the clip's
 ///   track and above the unbroken run of matte tracks in front of it, so it
 ///   sits behind an ordinary track or at the front and no matte targets it
@@ -51,6 +54,7 @@ enum BehindSubjectPlan {
         case noClip(at: Ticks)
         case cannotHold(clip: UInt32)
         case notAt(clip: UInt32, at: Ticks)
+        case filmed(clip: UInt32)
 
         var sentence: String {
             switch self {
@@ -63,6 +67,10 @@ enum BehindSubjectPlan {
                     + "is not a matte track."
             case .notAt(let id, let at):
                 return "Clip \(id) does not play at \(at): pass an at inside it."
+            case .filmed(let id):
+                return "Clip \(id) is filmed in 3D there, so its subject can't cover a title. "
+                    + "Turn off Film in 3D first. To film the two together, then nest the clip "
+                    + "with its title and film the nest."
             }
         }
     }
@@ -88,9 +96,16 @@ enum BehindSubjectPlan {
             }
     }
 
-    /// The plan at `at` for `clip` when named, else by the pick order.
+    /// The clips `recipe` draws on a 3D card.
+    static func filmed(in recipe: FrameRecipe?) -> Set<UInt32> {
+        Set((recipe?.layers ?? []).filter { !$0.stage.isEmpty }.map(\.clip))
+    }
+
+    /// The plan at `at` for `clip` when named, else by the pick order; `filmed` is `filmed(in:)`
+    /// of the recipe at `at`.
     static func plan(
-        in snapshot: ProjectSnapshot, at: Ticks, selection: Set<UInt32>, clip: UInt32?
+        in snapshot: ProjectSnapshot, at: Ticks, selection: Set<UInt32>, clip: UInt32?,
+        filmed: Set<UInt32>
     ) -> Result<Plan, Refusal> {
         let chosen: ClipSnapshot
         if let clip {
@@ -100,13 +115,20 @@ enum BehindSubjectPlan {
             guard found.start <= at, at < found.end else {
                 return .failure(.notAt(clip: clip, at: at))
             }
+            guard !filmed.contains(clip) else { return .failure(.filmed(clip: clip)) }
             chosen = found
         } else {
             let all = candidates(in: snapshot, at: at)
+            guard let front = all.first else { return .failure(.noClip(at: at)) }
+            let flat = all.filter { !filmed.contains($0.id) }
+            let selected = flat.first { selection.contains($0.id) }
+            if selected == nil, let asked = all.first(where: { selection.contains($0.id) }) {
+                return .failure(.filmed(clip: asked.id))
+            }
             guard
-                let picked = all.first(where: { selection.contains($0.id) })
-                    ?? all.first(where: { $0.video?.cutout != nil }) ?? all.first
-            else { return .failure(.noClip(at: at)) }
+                let picked = selected ?? flat.first(where: { $0.video?.cutout != nil })
+                    ?? flat.first
+            else { return .failure(.filmed(clip: front.id)) }
             chosen = picked
         }
         let tracks = snapshot.tracks
@@ -152,6 +174,20 @@ enum BehindSubjectPlan {
         let subjects = Set(
             recipe.layers.compactMap { $0.cutout?.subjectCopy == true ? $0.matte?.into : nil })
         return layer.matte?.cut.contains(where: { subjects.contains($0) }) ?? false
+    }
+
+    /// Whether a cut-out clip drawn behind `clip` in `recipe` is on another 3D card than it, or
+    /// the one of the two on a card: the reason it isn't cut (spec §11 ST-14, #752).
+    static func isBehindFilmed(clip: UInt32, in recipe: FrameRecipe) -> Bool {
+        guard
+            let index = recipe.layers.firstIndex(where: {
+                $0.clip == clip && $0.cutout?.subjectCopy != true
+            })
+        else { return false }
+        let stage = recipe.layers[index].stage
+        return recipe.layers[..<index].contains {
+            $0.cutout != nil && $0.matte?.into == nil && $0.stage != stage
+        }
     }
 
     /// Each track's index, by id.
