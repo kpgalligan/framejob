@@ -60,6 +60,8 @@ final class MetalRenderer {
     let cursorSprites: CursorSprites
     /// The cutout's plans, packs and mask textures (spec §11 CO-24…CO-27, `Compositor+Cutout.swift`).
     let cutoutMasks: CutoutMasks
+    /// The video cutouts' masks refined against their pictures, a frame's at a time (CO-44).
+    let cutoutGuide: CutoutGuide
     /// Motion blur's accumulate and composite pipelines (spec §11 CU-117,
     /// `Compositor+MotionBlur.swift`).
     let motionBlur: MotionBlurPipelines
@@ -182,7 +184,8 @@ final class MetalRenderer {
             let inputs = InputStage(device: device, library: library),
             let lift = LayerLift(device: device, library: library),
             let motionBlur = MotionBlurPipelines(device: device, library: library),
-            let stage = StagePipelines(device: device, library: library)
+            let stage = StagePipelines(device: device, library: library),
+            let cutoutGuide = CutoutGuide(device: device, library: library)
         else { return nil }
 
         let samplerDescriptor = MTLSamplerDescriptor()
@@ -232,6 +235,7 @@ final class MetalRenderer {
         self.lift = lift
         self.cursorSprites = CursorSprites(device: device)
         self.cutoutMasks = CutoutMasks(device: device)
+        self.cutoutGuide = cutoutGuide
         self.motionBlur = motionBlur
         self.stage = stage
         self.sampler = sampler
@@ -358,6 +362,14 @@ final class MetalRenderer {
             try encodeInputs(
                 layers: recipe.layers, request: request, buffer: buffer, live: &live,
                 output: canvas.output)
+        }
+        // The cut-out videos' masks, before anything draws a layer (CO-44).
+        cutoutGuide.beginFrame()
+        defer { cutoutGuide.endFrame() }
+        if let recipe = recipe {
+            encodeCutouts(
+                layers: recipe.layers, request: request, instruction: instruction,
+                buffer: buffer, live: &live, output: canvas.output)
         }
         // Every matte, before the destination pass opens (spec §11 MT-6).
         var coverage = MatteCoverage(placeholder: placeholder)

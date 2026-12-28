@@ -459,7 +459,7 @@ def plain_rows(client):
         named = (stamp.get("version") == 1 and stamp.get("kind") == "masks"
                  and vision.get("request") == "person_segmentation"
                  and vision.get("quality") == "balanced" and vision.get("revision") == 1
-                 and vision.get("rate") == "every" and vision.get("readSize") == "source"
+                 and vision.get("rate") == "every" and vision.get("readSize") == "1920"
                  and bool(stamp.get("osBuild")) and stamp.get("device") == "gpu")
         no_path = str(WORK) not in text and copy.name not in text and "/" not in text
         check("M3", named and no_path,

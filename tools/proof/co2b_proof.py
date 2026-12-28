@@ -32,7 +32,7 @@
 - W5 with `cache/analysis/masks/` read-only, the export fails with `cutoutFailed` naming the
   clip, and no file exists.
 - W6 a reversed cut-out clip's coverage is its mirrored window's need; its frame at 1 s draws
-  the forward mask of the pack frame shown at `T − s − 1` (every pixel whose 3 × 3 mask-texel
+  the forward mask of the pack frame shown at `T − s − 1` (every pixel whose mask-texel
   neighbourhood is all 0 equals the clip hidden, all ≥ 192 the uncut frame).
 - W7 after W4's export, its `mask_wants` rows (role `export`) are `wanted: false`.
 - W8 a 75 s 1080p `testsrc2` clip: after the first mid-job publish, `set_video {opacity: 0.9}`;

@@ -240,8 +240,8 @@ struct LayerUniforms {
     // .swift`). `linearLight` (spec §11 HD-16 (c)) is 1 when the canvas
     // blends in linear light: the layer decoded after its grade; 0 in every
     // other project. `keyReading` (spec §11 HD-19 (c), HD-20 (a)) is how an
-    // HLG project's chroma key reads a keyed layer whose source is HLG, PQ or
-    // camera log: 1 through GR-15's HLG arm, 2 through GR-16's camera-log arm,
+    // HLG project's chroma key reads a keyed layer, and a guided cutout's
+    // filter its picture (CO-44), whose source is HLG, PQ or camera log: 1 through GR-15's HLG arm, 2 through GR-16's camera-log arm,
     // minus the PQ shoulder's white through its PQ arm, 0 the un-lift
     // (`KeyReading.uniform`); 0 in every other block. 128 + 4 = 132
     // floats = 528 bytes, 33 × 16.
@@ -287,12 +287,13 @@ struct LayerUniforms {
     // `MetalRenderer.cutoutMask` (`Compositor+Cutout.swift`): `cutoutEnabled`
     // (the one gate, 1 only when a mask is bound and drawn: 0 draws exactly
     // what was drawn before), `cutoutEdge` (−1…1) and `cutoutFeather` (0…1),
-    // r0's remap of the mask at `texture(4)`, and a spare.
+    // r0's remap of the mask at `texture(4)`, and `cutoutGuided`, 1 when that
+    // texture holds CO-44's coefficients rather than the mask.
     // 156 + 4 = 160 floats = 640 bytes, 40 × 16.
     var cutoutEnabled: Float = 0
     var cutoutEdge: Float = 0
     var cutoutFeather: Float = 0
-    var cutoutReserved: Float = 0
+    var cutoutGuided: Float = 0
     // The cursor's travel across the shutter (spec §11 CU-117 (d), road map
     // creator-jobs CU11b), filled by `MetalRenderer.cursorSprite` when the
     // recipe's cursor carries a `shutter` and the pointer moves across it:

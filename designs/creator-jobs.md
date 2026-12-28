@@ -6839,6 +6839,16 @@ alpha it was made with. The decisions are CO-43's.
   Release: `no-remap` (E1), `hlg-bends-mask` (E2), `edge-sign` and `no-clamp`, all CAUGHT. The first two
   pass the averages and fail only the per-frame checks, which a review asked for.
 
+**The filter and the read size built (2026-12-27, #439; CO-44…CO-46).** The owner said yes to both.
+`CutoutGuide.swift` and `encodeCutouts` refine each cut-out video's mask once a frame; `AnalysisMasks`
+reads a larger source at 1920, so stored masks are made again. On
+S-KEY1 the app's B falls from 0.0790 to 0.0617 on 39 frames, the spike's `r2g` to 0.21 % on every
+one, and from 0.0838 to 0.0656 for a clip drawn at a quarter size. CO-44 has what it costs. A
+review of two lenses found no fault in the picture, only stale text and three proofs' old rule,
+fixed here. On Release `co4_proof.py` 9/9, `co2a_proof.py` 19/19, `co2b_proof.py` 14/14,
+`co5_proof.py` 11/11 (B7 alone), `co7` to `co10` and `analysis_proof.py` whole; `co1_proof.py`'s M4
+fails as it did before (#837). Sixteen mutants caught: `co4`'s eight, five of `co2a`'s, three of `co5`'s.
+
 ### TX6 — the review pass: long pauses and fillers
 
 - **What a person gets:** Review, in the tab's bar, strikes long pauses (over 1 s, keeping 0.2 s at

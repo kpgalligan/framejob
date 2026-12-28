@@ -65,8 +65,10 @@ nothing here is keyed (CJ-3).
     rule asks 15 %, so CO-41 stands, now for that reason. **Rotation** is fine.
   - **Read size: a long side of 1920** for a larger source, not the source's own. Not built:
     `AnalysisMasks` reads at the source size, and changing its stamp re-makes every mask.
+    (Built since: CO-45.)
   - **The edge: a guided filter with a grey guide** (r2, radius 4 at twice the mask's size, eps
-    0.01), then r0's remap. Not built: it is a phase of its own, waiting on the owner.
+    0.01), then r0's remap. Not built: it is a phase of its own, waiting on the owner. (Built
+    since: CO-44.)
   - **(b), the rate, is owed** until S-KEY1 has a gesturing segment; it stays every frame.
 
 CO-50…CO-56 are CO5's (Text Behind Subject), recorded before its code. The owner's answer of

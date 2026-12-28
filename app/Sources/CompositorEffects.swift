@@ -410,19 +410,19 @@ extension MetalRenderer {
             ? placeholder
             : cursorSprite(
                 for: layer, instruction: instruction, output: canvas.output, uniforms: &uniforms)
-        // The cutout's mask (spec §11 CO-24, CO-27): looked up through the plan's segment
-        // under the request's time; never on a slate.
+        // The cutout's mask (spec §11 CO-24, CO-27, CO-44): found and refined by
+        // `encodeCutouts` before any pass opened; never on a slate.
         let cutout = uniforms.slate > 0.5
             ? placeholder
-            : cutoutMask(
-                for: layer, request: request, instruction: instruction, uniforms: &uniforms)
+            : cutoutMask(for: layer, instruction: instruction, uniforms: &uniforms)
         // A subject copy without its drawn mask — pending, no person found, a
         // coverage miss or a slate — draws nothing, so the clip behind the
         // subject stays whole (spec §11 CO-51).
         if layer.cutout?.subjectCopy == true, uniforms.cutoutEnabled < 0.5 { return nil }
         // The chroma key's reading in an HLG project (spec §11 HD-19 (c)), asked
-        // only of a keyed layer: 0 (HD-13 (h)'s un-lift) in every other block.
-        if canvas.output == .hlg, layer.chroma != nil {
+        // only of a keyed layer or one whose cutout reads the picture as the key
+        // does (CO-44): 0 (HD-13 (h)'s un-lift) in every other block.
+        if canvas.output == .hlg, layer.chroma != nil || uniforms.cutoutGuided > 0.5 {
             uniforms.keyReading =
                 keyReading(for: layer, request: request, instruction: instruction).uniform
         }

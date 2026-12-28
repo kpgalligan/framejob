@@ -377,7 +377,7 @@ struct LayerUniforms {
     // Both 0 in an SDR project. `linearLight` (spec §11 HD-16 (c)) is 1 when
     // the canvas blends in linear light, 0 otherwise. `keyReading` (spec §11
     // HD-19 (c), HD-20 (a)) is how an HLG project's key reads a keyed HLG, PQ
-    // or camera-log source: 1 GR-15's HLG arm, 2 GR-16's camera-log arm, ≤ −1
+    // or camera-log source, and a guided cutout's filter its picture (CO-44): 1 GR-15's HLG arm, 2 GR-16's camera-log arm, ≤ −1
     // the PQ arm at white −keyReading, 0 the un-lift.
     // 128 + 4 = 132 floats = 528 bytes, 33 × 16.
     float hlgOutput;
@@ -418,12 +418,13 @@ struct LayerUniforms {
     // ── The cutout (spec §11 CO-27): the person's mask at `texture(4)`,
     // multiplied into alpha at step 7b when `cutoutEnabled` is 1 (outside the
     // effects sum, as `linearLight`); `cutoutEdge` −1…1 and `cutoutFeather`
-    // 0…1 are r0's remap (`cutoutCover`); then a spare.
+    // 0…1 are r0's remap (`cutoutCover`); `cutoutGuided` 1 when that texture
+    // holds CO-44's coefficients rather than the mask.
     // 156 + 4 = 160 floats = 640 bytes, 40 × 16.
     float cutoutEnabled;
     float cutoutEdge;
     float cutoutFeather;
-    float cutoutReserved;
+    float cutoutGuided;
     // ── The cursor's travel (spec §11 CU-117 (d)): with `cursorSamples` 2 or
     // more, `compositeCursor` averages that many sprite samples from
     // (cursorX, cursorY) along (cursorTravelX, cursorTravelY), the shutter's
@@ -1718,15 +1719,39 @@ static inline float3 gradeSteps(float3 rgb, constant LayerUniforms &u, texture2d
 // landed and phases 1–5 re-proved BEFORE any blend code existed, so a
 // one-LSB drift in the plain path could be attributed to the move rather
 // than to the feature.
+/// The cutout's guide (spec §11 CO-44): a source texel's luma less middle
+/// grey, straight and as an SDR project shows it, which is how the chroma key
+/// reads a picture (CO-7).
+static inline float cutoutGuide(float4 texel, float premultiplied, float hlgOutput,
+                                float reading) {
+    float4 t = saturate(texel);
+    float3 rgb = premultiplied > 0.5 ? t.rgb / max(t.a, 1e-4) : t.rgb;
+    if (hlgOutput > 0.5) {
+        rgb = saturate(reading != 0.0 ? keyReadSDR(rgb, reading) : hlgUnliftSDR(rgb));
+    }
+    return dot(rgb, kLuma709) - 0.5;
+}
+
 /// The cutout's coverage at display uv `uv` (spec §11 CO-27): the mask's `.r`,
 /// stored at Vision's own size in display orientation, read with the layer's
 /// sampler at the same display-space coordinate as the picture — after the
 /// spotlight's lens and the pixelate snap, before `orientedUV` — and remapped
 /// by r0: `edge` moves the threshold (`c = 0.5 − 0.5·edge`, so a positive edge
 /// grows the outline), `feather` widens the ramp (`w = 0.5 + 0.5·feather`).
-static inline float cutoutCover(texture2d<float> mask, sampler samp, float2 uv,
-                                constant LayerUniforms &u) {
-    float m = mask.sample(samp, uv).r;
+///
+/// A guided mask (`cutoutGuided`, spec §11 CO-44) is `framejob_cutout_box`'s
+/// answer instead, the coefficients a and b, and m is a·g + b for this
+/// pixel's own guide, so the outline follows the picture's edges.
+static inline float cutoutCover(texture2d<float> mask, texture2d<float> source, sampler samp,
+                                float2 uv, constant LayerUniforms &u) {
+    float4 texel = mask.sample(samp, uv);
+    float m = texel.r;
+    if (u.cutoutGuided > 0.5) {
+        float2 coded = orientedUV(uv, u.sourceQuarterTurns, u.sourceMirrored);
+        float g = cutoutGuide(source.sample(samp, coded), u.premultiplied, u.hlgOutput,
+                              u.keyReading);
+        m = saturate(texel.r * g + texel.g);
+    }
     float c = 0.5 - 0.5 * clamp(u.cutoutEdge, -1.0, 1.0);
     float w = 0.5 + 0.5 * clamp(u.cutoutFeather, 0.0, 1.0);
     float lo = clamp(c - w * 0.5, 0.0, 1.0);
@@ -2037,7 +2062,7 @@ static inline float4 layerColorPremultiplied(Varyings in,
     // corner radius. Gated by its own uniform, outside the effects sum, so a
     // layer with no mask drawn runs exactly the arithmetic it ran before.
     if (u.cutoutEnabled > 0.5) {
-        alpha *= cutoutCover(cutout, samp, cutoutUV, u);
+        alpha *= cutoutCover(cutout, source, samp, cutoutUV, u);
     }
 
     // (7c) The matte coverage (spec §11 MT-3, MT-6): the product of every
@@ -3756,4 +3781,81 @@ kernel void framejob_look_bake(texture3d<float, access::write> lattice [[texture
         c = lookSplitTone(c, b);
     }
     lattice.write(float4(saturate(c), 1.0), gid);
+}
+
+// MARK: - The cutout's guided filter (spec §11 CO-44)
+
+// Mirrors `CutoutGuideUniforms` in `CutoutGuide.swift`, field for field.
+struct CutoutGuideUniforms {
+    float quarterTurns;
+    float mirrored;
+    float premultiplied;
+    float hlgOutput;
+    float keyReading;
+    float axis;  // the box's: 0 across, 1 down
+    float reserved0;
+    float reserved1;
+};
+
+// CO-S3's: the box reaches 4 pixels each side at twice the mask's size.
+constant int kCutoutPairs = 2;
+constant float kCutoutEps = 0.01;
+
+// (g, p, g·p, g·g) at each pixel of the pass: the guide from four reads over
+// the pixel's own area, the mask from one.
+kernel void framejob_cutout_moments(texture2d<float> source [[texture(0)]],
+                                    texture2d<float> mask [[texture(1)]],
+                                    texture2d<float, access::write> out [[texture(2)]],
+                                    constant CutoutGuideUniforms &u [[buffer(0)]],
+                                    sampler samp [[sampler(0)]],
+                                    uint2 gid [[thread_position_in_grid]]) {
+    uint2 n = uint2(out.get_width(), out.get_height());
+    if (gid.x >= n.x || gid.y >= n.y) {
+        return;
+    }
+    float2 size = float2(n);
+    float g = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 uv = (float2(gid) + 0.25 + 0.5 * float2(i & 1, i >> 1)) / size;
+        g += 0.25 * cutoutGuide(source.sample(samp, orientedUV(uv, u.quarterTurns, u.mirrored)),
+                                u.premultiplied, u.hlgOutput, u.keyReading);
+    }
+    float p = mask.sample(samp, (float2(gid) + 0.5) / size).r;
+    out.write(float4(g, p, g * p, g * g), gid);
+}
+
+// The mean of nine pixels along one axis: the centre, then the pixels each
+// side in pairs, a pair read once at its boundary, where the sampler answers
+// its mean.
+kernel void framejob_cutout_box(texture2d<float> source [[texture(0)]],
+                                texture2d<float, access::write> out [[texture(1)]],
+                                constant CutoutGuideUniforms &u [[buffer(0)]],
+                                sampler samp [[sampler(0)]],
+                                uint2 gid [[thread_position_in_grid]]) {
+    uint2 n = uint2(out.get_width(), out.get_height());
+    if (gid.x >= n.x || gid.y >= n.y) {
+        return;
+    }
+    float2 size = float2(n);
+    float2 at = float2(gid) + 0.5;
+    float2 along = u.axis > 0.5 ? float2(0.0, 1.0) : float2(1.0, 0.0);
+    float4 sum = source.sample(samp, at / size);
+    for (int k = 0; k < kCutoutPairs; k++) {
+        float2 d = along * (2.0 * float(k) + 1.5);
+        sum += 2.0 * (source.sample(samp, (at + d) / size) + source.sample(samp, (at - d) / size));
+    }
+    out.write(sum / float(4 * kCutoutPairs + 1), gid);
+}
+
+// The line p ≈ a·g + b that fits each pixel's box best, `kCutoutEps` keeping a
+// near 0 where the guide has no edge to follow.
+kernel void framejob_cutout_solve(texture2d<float> mean [[texture(0)]],
+                                  texture2d<float, access::write> out [[texture(1)]],
+                                  uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= out.get_width() || gid.y >= out.get_height()) {
+        return;
+    }
+    float4 m = mean.read(gid);
+    float a = (m.z - m.x * m.y) / (max(m.w - m.x * m.x, 0.0) + kCutoutEps);
+    out.write(float4(a, m.y - a * m.x, 0.0, 0.0), gid);
 }

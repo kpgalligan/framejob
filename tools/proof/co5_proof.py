@@ -18,7 +18,7 @@ canned marker) builds `co2a_probe.swift` as `co4_proof` does for `co2a_proof.ins
 camera is `barcode.mov` at scale 1/3 on the back track, so the canned bar-code pack (512 × 288:
 rows 35–65 % 255, a coded band at 75–95 %, the rest 0) covers the canvas; the SHAPE is a full-canvas
 opaque red rectangle on the track in front with `behind_subject`. A pixel is "all-255" or "all-0"
-by the 3 × 3 mask-texel neighbourhood around it (`co2a_proof.neighbourhood`), read from the pack
+by the mask-texel neighbourhood around it (`co2a_proof.neighbourhood`), read from the pack
 through the probe's `mask` mode.
 - B1 at 1 s: every all-255 pixel equals the frame with the shape hidden (opacity 0), every all-0
   pixel the frame with the camera hidden, byte for byte (each class over 1,000 pixels, and the
@@ -291,7 +291,7 @@ class Scene(co2a_proof.Drawn):
 
 
 def classes(mask, mw, mh, dy=0):
-    """Each canvas pixel's class by its 3 × 3 neighbourhood (`dy` shifts the layer down):
+    """Each canvas pixel's class by its neighbourhood (`dy` shifts the layer down):
     'one' all-255, 'zero' all-0, else None."""
     out = []
     for y in range(H):

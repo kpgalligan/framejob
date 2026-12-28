@@ -150,8 +150,8 @@ the same way.
 
 **JOB-60 — Remove Background's edges**
 - **Do:** On S-TH1, S-TH2 and S-TH5 (`samples/README.md`; until they exist, any recording of yourself in a busy room with hair, glasses and moving hands), turn Remove Background on and wait for Status to read Ready. Step through hair, hands in motion, glasses and the outline against the room at Edge −0.5, 0 and 0.5.
-- **Expect:** the outline stays on the person; Edge moves it in and out.
-- **Source:** road map creator-jobs CO4, spec §11 CO-40; the verdict decides whether a matting-model candidate is filed (CO-1). Best is not checked: none exists (CO-41).
+- **Expect:** the outline stays on the person and follows hair without a dark rim round it; it doesn't crawl or sparkle while a still person talks, over a plain wall and over a busy room; Edge moves it in and out.
+- **Source:** road map creator-jobs CO4, spec §11 CO-40, CO-44; the verdict decides whether a matting-model candidate is filed (CO-1). Best is not checked: none exists (CO-41).
 
 **JOB-61 — Remove Background plays smoothly**
 - **Do:** Place a 1080p camera clip of yourself above a 4K screen recording. Set `video.cutout` on it (`set_video {cutout: {}}`) and wait for its person masks to be made. Play 30 s from several points, at Full and at Half Preview Quality; then turn the cutout off (`set_video {cutout: null}`) and play the same stretches.

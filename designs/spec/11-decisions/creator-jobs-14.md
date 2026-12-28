@@ -204,3 +204,47 @@ so the recorder panel says how far.
   the project unchanged. Mutants `tool-zoom-default` (P8) and `panel-zoom-remembered` (P8b).
   `recording_probe.py` 5d's harness keys are nineteen. JOB-68 is the person's check: a real
   recording at 150% and at 125%.
+
+## The cutout's edge refined, and masks read at 1920 (#439, 2026-12-27)
+
+Recorded before the code. The owner answered CO-43's two questions with a yes to both, and that
+masks made before may be made again.
+
+- **CO-44 — The mask is refined by a guided filter before r0 (amends CO-27, CO-40).** CO-S3's pick:
+  the picture's luma as the guide, radius 4 at twice the mask's size, eps 0.01.
+  - **The pass.** `encodeCutouts` runs once a frame after step 0 and before the mattes and the
+    destination pass, on the frame's own command buffer, so a converted source is read converted.
+    For each (composition track, mask media) that a cut-out layer draws it looks the mask up once
+    (CO-25's one `stat` stays one) and encodes three kernels: the moments of guide and mask, a box
+    along each axis, the coefficients a and b, and the same box again. Its answer is one
+    `rgba16Float` texture, a in `.r` and b in `.g`, at twice the mask's size, in display
+    orientation. `prepare` reads that answer; it never looks a mask up itself.
+  - **The draw.** The texture binds at `texture(4)` in the mask's place and the cutout group's spare
+    float is `cutoutGuided`, 1 when it is coefficients. `cutoutCover` then reads
+    `m = saturate(a·g + b)`, g the guide at the pixel's own `cutoutUV`, and remaps m by r0
+    unchanged, so Edge and Feather mean on the refined mask what CO-40 says of a mask. Every draw
+    through the layer fragments reads it alike: shadow, reflection, matte member, dissolve half,
+    subject copy, 3D card and motion blur's samples.
+  - **The guide is the picture as the chroma key reads it** (CO-7): straight colour, step 0's
+    output, in an HLG project through `keyReading` or the un-lift, then Rec. 709 luma less 0.5. So
+    `keyReading` is set for a guided layer as for a keyed one. It is read before the clip's own
+    grade: a look never moves an outline.
+  - **Video only.** A picture's one mask (CO-107) is drawn as it was: CO-S3 measured video masks,
+    and a foreground mask is already the picture's size.
+  - **What it costs.** CO-S3 measured +0.18 ms of GPU at 1080p and +0.39 at 4K, back to back. In a
+    live preview, whose GPU idles between frames, composing took 4.1 ms a frame against 2.9 on a
+    1080p clip and 5.9 against 5.1 on a 4K one (four plays each, no frame lost).
+  - **A pass that cannot be made** (no texture, no encoder) draws the mask itself through r0.
+- **CO-45 — Masks are read at a long side of 1920 (amends CO-10).** `AnalysisMasks` reads a larger
+  source at 1920 and a smaller one at its own size; the stamp's read size is `1920`, so every
+  stored video mask is made again. A picture is still read as it is decoded; its person mask shares
+  the stamp, so a stored one is made again too, unchanged. A foreground mask has its own stamp.
+- **CO-46 — The proof.** `co4_proof.py`: E1 and E2 hold the app to CO-S3's `r2g`, the edge that now
+  ships; E3 as it was; E4's rows move off the bar code, whose blocks are edges the outline now
+  follows; E5 a clip drawn small, whose outline must be no worse than the unrefined mask's; E6 a
+  quarter-turned file, an HLG one and an Apple Log one, both converted at step 0, each cut as the plain one is; a subject copy is
+  `co5_proof.py`'s. Mutants: the guide unread, the guide read as HLG, the orientation dropped, the
+  picture read before step 0, the box one-way. `co2a_proof.py`'s D7 allows one level on average
+  and 16 at worst (CO-27 held 1): the guide is read through the un-lift in an HLG project, and a
+  coefficient can multiply its rounding by five. The proofs that call a pixel untouched now ask it
+  of the mask five texels round, as far as the filter reaches.

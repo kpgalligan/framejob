@@ -61,7 +61,7 @@ The canned launch's rows:
   reverse case's (frame k draws the forward mask at `T − end`), from D1's.
 - D2 (the second launch) `push_1080.mov` (`cutout_spike.fixtures()`), masks made by
   `get_media_analysis` over 0–2 s, at 3 `render_frame`s on an opaque canvas:
-  every pixel whose 3 × 3 mask-texel neighbourhood is all 0 equals the frame
+  every pixel whose mask-texel neighbourhood (`neighbourhood`) is all 0 equals the frame
   with the clip hidden (opacity 0), and all ≥ 192 (where r0's remap is exactly
   1; the push-in's masks top out at 246, so none is 255) the uncut frame, byte
   for byte
@@ -73,7 +73,9 @@ The canned launch's rows:
   cutout equal those with none, byte for byte (CO-5).
 - D6 a blur-0 shadow 20 px down: where the layer's alpha is 0, the shadow's
   alpha is the layer's 20 px above, within 1/255.
-- D7 the same frame in an SDR and an HLG project: alpha within 1/255.
+- D7 the same frame in an SDR and an HLG project: alpha within one level on average over the
+  partly covered pixels, and within 16 at worst: the filter's guide is read through the un-lift
+  there (CO-44), and a coefficient can multiply a rounding by five.
 - D12 `barcode_rot.mov` (the bar code's first 3 s transposed, tagged
   `-display_rotation 90`): at 3 frames the picture code and the alpha code
   both read k.
@@ -196,13 +198,11 @@ MUTANTS = {
         "                sourceTick: Ticks((Double(CutoutLookup.sourceTick(segment, at: t))\n"
         "                    / pack.grid.frameTicks).rounded() * pack.grid.frameTicks),\n")]),
     "miss-transparent": (["D3"], [(
-        # The line above is the media branch's own: CO10b's image branch repeats the two below.
-        DRAW, "                pivot: plan.pivots[segment.clip]),\n"
-        "            let texture = cutoutMasks.texture(pack, slot: slot)\n"
-        "        else { return placeholder }\n",
-        "                pivot: plan.pivots[segment.clip]),\n"
-        "            let texture = cutoutMasks.texture(pack, slot: slot)\n"
-        "        else { uniforms.opacity = 0; return placeholder }\n")]),
+        # The media branch's own: CO10b's image branch asks no track.
+        DRAW, "            let mask = cutoutGuide.masks[key]\n        else { return placeholder }\n",
+        "            let mask = cutoutGuide.masks[key]\n"
+        "        else {\n            if layer.cutout != nil { uniforms.opacity = 0 }\n"
+        "            return placeholder\n        }\n")]),
     "shadow-placeholder": (["D6"], [(
         "app/Sources/Compositor+Dissolve.swift",
         "curves: prepared.curves, cutout: prepared.cutout, cursor: prepared.cursor,",
@@ -210,9 +210,8 @@ MUTANTS = {
     "co5-per-range": (["D4"], [(
         LOOKUP, "            .contains(where: \\.subjectFound)\n", "            .isEmpty == false\n")]),
     "mask-lifted": (["D7"], [(
-        SHADER, "    float m = mask.sample(samp, uv).r;\n",
-        "    float m = u.hlgOutput > 0.5 ? pow(mask.sample(samp, uv).r, 0.8)\n"
-        "                                : mask.sample(samp, uv).r;\n")]),
+        SHADER, "    return smoothstep(lo, hi, m);\n",
+        "    return smoothstep(lo, hi, u.hlgOutput > 0.5 ? pow(m, 0.8) : m);\n")]),
     "pivot": (["D16"], [(
         LOOKUP, "ReverseMirror.mirrored(sourceTick, about: $0) - 1 }",
         "ReverseMirror.mirrored(sourceTick, about: $0) }")]),
@@ -220,8 +219,9 @@ MUTANTS = {
     # (Ungating alone draws the same bytes: the placeholder is white and cutoutCover(1) is 1.)
     "unmasked-dimmed": (["D15"], [(
         SHADER, "    if (u.cutoutEnabled > 0.5) {\n"
-        "        alpha *= cutoutCover(cutout, samp, cutoutUV, u);\n    }\n",
-        "    alpha *= u.cutoutEnabled > 0.5 ? cutoutCover(cutout, samp, cutoutUV, u) : 0.98;\n")]),
+        "        alpha *= cutoutCover(cutout, source, samp, cutoutUV, u);\n    }\n",
+        "    alpha *= u.cutoutEnabled > 0.5\n"
+        "        ? cutoutCover(cutout, source, samp, cutoutUV, u) : 0.98;\n")]),
 }
 RENDER_TIMES = [SEC // 2, 2 * SEC, 4 * SEC]
 DEFAULTS = {"subject": "person", "quality": "standard", "background": "remove",
@@ -921,11 +921,16 @@ def score_d1(doc, cases, analysed, rate):
 
 # ---- D2, D4: real packs ---------------------------------------------------------------
 
+# How far a mask texel reaches: the guided filter's two boxes of 4 pixels at twice the mask's
+# size are 4 texels (CO-44), and a bilinear read is one more.
+REACH = 5
+
+
 def neighbourhood(mask, mw, mh, x, y, test):
-    """Whether the 3 × 3 mask texels around canvas pixel (x, y)'s texel all pass `test`."""
+    """Whether every mask texel within `REACH` of canvas pixel (x, y)'s own passes `test`."""
     tx, ty = int((x + 0.5) / W * mw), int((y + 0.5) / H * mh)
-    for j in range(ty - 1, ty + 2):
-        for i in range(tx - 1, tx + 2):
+    for j in range(ty - REACH, ty + REACH + 1):
+        for i in range(tx - REACH, tx + REACH + 1):
             if not (0 <= i < mw and 0 <= j < mh) or not test(mask[j * mw + i]):
                 return False
     return True
@@ -1069,11 +1074,13 @@ def d7(client):
         _, sdr = doc.render(t, "sdr")
         doc.call("set_canvas", output="hlg")
         _, hlg = doc.render(t, "hlg")
-        worst = max(abs(sdr[i] - hlg[i]) for i in range(3, len(sdr), 4))
-        partial = sum(1 for i in range(3, len(sdr), 4) if 0 < sdr[i] < 255)
-        check("D7", worst <= 1 and code(sdr, 3, 0.85) == 90 and partial > 0,
-              f"the HLG project's coverage against the SDR project's: worst {worst}/255 over "
-              f"{len(sdr) // 4} pixels ({partial} partial); the alpha code 90")
+        gaps = [abs(sdr[i] - hlg[i]) for i in range(3, len(sdr), 4)]
+        band = [g for g, a in zip(gaps, sdr[3::4]) if 0 < a < 255]
+        mean = sum(band) / len(band) if band else 255
+        check("D7", max(gaps) <= 16 and mean <= 1 and code(sdr, 3, 0.85) == 90,
+              f"the HLG project's coverage against the SDR project's: worst {max(gaps)}/255 over "
+              f"{len(gaps)} pixels, {mean:.3f} on average over the {len(band)} partial; the alpha "
+              "code 90")
     finally:
         close(client, doc.path)
 

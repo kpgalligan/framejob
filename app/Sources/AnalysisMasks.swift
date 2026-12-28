@@ -14,7 +14,7 @@ import Vision
 /// the stamp's (`device`).
 ///
 /// **The frames** are read through `AnalysisFrames.read` at the source size
-/// (the long side `max(width, height)`), the third arm for a converting
+/// (the long side `max(width, height)`, at most `longSide`, CO-45), the third arm for a converting
 /// media (CO-7). At `rate` "every" each kept frame of a range is analysed; at
 /// a capped rate r the analysed frames are the first frame at or after each
 /// k / r s (CJ-23), the read widened by ⌈fps / r⌉ indices each side so every
@@ -37,9 +37,14 @@ enum AnalysisMasks {
     /// The device a pinned request reads back, once (the stamp's `device`).
     static let device: String = AnalysisVision.pin(makeRequest(), to: computeDevice)
 
+    /// CO-45: a larger source is read at this long side; CO-S1 (e) found the masks as good.
+    static let longSide = 1920
+
+    /// A picture's person mask shares this stamp and reads its picture as decoded
+    /// (`runImage`); the read size is a movie's.
     static let vision = AnalysisVisionStamp(
         request: "person_segmentation", quality: "balanced", revision: 1, rate: rate,
-        readSize: "source")
+        readSize: String(longSide))
 
     /// What the stored masks depend on: the stamp's digest.
     static let parameters: [String: Any] = [
@@ -142,7 +147,7 @@ enum AnalysisMasks {
         let source = AnalysisFrames.Source(
             media: request.media, url: request.url, input: request.input,
             arm: request.input == nil ? .standard : .inputPass)
-        let longSide = max(request.media.width, request.media.height)
+        let longSide = min(Self.longSide, max(request.media.width, request.media.height))
         let total = max(1, request.ranges.reduce(0) { $0 + $1.count })
         let capped = Double(rate)
         let widen = capped.map { Int((grid.num / grid.den / $0).rounded(.up)) } ?? 0

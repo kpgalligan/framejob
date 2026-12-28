@@ -3072,9 +3072,13 @@ the key map behind it.
   map creator-jobs CU4, spec §11 CU-41: the 14 × 21 pt path's SVG, its hot spot
   (1.5, 1.5) and `pixelSize(pxPerPoint:scale:)`; no Apple artwork, CU-8) ·
   `Compositor+Cutout.swift` (`MetalRenderer.cutoutMask`: Remove Background drawn, spec §11
-  CO-24…CO-27 — a `.track` layer whose recipe `cutout` has `background` remove, looked up per
-  request through the covering plan segment to the pack frame shown and its mask, the placeholder
-  with `cutoutEnabled` 0 on any miss; never on a slate) · `CutoutMasks.swift` (per
+  CO-24…CO-27, CO-44 — `encodeCutouts`, once a frame after step 0 and before the mattes: each
+  `.track` layer whose recipe `cutout` has `background` remove, looked up per request through the
+  covering plan segment to the pack frame shown and its mask, then refined; `cutoutMask` reads its
+  answer, the placeholder with `cutoutEnabled` 0 on any miss; never on a slate) ·
+  `CutoutGuide.swift` (the guided filter, one per `MetalRenderer`, render queue only: three
+  kernels over `rgba16Float` textures at twice the mask's size, a frame's answers by track and
+  media, the mask itself where they cannot be made; `CutoutGuideUniforms` mirrors the shader's) · `CutoutMasks.swift` (per
   `MetalRenderer`, render queue only: plans per recipe key against a weak handle, packs per
   (cache folder, media) re-read only when the marker's stat, the media or its URL changes, the
   stamp `analysisRequest` would make, found windows, an LRU of eight `r8Unorm` mask textures
@@ -3106,7 +3110,7 @@ the key map behind it.
   `keyReading`) and the cursor group (spec §11 CU-33: the sprite's rect, four
   ripples, the ripple colour, `cursorEnabled`, `cursorOpacity`, `rippleCount`,
   `rippleRadius`) and the cutout group (spec §11 CO-27: `cutoutEnabled`, `cutoutEdge`,
-  `cutoutFeather`, a spare; provisional by landing order, CJ-8 (b)) and the cursor travel
+  `cutoutFeather`, `cutoutGuided`; provisional by landing order, CJ-8 (b)) and the cursor travel
   group (spec §11 CU-117 (d): `cursorTravelX`, `cursorTravelY`, `cursorSamples`, a spare — the
   shutter's sprite samples, below 1.5 the sprite drawn once); a next field adds a
   group of four. A layer's look is a baked 33³ `rgba16Float`
@@ -3133,8 +3137,9 @@ the key map behind it.
   CU-33). A layer's cutout mask is `texture(4)` on every draw through the two layer fragments (a
   layer, its reflection, its shadow's mask pass, a matte member, a routed dissolve's half), the
   1×1 placeholder when none, never on an adjustment pass; `cutoutCover` samples it at the
-  display `uv` after the lens and the snap, before `orientedUV`, and step 7b multiplies alpha by
-  r0's remap only when `cutoutEnabled` is 1; the mask never passes step 0 or `LayerLift`, and a
+  display `uv` after the lens and the snap, before `orientedUV` — a video's as the guided filter's
+  coefficients applied to the pixel's own luma, `cutoutGuide`, spec §11 CO-44 — and step 7b
+  multiplies alpha by r0's remap only when `cutoutEnabled` is 1; the mask never passes step 0 or `LayerLift`, and a
   same-track dissolve whose incoming half is cut out gets no `partnerBox`
   (`Compositor+Cutout.swift`, spec §11 CO-27). A layer whose recipe `blur` lists samples is
   drawn by `Compositor+MotionBlur.swift`'s `drawBlurred`, the first statement of `drawLayer`

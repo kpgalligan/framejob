@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Road map "creator-jobs" CO4 — the cutout's edges: the documented amount on canned masks, and
-the app's own edge on S-KEY1's keyed composites (spec §11 CO-40, CO-41, CO-42, CO-43).
+the app's own edge on S-KEY1's keyed composites (spec §11 CO-40…CO-46).
 
     python3 tools/proof/co4_proof.py [--only B0,E4,…] [--mutant NAME] [--app PATH]
 
-r0 — CO-27's smoothstep remap in `cutoutCover` — is the edge. This proof holds Edge to its documented amount (CO-40): at
+The edge is a guided filter over the mask (`CutoutGuide.swift`, CO-44) and then r0, CO-27's
+smoothstep remap in `cutoutCover`. This proof holds Edge to its documented amount (CO-40): at
 Feather 0 the outline lies where the mask is m½(e) — `0.5 − 0.5·e` for |e| ≤ 0.5,
 `0.375 − 0.25·e` above, `0.625 − 0.25·e` below — so on a mask edge rising over R display
 pixels Edge ±1 moves it 3R/8.
@@ -23,14 +24,21 @@ flags. `KEYED` frames of each composite, spread over its three segments, drawn a
 - E1 the app's B — the mean |alpha − truth| over the 8 px band round the truth's edge — within
   10 % of CO-S3's for the edge the app draws (`SHIPPED`) on the same frames, averaged over all of
   them, and within 1 % on every frame: the average alone passes with no remap at all, because the
-  composites' errors cancel. CO-S3 picked another edge (spec §11 CO-43) and the app draws r0 until
-  that phase lands; the row says so, and is no claim that the picked edge ships.
+  composites' errors cancel. The edge drawn must be the one CO-S3 picked.
 - E2 the same frames in an HLG project: B within 2 % of the SDR project's, and the two alphas
   within one level of each other over each frame's band, on average.
 - E3 playback keeps up: over 6 s `play_preview` composes with the cutout at least 99 % of the
   fewest frames it composes without, the median of five interleaved plays; and the cutout is
   drawn, every tick two short plays share having another picture. CO-S3's cost bound is its own
   measurement (`skey1_spike.py`), since a frame's 33 ms hide a millisecond.
+
+- E5 a clip drawn at a quarter of the canvas, where the picture is sampled one pixel in four: B
+  against the truth averaged down no worse than the bare mask's through r0, computed here from
+  `skey1_spike.py`'s kept masks.
+- E6 the filter reads the picture the layer draws: the composite stored a quarter turn round and
+  tagged to display alike, the same file labelled HLG and an Apple Log twin of it, both of which
+  step 0 converts, each within 15 % of the plain file's B, the log twin within 25 % (it scores 14 %
+  over, and 40 % when the filter reads the picture before step 0) (their masks are made afresh from their own pictures).
 
 **App rows** over MCP (`proof_app.binary()`, `RC_PROOF_APP`, or `--app`) on a scratch
 `CFFIXED_USER_HOME`, each document closed after its row, in two launches:
@@ -63,6 +71,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -73,6 +82,7 @@ sys.path.insert(0, str(HERE / "graphics_spike"))
 sys.path.insert(0, str(HERE / "cutout_spike"))
 sys.path.insert(0, str(HERE / "creator_spike"))
 import bounded  # noqa: E402
+import co1_proof  # noqa: E402
 import co2a_proof  # noqa: E402
 import mcp  # noqa: E402
 import proof_app  # noqa: E402
@@ -87,7 +97,7 @@ CW, CH = 1920, 1080
 CALL_BOUND = 300
 BUILD_BOUND = 1500
 EDGES = [-1.0, -0.5, 0.0, 0.5, 1.0]
-E4_ROWS = [100, 540, 980]
+E4_ROWS = [100, 200, 980]  # clear of the bar code, whose blocks are edges the outline follows
 E4_T = SEC
 E4R_T = 3 * SEC // 2
 # The canned ramp: 0 left of texel 240, 255 from 272, so R = 32 texels × 3.75 = 120 display px.
@@ -95,7 +105,7 @@ RAMP_START, RAMP_TEXELS, SCALE = 240.5, 32, CW / 512
 POSITION_TOLERANCE = 1.0
 SHIFT, SHIFT_TOLERANCE = 45.0, 1.0
 CANNED = ["-RCDevAnalysisCanned", "YES", "-RCDevAnalysisHold", "3600"]
-SHIPPED = "r0"
+SHIPPED = "r2g"
 SPIKE = ROOT / "tools/proof/work/creator_spike/CO-S3/results.json"
 MAKE = "python3 tools/proof/cutout_spike/skey1_spike.py (numpy)"
 FRAME = SEC // 30
@@ -103,8 +113,10 @@ FRAME = SEC // 30
 KEYED = [40, 200, 360, 500, 560, 640, 760, 850, 930, 1000, 1060, 1130, 1180]
 B_WITHIN, FRAME_WITHIN, HLG_WITHIN, HLG_LEVELS, PLAY_MIN = 0.10, 0.01, 0.02, 1.0, 0.99
 PLAYS = 5
+OTHER_WITHIN = {"turned": 0.15, "HLG": 0.15, "Apple Log": 0.25}
+MASKS = ROOT / "tools/proof/work/skey1/masks"
 PROBE_ROWS = ["B0"]
-KEY_ROWS = ["E1", "E2", "E3"]
+KEY_ROWS = ["E1", "E2", "E3", "E5", "E6"]
 APP_ROWS = ["E4", "E4r", "Z1"]
 ROWS = PROBE_ROWS + KEY_ROWS + APP_ROWS
 
@@ -119,10 +131,31 @@ MUTANTS = {
         "    float lo = c - w * 0.5;\n    float hi = c + w * 0.5;\n")]),
     "no-remap": (["E1"], [(
         SHADER, "    return smoothstep(lo, hi, m);\n", "    return m;\n")]),
-    "hlg-bends-mask": (["E2"], [(
-        SHADER, "    float m = mask.sample(samp, uv).r;\n",
-        "    float m = u.hlgOutput > 0.5 ? pow(mask.sample(samp, uv).r, 1.25)\n"
-        "                                : mask.sample(samp, uv).r;\n")]),
+    "guide-unread": (["E1"], [(
+        SHADER, "        m = saturate(texel.r * g + texel.g);\n",
+        "        m = saturate(texel.g + 0.0 * g);\n")]),
+    "box-one-way": (["E1"], [(
+        "app/Sources/CutoutGuide.swift", "        run(box, [b, a], axis: 1)\n",
+        "        run(box, [b, a])\n")]),
+    "guide-as-hlg": (["E2"], [(
+        "app/Sources/Compositor+Cutout.swift", "                u.hlgOutput = 1\n", "")]),
+    "unturned": (["E6"], [(
+        "app/Sources/Compositor+Cutout.swift",
+        "            u.quarterTurns = Float(orientation & 3)\n", "")]),
+    "before-step-0": (["E6"], [(
+        "app/Sources/Compositor+Cutout.swift",
+        "                    output: output)\n            else { continue }\n"
+        "            var u = CutoutGuideUniforms()\n",
+        "                    output: output),\n"
+        "                case .track(let id) = layer.source,\n"
+        "                let raw = request.sourceFrame(byTrackID: CMPersistentTrackID(id)),\n"
+        "                let unconverted = texture(from: raw, live: &live)\n"
+        "            else { continue }\n"
+        "            _ = picture\n"
+        "            var u = CutoutGuideUniforms()\n"), (
+        "app/Sources/Compositor+Cutout.swift",
+        "                mask, for: key, picture: picture, uniforms: u,",
+        "                mask, for: key, picture: unconverted, uniforms: u,")]),
 }
 
 results = {}
@@ -366,8 +399,8 @@ def played(doc, clip, cutout):
 
 
 def keyed(client, spike):
-    """E1, E2 and E3 over S-KEY1's three composites."""
-    app, hlg, want, plays, gaps = [], [], [], [], []
+    """E1, E2, E3 and E5 over S-KEY1's three composites."""
+    app, hlg, want, plays, gaps, sizes = [], [], [], [], [], []
     for name in ("screen", "photo", "wall"):
         doc = Canvas(client, f"keyed-{name}")
         try:
@@ -393,14 +426,14 @@ def keyed(client, spike):
                 for _ in range(PLAYS):
                     without = played(doc, clip, False)  # first: the clip starts cut out
                     plays.append((played(doc, clip, True), without))
+            if "E5" in selected:
+                sizes += small(doc, clip, name)
         finally:
             co2a_proof.close(client, doc.path)
     b, w = sum(app) / len(app), sum(want) / len(want)
     worst = max(abs(a - t) / t for a, t in zip(app, want))
     picked = spike["verdict"]["ships"]
-    if picked != SHIPPED and "E1" in selected:
-        print(f"  OWED CO-S3 picked {picked}; the app draws {SHIPPED} until that phase lands "
-              "(CO-43)", flush=True)
+    check("E1", picked == SHIPPED, f"the app draws {SHIPPED}, CO-S3 picked {picked}")
     check("E1", worst <= FRAME_WITHIN,
           f"every frame's B within {100 * FRAME_WITHIN:.0f} % of CO-S3's {SHIPPED}: the worst "
           f"{100 * worst:.2f} % off")
@@ -415,6 +448,10 @@ def keyed(client, spike):
         check("E2", max(gaps) <= HLG_LEVELS,
               f"the HLG project's alpha against the SDR project's over each frame's band: the "
               f"worst mean difference {max(gaps):.3f} levels (within {HLG_LEVELS})")
+    if sizes:
+        a, b = (sum(p[i] for p in sizes) / len(sizes) for i in (0, 1))
+        check("E5", a <= b, f"at a quarter size the app's B {a:.4f} against the bare mask's "
+              f"{b:.4f} on {len(sizes)} frames ({100 * (a / b - 1):+.1f} %)")
     if plays:
         cut, whole = ([p[i][0]["frames_composed"] for p in plays] for i in (0, 1))
         middle = sorted(cut)[PLAYS // 2]
@@ -428,6 +465,104 @@ def keyed(client, spike):
         check("E3", shared and not same,
               f"the preview draws the cutout: of {len(shared)} ticks both short plays composed, "
               f"{len(same)} show the same picture")
+
+
+def small(doc, clip, name):
+    """E5 on one composite: the clip at a quarter size, the app's B and the bare mask's r0 at
+    that size against the truth averaged down, a pair a frame."""
+    k = 4
+    w, h = CW // k, CH // k
+    left, top = (CW - w) // 2, (CH - h) // 2
+    doc.call("set_video", clips=[clip], patch={"scale": 1.0 / k})
+    masks = MASKS / f"{name}_1080-person-balanced-source.raw"
+    note = json.loads(masks.with_suffix(".json").read_text())
+    mw, mh = note["mask_w"], note["mask_h"]
+    pairs = []
+    for n in KEYED:
+        alpha = doc.alpha(n * FRAME, f"small-{n}")
+        truth, band = plane("truth.raw", n), plane("band.raw", n)
+        with open(masks, "rb") as handle:
+            handle.seek(n * mw * mh)
+            mask = handle.read(mw * mh)
+        app = r0 = count = 0
+        for y in range(h):
+            for x in range(w):
+                if not band[(y * k + 2) * CW + x * k + 2]:
+                    continue
+                want = sum(sum(truth[(y * k + j) * CW + x * k:(y * k + j) * CW + x * k + k])
+                           for j in range(k)) / k / k
+                app += abs(alpha[(top + y) * CW + left + x] - want)
+                m = bilinear(mask, mw, mh, (x + 0.5) / w, (y + 0.5) / h) / 255
+                r0 += abs(255 * cover(m) - want)
+                count += 1
+        pairs.append((app / count / 255, r0 / count / 255))
+    return pairs
+
+
+def bilinear(mask, w, h, u, v):
+    x, y = u * w - 0.5, v * h - 0.5
+    x0, y0 = int(x // 1), int(y // 1)
+    fx, fy = x - x0, y - y0
+
+    def at(i, j):
+        return mask[min(max(j, 0), h - 1) * w + min(max(i, 0), w - 1)]
+    return ((at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy)
+            + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy)
+
+
+def cover(m):
+    """r0 at Edge 0 and Feather 0: smoothstep(0.25, 0.75, m)."""
+    t = min(max((m - 0.25) / 0.5, 0), 1)
+    return t * t * (3 - 2 * t)
+
+
+def log_twin():
+    """The photo composite as an Apple Log camera would store it, by `co1_proof.py` M4's cube:
+    its own luma is far from the converted picture's, as an HLG file's is not."""
+    out = SKEY1 / "photo_applelog.mov"
+    if not out.exists():
+        lut = WORK / "applelog.cube"
+        co1_proof.cube(lut, co1_proof.apple_log_of)
+        tags = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+        co1_proof.ffmpeg(
+            ["-i", str(SKEY1 / "photo_1080.mov"), "-vf",
+             f"scale=in_color_matrix=bt709:in_range=tv,format=rgb48le,lut3d=file={lut},"
+             f"scale=out_color_matrix=bt709:out_range=tv,format=p010le,{tags}",
+             "-c:v", "hevc_videotoolbox", "-profile:v", "main10", "-b:v", "60M", "-tag:v",
+             "hvc1", "-video_track_timescale", "600"], out)
+    return out
+
+
+def other_files(client, spike):
+    """E6: the photo composite turned, labelled HLG, and as Apple Log."""
+    hlg = WORK / "media" / "photo_hlg.mov"
+    hlg.parent.mkdir(parents=True, exist_ok=True)
+    made = subprocess.run(
+        [co2a_proof.FFMPEG, "-v", "error", "-y", "-i", str(SKEY1 / "photo_1080.mov"), "-c", "copy",
+         "-bsf:v", "h264_metadata=colour_primaries=9:transfer_characteristics=18:"
+         "matrix_coefficients=9", "-color_primaries", "bt2020", "-color_trc", "arib-std-b67",
+         "-colorspace", "bt2020nc", str(hlg)], capture_output=True, text=True, timeout=120)
+    if made.returncode:
+        check("E6", False, f"ffmpeg could not label the file: {made.stderr[-200:]}")
+        return
+    plain = [spike["per_frame"][SHIPPED]["photo"][n] for n in KEYED]
+    base = sum(plain) / len(plain)
+    for tag, movie in (("turned", SKEY1 / "photo_turned.mov"), ("HLG", hlg),
+                       ("Apple Log", log_twin())):
+        doc = Canvas(client, f"other-{tag}")
+        try:
+            media = doc.call("import_media", path=str(movie))["media"]
+            if tag == "Apple Log":
+                doc.call("set_media_color", media=media, color={"log": "apple_log"})
+            doc.clip(media)
+            doc.analyse(media, 40 * SEC)
+            errors = [band_error(doc.alpha(n * FRAME, f"{tag[:5]}-{n}"), n) for n in KEYED]
+        finally:
+            co2a_proof.close(client, doc.path)
+        b = sum(errors) / len(errors)
+        check("E6", abs(b / base - 1) <= OTHER_WITHIN[tag],
+              f"the {tag} file's B {b:.4f} against the plain file's {base:.4f}: "
+              f"{100 * (b / base - 1):+.1f} % (within {100 * OTHER_WITHIN[tag]:.0f} %)")
 
 
 def launch_rows(binary, arguments, log, bodies):
@@ -462,7 +597,8 @@ def launch_rows(binary, arguments, log, bodies):
 def app_rows(binary, spike):
     if spike and selected & set(KEY_ROWS):
         launch_rows(binary, [], WORK / "instance-keyed.log",
-                    [(set(KEY_ROWS), lambda client: keyed(client, spike))])
+                    [({"E1", "E2", "E3", "E5"}, lambda client: keyed(client, spike)),
+                     ({"E6"}, lambda client: other_files(client, spike))])
     if "E4" in selected:
         launch_rows(binary, CANNED, WORK / "instance.log", [({"E4"}, e4)])
     if "E4r" in selected:
@@ -519,7 +655,7 @@ def main():
             print(f"mutant {args.mutant}: the control could not be performed — {why}")
             return 2
     else:
-        print(f"CO4 — the cutout's edges, r0 ({proof_app.config()} build)", flush=True)
+        print(f"CO4 — the cutout's edges ({proof_app.config()} build)", flush=True)
     if "B0" in selected:
         probe_row()
     spike = keyed_ready() if selected & set(KEY_ROWS) else None

@@ -72,6 +72,8 @@ A mask is more or less sure of each point in the picture. **Edge** sets how sure
 | 0.5 | 1/4 sure |
 | 1 | 1/8 sure |
 
+On a video, the mask is first fitted to the edges in the picture itself, so the outline follows hair, shoulders and glasses more closely than the mask alone. Where the person and the background are alike, such as a dark shirt against a dark wall, there's little to follow and the outline is less exact. A still picture's mask is used as it is.
+
 Across a band of pixels where the mask fades from background to person, **Edge** at −1 or 1 moves the outline about three eighths of the band's width. Raising **Edge** never removes anything a lower value kept.
 
 ### Feather
@@ -88,7 +90,7 @@ The **Remove background** checkbox and **Subject** always change the clip itself
 
 A mask is the outline of the subject in one frame. You never start this yourself. When you turn Remove Background on, or change what a cutout clip plays, Frame Job makes masks for the frames that clip plays, in the background, while you go on working.
 
-Masks are made on this Mac with person segmentation from Apple's Vision framework, at its balanced setting. Nothing is uploaded, and no key is needed. They're kept per media in the project's cache, so a frame that's been analysed is never analysed again. See [On-device media analysis](/projects/media-analysis/#person-masks).
+Masks are made on this Mac with person segmentation from Apple's Vision framework, at its balanced setting. A video larger than 1920 pixels on its long side is read at 1920, which is quicker and finds the person just as well. Nothing is uploaded, and no key is needed. They're kept per media in the project's cache, so a frame that's been analysed is never analysed again. See [On-device media analysis](/projects/media-analysis/#person-masks).
 
 Until a frame has its mask, the clip draws whole in the preview, as if Remove Background were off. A paused frame redraws by itself once its mask is ready, and a playing preview picks new masks up on its next frame.
 
