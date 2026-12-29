@@ -234,14 +234,16 @@ extension Transcriber {
     /// work: with every clip muted the sheet opens and says so, and selecting
     /// a clip is how to caption it (TX-35).
     static func hasTranscribableClip(in snapshot: ProjectSnapshot) -> Bool {
-        snapshot.clips.contains { clip in
-            guard case .media(let media, _, let reversed) = clip.source, !reversed,
-                  clip.enabled.audio
-            else {
-                return false
-            }
-            return snapshot.media(media)?.hasAudio ?? false
+        snapshot.clips.contains { playsSpeech($0, in: snapshot) }
+    }
+
+    /// Whether a clip plays sound forwards from a media file, its file there
+    /// or not: every clip `jobs` takes passes it.
+    static func playsSpeech(_ clip: ClipSnapshot, in snapshot: ProjectSnapshot) -> Bool {
+        guard case .media(let media, _, false) = clip.source, clip.enabled.audio else {
+            return false
         }
+        return snapshot.media(media)?.hasAudio ?? false
     }
 }
 

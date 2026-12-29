@@ -151,8 +151,8 @@ enum FillerDetector {
         let cacheDirectory = document.cacheDirectory
         var missing: Set<UInt32> = []
         for clip in kept {
-            guard case .media(let media, _, false) = clip.source, clip.enabled.audio,
-                snapshot.media(media)?.hasAudio == true, urls[media] == nil
+            guard case .media(let media, _, _) = clip.source,
+                Transcriber.playsSpeech(clip, in: snapshot), urls[media] == nil
             else { continue }
             missing.insert(media)
         }
@@ -223,16 +223,20 @@ enum FillerDetector {
         return file
     }
 
-    /// The clips not on a locked track, and the ids of those that are,
-    /// sorted. A track the snapshot cannot find counts as unlocked, as the
-    /// nest walls read it.
+    /// The clips to read, and the ids of those that play speech on a locked
+    /// track, sorted. A locked clip with no speech stays among the clips to
+    /// read, where `Transcriber.jobs` refuses it with its reason (spec §11
+    /// #790). A track the snapshot cannot find counts as unlocked, as the nest
+    /// walls read it.
     static func onUnlockedTracks(
         _ clips: [ClipSnapshot], in snapshot: ProjectSnapshot
     ) -> (kept: [ClipSnapshot], locked: [UInt32]) {
         var kept: [ClipSnapshot] = []
         var locked: [UInt32] = []
         for clip in clips {
-            if snapshot.track(clip.track)?.locked == true {
+            if snapshot.track(clip.track)?.locked == true,
+                Transcriber.playsSpeech(clip, in: snapshot)
+            {
                 locked.append(clip.id)
             } else {
                 kept.append(clip)

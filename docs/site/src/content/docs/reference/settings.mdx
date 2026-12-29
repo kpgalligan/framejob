@@ -109,7 +109,7 @@ A transcript made in one region can't be seen from the other, so pick the region
 | "Checking…" | The check is running. |
 | "Key accepted" | AssemblyAI took the key in this region. |
 | "Settings changed since this check began. Verify again." | You changed the key or the region during the check, so its answer no longer applies. |
-| Any other sentence, such as "AssemblyAI refused the API key — check it in Frame Job ▸ Settings" or "No network connection" | The check failed, and the sentence says why. |
+| Any other sentence, such as "AssemblyAI refused the API key — check it in Frame Job ▸ Settings", "No network connection" or "AssemblyAI did not answer in time." | The check failed, and the sentence says why. |
 
 Saving or removing the key, or changing the region, reaches an open Generate Captions sheet straight away, so you don't need to reopen it.
 
@@ -154,7 +154,8 @@ The line under the controls reports what happened:
 | --- | --- |
 | "Key saved." or "Key removed." | The press worked. |
 | "No API key is set." | There's no key in the field, in storage or in the environment. It's in ordinary grey, because this isn't an error. |
-| "The API key could not be saved: …" | The key file couldn't be written, and the end of the line gives the reason. The field is still emptied. A **Remove** that fails shows the same sentence with its own reason, and the stored key stays. |
+| "The API key could not be saved: …" | The key file couldn't be written, and the end of the line gives the reason. The field is still emptied. |
+| "The API key could not be removed: …" | The key file couldn't be deleted, and the end of the line gives the reason. The stored key stays. |
 
 [Where Frame Job keeps its files](/reference/file-locations/) says where the keys are stored, and how a key can come from the environment.
 

@@ -73,7 +73,8 @@ extension TranscribeSheetController {
                 result.cues, problems: result.problems + kept, in: document.editedProject,
                 style: style, looks: looks, replacing: replacing)
         } catch {
-            statusLabel.stringValue = error.localizedDescription
+            statusLabel.stringValue = ([error.localizedDescription] + cloudLines)
+                .joined(separator: "\n")
             statusLabel.textColor = DS.textStrong
             return
         }

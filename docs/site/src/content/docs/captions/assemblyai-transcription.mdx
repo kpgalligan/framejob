@@ -151,6 +151,7 @@ Two things end a run early, and neither places anything: choosing **Cancel**, an
 | "No network connection" | Frame Job couldn't reach AssemblyAI. |
 | "AssemblyAI refused the API key — check it in Frame Job ▸ Settings" | AssemblyAI turned the key down, and the run stops there. Try **Verify** in [Settings](/captions/assemblyai-key/#check-the-key). |
 | "AssemblyAI answered 500" | AssemblyAI had a problem of its own. The number varies. |
+| "AssemblyAI did not answer in time." | A request went 60 seconds with nothing coming or going, on a stalled connection for example. Check your network, then run it again. |
 | "AssemblyAI did not finish the transcript in the time allowed." | Frame Job waits at least 5 minutes for a transcript, and longer for audio over about 4 hours. |
 | "“name” is longer than AssemblyAI's 10-hour limit for one file." | Nothing was sent for this file. |
 | "AssemblyAI may have created a transcript, but Frame Job could not recover its ID…" | AssemblyAI's reply never reached Frame Job. Check your AssemblyAI dashboard before you try again, because the transcript may still be there. |

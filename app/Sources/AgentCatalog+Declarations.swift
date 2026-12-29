@@ -124,14 +124,14 @@ struct AgentDeclaration {
 extension AgentServer {
 
     /// Every declaration, in one list (`AgentDeclaration`'s doc has the rule
-    /// an entry has to pass). Twenty-five rows over eight kinds of
+    /// an entry has to pass). Twenty-seven rows over eight kinds of
     /// difference: two bare-string shorthands, one reading of a whole JSON
-    /// kind, four nulls that mean something, two ranges the core clamps to
+    /// kind, six nulls that mean something, two ranges the core clamps to
     /// rather than refusing, one the APP refuses outside where the core's
     /// kind is looser, five times a list the tool will not accept empty
     /// although the op reads one, five times the tool takes from the app
     /// what the op would have made the caller send or would have defaulted
-    /// (one of them a fifth null, read as omitted), and five times an
+    /// (one of them a seventh null, read as omitted), and five times an
     /// argument only the app can fill, which the tool does not publish at
     /// all.
     ///
@@ -214,6 +214,15 @@ extension AgentServer {
             .argument("limiter", of: "set_track"), alsoTypes: ["null"],
             why: "The same reader and the same reason as set_track's compressor: null "
                 + "clears the track's limiter, an absent key keeps it."),
+        AgentDeclaration(
+            .argument("color", of: "set_media_color"), alsoTypes: ["null"],
+            why: "null CLEARS the file's Camera Log and peak (core/src/media_color.rs's "
+                + "read_color). The core requires the key, so a forgotten one is refused by "
+                + "name and clears nothing."),
+        AgentDeclaration(
+            .argument("cursor", of: "set_media_cursor"), alsoTypes: ["null"],
+            why: "null forgets the media's cursor file (core/src/media_cursor.rs's "
+                + "read_cursor); the core requires this key too."),
 
         // ---- a range the core clamps to rather than refusing --------------
 

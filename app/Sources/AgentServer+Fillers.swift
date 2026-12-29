@@ -67,7 +67,7 @@ extension AgentServer {
             notes.append(
                 "Media \(Self.fillerList(outcome.needsTranscript)) has no transcript made with "
                     + "filler words, so its fillers cannot be found: filler removal needs an "
-                    + "AssemblyAI transcript (spec §11 TR-7). transcribe_for_fillers makes "
+                    + "AssemblyAI transcript. transcribe_for_fillers makes "
                     + "one for a media, keeping its earlier request (a paid upload).")
         }
         if !outcome.locked.isEmpty {
@@ -141,6 +141,8 @@ extension AgentServer {
             for: MediaTranscript.readStamp(for: context.media, in: context.cache))
 
         var result: [String: Any]
+        var ran = CloudTranscriber.Report()
+        var carried = true
         if context.ready {
             var report = CloudTranscriber.Report()
             report.cached = [context.media]
@@ -167,14 +169,26 @@ extension AgentServer {
             }
             let transcriber = CloudTranscriber(
                 client: client, cacheDirectory: context.cache, media: context.records)
-            do {
-                _ = try transcriber.transcribe(
+            let outcome = Result {
+                try transcriber.transcribe(
                     context.jobs, options: options, refresh: FillerTranscription.refresh,
                     frame: context.frame,
                     pages: CaptionPages.Request(style: .subtitles, canvas: context.canvas),
                     cancel: Transcriber.CancelToken())
-            } catch {
-                throw ToolError(message: Self.cloudFailure(error, report: transcriber.report))
+            }
+            ran = transcriber.report
+            // A save during the run moves the folder the document reads, and the
+            // words are paid for however the run ended (spec §11 #788).
+            if !ran.uploaded.isEmpty {
+                carried = onMain {
+                    Self.carryTranscripts(
+                        ran, from: context.cache, to: context.document.cacheDirectory)
+                }
+            }
+            if case .failure(let error) = outcome,
+                let error = FillerTranscription.failure(error, media: context.media, report: ran)
+            {
+                throw ToolError(message: Self.cloudFailure(error, report: ran))
             }
             result = Self.cloudFields(
                 transcriber.report, code: options.languageCode, endpoint: client.base.host,
@@ -182,11 +196,36 @@ extension AgentServer {
         }
         return try onMain {
             if !context.ready {
-                // Asked again: the run's answer is what the cache holds now.
-                let media = context.document.editedProject.snapshot.media(context.media)
-                result["ready"] = media.map {
-                    Self.fillersReady($0, url: context.jobs[0].source, cache: context.cache)
-                } ?? false
+                // Asked again, of the folder and the file the document has now:
+                // a save or a relink during the run moves either.
+                let document = context.document
+                let media = document.editedProject.snapshot.media(context.media)
+                let url = document.mediaURLs()[context.media]
+                // Its transcripts went with the window: nothing can read this one.
+                let closed = document.fileURL == nil
+                    && !self.openProjects().contains { $0 === document }
+                var ready = false
+                if !closed, let media, let url, let cache = document.cacheDirectory {
+                    ready = Self.fillersReady(media, url: url, cache: cache)
+                }
+                result["ready"] = ready
+                if !ready,
+                    var why = FillerTranscription.unread(
+                        context.media, name: "media \(context.media)", report: ran,
+                        carried: carried)
+                {
+                    if closed {
+                        why = "The project was closed without being saved during the run, so the "
+                            + "transcript was not kept."
+                    } else if media == nil {
+                        why = FillerTranscription.removed("Media \(context.media)")
+                    } else if carried, url == nil {
+                        why = "Media \(context.media)'s file is missing, so its filler words cannot "
+                            + "be read. relink_media finds it again."
+                    }
+                    result["note"] = [result["note"] as? String, why].compactMap { $0 }
+                        .joined(separator: " ")
+                }
             }
             result["ok"] = true
             result["media"] = Int(context.media)

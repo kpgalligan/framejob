@@ -81,9 +81,11 @@ extension CloudTranscriber {
         /// served next time — the rule `AgentServer.billed`'s doc records
         /// (issue #29).
         func cacheWarnings(name: (UInt32) -> String) -> [String] {
-            uploaded.filter { !$0.stampWritten }.map {
-                "The transcript of \(name($0.media)) could not be kept in the project for reuse."
-            }
+            uploaded.filter { !$0.stampWritten }.map { Self.notKept(name($0.media)) }
+        }
+
+        static func notKept(_ name: String) -> String {
+            "The transcript of \(name) could not be kept in the project for reuse."
         }
 
         /// Cleanup still owed, in stable per-media order. An ID can be

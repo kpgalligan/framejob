@@ -130,7 +130,7 @@ extension AgentServer {
 
         let outcome: Transcriber.Outcome
         var fields: [String: Any]
-        // What a call refused as stale has already paid for, asked of the
+        // What a call that places nothing has already paid for, asked of the
         // document as it is by then; nothing for a run on this Mac.
         var paid: (ProjectDocument) -> String = { _ in "" }
         switch try transcriptionEngine(a) {
@@ -222,7 +222,7 @@ extension AgentServer {
                     outcome.cues, problems: problems, in: document.editedProject,
                     style: style, looks: asked.looks, replacing: replacing)
             } catch {
-                throw ToolError(message: error.localizedDescription)
+                throw ToolError(message: error.localizedDescription + paid(document))
             }
             problems = plan.problems
             fields["placed"] = true

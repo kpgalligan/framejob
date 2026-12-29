@@ -163,7 +163,7 @@ extension AgentServer {
     /// `ProjectDocument.addressed(_:)`.
     ///
     /// **Two rules, and the difference between them is deliberate.** An
-    /// EXPLICIT `scope` is stamped on every op, the seven document-level ones
+    /// EXPLICIT `scope` is stamped on every op, the document-level ones
     /// included, so an agent that asks for `add_media {scope: 4}` gets the
     /// core's own refusal by name rather than a silent redirection — it asked
     /// a question and the answer is no (`ReelOp.documentLevelNames` argues
@@ -172,7 +172,7 @@ extension AgentServer {
     /// `add_media` on the document's one media list plus an `add_clip` in the
     /// nest, and an agent's `import_media` inside a nest is the same act.
     ///
-    /// **Two of those seven may not be sent that way at all**, and
+    /// **Two of those may not be sent that way at all**, and
     /// `checkDocumentLevelTicks` below is the refusal: `add_marker` and a
     /// `set_marker` carrying a `time` would reach the timeline's `markers[]`
     /// at a tick the caller measured from the NEST's zero. Read the two
@@ -195,9 +195,9 @@ extension AgentServer {
     /// the wrong zero — `add_marker`, and `set_marker`'s `time`.
     ///
     /// **This is the tool path's copy of a decision the app made first.**
-    /// `addressed` above sends the seven document-level ops UNSCOPED out of a
+    /// `addressed` above sends the document-level ops UNSCOPED out of a
     /// scope it inherited, so `core/src/scope.rs`'s `refused_inside` never
-    /// fires for them and they land on the document. For five of the seven
+    /// fires for them and they land on the document. For the others
     /// that is exactly right, and it is why File ▸ Add Media…, a Relink, a
     /// Remove and the Document tab's canvas rows all go on working with a nest
     /// open. For the two that carry a TICK it is a wrong PLACEMENT reported as
@@ -224,7 +224,7 @@ extension AgentServer {
     /// it against the timeline's markers on purpose, so that the core's own
     /// sentence rather than "No marker has id 12" is what a scoped call hears.
     ///
-    /// An EXPLICIT `scope` is left alone. It is stamped on all seven and the
+    /// An EXPLICIT `scope` is left alone. It is stamped on every op and the
     /// core answers `"add_marker has no meaning inside nest N"` by name, which
     /// is the designed answer to a caller that asked the question outright
     /// (`addressed`'s two rules, and `ReelOp.documentLevelNames`).
@@ -274,7 +274,7 @@ extension AgentServer {
     /// **It is read off what `addressed` STAMPS and never off
     /// `effectiveScope`**, and that difference is the whole reason it exists.
     /// `editResult` used to echo the effective scope unconditionally, which is
-    /// a statement about the VIEW; `addressed` sends the seven document-level
+    /// a statement about the VIEW; `addressed` sends the document-level
     /// ops unscoped out of an inherited one, which is a statement about the
     /// EDIT. So a `remove_media`, a `set_canvas` or a marker rename sent with
     /// a nest open reported that it had landed inside that nest when it had

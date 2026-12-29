@@ -223,20 +223,19 @@ extension FillerSheetController {
             },
             completion: { [weak self] outcome in
                 guard let self = self else { return }
-                self.carryTranscript(of: media, from: cache)
-                if case .failure(let error) = outcome {
-                    self.runEnded(error: error)
-                } else {
-                    self.runEnded(error: nil)
-                }
+                let carried = self.carryTranscript(of: media, from: cache)
+                var failed: (any Error)?
+                if case .failure(let error) = outcome { failed = error }
+                self.runEnded(error: failed, report: run.report, carried: carried)
             })
     }
 
     /// The transcript a run wrote into `cache`, copied to the folder the
     /// document reads now: an agent's first save moves it, and the words are
-    /// paid for.
-    func carryTranscript(of media: UInt32, from cache: URL) {
-        _ = MediaTranscript.carry(media, from: cache, to: cacheDirectory)
+    /// paid for. Whether that folder holds it.
+    @discardableResult
+    func carryTranscript(of media: UInt32, from cache: URL) -> Bool {
+        MediaTranscript.carry(media, from: cache, to: cacheDirectory)
     }
 
     /// The running row's estimate line, while it runs.

@@ -91,9 +91,11 @@ Press **Stop** to end the run. Closing the sheet stops it too.
 
 ### When a run ends
 
-When a run finishes, the file drops off the list and its fillers join the count.
+When a run finishes, the file drops off the list and its fillers join the count. A file with no speech in it, or none but fillers, drops off the list too.
 
 If it doesn't finish, the file stays on the list and the reason appears in the small note under the count, where it stays until the next run. After **Stop** the note reads "The transcription was cancelled."
+
+The note also tells you when AssemblyAI hasn't confirmed deleting its transcript, when it used its fallback model, and when the transcript couldn't be saved in the project. A file whose transcript couldn't be saved stays on the list, and choosing **Transcribe** again uploads and bills it again. [What the result warns about](/captions/assemblyai-privacy/#what-the-result-warns-about) lists the lines about deleting.
 
 ## When Transcribe is disabled
 

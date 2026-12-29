@@ -115,8 +115,7 @@ final class AssistantSession {
                 as? [[String: Any]]
         else {
             return failure(
-                "The tool catalog was not prepared at launch (spec §11 AI-3), so the assistant "
-                    + "cannot start.")
+                "The tool catalog was not prepared at launch, so the assistant cannot start.")
         }
         let executable = Bundle.main.bundleURL
             .appendingPathComponent("Contents/Helpers/framejob-agent")

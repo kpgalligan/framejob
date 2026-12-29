@@ -159,14 +159,14 @@ extension ReelOp {
         return copy
     }
 
-    /// The ten DOCUMENT-level ops among those `core/src/scope.rs`'s
+    /// The eleven DOCUMENT-level ops among those `core/src/scope.rs`'s
     /// `refused_inside` answers `"<op> has no meaning inside nest N"` to. The
-    /// eleventh, `add_adjustment_clip` (spec §11 GR-6), is refused for what it
+    /// twelfth, `add_adjustment_clip` (spec §11 GR-6), is refused for what it
     /// places, not because it is the document's, so it is sent scoped.
     ///
     /// **The core owns this list and this is a mirror of it**, in the same
     /// sense that the typed factories above mirror the op table: change one,
-    /// change both. It is ten names rather than a rule, so it can be
+    /// change both. It is a list of names rather than a rule, so it can be
     /// checked by eye, and it is written here rather than at a call site
     /// because two copies of it is what would drift.
     ///
@@ -192,7 +192,7 @@ extension ReelOp {
         "remove_media", "set_media_color", "set_media_speech", "set_media_cursor", "keep_range",
     ]
 
-    /// True for one of the eleven above — an edit about the document rather
+    /// True for one of the names above — an edit about the document rather
     /// than about whatever container the timeline is looking at.
     var isDocumentLevel: Bool { Self.documentLevelNames.contains(name) }
 }

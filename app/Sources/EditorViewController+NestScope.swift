@@ -42,7 +42,7 @@ import AppKit
 /// The canvas shows the nest at its own frozen size with the OUTER transform
 /// NOT applied. That is not a decision this file makes — it falls out of
 /// `ProjectDocument.editedProject`, whose canvas IS the nest's `width`/
-/// `height` — and it is the right one: a compound clip is edited on its own
+/// `height` — and it is the right one: a nest is edited on its own
 /// terms, and a nest scaled to a corner of the timeline would otherwise be
 /// edited in a postage stamp.
 extension EditorViewController {

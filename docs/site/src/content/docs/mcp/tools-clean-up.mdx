@@ -91,7 +91,7 @@ Each run of fillers is widened outward to a 32 ms grid, never into the words bes
 | `fillers` | Each kept run, with its `clip`, `words` and `range`. |
 | `dropped` | Each run left in, with its `clip`, `words` and `reason`. |
 | `needs_transcript` | Media with no such transcript. [`transcribe_for_fillers`](#transcribe_for_fillers) makes one. |
-| `locked` | Clips on a locked track, which weren't read, because `ripple_delete_ranges` neither cuts nor moves a locked track. |
+| `locked` | Clips that play speech on a locked track, which weren't read, because `ripple_delete_ranges` neither cuts nor moves a locked track. |
 | `scope`, `clips` | `selected` or `all`, and the clips that ran. |
 | `skipped` | When you named `clips`, each one it couldn't read, with the reason. |
 | `note` | Sentences on any of the above, and on media whose file is missing: "Media 3 is missing its file, so its fillers cannot be found. relink_media finds it again." |
@@ -127,7 +127,7 @@ A media that already has a transcript made with filler words makes no request an
 
 | Key | What it says |
 | --- | --- |
-| `ready` | Whether `detect_fillers` can now read the media. |
+| `ready` | Whether `detect_fillers` can now read the media. It's true for a file with no speech, or none but fillers, too. |
 | `media` | The media id. |
 | `uploaded`, `cached` | The media uploaded, and the media answered from the cache. |
 | `audio_seconds` | The seconds of audio billed. |

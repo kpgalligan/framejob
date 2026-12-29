@@ -168,7 +168,7 @@ continues in `creator-jobs-3.md`.
   bet's own (TX-14, FC-70). The environment variables leave the person-facing sentence (they are
   in `docs/developing.md`). R6-17's precedence is unchanged, only its credential arm's words. The
   Assistant tab's no-key row keeps its call to action, which is not a disabled control. Each keyed
-  tool's catalog description ends with its key's clause: "Keyed (spec §11 CJ-3): where it would
+  tool's catalog description ends with its key's clause (amended by #767): "Keyed: where it would
   send to <AssemblyAI | Anthropic> it needs the person's <AssemblyAI | Anthropic> API key, and
   without one it refuses there with "<the sentence>"".
 - **CJ-12 — The keyed table; every keyed tool refuses in its own precedence.** `ModelKeys.keyed`
@@ -276,7 +276,7 @@ road map's draft CU-31 is CU3c's (the stream's cursor only In the picture).
   as all eight defaults. `set_video` accepts `cursor` on any clip and refuses, through
   `props_check::in_range`, "video.cursor.scale must be between 0.25 and 8, not 9" and likewise for
   `smoothing` (0–1), `hide_idle` (0.5–30) and `click_size` (0.25–4), and "video.cursor.click_color
-  must be a CSS color (spec §11 G-12), not "#ffg"" (amended by #526). **In an action:** `scale` and `click_size`
+  must be a CSS color, not "#ffg"" (amended by #526, #767). **In an action:** `scale` and `click_size`
   animate; `show`, `style`, `clicks` and `click_color` switch at the action's end; `smoothing` and
   `hide_idle` are the clip's — the recipe reads them from the BASE `clip.video.cursor` (0 and null
   when it has none), as `audio_track.rs` reads a base `audio.mono`, so an end may carry them (CI-3)

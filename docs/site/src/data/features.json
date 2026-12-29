@@ -9096,7 +9096,7 @@
     {
      "id": "cleanup-filler-locked",
      "name": "Clips on locked tracks aren't read",
-     "summary": "A clip on a locked track isn't read, because the cut can neither cut nor move it, and the sheet says how many there are.",
+     "summary": "A clip that plays speech on a locked track isn't read, because the cut can neither cut nor move it, and the sheet says how many there are.",
      "page": "cleanup/remove-filler-words",
      "anchor": "which-clips-are-read",
      "where": "Clip ▸ Remove Filler Words…"

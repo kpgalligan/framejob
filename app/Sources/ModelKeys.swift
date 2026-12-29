@@ -28,7 +28,7 @@ enum ModelKey: String, CaseIterable {
     /// The clause every keyed tool's catalog description ends with (CJ-11),
     /// which the parity check's sixth part looks for (CJ-13).
     var catalogClause: String {
-        "Keyed (spec §11 CJ-3): where it would send to \(displayName) it needs the person's "
+        "Keyed: where it would send to \(displayName) it needs the person's "
             + "\(displayName) API key, and without one it refuses there with "
             + "\"\(ModelKeys.sentence(self))\""
     }

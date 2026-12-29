@@ -54,7 +54,7 @@ Some clips can't be read:
 
 | Clip | What happens |
 | --- | --- |
-| It's on a locked track | Its fillers aren't read, because the cut can neither cut nor move it. The sheet counts them: "1 clip is on a locked track, which the cut neither cuts nor moves, so its fillers were not read." |
+| It plays speech and is on a locked track | Its fillers aren't read, because the cut can neither cut nor move it. The sheet counts them: "1 clip is on a locked track, which the cut neither cuts nor moves, so its fillers were not read." |
 | It plays in reverse, its sound is switched off, or its file has no audio track | It has no words to read, and it's passed over without a note. |
 | Its file is missing | It has no words to read. The sheet says so: "“Interview.mov” is missing, so its fillers cannot be found. Relink it, then open this sheet again." |
 | It's a [nest](/editing/nests/) | The words inside a nest aren't read from outside it. Open the nest with <kbd>⌘↓</kbd> and run the command there, where it works on the nest's own timeline. |
@@ -102,7 +102,7 @@ The sheet counts these, one for each run: "2 fillers are left in: too short to c
 - An agent can name the clips to read. Left to itself, it follows the same selection rule as the sheet.
 - `detect_fillers` only reads transcripts that are already saved, so it needs no key and never uses the network. It names the files that have none.
 - `transcribe_for_fillers` makes a transcript for one of those files. It's a paid upload, and the built-in Assistant can't use it, so press **Transcribe** in the sheet yourself.
-- Where the sheet counts, an agent gets detail: every run that's left in with its own reason, every clip on a locked track, and every named clip it couldn't read.
+- Where the sheet counts, an agent gets detail: every run that's left in with its own reason, every clip that plays speech on a locked track, and every named clip it couldn't read.
 - `get_transcript` and `get_timeline_transcript` mark each word that's on the [filler list](#which-words-are-fillers).
 
 See [`detect_fillers`](/mcp/tools-clean-up/#detect_fillers), [`transcribe_for_fillers`](/mcp/tools-clean-up/#transcribe_for_fillers) and [`ripple_delete_ranges`](/mcp/tools-cut-and-delete/#ripple_delete_ranges).

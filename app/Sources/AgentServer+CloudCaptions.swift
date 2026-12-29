@@ -224,8 +224,8 @@ extension AgentServer {
         }.allSatisfy { $0 }
     }
 
-    /// After "Call transcribe again" when the project changed under a cloud
-    /// run (spec §11 #733): what it was billed; that the same call is not billed
+    /// After the sentence of a cloud run that placed nothing, the project having
+    /// changed under it (spec §11 #733) or having no room (#766): what it was billed; that the same call is not billed
     /// again, only when every transcript is in `now`, the folder the document
     /// reads by then, and is still of the file the media names (`stamp`: the
     /// change may have been a relink); and the warnings `cloudFields` would

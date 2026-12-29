@@ -477,7 +477,7 @@ soundRow("C5") { doc, controller, window, media in
     all.runStarted(media: media)
     doc.performGroupedEdit("Clear", [.delete(clips: doc.project.snapshot.clips.map(\.id))])
     let rows = all.mediaRows.map { $0.button.title }
-    all.runEnded(error: nil)
+    all.runEnded(error: nil, carried: true)
     return [
         "opened": opened, "gone": gone, "gone_cuts": goneCuts, "pressed": pressed, "both": both,
         "still": still, "rows": rows, "rows_after": all.mediaRows.count,

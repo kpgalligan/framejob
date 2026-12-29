@@ -291,13 +291,13 @@ fn a_typed_key_is_its_time_only() {
     label["keys"]["typed"]["label"] = json!(["a", "b", "c"]);
     assert_eq!(
         refused(&label),
-        "keys.typed holds a typed key's time only; \"label\" is refused (spec §11 CU-7)"
+        "keys.typed holds a typed key's time only; \"label\" is refused"
     );
     let mut code = minimal();
     code["keys"]["typed"] = json!({"t": [], "code": []});
     assert_eq!(
         refused(&code),
-        "keys.typed holds a typed key's time only; \"code\" is refused (spec §11 CU-7)"
+        "keys.typed holds a typed key's time only; \"code\" is refused"
     );
 }
 
@@ -322,7 +322,7 @@ fn a_shortcut_holds_cmd_or_ctrl_and_clean_tokens() {
         v["keys"]["shortcut"] = json!({"t": [5], "keys": [keys], "code": [1]});
         assert_eq!(
             refused(&v),
-            format!("keys.shortcut.keys[0] \"{keys}\" is not a shortcut: {why} (spec §11 CU-7)")
+            format!("keys.shortcut.keys[0] \"{keys}\" is not a shortcut: {why}")
         );
     }
     // CU-60: ⌥ with an arrow, Delete, Forward Delete, Return, Enter, Tab or Esc is a

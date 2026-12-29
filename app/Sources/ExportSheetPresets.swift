@@ -278,9 +278,11 @@ extension ExportSheetController {
         alert.alertStyle = .informational
         alert.messageText = "Save these export settings as a preset"
         alert.informativeText =
-            "A preset stores the choices on this card — format, size, frame rate, quality, "
-            + "loudness, range and burn-in — not the numbers they resolve to. Saving under "
-            + "a name that already exists replaces that preset, and “"
+            "A preset stores the choices on this card — format, encoder speed, size, frame "
+            + "rate, quality, bit depth, stems, loudness, range and burn-in — not the numbers "
+            + "they resolve to. "
+            + (isHLGProject ? "Dynamic Range is not stored. " : "")
+            + "Saving under a name that already exists replaces that preset, and “"
             + ExportSheetController.customPresetTitle
             + "” is the popup's own first row rather than a name a preset may take."
             + Self.damagedNote()

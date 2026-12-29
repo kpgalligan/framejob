@@ -341,7 +341,7 @@ final class AgentServer {
     /// (app/CLAUDE.md) says every user-visible edit gets a mirror, so the
     /// answer to "this op has no tool" is almost always to write the tool.
     /// An entry here carries a comment saying why it is the exception.
-    private static let opsWithoutTools: Set<String> = [
+    static let opsWithoutTools: Set<String> = [
         // It discards everything outside a range; only File ▸ New Project
         // from Range… and `new_project_from_range` (CJ5b) apply it, to a
         // derived document (spec §11 CJ-50).
@@ -624,8 +624,8 @@ final class AgentServer {
         _ document: ProjectDocument, _ actionName: String, _ ops: [ReelOp]
     ) throws -> ProjectSnapshot {
         // `addressed` sends a document-level op UNSCOPED out of a scope it
-        // inherited, which is right for five of the seven and a wrong
-        // PLACEMENT for the two that carry a tick — a marker written from
+        // inherited, which is right for all but two and a wrong
+        // PLACEMENT for those, which carry a tick — a marker written from
         // inside a nest is measured from the nest's zero and lands elsewhere
         // on the timeline. Refused before the stamp, beside the rule it
         // guards (`AgentServer+Scope.swift`).

@@ -76,7 +76,7 @@ struct MediaListFilter: Equatable {
     ///
     /// "Unused" is `ProjectSnapshot.usesMedia`, which walks the nests as well
     /// as the timeline (`MediaUsage.swift`) — so a file that appears only
-    /// inside a compound clip is USED and is not offered up for deletion by
+    /// inside a nest is USED and is not offered up for deletion by
     /// this filter, which is exactly what `remove_media` will say if it is
     /// asked.
     func admits(_ entry: MediaSnapshot, in snapshot: ProjectSnapshot) -> Bool {
@@ -175,7 +175,7 @@ extension MediaListFilter {
                 apply(next)
             },
             enabled: { true }, onEdit: {})
-        unused.toolTip = "Show only files no clip uses — inside a compound clip counts as used."
+        unused.toolTip = "Show only files no clip uses. A file used inside a nest counts as used."
 
         return (search: search, sort: sort, unusedOnly: unused)
     }

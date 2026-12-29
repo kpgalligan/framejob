@@ -1789,6 +1789,36 @@ def row_b(instance, fake):
           f"got {answer!r}")
     check("B: CONTROL \u2014 there really was an upload behind that sentence",
           len(uploads(fake.log())) == 1, f"got {routes(fake.log())!r}")
+    # And a run whose words came back with no room for its captions (#766): the
+    # same call again has the same answer and, the transcript kept, no upload.
+    full = Session(instance, "rowBfull")
+    full.add(full.media_of(speech), at=0)
+    have = len(full.project()["clips"])
+    srt = os.path.join(WORK, "rowBfull.srt")
+    with open(srt, "w") as handle:
+        for n in range(4095 - have):
+            at = 60 + n
+            stamp = f"{at // 3600:02d}:{at // 60 % 60:02d}:{at % 60:02d}"
+            handle.write(f"{n + 1}\n{stamp},000 --> {stamp},500\nx\n\n")
+    full.op("import_captions", path=srt)
+    full.save()
+    before = len(full.project()["clips"])
+    scenario(fake)
+    call = dict(engine="assemblyai", style="one_word")
+    paid = full.error("transcribe", **call) or ""
+    after = len(uploads(fake.log()))
+    check("B: captions with no room after a paid run name the bill, and that the words are kept",
+          before == 4095 and "more than this project has room for" in paid
+          and "AssemblyAI had already been billed for 1 media file" in paid
+          and "the same call without refresh is not billed for it again" in paid
+          and after == 1 and len(full.project()["clips"]) == before,
+          f"{before} clips; got {paid!r}; {after} upload(s)")
+    kept = full.error("transcribe", **call) or ""
+    check("B: CONTROL \u2014 the same call from the kept transcript bills nothing and says nothing of it",
+          "more than this project has room for" in kept and "billed" not in kept
+          and len(uploads(fake.log())) == 1, f"got {kept!r}")
+    full.op("close_project", discard=True)
+
     # And the CONTROL that says it is not printed when nothing was spent: a
     # misspelt engine is refused above the network.
     nothing = session.error("transcribe", engine="nope")

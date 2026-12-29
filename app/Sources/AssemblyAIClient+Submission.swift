@@ -10,7 +10,7 @@ extension AssemblyAIClient {
         let reply = send(post)
         if let failure = classify(reply) {
             switch failure {
-            case .noNetwork, .timedOut, .server, .malformed:
+            case .noNetwork, .unanswered, .server, .malformed:
                 return try recoverSubmission(audioURL: request.audioURL)
             default:
                 throw failure

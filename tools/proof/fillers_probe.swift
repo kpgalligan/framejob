@@ -235,15 +235,29 @@ try? FileManager.default.removeItem(at: folder)
 // MARK: - P9: a locked track gives no candidates
 
 do {
+    func speech(reversed: Bool = false) -> ClipSource { .media(id: 1, in: 0, reversed: reversed) }
+    let silenced = ClipSnapshot(
+        id: 15, track: 1, duration: 600_000, source: speech(),
+        enabled: EnabledFlags(audio: false))
+    // Its file has no URL anywhere: a lock is still what kept it from being read.
     let snapshot = ProjectSnapshot(
+        media: [
+            MediaSnapshot(id: 1, path: "/gone.mov", duration: 600_000, hasVideo: true, hasAudio: true),
+            MediaSnapshot(id: 2, path: "/mute.mov", duration: 600_000, hasVideo: true, hasAudio: false),
+        ],
         tracks: [TrackSnapshot(id: 1, locked: true), TrackSnapshot(id: 2)],
         clips: [
-            ClipSnapshot(id: 10, track: 1, duration: 600_000),
-            ClipSnapshot(id: 11, track: 2, duration: 600_000),
-            ClipSnapshot(id: 12, track: 99, duration: 600_000),
+            ClipSnapshot(id: 10, track: 1, duration: 600_000, source: speech()),
+            ClipSnapshot(id: 11, track: 2, duration: 600_000, source: speech()),
+            ClipSnapshot(id: 12, track: 99, duration: 600_000, source: speech()),
+            ClipSnapshot(id: 13, track: 1, duration: 600_000),
+            ClipSnapshot(id: 14, track: 1, duration: 600_000, source: speech(reversed: true)),
+            silenced,
+            ClipSnapshot(
+                id: 16, track: 1, duration: 600_000, source: .media(id: 2, in: 0, reversed: false)),
         ])
     let (kept, locked) = FillerDetector.onUnlockedTracks(snapshot.clips, in: snapshot)
-    row("P9", kept.map(\.id) == [11, 12] && locked == [10],
+    row("P9", kept.map(\.id) == [11, 12, 13, 14, 15, 16] && locked == [10],
         "kept \(kept.map(\.id)), locked \(locked)")
 }
 

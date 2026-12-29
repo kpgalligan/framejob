@@ -339,9 +339,10 @@ void rc_project_free(RcProject *p);
  * (core/src/scope.rs, spec section 6). With it the op is applied INSIDE that
  * nest — its tracks and clips at the top level, its own zero as time zero —
  * and the result is still a whole project, so undo stays a stack of these
- * handles. Absent and null both mean the timeline. Eight ops have no meaning
+ * handles. Absent and null both mean the timeline. Twelve ops have no meaning
  * in a nest and are an error naming themselves and it (the three marker ops,
- * set_canvas, the three media ops, and add_adjustment_clip), and a scoped op has a WIDER error
+ * set_canvas, the six media ops, add_adjustment_clip and keep_range), as is
+ * set_track with a compressor or a limiter, and a scoped op has a WIDER error
  * arm than an unscoped one: the clip and track caps and the nesting depth are
  * document-wide and invisible from inside a nest, so an op can be valid
  * against the nest and still come back "too many clips", "too many tracks" or

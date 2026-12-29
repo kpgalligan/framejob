@@ -28,8 +28,10 @@ killed at a 240 s wall):
   P8  `fillersFile` over a temp cache: a `disfluencies` marker → the file,
       a marker without → nil, a changed source → nil; `transcriptFile(…,
       use: .captions)` over the marker without → the file.
-  P9  `onUnlockedTracks`: a clip on a locked track goes to `locked`; one on
-      an unlocked track and one whose track is absent are kept.
+  P9  `onUnlockedTracks`: a clip that plays speech on a locked track goes to
+      `locked`; one on an unlocked track, one whose track is absent, and a
+      locked one with no source, reversed, switched off or of a file with no
+      sound (#790) are kept.
 
 App rows (the app `proof_app` chooses — Debug by default, `RC_PROOF_APP=release`
 for the record — through `cloud_captions_proof.Instance`/`Session` and the fake
@@ -63,6 +65,7 @@ Mutants (`--mutant`, probe rows only), each anchor asserted to occur once:
   no-walls                 neither a nest nor a transition drops one (P7)
   fillers-from-any-marker  the scope's transcript read through `.captions` (P8)
   no-lock-filter           `onUnlockedTracks` keeps every clip (P9)
+  any-locked-clip          a locked clip with no speech counted too (P9)
 
 Exit: a plain run exits 0 iff every row passed, else 1. A `--mutant` run
 exits 0 when every row the mutant names failed (caught), 1 when one passed
@@ -117,7 +120,10 @@ MUTANTS = {
          "input.walls.contains(where: { _ in false })")]),
     "fillers-from-any-marker": (["P8"], [(FD, "use: .fillers", "use: .captions")]),
     "no-lock-filter": (["P9"], [
-        (FD, "if snapshot.track(clip.track)?.locked == true {", "if false {")]),
+        (FD, "if snapshot.track(clip.track)?.locked == true,", "if false,")]),
+    "any-locked-clip": (["P9"], [
+        (FD, "                Transcriber.playsSpeech(clip, in: snapshot)\n            {\n                locked",
+         "                true\n            {\n                locked")]),
 }
 
 
@@ -389,7 +395,7 @@ def app_rows(results, wanted, binary, speech):
                     note = answer.get("note") or ""
                     return (answer.get("ranges") == [] and answer.get("needs_transcript") == [media_id]
                             and f"Media {media_id} has no transcript made with filler words" in note
-                            and "(spec §11 TR-7)" in note and "transcribe_for_fillers" in note)
+                            and "§" not in note and "transcribe_for_fillers" in note)
                 return (all(found) and fine(old, media) and fine(never, other),
                         f"raw edits found {found}; old transcript → ranges {old.get('ranges')}, "
                         f"needs {old.get('needs_transcript')}, note {old.get('note')!r}; never "
@@ -430,15 +436,25 @@ def app_rows(results, wanted, binary, speech):
                     session.op("set_track", track=tracks[0], locked=True)
                     locked = detect(session, clips=[first])
                     note = locked.get("note") or ""
+                    # A title on the locked track is not footage a lock kept from being read (#790).
+                    session.op("set_track", track=tracks[0], locked=False)
+                    title = session.op("add_text_clip", track=tracks[0], at=10 * SEC,
+                                       text="Title")["new_clips"][0]
+                    session.op("set_track", track=tracks[0], locked=True)
+                    whole = detect(session, clips=[first, title])
+                    skipped = " ".join(whole.get("skipped") or [])
                     return (covered.get("ranges") == []
                             and reason == f'it overlaps "everyone" in clip {second}'
                             and open_.get("ranges") == [[1460000, 1780000]]
                             and locked.get("ranges") == [] and locked.get("locked") == [first]
-                            and f"Clip {first} is on a locked track" in note,
+                            and f"Clip {first} is on a locked track" in note
+                            and whole.get("locked") == [first]
+                            and f"clip {title}" in skipped and "not a media file" in skipped,
                             f"second clip unlocked → ranges {covered.get('ranges')}, reason "
                             f"{reason!r}; its track locked → {open_.get('ranges')}; track 0 "
                             f"locked → ranges {locked.get('ranges')}, locked "
-                            f"{locked.get('locked')}, note {note!r}")
+                            f"{locked.get('locked')}, note {note!r}; with a locked title "
+                            f"{whole.get('locked')}, skipped {skipped!r}")
                 finally:
                     close(session)
             run("M6", m6)

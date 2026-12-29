@@ -67,7 +67,7 @@
 //! N; this Frame Job reads cursor files up to version 1") or below 1 ("the
 //! cursor file is version N; versions start at 1"), then a `typed` object
 //! holding any key but `t` ("keys.typed holds a typed key's time only;
-//! \"<key>\" is refused (spec §11 CU-7)"). Only then the strict read, every
+//! \"<key>\" is refused"). Only then the strict read, every
 //! object `deny_unknown_fields`, through `serde_path_to_error` ("the cursor
 //! file at \"<path>\": <serde's sentence>", "…at its top level: …" for the
 //! root), so a newer file carrying keys v1 does not know is refused by its
@@ -102,12 +102,12 @@
 //! - "clicks.button[i] is N; a button is 0…31"; "clicks.down[i] is N; down
 //!   is 0 or 1"; "clicks.count[i] is N; a click count is at least 1"
 //! - "geometry holds no entry; a cursor file has at least one"
-//! - "keys.shortcut.keys[i] \"…\" is not a shortcut: <why> (spec §11 CU-7)",
+//! - "keys.shortcut.keys[i] \"…\" is not a shortcut: <why>",
 //!   `<why>` "a token is empty", "a token holds whitespace" or "it holds
 //!   neither cmd nor ctrl, nor opt with left, right, up, down, delete,
 //!   forwarddelete, return, enter, tab or esc" (CU-60)
 //! - `check_typed`'s "keys.typed holds a typed key's time only; \"<key>\"
-//!   is refused (spec §11 CU-7)", run by the parse before its strict read.
+//!   is refused", run by the parse before its strict read.
 //!
 //! Nothing of Cap or OpenScreen is carried (spec §11 CU-8); the columnar
 //! shape and the base64 follow our own CU-S4 reader prototype, whose parse

@@ -348,15 +348,15 @@ extension AgentServer {
                     + "one. So this is NOT the same as calling that once per pair: two ranges that meet make "
                     + "one shift, not two. It is one undo step however many ranges there are, which is the "
                     + "point, and one range leaving a piece too short for its transition refuses them all. "
-                    + "Markers do not move, as under every ripple. An empty list, and a list that merges to "
-                    + "nothing, change nothing. detect_silence returns ranges in this shape.",
+                    + "Markers do not move, as under every ripple. A list that merges to nothing changes "
+                    + "nothing; an empty list is an error. detect_silence returns ranges in this shape.",
                 ["ranges": "The spans to cut, each a [from, to] pair \(ticks)"]),
         ]
         // detect_silence and normalize_clip are `AgentCatalog+Audio.swift`'s,
         // spliced in HERE rather than appended, so the catalog's order is
-        // unchanged — road map 4's toll 2. `ticks` and `clipsProperty` are
-        // the two hoisted locals they read.
-        rows += audioTools(ticks: ticks, clipsProperty: clipsProperty)
+        // unchanged — road map 4's toll 2. `clipsProperty` is the hoisted
+        // local they read.
+        rows += audioTools(clipsProperty: clipsProperty)
         // lift_range, insert_time and close_gap are `AgentCatalog+Range.swift`'s,
         // spliced in HERE for the same reason (spec §11 #602's toll).
         rows += rangeTools(ticks: ticks, trackDescription: trackDescription)

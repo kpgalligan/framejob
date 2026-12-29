@@ -86,7 +86,7 @@ map 3's `record_screen` made it 75 and `recording_proof.py`'s, the handover
 is `rc_op_names` read through `AgentCatalog.opNames`, so it is the live
 core's op count and not a number typed here, and the twenty tools WITHOUT
 one are still named exactly), one undo step per edit with entering and leaving
-contributing none, `set_scope` in all its shapes, the seven refusals reached
+contributing none, `set_scope` in all its shapes, the refusals reached
 BY MESSAGE, the wide `Err` arm — the two invariants a view cannot see,
 which are the phase's most surprising contract and which nothing but a
 document at a cap can exercise — and, in section 9, the two things the APP
@@ -96,7 +96,7 @@ landing a result reports under `scope` and `document_ops`. Section 10 pins
 the documented limits, last, because a limit reads best after the behaviour
 it bounds.
 
-**Two of the seven refusals cannot be reached without a fixture, and that
+**Some of the refusals cannot be reached without a fixture, and that
 is a finding rather than a footnote.** `set_marker`, `remove_marker`,
 `relink_media` and `remove_media` are refused by the APP's own id readers
 before the core is asked anything, so a project with no markers and no media
@@ -228,14 +228,15 @@ APP_STATE_TOOLS = {
     "relay_captions",
 }
 
-# The eight ops `core/src/scope.rs` refuses inside a nest, and the sentence
-# it refuses them with: the road map's seven document-level ops, and
+# The ops with a tool that `core/src/scope.rs` refuses inside a nest, and the
+# sentence it refuses them with: the document-level ones, and
 # `add_adjustment_clip` (grading GR4a, spec §11 GR-6), which is refused but
 # not document-level. The message is the CORE's, and the app does not
-# rewrite it.
+# rewrite it. (`keep_range`, the twelfth, has no tool: CJ-50.)
 REFUSED_INSIDE = [
     "add_marker", "set_marker", "remove_marker", "set_canvas",
     "add_media", "relink_media", "remove_media", "add_adjustment_clip",
+    "set_media_color", "set_media_speech", "set_media_cursor",
 ]
 
 # `AgentServer+Render.swift`'s sentence, read the way six earlier scripts
@@ -641,12 +642,14 @@ def catalog_part(mcp):
           f"the injected property is a non-negative integer ({scope_property.get('type')}, "
           f"minimum {scope_property.get('minimum')})")
     for phrase, why in (
-            ("Eight ops have no meaning inside a nest",
+            ("no meaning inside a nest and refuse by name",
              "so a caller meets the refusal list before it trips over one"),
             ("still be refused for the whole DOCUMENT's sake",
              "so a caller meets the wide Err arm before it is surprised by one")):
         check(phrase in str(scope_property.get("description")),
               f"…and its description says \"{phrase}\" — {why}")
+    unnamed = [op for op in REFUSED_INSIDE if op not in str(scope_property.get("description"))]
+    check(not unnamed, f"…and names every tool the core refuses in there (#762): {unnamed}")
 
     set_scope = schemas.get("set_scope", {"properties": {}})
     check(set(set_scope["properties"]) == {"nest", "clip", "project"},
@@ -1281,7 +1284,7 @@ def refusal_part(mcp):
     # before the core is asked, so add_adjustment_clip names this one.
     inside_track = reported["nests"][0]["tracks"][0]["id"]
 
-    # All eight, each given arguments GOOD enough to reach the core. Four of
+    # All of them, each given arguments GOOD enough to reach the core. Four of
     # them are refused by the app's own id readers otherwise, and one by its
     # descriptor reader, which is why this fixture carries a marker, a media
     # in use and a media in nobody's use at all.
@@ -1294,20 +1297,23 @@ def refusal_part(mcp):
         "relink_media": {"media": media, "path": MEDIA, "scope": nest_id},
         "remove_media": {"media": spare, "scope": nest_id},
         "add_adjustment_clip": {"track": inside_track, "at": 0, "scope": nest_id},
+        "set_media_color": {"media": media, "color": None, "scope": nest_id},
+        "set_media_speech": {"media": media, "spans": [], "scope": nest_id},
+        "set_media_cursor": {"media": media, "cursor": None, "scope": nest_id},
     }
     check(sorted(refused) == sorted(REFUSED_INSIDE),
-          "the eight ops with no meaning inside a nest are the ones this section sends")
+          "the ops with no meaning inside a nest are the ones this section sends")
     for tool, args in refused.items():
         message = refusal(mcp, tool, args)
         check(message == f"{tool} has no meaning inside nest {nest_id}",
               f"{tool} inside a nest refuses with core/src/scope.rs's own sentence: "
               f"{message!r}")
     # The control for the whole group: the SAME call without a scope works,
-    # so the eight refusals above are the scope's doing and not eight
+    # so the refusals above are the scope's doing and not
     # arguments that were wrong anyway.
     check(refusal(mcp, "remove_media", {"media": spare}) is None,
-          "and remove_media of that same unused media, unscoped, applies — so what the "
-          "eight refuse is the scope and not the arguments")
+          "and remove_media of that same unused media, unscoped, applies — so what "
+          "they refuse is the scope and not the arguments")
     mcp.call_with("undo", {})
 
     # The order. `scope` decides which document the caller thinks it is
@@ -1854,7 +1860,7 @@ def main():
             frame_part, mcp)
     section("4 — one undo step per edit; entering and leaving are none", undo_part, mcp)
     section("5 — set_scope, in all its shapes", set_scope_part, mcp)
-    section("6 — the eight refusals, the order, and what an unscoped call still does",
+    section("6 — the refusals, the order, and what an unscoped call still does",
             refusal_part, mcp)
     section("7 — the wide Err arm: the caps and the depth, which a view cannot see",
             wide_err_part, mcp)

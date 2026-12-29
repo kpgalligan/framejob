@@ -122,8 +122,11 @@ extension AgentServer {
                     + "location is stored so the next move is followed automatically. A WebM or "
                     + "Matroska file is copied into a .mov first and recorded as the entry's new "
                     + "original (the result's original), and a file the opt-in ffmpeg step "
-                    + "converts is recorded the same way; any other file clears it. A relink "
-                    + "also clears the entry's cursor file (media.cursor). "
+                    + "converts is recorded the same way; any other file clears it. "
+                    + "The entry takes the cursor file beside the new movie (media.cursor) when "
+                    + "it fits that movie; otherwise it keeps the one it has while that file "
+                    + "still exists and the new movie has the same width and height, and is "
+                    + "cleared if not. "
                     + "get_project's missing_media names the entries that need this.",
                 [
                     "media": "Media id.",

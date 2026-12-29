@@ -206,7 +206,7 @@ extension MediaPane {
     /// well as the timeline, because that is the set `remove_media` refuses
     /// against and the set `with_clips: true` deletes. Filtering
     /// `snapshot.clips` here — what this line used to do — meant that media
-    /// used only inside a compound clip looked unused, went to the core as a
+    /// used only inside a nest looked unused, went to the core as a
     /// plain `remove_media`, came back refused, and reached the user as a
     /// beep with the alert never shown (`MediaUsage.swift`).
     func remove(_ media: UInt32) {

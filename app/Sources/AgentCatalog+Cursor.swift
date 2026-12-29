@@ -42,7 +42,7 @@ extension AgentServer {
                     + "and ramp), and each click and scroll also has q [qx, qy]: its position "
                     + "in the clip's region frame — an offset in source pixels from the center "
                     + "of the clip's cropped picture, the frame add_zoom_action's region "
-                    + "takes, so a region around a click is {x: qx, y: qy, w, h}. x and y are "
+                    + "takes, so a region around a click is {x: qx, y: qy, width, height}. x and y are "
                     + "the movie's own pixels from its top-left; size is [w, h]. clicks "
                     + "[{t, button (0 left, 1 right, 2 other), down (1 press, 0 release), "
                     + "count, x, y, q?}], scrolls [{t, x, y, dx, dy (points), q?}] (each a "

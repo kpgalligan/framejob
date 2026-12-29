@@ -37,15 +37,18 @@ protocol SecretStore {
     func remove() throws
 }
 
-/// Why a store could not be written, in a sentence the Settings window can
+/// Why a store could not be written or emptied, in a sentence the Settings window can
 /// show unchanged.
 enum SecretStoreError: LocalizedError, Equatable {
     case unwritable(String)
+    case unremovable(String)
 
     var errorDescription: String? {
         switch self {
         case .unwritable(let reason):
             return "The API key could not be saved: \(reason)"
+        case .unremovable(let reason):
+            return "The API key could not be removed: \(reason)"
         }
     }
 }
@@ -137,7 +140,7 @@ final class FileStore: SecretStore {
         do {
             try FileManager.default.removeItem(at: fileURL)
         } catch {
-            throw SecretStoreError.unwritable(error.localizedDescription)
+            throw SecretStoreError.unremovable(error.localizedDescription)
         }
     }
 

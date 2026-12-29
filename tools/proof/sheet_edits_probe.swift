@@ -355,7 +355,8 @@ row("G9") {
 // the clips with a caption a second after their start, `refused` those the service gave nothing.
 func landing(
     _ e: Editor, given: TranscribeSheetController.Scope = .all, heard: [UInt32], refused: [UInt32] = [],
-    replace: Bool = false, unkept: [UInt32] = [], _ under: () -> Void
+    replace: Bool = false, unkept: [UInt32] = [], report: CloudTranscriber.Report = CloudTranscriber.Report(),
+    _ under: () -> Void
 ) -> [String: Any] {
     guard let sheet = captionSheet(e) else { return ["failed": "no sheet"] }
     if replace {
@@ -382,7 +383,7 @@ func landing(
                 cues: cues,
                 problems: refused.map { CaptionLayout.Problem(tag: "clip \($0)", reason: "it was refused") },
                 clips: heard)),
-        report: CloudTranscriber.Report(), options: options)
+        report: report, options: options)
     let card = landedCard(e, sheet)
     if e.window.attachedSheet != nil { _ = press("stopClicked:", sheet) }
     _ = e.closed
@@ -480,6 +481,30 @@ row("G13") {
     out["refused"] = landing(e, heard: [e.clips[0]], refused: [e.clips[1]]) {
         e.edit(.delete(clips: [e.clips[0]]))
     }
+    return out
+}
+
+// No room for the captions after a run that owes a delete: the card says both (#766).
+row("G14") {
+    let e = Editor([file("A.mp4")], at: [0])
+    defer { e.end() }
+    let track = e.snapshot.tracks[0].id
+    var owes = CloudTranscriber.Report()
+    owes.uploaded = [
+        .init(
+            media: e.media[0], speechModelUsed: "universal-3-5-pro", languageCode: nil,
+            languageConfidence: nil, audioSeconds: 10, format: .flac, transcriptWritten: true,
+            stampWritten: true, remoteDeleted: false)
+    ]
+    e.doc.performGroupedEdit(
+        "Fill", (0..<(4096 - e.snapshot.clips.count)).map {
+            .addTextClip(track: track, at: T(20 + Double($0)), duration: T(0.5))
+        })
+    let filled = e.snapshot.clips.count
+    let media = e.snapshot.clips.first { $0.source.mediaID != nil }.map { [$0.id] } ?? []
+    var out = landing(e, heard: media, report: owes) {}
+    out["filled"] = filled
+    out["got"] = e.snapshot.clips.count
     return out
 }
 

@@ -73,7 +73,7 @@ final class AssemblyAIClient {
     static let maxKeyterms = 1000
 
     /// Why a call failed, in the order a person can act on them (§5c). The
-    /// first six carry 5c's sentences; the last four are this client's own.
+    /// first six carry 5c's sentences; the rest are this client's own.
     enum ClientError: LocalizedError, Equatable {
         case noNetwork
         case keyRefused(Int)
@@ -82,7 +82,9 @@ final class AssemblyAIClient {
         case server(Int)
         case transcript(String)
         case redirected(Int)
+        /// `poll`'s ceiling; one request with no answer is `unanswered` (#784).
         case timedOut
+        case unanswered
         case cancelled
         case malformed(String)
         case submissionUnresolved(authenticationStatus: Int?)
@@ -106,6 +108,8 @@ final class AssemblyAIClient {
                     + "does not follow: the API key would go to another host."
             case .timedOut:
                 return "AssemblyAI did not finish the transcript in the time allowed."
+            case .unanswered:
+                return "AssemblyAI did not answer in time."
             case .cancelled:
                 return "The transcription was cancelled."
             case .malformed(let what):

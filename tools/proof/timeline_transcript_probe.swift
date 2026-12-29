@@ -26,6 +26,8 @@
 //       the overlap rule.
 //   T10 paging: 2,001 words on distinct frames, two sharing the boundary
 //       frame, all on one tick; `frameFloor` at 30, 30000/1001 and 7 fps.
+//   T12 a damaged file's failure names it (#787); CONTROL: one with no sound
+//       is named by its own sentence, once.
 //   T11 the fill: two owners want one whole-file item, one releases, the
 //       other's run is stored as one run over the whole file; a third want
 //       is answered from the cache without recognising (the file untouched).
@@ -436,6 +438,51 @@ func fillRow() {
             + "\(stored2?.runs.count ?? 0) run(s) stored for e")
 }
 fillRow()
+
+// MARK: - T12 a file this Mac cannot read is named (spec §11 #787)
+
+func brokenRow() {
+    guard let speech, speechTicks > 0 else { return skip("T12", "no speech file was given") }
+    guard let language = Transcriber.defaultLanguage(in: Transcriber.languages()) else {
+        return skip("T12", "this Mac has no installed on-device speech model")
+    }
+    guard args.count > 5 else { return row("T12", false, "no broken files were given") }
+    let cache = work.appendingPathComponent("cache-broken", isDirectory: true)
+    try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+    func ended(_ path: String) -> String {
+        let url = URL(fileURLWithPath: path)
+        guard
+            let p = project(
+                media: [media(1, path: path, duration: speechTicks)], tracks: [track(10)],
+                clips: [clip(95, on: 10, at: 0, length: speechTicks, media: 1)]),
+            let record = p.snapshot.media(1),
+            let stamp = DeviceTranscriptCache.currentStamp(
+                record, url: url, language: language.identifier)
+        else { return "no fixture" }
+        let key = RecipeSource.shared.register()
+        RecipeSource.shared.set(p, for: key)
+        defer { RecipeSource.shared.unregister(key) }
+        let fill = TranscriptFill(key: key)
+        let owner = fill.newOwner()
+        fill.want(
+            owner: owner,
+            items: [
+                TranscriptFill.Item(
+                    media: 1, url: url, name: url.lastPathComponent, duration: speechTicks,
+                    stamp: stamp, cacheDir: cache, language: language, record: record)
+            ])
+        guard case .failed(let why)? = fill.wait(owner: owner)[1] else { return "it did not fail" }
+        return why
+    }
+    let broken = ended(args[4])
+    let silent = ended(args[5])
+    let want = "“broken.m4a” could not be transcribed: "
+    row("T12",
+        broken.hasPrefix(want) && broken.count > want.count
+            && silent == "“silent.mov” has no audio that could be read.",
+        "damaged → \"\(broken)\"; CONTROL no sound → \"\(silent)\"; speech \(speech.lastPathComponent)")
+}
+brokenRow()
 
 let answer = (try? JSONSerialization.data(withJSONObject: ["rows": rows], options: [.sortedKeys])) ?? Data()
 print(String(decoding: answer, as: UTF8.self))

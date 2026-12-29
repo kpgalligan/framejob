@@ -40,7 +40,7 @@ extension AssemblyAIClient {
         if let error = reply.error as? URLError {
             switch error.code {
             case .cancelled: return .cancelled
-            case .timedOut: return .timedOut
+            case .timedOut: return .unanswered
             default: return .noNetwork
             }
         }
@@ -306,7 +306,7 @@ extension AssemblyAIClient.ClientError {
     /// a retry after one costs a second upload for nothing.
     var isRetriable: Bool {
         switch self {
-        case .noNetwork, .server, .timedOut: return true
+        case .noNetwork, .server, .unanswered: return true
         default: return false
         }
     }
@@ -323,6 +323,7 @@ extension AssemblyAIClient.ClientError {
         case .transcript: return "transcript"
         case .redirected(let code): return "redirected(\(code))"
         case .timedOut: return "timedOut"
+        case .unanswered: return "unanswered"
         case .cancelled: return "cancelled"
         case .malformed: return "malformed"
         case .submissionUnresolved: return "submissionUnresolved"

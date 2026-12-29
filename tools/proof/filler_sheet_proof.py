@@ -7,12 +7,14 @@ re-transcribe's mirror `transcribe_for_fillers`, withheld from the assistant.
 
 Run it under `env -u RC_ASSEMBLYAI_KEY`: no row spends anything. The app rows'
 instance is given the dummy key `proof-key` against `assemblyai_fake.py`
-(`cloud_captions_proof.Instance`), T4's none at all; the probe presses no
-Transcribe button.
+(`cloud_captions_proof.Instance`), T4's none at all; the probe presses
+Transcribe in S9, S11 and S13 and calls the tool in S12, with the dummy key and
+against that stand-in.
 
 Probe rows (`filler_sheet_probe.swift`, copied in as `main.swift` and built with
 `swift_build.build()` over `swift_build.app_sources()` of `app/Sources`, or of
-a mutant's copy, run once with `media/speech.mov` as its argument under
+a mutant's copy, run once with `media/speech.mov`, the stand-in's address and
+its own folder as its arguments, under
 `tools/proof/work/filler-sheet/<tree|mutant-NAME>/`, killed at a 240 s wall; a
 missing `speech.mov` is a scored FAIL):
   S0  the probe builds (a build failure is this row's scored FAIL).
@@ -38,6 +40,25 @@ missing `speech.mov` is a scored FAIL):
   S7  S1's input needing the media, keyed: Remove and Transcribe on; after
       `runStarted(media:)` Remove is off, `runningMedia` is the media, and the
       row's button reads "Stop", enabled.
+  S8  (#788) `runEnded` with a report: a delete still owed, a refused transcript's by hand beside
+      the run's error on its own line, a fallback model, each in the note; an edit under the sheet
+      keeps it, and so does a press that starts no run. A run held by an owed delete says so once.
+      CONTROLS: an empty report leaves the note empty; a cancelled one still says it was cancelled.
+  S9  (#788) Transcribe pressed, the stand-in refusing every DELETE: the file leaves the list, the
+      note says it will be retried; and with the transcripts folder read-only the row stays and
+      the note gives the dashboard's sentence and "could not be kept".
+  S10 (#788) a run that did not fail and leaves its file listed says why, once: not carried, changed
+      meanwhile, removed, or the report's own line; the line goes when its cause does. A Stop once
+      the transcript was fetched counts as fetched. CONTROL: an earlier one says only cancelled.
+  S11 (#789) Transcribe pressed on a file of one "um": "1 cut", no row, no note; of no words: "No
+      cuts", no row, no note. CONTROL: a refused key stays on the list with its sentence.
+  S12 (#788) `transcribe_for_fillers` in this process, the document saved elsewhere while it runs:
+      `ready` true, no note, and `FillerDetector` reads the transcript in the new package; its file
+      relinked meanwhile, the media removed, its file gone, the project closed unsaved, or the new
+      package keeping nothing:
+      `ready` false, and the note says which.
+  S13 (#788) the sheet's own run, the project saved meanwhile where nothing can be kept: the row
+      stays and the note says the transcript could not be kept.
 
 App rows (the app `proof_app` chooses — Debug by default, `RC_PROOF_APP=release`
 for the record — through `cloud_captions_proof.Instance`/`Session` and the fake
@@ -60,6 +81,9 @@ serving `cloud_captions_proof.DISFLUENT_WORDS`):
   T6  a never-transcribed session: the dump shows the media's name,
       "Transcribe", the cloud-only note and "deleted from AssemblyAI once the
       words have been read back"; then `cancel_sheet`.
+  T7  (#789) a file whose one word is "um": `ready` true, `uploaded` [m], and `detect_fillers` finds
+      it; a second call sends nothing. No words at all: `ready` true and nothing to cut. CONTROL: a
+      refused key is still the tool's error.
 
 Mutants (`--mutant`, probe rows only), each anchor asserted to occur once:
   options-drop-request     `marker?.speakerLabels ?? false` → `false` (S4)
@@ -71,6 +95,17 @@ Mutants (`--mutant`, probe rows only), each anchor asserted to occur once:
   remove-live-during-run   `&& runningMedia == nil` removed from it (S7)
   transcribe-without-key   the rows' credential gate removed (S3)
   not-withheld             the table row's tool name changed (S6)
+  report-dropped           the sheet's run passes no report on (S9)
+  still-listed-unsaid      `runEnded` never says why a file is still listed (S10)
+  late-stop-is-a-cancel    a Stop is a failure even once the transcript was fetched (S10, S11)
+  closed-project-ready     the tool never asks whether the project is still open (S12)
+  why-outlives-its-cause   the reason stays when the file can be read after all (S10)
+  no-words-a-failure       `failure` hands every error back (S11)
+  tool-carries-nothing     the tool leaves its transcript in the folder the run began in (S12)
+  ready-by-the-old-file    the tool judges `ready` by the file the run read (S12)
+  sheet-carry-ignored      the sheet takes a failed carry for a kept one (S13)
+  tool-carry-ignored       the tool does (S12)
+  press-wipes-the-run      a press that starts no run clears what the last one said (S8)
 
 Exit: a plain run exits 0 iff every row passed, else 1. A `--mutant` run
 exits 0 when every row the mutant names failed (caught), 1 when one passed
@@ -93,8 +128,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/filler-sheet"
 PROBE = ROOT / "tools/proof/filler_sheet_probe.swift"
 SPEECH = ROOT / "tools/proof/media/speech.mov"
-PROBE_ROWS = ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"]
-APP_ROWS = ["T0", "T1", "T2", "T3", "T4", "T5", "T6"]
+PROBE_ROWS = ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13"]
+APP_ROWS = ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7"]
 ROWS = PROBE_ROWS + APP_ROWS
 WALL = 240
 SEC = 600_000
@@ -103,6 +138,7 @@ FT = "FillerTranscription.swift"
 FS = "FillerSheetController.swift"
 FX = "FillerSheetController+Transcribe.swift"
 AT = "AssistantToolTable.swift"
+AF = "AgentServer+Fillers.swift"
 ENABLE = "isEnabled = !outcome.spans.isEmpty && runningMedia == nil"
 # name: (the rows it must fail, [(file, before, after), ...])
 MUTANTS = {
@@ -117,6 +153,23 @@ MUTANTS = {
                                          "idle && runnable")]),
     "not-withheld": (["S6"], [(AT, 'tool: "transcribe_for_fillers", rule: .withheld',
                                'tool: "transcribe_for_fillers_kept", rule: .withheld')]),
+    "report-dropped": (["S9"], [(FX, "error: failed, report: run.report, carried",
+                                 "error: failed, carried")]),
+    "still-listed-unsaid": (["S10"], [(FS, "                    unread = (media, false, why)\n", "                    _ = why\n")]),
+    "tool-carries-nothing": (["S12"], [(AF, "            if !ran.uploaded.isEmpty {", "            if false {")]),
+    "ready-by-the-old-file": (["S12"], [(AF, "let url = document.mediaURLs()[context.media]\n",
+                                         "let url = Optional(context.jobs[0].source)\n")]),
+    "sheet-carry-ignored": (["S13"], [(FX, "report: run.report, carried: carried)",
+                                       "report: run.report, carried: carried || true)")]),
+    "tool-carry-ignored": (["S12"], [(AF, "                        carried: carried)",
+                                      "                        carried: carried || true)")]),
+    "press-wipes-the-run": (["S8"], [(FS, "if let runSaid { notes", "if let runSaid, lastError == nil { notes")]),
+    "no-words-a-failure": (["S11"], [(FT, "case .nothingRecognized: return nil", "case .nothingRecognized: return error")]),
+    "late-stop-is-a-cancel": (["S10", "S11"], [
+        (FT, "        case .cancelled where report.uploaded.contains { $0.media == media }: return nil\n", "")]),
+    "closed-project-ready": (["S12"], [(AF, "let closed = document.fileURL == nil\n",
+                                        "let closed = false && document.fileURL == nil\n")]),
+    "why-outlives-its-cause": (["S10"], [(FS, "gone : input.needsTranscript.contains(unread.media)", "gone : true")]),
 }
 
 CLOUD_ONLY = ("Filler words are found only in an AssemblyAI transcript made with filler words — "
@@ -154,15 +207,21 @@ def mutate(name, dest):
 
 def probe(binary, here):
     """The rows the probe answered, or None and why."""
+    import cloud_captions_probe
     try:
-        result = subprocess.run([str(binary), str(SPEECH)], capture_output=True, text=True,
-                                timeout=WALL, cwd=here)
+        with cloud_captions_probe.Fake("filler-sheet-probe-" + here.name) as fake:
+            result = subprocess.run(
+                [str(binary), str(SPEECH), fake.base, str(here), "-RCAssemblyAIEndpoint", fake.base],
+                capture_output=True, text=True, timeout=WALL, cwd=here,
+                env={**os.environ, "RC_ASSEMBLYAI_KEY": "proof-key",
+                     "CFFIXED_USER_HOME": str(here / "home")})
     except subprocess.TimeoutExpired:
         return None, f"no answer within {WALL} s"
     (here / "stderr.txt").write_text(result.stderr)
     try:
-        return json.loads(result.stdout)["rows"], None
-    except (ValueError, KeyError):
+        # The client logs each request on stdout before it.
+        return json.loads(result.stdout.splitlines()[-1])["rows"], None
+    except (ValueError, KeyError, IndexError):
         return None, f"no answer (exit {result.returncode}): {result.stderr[-300:]}"
 
 
@@ -341,16 +400,21 @@ def app_rows(results, wanted, binary, speech):
             run("T3", t3)
 
             def t5():
+                import time
                 session = state.get("t1")
                 if session is None:
                     return False, "T1's session is not available"
                 session.op("set_selection", clips=[])
-                first = timeline_png(session, "before")
+                # Not before its thumbnails have landed: the same picture three times running.
+                shots = [timeline_png(session, "before")]
+                while (len(shots) < 3 or len(set(shots[-3:])) > 1) and len(shots) < 30:
+                    time.sleep(0.5)
+                    shots.append(timeline_png(session, "before"))
+                first = shots[-1]
                 open_sheet(session)
                 texts = sheet_texts(session, "T5")
                 up = timeline_png(session, "up")
                 session.op("cancel_sheet")
-                import time
                 end = time.monotonic() + 5
                 down = timeline_png(session, "down")
                 while down != first and time.monotonic() < end:
@@ -382,6 +446,43 @@ def app_rows(results, wanted, binary, speech):
                 finally:
                     close(session)
             run("T6", t6)
+
+            def one(name, **given):
+                cloud.scenario(fake, **given)
+                session = cloud.Session(instance, name)
+                media = session.media_of(speech)
+                session.add(media, at=0, duration=5 * SEC)
+                session.save()
+                return session, media
+
+            def t7():
+                um = [{"text": "um", "start": 700, "end": 900, "confidence": 0.9, "speaker": None}]
+                seen = []
+                for name, given in (("um", um), ("none", [])):
+                    session, media = one(f"filler-sheet-T7-{name}", words=given)
+                    try:
+                        answer = session.op("transcribe_for_fillers", media=media)
+                        found = session.op("detect_fillers")
+                        mark = len(fake.log()["requests"])
+                        again = session.op("transcribe_for_fillers", media=media)
+                        sent = cloud.submits({"requests": fake.log()["requests"][mark:]})
+                        seen.append((answer.get("ready"), answer.get("uploaded") == [media],
+                                     "note" in answer, found.get("needs_transcript"),
+                                     len(found.get("ranges")), again.get("ready"), len(sent)))
+                    finally:
+                        close(session)
+                session, media = one("filler-sheet-T7-401", words=um, fail=[
+                    {"route": "upload", "status": 401, "times": -1}])
+                try:
+                    refused = session.error("transcribe_for_fillers", media=media)
+                finally:
+                    close(session)
+                return (seen == [(True, True, False, [], 1, True, 0), (True, True, False, [], 0, True, 0)]
+                        and refused is not None and "AssemblyAI refused the API key" in refused,
+                        f"(ready, uploaded, a note, needs, ranges, ready again, submits again) "
+                        f"{seen}; CONTROL a refused key → {refused!r}")
+            run("T7", t7)
+
         finally:
             instance.stop()
 

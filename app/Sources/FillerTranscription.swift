@@ -50,6 +50,38 @@ enum FillerTranscription {
         return Transcriber.jobs(for: clips, in: snapshot, urls: urls, maps: maps).jobs
     }
 
+    /// What a run's error is to a filler run: the transcript was asked for, not
+    /// captions, so one with no words, or none but fillers, is no failure (spec
+    /// §11 #789), nor is a Stop that came once `media`'s was fetched. A file
+    /// that could not be read or sent throws another error.
+    static func failure(
+        _ error: (any Error)?, media: UInt32, report: CloudTranscriber.Report
+    ) -> (any Error)? {
+        switch error as? Transcriber.TranscribeError {
+        case .nothingRecognized: return nil
+        case .cancelled where report.uploaded.contains { $0.media == media }: return nil
+        default: return error
+        }
+    }
+
+    static func removed(_ name: String) -> String {
+        "\(name) was removed from the project during the run."
+    }
+
+    /// Why `media`, called `name`, still has no transcript to read fillers from
+    /// after a run that did not fail, or nil when `report` says it already
+    /// (spec §11 #788). `carried` is `MediaTranscript.carry`'s answer.
+    static func unread(
+        _ media: UInt32, name: String, report: CloudTranscriber.Report, carried: Bool
+    ) -> String? {
+        guard report.uploaded.contains(where: { $0.media == media && $0.stampWritten }) else {
+            return nil
+        }
+        guard carried else { return CloudTranscriber.Report.notKept(name) }
+        return "The file or its transcript changed during the run, so the filler words of "
+            + "\(name) cannot be read."
+    }
+
     /// What one press would upload and cost, by `CloudEstimate`'s own rules
     /// over the same request the run sends; nil when there is nothing to run.
     static func estimate(

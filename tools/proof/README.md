@@ -2663,9 +2663,9 @@ scope is open.
 Four sections. **The envelope**: an unscoped op writes no `scope` key at all
 rather than an explicit null, which is what keeps every op a project that
 never enters a nest sends byte for byte what it was; `scoped(40)` adds it and
-changes nothing else; `scoped(nil)` is the identity; and exactly the seven ops
-`core/src/scope.rs` refuses inside a nest are the seven this side sends
-unscoped. **The handle** (`rc_project_scoped` through `ReelProject.scoped`):
+changes nothing else; `scoped(nil)` is the identity; and exactly the ops
+`core/src/scope.rs` refuses inside a nest, `add_adjustment_clip` aside, are the
+ones this side sends unscoped. **The handle** (`rc_project_scoped` through `ReelProject.scoped`):
 its clips and tracks are the nest's with the nest clip that shows it absent,
 its canvas is the nest's frozen size at the DOCUMENT's rate, it has no markers
 where the document has one, its duration is measured from the nest's own zero,
@@ -5663,7 +5663,8 @@ fresh cache for each run.
 - **DR1**: the upload's reply dripped at 100 ms a byte. The run completes, in
   at least 6.0 s, and the fake confirms the whole drip.
 - **DR0**: the CONTROL, a 12 s `stall` on the upload. The run fails with
-  `AssemblyAI did not finish the transcript in the time allowed.` in under
+  `AssemblyAI did not answer in time.` (#784; before it, the sentence of a
+  transcript that did not finish) in under
   8.0 s.
 
 Measured:
@@ -23058,7 +23059,7 @@ by name.
 "um," and "Uh" previews the same `sampleWords()` and the same PNG, byte for
 byte, as the same transcript without them.
 
-## Cut by transcript CT-2 — `detect_fillers` and the cut (`fillers_proof.py` P0–P9, M0–M6 and eight mutants; `fillers_probe.swift`; spec §11 TR-4, TR-7, TR-9)
+## Cut by transcript CT-2 — `detect_fillers` and the cut (`fillers_proof.py` P0–P9, M0–M6 and nine mutants; `fillers_probe.swift`; spec §11 TR-4, TR-7, TR-9)
 
 **What it proves.** `FillerDetector` turns a clip's cached cloud filler words,
 read only from a transcript whose marker serves `.fillers` (TR-7), into project
@@ -23141,7 +23142,7 @@ env -u RC_ASSEMBLYAI_KEY python3 tools/proof/fillers_proof.py --mutant NAME   # 
 thirty-four app-state tools; `assistant_prompt_proof.py --probe` F4 finds it in
 `searchTopics`' audio row.
 
-## Cut by transcript CT-3 — Clip ▸ Remove Filler Words… and `transcribe_for_fillers` (`filler_sheet_proof.py` S0–S7, T0–T6 and nine mutants; `filler_sheet_probe.swift`; spec §11 TR-7, TR-10)
+## Cut by transcript CT-3 — Clip ▸ Remove Filler Words… and `transcribe_for_fillers` (`filler_sheet_proof.py` S0–S13, T0–T7 and twenty mutants; `filler_sheet_probe.swift`; spec §11 TR-7, TR-10)
 
 **What it proves.** `FillerSheetController` shows `detect_fillers`' answer
 (`FillerDetector.read(from:clips: nil)`) as a count, washes the same spans onto
@@ -23162,7 +23163,7 @@ instruments' lock. Run every command under `env -u RC_ASSEMBLYAI_KEY`.
 
 ```sh
 python3 tools/proof/swift_build.py typecheck tools/proof/filler_sheet_probe.swift
-python3 tools/proof/filler_sheet_proof.py --only S0,S1,S2,S3,S4,S5,S6,S7   # no app
+python3 tools/proof/filler_sheet_proof.py --only S0,S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11,S12,S13   # no app
 make app-debug && env -u RC_ASSEMBLYAI_KEY python3 tools/proof/filler_sheet_proof.py
 RC_PROOF_APP=release env -u RC_ASSEMBLYAI_KEY python3 tools/proof/filler_sheet_proof.py   # the record
 python3 tools/proof/filler_sheet_proof.py --mutant NAME   # exit 0 = caught
@@ -23171,7 +23172,9 @@ python3 tools/proof/filler_sheet_proof.py --mutant NAME   # exit 0 = caught
 **The probe rows**, `filler_sheet_probe.swift` copied in as `main.swift` over
 `swift_build.app_sources()` and run with `speech.mov` as its argument (a build
 failure is S0's FAIL). Every sheet gets a `MemoryStore`, an in-memory
-`MemoryDefaults` and an explicit environment; no row presses Transcribe.
+`MemoryDefaults` and an explicit environment. S9, S11 and S13 press Transcribe
+and S12 calls the tool, against the stand-in; the docstring has S8 to S13 (#788,
+#789).
 - **S1** one `speech.mov` clip and a hand-built `Input` with "um" and "uh" as
   two runs: "2 cuts · removes 00:00:00:18", Remove on, the wash equals
   `outcome.spans`, no rows.
@@ -29481,7 +29484,7 @@ make app-debug && python3 tools/proof/cu5_proof.py [--only M1,M4] [--app PATH]
 
 The recorded runs are in `designs/creator-jobs.md`'s CU5 record.
 
-## Road map "creator-jobs" TX1 — the timeline transcript (`timeline_transcript_proof.py` T1–T11, G0–G1, P1–P13, C1; eight mutants; `transcript_spike/` TX-S1; `core/tests/plan_instances.rs`; spec §11 TX-10…TX-14)
+## Road map "creator-jobs" TX1 — the timeline transcript (`timeline_transcript_proof.py` T1–T12, G0–G1, P1–P13, C1; ten mutants; `transcript_spike/` TX-S1; `core/tests/plan_instances.rs`; spec §11 TX-10…TX-14)
 
 ```sh
 python3 tools/proof/transcript_spike/fill_spike.py --part short|long|windows|owner|verdict
@@ -34920,7 +34923,7 @@ every block, with the fix off: 7 of 30 pauses wrong at ×0.25 and ×0.5; with it
 and without the change: `media_less_playback_probe.py` 19/32 and `playback_prefetch_proof.py` 12 to 14
 of 15 (#836). `make gate` PASS.
 
-## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-four mutants; spec §11 #832)
+## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-five mutants; spec §11 #832, #766)
 
 A probe over the real sheets and real documents, no app and no key, in six processes at the same time.
 Most rows ask one question: does a sheet that was up through an edit say, or place, what a sheet opened
@@ -35013,3 +35016,33 @@ too, or for want of a file or a grant this Mac has not (#842): `phase8_proof.py`
 `clip_catalog_proof.py` 23/24, `stage3d_proof.py` 66/69, `cursor_proof.py` 7/8, `hdr_proof.py` 66/78, and
 `ai_docs_b2_proof.py`, whose rows that need `lldb` did not run; its others pass, S1 only on a run by
 itself. #841 was shown on a reversed clip; its cut-out half was read, not run. `make gate` PASS.
+
+## What the app and its tools say — the docs audit's second batch (`tool_text_proof.py`, and rows of eight older proofs; twenty-seven mutants; spec §11 #766, #788, #789, #790, #784, #785, #787, #767, #762, #763, #757, #792)
+
+`tool_text_proof.py` reads `tools/list` from an instance of its own and tries what each corrected sentence
+says; its docstring lists the rows. No network and no key. The rest are rows where their subject already was:
+
+| Issue | Rows |
+|---|---|
+| #766 | `cloud_captions_proof.py` row B's two for captions with no room; `sheet_edits_proof.py` G14 |
+| #788, #789 | `filler_sheet_proof.py` S8 to S13, T7 |
+| #790 | `fillers_proof.py` P9, M6 |
+| #784, #785 | `cloud_captions_probe.py` DR0, sections 15 and 18 |
+| #787 | `timeline_transcript_proof.py` T12 |
+| #767, #762, #763 | `tool_text_proof.py`; `phase9_proof.py`, and `phase9_probe.py`, which holds Swift's list of document-level ops against `core/src/scope.rs` |
+
+- **The server answers one call at a time**, so a change made during a tool's run can't be made by another
+  client. S12 calls the tool in its own process, on a thread, and edits the document on main.
+- **T5 waits for the timeline's thumbnails.** Its first picture could be taken before one had landed.
+- **#757 and #792** are one string each, read and not proved.
+
+Recorded 2026-12-28 on Release: `tool_text_proof.py` 11/11 (1/11 on the app before the change),
+`filler_sheet_proof.py` 22/22, `timeline_transcript_proof.py` 34/34, `phase9_proof.py` 262/262,
+`phase9_probe.py` 49/49, `op_argument_proof.py` 210/210, `keys_proof.py` 11/11, `cursor_layer_proof.py`
+30/30, `docs_bugs_c2_proof.py` 39/39, `c4` 41/41, `sound_timing_proof.py` 36/36, `input_fixes_proof.py`
+24/24, `filler_words_proof.py` 10/10, `transcript_tab_proof.py` 26/26, `transcript_find_proof.py` 27/27,
+`word_looks_sheet_proof.py` 9/9, `phase5_proof.py` 90/90; `sheet_edits_proof.py` 36/37, its T1 only on a
+run by itself. Red without the change too: `fillers_proof.py` 16/17 (M4, #833), `cloud_captions_proof.py`
+221/223 (row 2's decodes, `row_fl`), `transcript_cut_proof.py` 24/25 (C1), `transcript_proof.py` 22/23 on
+one run and 23/23 on another (G3, M4's cause), and two rows of `cloud_captions_probe.py` section 18
+(`project.yml`'s blocks, the pane's height). The twenty-seven mutants CAUGHT. `make gate` PASS.

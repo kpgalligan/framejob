@@ -2296,6 +2296,19 @@ func chromeSettings(_ request: [String: Any]) -> [String: Any] {
     answer["exposed"] = exposedText(controller)
     answer["windowTitleAfterSave"] = controller.window?.title ?? "<nil>"
 
+    // A folder that takes no change: Remove and Save each say which failed (#785).
+    let whole = (try? FileManager.default.attributesOfItem(atPath: folder.path))?[.posixPermissions]
+    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+    controller.removeClicked(nil)
+    answer["stuckStatus"] = controller.statusLabel.stringValue
+    answer["stuckExists"] = FileManager.default.fileExists(atPath: file.path)
+    answer["stuckPlaceholder"] = controller.keyField.placeholderString ?? "<nil>"
+    controller.keyField.stringValue = key
+    controller.saveClicked(nil)
+    answer["stuckSave"] = controller.statusLabel.stringValue
+    try? FileManager.default.setAttributes(
+        [.posixPermissions: whole ?? 0o700], ofItemAtPath: folder.path)
+
     controller.removeClicked(nil)
     answer["removedExists"] = FileManager.default.fileExists(atPath: file.path)
     answer["removedStatus"] = controller.statusLabel.stringValue
@@ -3817,6 +3830,21 @@ def section_client(binary, sources):
     check("15: the poll ceiling ends the media as `timedOut`, with a DELETE last",
           ceiling.get("error") == "timedOut" and log and log[-1] == "delete",
           f"got {ceiling.get('error')!r}, log {log!r}")
+
+    # One request that got no answer is not a transcript that did not finish (#784).
+    check("15: and that is the one that says the transcript did not finish",
+          ceiling.get("message") == "AssemblyAI did not finish the transcript in the time allowed.",
+          f"got {ceiling.get('message')!r}")
+    silent = {"verify": 1, "upload": 2, "poll": 4}
+    for route, times in silent.items():
+        row = call(f"unanswered-{route}", {
+            "call": route, "tuning": FAST,
+            "steps": [{"route": route, "timeout": True}] * times}) or {}
+        log = routes(row.get("log", []))
+        check(f"15: {route} with no answer {times} time(s) is `unanswered`, in its own sentence",
+              row.get("error") == "unanswered" and row.get("message") == DRIP_SENTENCE
+              and log.count(route) == times and (route != "poll" or log[-1] == "delete"),
+              f"got {row.get('error')!r}, {row.get('message')!r}, log {log!r}")
 
     # Every §5c status.
     statuses = [
@@ -6404,7 +6432,7 @@ def section_run(binary, sources):
 # run's.
 DRIP_TUNING = {"pollInterval": 0.2, "retryBackoff": 0.05, "requestTimeout": 1.5,
                "pollCeilingFloor": 60, "deleteTimeout": 5, "uploadRetries": 0}
-DRIP_SENTENCE = "AssemblyAI did not finish the transcript in the time allowed."
+DRIP_SENTENCE = "AssemblyAI did not answer in time."
 
 
 def section_drip(binary, sources):
@@ -7398,6 +7426,14 @@ def section_chrome(binary, sources):
                   any("Transcription" == text for text in exposed)
                   and any("AssemblyAI" in text for text in exposed),
                   f"got {exposed!r}")
+            check("18: a Remove that fails says so, and the key stays (#785)",
+                  settings.get("stuckStatus", "").startswith("The API key could not be removed: ")
+                  and settings.get("stuckExists") is True
+                  and settings.get("stuckPlaceholder") == settings.get("savedPlaceholder"),
+                  f"got {settings.get('stuckStatus')!r}, {settings.get('stuckExists')!r}")
+            check("18: CONTROL — a Save into that folder still could not be saved",
+                  settings.get("stuckSave", "").startswith("The API key could not be saved: "),
+                  f"got {settings.get('stuckSave')!r}")
             check("18: Remove leaves nothing behind and says `Key removed.`",
                   settings.get("removedExists") is False
                   and settings.get("removedStatus") == "Key removed."
@@ -8419,6 +8455,21 @@ MUTANTS = {
         '            }\n',
         '',
         'Z12 — the poll ceiling removed'),
+    "unanswered-says-unfinished": (
+        "AssemblyAIClient+Session.swift",
+        "            case .timedOut: return .unanswered\n",
+        "            case .timedOut: return .timedOut\n",
+        "a request with no answer said to be an unfinished transcript (#784, section 15)"),
+    "unanswered-submit-not-recovered": (
+        "AssemblyAIClient+Submission.swift",
+        "case .noNetwork, .unanswered, .server, .malformed:",
+        "case .noNetwork, .server, .malformed:",
+        "a submit with no answer never looked for (R6-14's timeout row, #784)"),
+    "removal-said-as-a-save": (
+        "SecretStore.swift",
+        "throw SecretStoreError.unremovable(error.localizedDescription)",
+        "throw SecretStoreError.unwritable(error.localizedDescription)",
+        "a Remove that failed says the key could not be saved (#785, section 18)"),
     "any-id-on-the-wire": (
         "AssemblyAIClient.swift",
         "        guard isSendableIdentifier(id) else {\n"

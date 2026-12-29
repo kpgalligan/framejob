@@ -225,6 +225,9 @@ final class TranscriptFill: @unchecked Sendable {
                 progress: { [weak self] reached in self?.heard(item.media, reached / seconds) })
         } catch Transcriber.TranscribeError.cancelled {
             return .cancelled
+        } catch Transcriber.TranscribeError.failed(let reason) {
+            // The other errors name the file, or are about the language (#787).
+            return .failed("“\(item.name)” could not be transcribed: \(reason)")
         } catch {
             return .failed(error.localizedDescription)
         }

@@ -26,7 +26,7 @@ pub(crate) fn check_typed(value: &Value) -> Result<(), String> {
     if let Some(Value::Object(typed)) = typed {
         if let Some(key) = typed.keys().find(|key| key.as_str() != "t") {
             return Err(format!(
-                "keys.typed holds a typed key's time only; \"{key}\" is refused (spec §11 CU-7)"
+                "keys.typed holds a typed key's time only; \"{key}\" is refused"
             ));
         }
     }
@@ -179,7 +179,7 @@ pub(crate) fn check(file: &CursorFile) -> Result<(), String> {
 
     for (i, keys) in sc.keys.iter().enumerate() {
         shortcut(keys).map_err(|why| {
-            format!("keys.shortcut.keys[{i}] \"{keys}\" is not a shortcut: {why} (spec §11 CU-7)")
+            format!("keys.shortcut.keys[{i}] \"{keys}\" is not a shortcut: {why}")
         })?;
     }
     Ok(())

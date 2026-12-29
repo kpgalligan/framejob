@@ -4007,7 +4007,8 @@ free.
   `MediaTranscript.project` (internal for this) and snapped inward to frames;
   a candidate is dropped whole — never trimmed — when too short, over a
   neighbour's word, or across a nest or a transition, and a clip on a locked
-  track gives none (`onUnlockedTracks`). The cut is the caller's
+  track gives none (`onUnlockedTracks`, which reports only one that
+  `Transcriber.playsSpeech`, §11 #790). The cut is the caller's
   `ripple_delete_ranges`. `AgentServer+Fillers.swift` also holds
   `transcribe_for_fillers` (TR-10, AI-7 as amended: off the main thread and
   withheld from the assistant on every call).
@@ -4023,10 +4024,12 @@ free.
   (`uploadHint`: where the audio goes, its region, deleted once read back), the
   estimate line and a Transcribe button per media; while a run is going Remove
   is off (`runningMedia`), the running row reads Stop, and a run that ends
-  after the sheet is gone (`tornDown`) never puts the wash back.
+  after the sheet is gone (`tornDown`) never puts the wash back. `runEnded`
+  puts the run's report in the note, in Generate Captions' lines (§11 #788).
   `FillerTranscription` is the ONE request a press sends (the media's earlier
   language, speakers and vocabulary from its marker, the shipped models,
   `disfluencies` and `refresh` true), its jobs and its `CloudEstimate` line,
+  and what the run's end means (`failure`, `unread`, §11 #788, #789),
   shared by the sheet and `transcribe_for_fillers`.
 - `AudioNormalize.swift` (+`Loudness`) · `ClipLoudness.swift` ·
   `StepLoudness.swift` · `AudioLimiterModel.swift` · `NormalizeChoice.swift`

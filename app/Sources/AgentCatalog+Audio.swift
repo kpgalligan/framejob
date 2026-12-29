@@ -17,13 +17,13 @@ import Foundation
 /// rows came here whole, in their existing order, with their bodies
 /// untouched, and are spliced back in at the SAME point in the catalog's
 /// array — between `ripple_delete_ranges` and `lift_range` — so `tools/list`
-/// is byte-identical before and after the cut. `ticks` and `clipsProperty`
-/// are the two hoisted locals these rows read; both arrive as arguments
-/// rather than a second spelling here.
+/// is byte-identical before and after the cut. `clipsProperty` is the one
+/// hoisted local these rows read; it arrives as an argument rather than a
+/// second spelling here.
 extension AgentServer {
 
     /// The audio rows of `catalogJSON()`'s array, in their order.
-    func audioTools(ticks: String, clipsProperty: [String: Any]) -> [[String: Any]] {
+    func audioTools(clipsProperty: [String: Any]) -> [[String: Any]] {
         // sync_audio's speech floor and placement radius, in seconds, from
         // the constants, as `AudioSync.rule(_:)` prints the radius.
         func seconds(_ frames: Int) -> Double {
@@ -106,15 +106,16 @@ extension AgentServer {
                     "min_length": [
                         "type": "integer", "minimum": 0,
                         "maximum": AgentServer.durationCeiling,
-                        "description": "The shortest quiet run worth cutting, \(ticks) "
-                            + "Default 0.5 s (300000). From 0 to "
+                        "description": "The shortest quiet run worth cutting, in TICKS — 600000 "
+                            + "per second — used exactly as sent. Default 0.5 s (300000). From 0 to "
                             + "\(AgentServer.durationCeiling).",
                     ],
                     "padding": [
                         "type": "integer", "minimum": 0,
                         "maximum": AgentServer.durationCeiling,
-                        "description": "Left at each end of every candidate, \(ticks) "
-                            + "Default 0.1 s (60000). From 0 to "
+                        "description": "Left at each end of every candidate, in TICKS — 600000 "
+                            + "per second — used exactly as sent; only the finished ranges "
+                            + "snap to the frame grid. Default 0.1 s (60000). From 0 to "
                             + "\(AgentServer.durationCeiling).",
                     ],
                 ]),
@@ -450,18 +451,18 @@ extension AgentServer {
                     + "them as ranges, changing nothing — the read half of Clip ▸ Remove Filler "
                     + "Words…: feed ranges to ripple_delete_ranges to cut them in one undo "
                     + "step, as that sheet's Remove does. It reads only a cached AssemblyAI "
-                    + "transcript that asked for filler words (spec §11 TR-7), never "
+                    + "transcript that asked for filler words, never "
                     + "the network. Each run of consecutive fillers is widened outward to the "
                     + "32 ms Silero grid but never into the words beside it, then its edges "
-                    + "snap inward to the frame grid (TR-9). A filler is dropped whole, and "
+                    + "snap inward to the frame grid. A filler is dropped whole, and "
                     + "named under dropped with the reason, when it is too short once on both "
                     + "grids, when it overlaps a word of another clip on any unlocked track "
                     + "(the ripple cuts every unlocked track, in scope or not), when it crosses "
                     + "a nest clip, and when it reaches an overlap between two clips on one "
                     + "unlocked track, with a stored transition or without one, or the area "
                     + "around it, as wide again as the overlap on each side. fillers lists each "
-                    + "kept run with its clip, words and range; ranges merges them. A clip on a "
-                    + "locked track is not read and is named under locked, since "
+                    + "kept run with its clip, words and range; ranges merges them. A clip that "
+                    + "plays speech on a locked track is not read and is named under locked, since "
                     + "ripple_delete_ranges neither cuts nor moves a locked track. Media with "
                     + "no such transcript are named under needs_transcript: "
                     + "transcribe_for_fillers makes one for a media (a paid upload).",
@@ -485,7 +486,8 @@ extension AgentServer {
                     + "adds filler words, and always uploads again (a paid upload), even over a "
                     + "transcript that is current for captions. It only writes the media's "
                     + "transcript cache: no caption is placed and no undo step is made. The "
-                    + "answer has ready (whether detect_fillers can now read the media), "
+                    + "answer has ready (whether detect_fillers can now read the media; true as "
+                    + "well for one with no words, or none but fillers), "
                     + "uploaded, cached, audio_seconds, engine, language and, when there is "
                     + "something to say, note. A media that already has a transcript made with "
                     + "filler words makes no request and answers ready true, uploaded []. "

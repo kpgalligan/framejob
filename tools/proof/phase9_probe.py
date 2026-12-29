@@ -40,6 +40,8 @@ Run it from anywhere; it needs no port and no window server grant:
 
 import json
 import os
+from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -108,10 +110,11 @@ answer["scopedNil"] = plain.scoped(nil).json
 answer["documentLevel"] = [
     "add_marker", "set_marker", "remove_marker", "set_canvas", "add_media",
     "relink_media", "remove_media", "add_clip", "trim_end", "nest", "unnest",
-    "set_video", "delete", "paste",
+    "set_video", "delete", "paste", "add_adjustment_clip",
 ].map { name in
     ["name": name, "isDocumentLevel": ReelOp(name: name, args: [:]).isDocumentLevel]
 }
+answer["documentLevelNames"] = ReelOp.documentLevelNames.sorted()
 
 // ---- 2. the scoped handle -------------------------------------------------
 do {
@@ -304,15 +307,19 @@ def main():
     check("`scoped(nil)` is the identity", answer["scopedNil"] == answer["plain"],
           answer["scopedNil"])
 
-    expected_document_level = {
-        "add_marker", "set_marker", "remove_marker", "set_canvas",
-        "add_media", "relink_media", "remove_media",
-    }
     got = {row["name"] for row in answer["documentLevel"] if row["isDocumentLevel"]}
-    check("exactly the seven document-level ops `core/src/scope.rs` refuses inside a "
-          "nest (not add_adjustment_clip, the eighth, which stays scoped) are "
-          "document-level, so those and only those are sent unscoped",
-          got == expected_document_level, f"{sorted(got)}")
+    check("the marker ops, set_canvas and the media ops asked about are document-level and "
+          "sent unscoped; the clip ops and add_adjustment_clip are not",
+          got == {"add_marker", "set_marker", "remove_marker", "set_canvas",
+                  "add_media", "relink_media", "remove_media"}, f"{sorted(got)}")
+    # `scope`'s published text is made from Swift's list (#762), a copy of the core's.
+    scope = Path(ROOT, "core/src/scope.rs").read_text()
+    body = scope[scope.index("fn refused_inside"):]
+    refused = set(re.findall(r'=> Some\("(\w+)"\)', body[:body.index("\n}\n")]))
+    check("Swift's whole list is what `core/src/scope.rs` refuses inside a nest, but "
+          "add_adjustment_clip, which stays scoped",
+          len(refused) > 7 and set(answer["documentLevelNames"]) == refused - {"add_adjustment_clip"},
+          f"core {sorted(refused)}, Swift {answer['documentLevelNames']}")
 
     print("\n2. The scoped handle (`rc_project_scoped` through `ReelProject.scoped`)")
     handles = answer["handles"]

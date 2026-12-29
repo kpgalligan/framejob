@@ -144,8 +144,8 @@ MUTANTS = {
         MK, "store: store ?? AssemblyAIConfiguration.store(), environment: environment)",
         "store: store ?? AssemblyAIConfiguration.store(), environment: [:])")]),
     "credential-before-ready": ("app", ["K1"], [(
-        AF, "        var result: [String: Any]\n        if context.ready {",
-        "        var result: [String: Any]\n        try ModelKeys.require(.assemblyAI)\n"
+        AF, "        var carried = true\n        if context.ready {",
+        "        var carried = true\n        try ModelKeys.require(.assemblyAI)\n"
         "        if context.ready {")]),
     "presence-memo": ("probe", ["K4"], [(MK, "    static func present(\n", MEMO)]),
     "no-transcript-arm": ("app", ["K5"], [(

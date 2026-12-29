@@ -28,6 +28,8 @@ G, Generate Captions, from a transcript already in the cache (a word a second):
       it, it is kept and the card says so.
   G13 two files, both clips trimmed, one transcript gone: the other's captions land and the card names
       the lost one. An older transcript the new one could not replace is not read. The heard clip deleted, the refused one left: the card gives the refusal.
+  G14 no room for the captions after a run that still owes a delete: nothing placed, and the card
+      gives the placement's sentence and the delete's (#766).
 E, Export:
   E1  the range moved, the canvas grown, a named size kept through it, a half-typed custom size left
       alone, the range cleared, the timeline emptied: the card says each at once.
@@ -73,7 +75,7 @@ import swift_build
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/sheet-edits"
 PROBE = "sheet-edits-probe"
-PARTS = ["G1 G2 G3 G4 G5 G13", "G6 G7 G8 G9 C1", "E1 E2 E3 E4 E5 G10 G11", "R1 S1 S2 P1 C2 C3",
+PARTS = ["G1 G2 G3 G4 G5 G13", "G6 G7 G8 G9 C1 G14", "E1 E2 E3 E4 E5 G10 G11", "R1 S1 S2 P1 C2 C3",
          "M1 M2 M3 A1 T1 S3 G12", "W1 F1 Q1 Q2 F2"]
 ROWS = " ".join(PARTS).split()
 BUILD_WALL = 500
@@ -107,6 +109,14 @@ MUTANTS = {
     "one-lost-all-lost": (["G13"], [
         ("TranscribeSheetController+Landing.swift", "            guard cues.isEmpty else {",
          "            guard cues.isEmpty || run.lost else {")]),
+    "no-room-says-no-more": (["G14"], [
+        ("TranscribeSheetController+Commit.swift",
+         "            statusLabel.stringValue = ([error.localizedDescription] + cloudLines)\n"
+         "                .joined(separator: \"\\n\")\n            statusLabel.textColor = DS.textStrong\n"
+         "            return\n        }\n        document.performGroupedEdit",
+         "            statusLabel.stringValue = error.localizedDescription\n"
+         "            statusLabel.textColor = DS.textStrong\n"
+         "            return\n        }\n        document.performGroupedEdit")]),
     "pages-kept": (["G5"], [
         ("TranscribeSheetController+Landing.swift",
          "let recut = pagesRequest != run.pages || captionFrame != run.frame",
@@ -370,6 +380,8 @@ JUDGES = {
     and x["lost"]["card"].count("could not be kept to read again") == 1
     and "could not be kept to read again" in x["older"]["card"] and x["older"]["got"] == []
     and "it was refused" in x["refused"]["card"] and x["refused"]["got"] == [],
+    "G14": lambda x: x["filled"] == x["got"] == 4096 and x["step"] == "Fill" and "room for" in x["card"]
+    and "AssemblyAI has not confirmed deleting the transcript of “A.mp4”" in x["card"],
     "E1": lambda x: x["opened"]["seconds"] == 4 and x["ranged"]["seconds"] == 2
     and x["ranged"]["range"] == 1 and x["grown"]["width"] == 1920
     and x["kept"]["size"].startswith("720p") and x["kept"]["width"] == 1280

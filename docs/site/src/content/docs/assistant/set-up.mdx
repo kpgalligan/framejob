@@ -80,9 +80,10 @@ A line above **Save** and **Remove** tells you the key's state and what your las
 | "No API key is set." | There's no key in the field, saved or in the environment. This is a state, not an error, so it's in the ordinary muted colour. It goes as soon as you type in the field. |
 | "Key saved." | **Save** worked. |
 | "Key removed." | **Remove** worked. |
-| "The API key could not be saved: …" | The key file couldn't be written or removed, and the line gives the reason in stronger text. |
+| "The API key could not be saved: …" | The key file couldn't be written, and the line gives the reason in stronger text. |
+| "The API key could not be removed: …" | The key file couldn't be deleted, and the line gives the reason in stronger text. |
 
-The last line appears for a failed **Remove** too, with the same opening words. A failed **Save** still empties the field, so paste the key again once you've fixed the cause. After a failed **Remove**, the saved key stays. Neither ends a conversation.
+A failed **Save** still empties the field, so paste the key again once you've fixed the cause. After a failed **Remove**, the saved key stays. Neither ends a conversation.
 
 ## Choose a model
 

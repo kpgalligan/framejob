@@ -49,7 +49,11 @@ final class FillerSheetController: NSViewController {
     private(set) var runningMedia: UInt32?
     /// What its row last said, for the row built again under it.
     var runningText = ""
-    /// The last run's error sentence, shown in the note until the next run.
+    /// What the last run had to say, shown in the note until the next run.
+    private var runSaid: String?
+    /// Why the last run's media still has no words here, shown while it has none.
+    private var unread: (media: UInt32, removed: Bool, why: String)?
+    /// Why the last press started no run, shown until the next run.
     var lastError: String?
     /// The run in flight, held for its whole life: `CloudTranscriber.run`
     /// hops onto its own queue under `[weak self]`, and a transcriber nobody
@@ -254,6 +258,13 @@ final class FillerSheetController: NSViewController {
         }
         if let note = missingNote() { notes.append(note) }
         notes.append(contentsOf: transcribeNotes())
+        if let runSaid { notes.append(runSaid) }
+        if let unread {
+            let gone = document?.editedProject.snapshot.media(unread.media) == nil
+            if unread.removed ? gone : input.needsTranscript.contains(unread.media) {
+                notes.append(unread.why)
+            }
+        }
         if let lastError { notes.append(lastError) }
         return notes.joined(separator: " ")
     }
@@ -264,21 +275,61 @@ final class FillerSheetController: NSViewController {
     func runStarted(media: UInt32) {
         runningMedia = media
         runningText = "Starting…"
+        runSaid = nil
+        unread = nil
         lastError = nil
         rebuildRows()
         refresh()
     }
 
     /// A run has ended: the input is read again, so a media that now has a
-    /// filler transcript leaves the list and its fillers are counted.
-    func runEnded(error: (any Error)?) {
+    /// filler transcript leaves the list and its fillers are counted. The note
+    /// gets the error, the lines Generate Captions' card has for `report`, and
+    /// why a media whose transcript was fetched has no words here (spec §11 #788).
+    func runEnded(
+        error: (any Error)?, report: CloudTranscriber.Report = CloudTranscriber.Report(),
+        carried: Bool
+    ) {
+        let media = runningMedia
+        var names = (cloud?.media ?? [:]).mapValues(\.name)
         runningMedia = nil
         cloud = nil
         token = nil
-        lastError = error?.localizedDescription
         reread()
+        for entry in document?.editedProject.snapshot.media ?? [] { names[entry.id] = entry.name }
+        let failed = media.map { FillerTranscription.failure(error, media: $0, report: report) } ?? error
+        // A run held back by an owed delete failed for what the report says better.
+        let held = media.map(report.held.contains) ?? false
+        var told = failed
+        if held, case .failed? = failed as? Transcriber.TranscribeError { told = nil }
+        var said = [told?.localizedDescription].compactMap { $0 }
+            + TranscribeSheetController.cloudReportLines(report, names: names, detected: false)
+        if failed == nil, let media {
+            let name = names[media].map { "“\($0)”" } ?? "media \(media)"
+            if let why = FillerTranscription.unread(
+                media, name: name, report: report, carried: carried)
+            {
+                if document?.editedProject.snapshot.media(media) == nil {
+                    unread = (media, true, FillerTranscription.removed(name))
+                } else if carried {
+                    unread = (media, false, why)
+                } else if !hasFillers(media) {
+                    said.append(why)
+                }
+            }
+        }
+        runSaid = said.isEmpty ? nil : said.joined(separator: "\n")
+        lastError = nil
         rebuildRows()
         refresh()
+    }
+
+    /// Whether the folder the document reads now has the media's fillers.
+    private func hasFillers(_ media: UInt32) -> Bool {
+        guard let document, let cache = cacheDirectory, let url = document.mediaURLs()[media],
+            let record = document.editedProject.snapshot.media(media)
+        else { return false }
+        return FillerDetector.fillersFile(for: record, url: url, in: cache) != nil
     }
 
     // MARK: - Commit

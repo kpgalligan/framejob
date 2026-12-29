@@ -187,6 +187,13 @@ extension AgentServer {
             + "for the frontmost one.",
     ]
 
+    /// What has no meaning inside a nest and has a tool, for `scope`'s text,
+    /// from the app's one list of document-level ops (spec §11 #762), which
+    /// `phase9_probe.py` holds against the core's.
+    private static let nestlessTools: String =
+        ReelOp.documentLevelNames.subtracting(opsWithoutTools).sorted().joined(separator: ", ")
+        + ", add_adjustment_clip, and a compressor or limiter on set_track"
+
     /// The envelope's one non-argument key (spec §6a,
     /// `core/src/scope.rs`), carried by every op tool and by nothing else.
     private static let scopeProperty: [String: Any] = [
@@ -201,17 +208,15 @@ extension AgentServer {
             + "step. Omit it to edit whatever the app has OPEN — the timeline, or the nest "
             + "set_scope entered, exactly as an edit made by hand goes where the window is "
             + "looking — so this argument is how you act on a container you are not looking "
-            + "at, and get_project always says which one you are in. Eight ops have no "
-            + "meaning inside a nest and refuse by name when you ask for one: add_marker, "
-            + "set_marker, remove_marker, set_canvas, add_media, relink_media, remove_media, "
-            + "add_adjustment_clip. The first seven behave DIFFERENTLY when the scope is inherited from set_scope "
-            + "rather than asked for here, and the result says which: five of them, plus "
-            + "set_marker's name / chapter / color and remove_marker, simply land on the "
-            + "DOCUMENT and are named under document_ops. The two that carry a TIME — "
-            + "add_marker, and set_marker with a time — are refused instead, because a "
-            + "marker is at project time while the playhead inside a nest is not, so the "
-            + "tick you would send means the wrong frame. Leave the nest (set_scope with "
-            + "no arguments) or pass the tick in project time. "
+            + "at, and get_project always says which one you are in. These have no "
+            + "meaning inside a nest and refuse by name when you ask for one: "
+            + nestlessTools
+            + ". With a nest only OPEN (set_scope) and no scope here, the last two "
+            + "are refused the same way and the rest land on the DOCUMENT, named under "
+            + "document_ops (add_media's answer leaves that out) — except add_marker, and "
+            + "set_marker with a time, refused whatever tick you send, because a marker is at "
+            + "project time while every tick here is the nest's own: leave the nest first "
+            + "(set_scope with no arguments). "
             + "And read the result rather than assuming it landed: an edit can be perfectly "
             + "valid inside the nest and still be refused for the whole DOCUMENT's sake, "
             + "since the clip and track caps and the 8-deep nesting limit are counted across "

@@ -20,7 +20,7 @@ recognised twice to make an oracle. Every import but P12's waits for its
 media's voice and peaks caches (`word_onsets.wait_voice`) before any read.
 
 Probe rows (`timeline_transcript_probe.swift`, built through `swift_build.build()`
-over `app/Sources` or a mutant's copy): T0 builds, T1…T11 as its header says.
+over `app/Sources` or a mutant's copy): T0 builds, T1…T12 as its header says.
 
 App rows (the app `proof_app` chooses; `RC_PROOF_APP=release` for the record):
   G0  no `Frame Job: ` line; the tool takes exactly from, language, project,
@@ -71,6 +71,7 @@ a mutant is caught when every row it names fails.
   no-k              k always 0 (T5)
   played-span       the fill reads the played length, not the file (P10,
                     P11b; an app built from a tree copy)
+  failed-file-unnamed  a file that could not be read goes unnamed (T12)
   stop-all          a release drops every owner's want (T11)
   cancel-sticks     a run cancelled and wanted again before it unwound keeps
                     `.cancelled` (T11)
@@ -100,7 +101,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/timeline_transcript"
 PROBE = ROOT / "tools/proof/timeline_transcript_probe.swift"
 SPEECH = ROOT / "tools/proof/media/speech.mov"
-PROBE_ROWS = ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"]
+PROBE_ROWS = ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"]
 APP_ROWS = ["G0", "G1", "P1", "P10", "P11", "P11b", "P2", "P3", "P3b", "P3c", "P3d", "P3e",
             "P4", "P5", "P6", "P7", "P8", "P9", "P12", "P13"]
 CORE_ROWS = ["C1"]
@@ -138,6 +139,10 @@ MUTANTS = {
          "name: item.name, duration: context.instances.first(where: { $0.job.media == id })?"
          ".job.sourceLength ?? item.duration, stamp: item.stamp, cacheDir: item.cacheDir, "
          "language: item.language, record: item.record))\n")]),
+    "failed-file-unnamed": ("probe", ["T12"], [
+        ("TranscriptFill.swift",
+         "return .failed(\"“\\(item.name)” could not be transcribed: \\(reason)\")",
+         "return .failed(\"The transcription failed: \\(reason)\")")]),
     "stop-all": ("probe", ["T11"], [
         (TF, "        owners[owner] = nil\n        reconcileLocked()\n",
          "        owners = [:]\n        reconcileLocked()\n")]),
@@ -222,6 +227,17 @@ def apply_edits(edits, folder):
     return None
 
 
+def broken(speech, here):
+    """T12's files: `speech` as a faststart .m4a cut in half, and a movie with no sound."""
+    whole, cut, silent = here / "whole.m4a", here / "broken.m4a", here / "silent.mov"
+    for given in (["-i", str(speech), "-c:a", "aac", "-movflags", "+faststart", str(whole)],
+                  ["-f", "lavfi", "-i", "testsrc=s=64x64:d=1:r=30", "-pix_fmt", "yuv420p", str(silent)]):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *given], check=True)
+    data = whole.read_bytes()
+    cut.write_bytes(data[:len(data) // 2])
+    return str(cut), str(silent)
+
+
 def probe_rows(results, wanted, mutant=None):
     here = WORK / (f"mutant-{mutant}" if mutant else "tree")
     if here.exists():
@@ -244,7 +260,8 @@ def probe_rows(results, wanted, mutant=None):
     results.score("T0", True, f"built from {sources}")
     speech = say("A", PHRASES["A"])
     ticks = round(seconds_of(speech) * SEC)
-    ran = bounded.run([str(binary), str(here), str(speech), str(ticks)], 600, cwd=str(here))
+    ran = bounded.run([str(binary), str(here), str(speech), str(ticks), *broken(speech, here)], 600,
+                      cwd=str(here))
     (here / "stderr.txt").write_text(ran["stderr"])
     try:
         answers = json.loads(ran["stdout"])["rows"]

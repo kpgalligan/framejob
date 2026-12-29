@@ -156,6 +156,8 @@ extension AgentServer {
                     + "whenever one of the three was given, a placed run lists under looks "
                     + "the ones that were on. A project or an open nest changed in the "
                     + "window while it listens is an error and places nothing: call again. "
+                    + "So are more captions than the project's 4096 clips leave room for; after "
+                    + "an AssemblyAI upload either error says what was billed. "
                     + "ENGINE \"apple\" (the default) is ON-DEVICE speech recognition and "
                     + "nothing leaves this Mac. It needs no grant and has no length ceiling. "
                     + "Its models are installed per Mac: a language whose model is not "

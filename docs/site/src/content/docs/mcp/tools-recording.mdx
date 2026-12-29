@@ -59,7 +59,7 @@ Attaches, moves or removes a screen recording's cursor file, the `.fjcursor` Fra
 | Argument | Type | Required | What it does |
 | --- | --- | --- | --- |
 | `media` | integer | Yes | The video media's id. |
-| `cursor` | object | Yes | `{path, bookmark?, in_picture}`, the media's `cursor` as `get_project` shows it, or null to forget the file. The file itself stays on disk. |
+| `cursor` | object or null | Yes | `{path, bookmark?, in_picture}`, the media's `cursor` as `get_project` shows it, or `null` to forget the file, but the key must be there. The file itself stays on disk. |
 | `scope` | integer | No | Leave it out. Passing it is refused, because this edit has no meaning inside a nest. |
 
 Give `path` in full, because `~` isn't expanded here. `in_picture` says whether the movie's picture already shows the pointer, and it must match the file.

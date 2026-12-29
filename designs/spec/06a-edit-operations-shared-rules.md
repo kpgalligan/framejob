@@ -111,7 +111,8 @@ one id space, so a media edit inside a scope is a media edit on the
 document wearing a scope; `add_adjustment_clip` — an adjustment clip
 grades what is behind it at the top level only (§11 GR-6); and `keep_range` —
 it keeps a range of the document's timeline, applied only to a derived
-document (§11 CJ-50). An unknown
+document (§11 CJ-50). So is `set_track` with a `compressor` or `limiter`
+(§11 AU-150). An unknown
 `scope` is `no nest with id N`, answered ahead of everything else; a `scope` that is not a nest id is
 `scope must be a nest id, not <value>`. Everything else works inside a nest
 as it works on the timeline, `nest` and `unnest` included: nesting the
