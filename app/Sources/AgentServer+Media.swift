@@ -195,12 +195,15 @@ extension AgentServer {
         // caller asked for, and `editResult` would report the empty op list
         // as a refusal.
         guard !plan.isEmpty else {
-            return try jsonResult([
+            var answer: [String: Any] = [
                 "ok": true, "copied": 0, "directory": plan.directory.path,
-                "missing": plan.missing,
-                "note": "Every file this project can find is already inside the package.",
-                "project": summary(document),
-            ])
+                "missing": plan.missing, "note": plan.nothingToDo, "project": summary(document),
+            ]
+            if !plan.missingCursors.isEmpty {
+                answer["missing_cursors"] = plan.missingCursors
+                answer["note"] = plan.nothingToDo + " set_media_cursor points a media at its file."
+            }
+            return try jsonResult(answer)
         }
         let outcome = MediaConsolidator.run(plan)
         // Creating `media/` inside the package moves the package's own
@@ -217,6 +220,7 @@ extension AgentServer {
         ]
         if !outcome.failures.isEmpty { fields["failures"] = outcome.failures }
         if !outcome.missing.isEmpty { fields["missing"] = outcome.missing }
+        if !outcome.missingCursors.isEmpty { fields["missing_cursors"] = outcome.missingCursors }
         let result = try editResult(document, "Consolidate Media", outcome.ops, fields)
         document.generateCaches()
         return result

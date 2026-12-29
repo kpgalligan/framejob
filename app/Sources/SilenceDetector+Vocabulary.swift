@@ -192,7 +192,8 @@ extension SilenceDetector {
             let name = snapshot.clip(clip).map { snapshot.name(of: $0) }
                 ?? snapshot.media(media)?.name ?? "clip \(clip)"
             return "\(name) at "
-                + ReelTime.format(span.start, fps: snapshot.canvas.fps, frames: true)
+                + ReelTime.format(
+                    span.start, fps: snapshot.canvas.fps, frames: snapshot.canvas.timecodeFrames)
         }
 
         /// One label per distinct clip and start, in the order given.

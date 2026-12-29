@@ -11,8 +11,8 @@ import Foundation
 /// project the press read, each render runs on `ProcessedLoudness.queue`
 /// and answers on main before the next is asked for, and every render key's
 /// wants are kept until `finish` (the inner run's too). `progress` counts
-/// every render: the reference, each target's spectrum, then the inner run's
-/// clips.
+/// clips, the reference first; a target rendered for its spectrum and again
+/// for its loudness keeps its number (spec §11 #764).
 final class AudioMatchRun: AudioMeasureRunning {
     struct Outcome {
         /// T, the reference's integrated loudness as it plays.
@@ -75,7 +75,6 @@ final class AudioMatchRun: AudioMeasureRunning {
     private var fits: [UInt32: AudioMatchFit.Fit] = [:]
     private var problems: [AudioNormalize.Problem] = []
     private var index = 0
-    private var rendered = 0
     private var keys: [Int] = []
     private var finished = false
 
@@ -103,9 +102,18 @@ final class AudioMatchRun: AudioMeasureRunning {
     /// The reference always renders (AU-122).
     var needsRender: Bool { true }
 
-    /// The renders known before the inner run: the reference and, with EQ,
-    /// each target's spectrum; the inner run's clips are added as it reports.
-    private var plannedRenders: Int { 1 + (input.eq ? input.targets.count : 0) }
+    /// The clips `progress` counts, in order: the reference, then every target with EQ on, else
+    /// those the loudness pass renders.
+    private lazy var counted: [UInt32] =
+        [input.reference.clip]
+        + (input.eq
+            ? input.targets.map(\.clip)
+            : plainJobs.filter { $0.chain != nil }.map(\.reading.clip))
+
+    private func report(_ clip: UInt32) {
+        guard let index = counted.firstIndex(of: clip) else { return }
+        progress?(index + 1, counted.count)
+    }
 
     /// Main. `completion` once, on main: the outcome, or nil after `cancel`.
     func start(_ completion: @escaping (Outcome?) -> Void) {
@@ -147,8 +155,7 @@ final class AudioMatchRun: AudioMeasureRunning {
     private func renderReference() {
         guard !state.cancelled else { return answer(nil) }
         let reference = input.reference
-        rendered += 1
-        progress?(rendered, plannedRenders)
+        report(reference.clip)
         guard
             let project = Self.referenceProject(base: base, scope: scope, clip: reference.clip)
         else {
@@ -194,8 +201,7 @@ final class AudioMatchRun: AudioMeasureRunning {
             return measureLoudness()
         }
         let target = input.targets[index]
-        rendered += 1
-        progress?(rendered, plannedRenders)
+        report(target.clip)
         let patch = AudioPatch(
             volume: 1, limiter: .some(nil), eq: .some(AudioMatchFit.trialEQ(target.current.eq)))
         guard
@@ -256,10 +262,11 @@ final class AudioMatchRun: AudioMeasureRunning {
         state.set(inner)
         // A cancel raised between the check above and `set` missed the inner run.
         guard !state.cancelled else { return answer(nil) }
-        let before = rendered
-        let renders = jobs.filter { $0.chain != nil }.count
-        inner.progress = { [weak self] clip, _ in
-            self?.progress?(before + clip, before + renders)
+        // The inner run counts the jobs it renders; a target the spectra skipped is not one.
+        let rendering = jobs.filter { $0.chain != nil }.map(\.reading.clip)
+        inner.progress = { [weak self] number, _ in
+            guard rendering.indices.contains(number - 1) else { return }
+            self?.report(rendering[number - 1])
         }
         inner.start { [weak self] outcome in
             guard let self else { return }

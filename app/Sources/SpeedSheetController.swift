@@ -291,10 +291,11 @@ final class SpeedSheetController: NSViewController, NSTextFieldDelegate {
         let after = trial(of: clips, rate: rate, keepPitch: keepPitch, in: project)
         let (from, to) = lengths(of: clips, before: before, after: after)
         let fps = before.canvas.fps
+        let frames = before.canvas.timecodeFrames
         let count = clips.count == 1 ? "1 clip" : "\(clips.count) clips"
         let summary =
-            count + " · " + ReelTime.format(from, fps: fps, frames: true) + " → "
-            + ReelTime.format(to, fps: fps, frames: true)
+            count + " · " + ReelTime.format(from, fps: fps, frames: frames) + " → "
+            + ReelTime.format(to, fps: fps, frames: frames)
         let changes = transitionChanges(of: clips, before: before, after: after)
         let ramp = clips.contains { project.sourceMap($0)?.ramped == true } ? [rampLine] : []
         return ([summary] + changes.map(changeLine) + ramp).joined(separator: "\n")

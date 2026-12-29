@@ -69,7 +69,8 @@ extension Exporter {
     /// `cutoutWait` is positive (`render_frame` and Save Frame pass
     /// `frameCutoutWait`), up to that long for the person masks it draws
     /// (spec §11 CO-22 (f), `waitForFrameMasks`), and reports in `uncut` the
-    /// clips drawn without theirs.
+    /// clips drawn without theirs. It never waits for a reversed copy, and reports in
+    /// `slated` the clips drawn as slates for want of one (#734).
     static func renderFrameReported(
         project: ReelProject, urls: [UInt32: URL], at t: Ticks, maxWidth: Int?,
         options: RecipeOptions, graphics: GraphicSet?, keepsDepth: Bool = false,
@@ -113,6 +114,7 @@ extension Exporter {
                 image: nil, graphics: GraphicRegistry.shared.reports(for: key),
                 cursorWarnings: cursorWarnings, uncut: uncut)
         }
+        let slated = Exporter.slated(built.pendingReverses, in: project, at: t, options: options)
         let reads = DeepVideoFrame.reads(
             project, built, urls: urls, at: t, options: options, keepsDepth: keepsDepth)
         // Spec §11 #685: a frame showing an open-GOP file's leading picture is read by the
@@ -136,7 +138,7 @@ extension Exporter {
             }
             return RenderedFrame(
                 image: picture, graphics: GraphicRegistry.shared.reports(for: key),
-                cursorWarnings: cursorWarnings, uncut: uncut, timedOut: timedOut)
+                cursorWarnings: cursorWarnings, uncut: uncut, timedOut: timedOut, slated: slated)
         }
 
         let generator = AVAssetImageGenerator(asset: built.composition)
@@ -178,7 +180,7 @@ extension Exporter {
         }
         return RenderedFrame(
             image: image, graphics: GraphicRegistry.shared.reports(for: key),
-            cursorWarnings: cursorWarnings, uncut: uncut)
+            cursorWarnings: cursorWarnings, uncut: uncut, slated: slated)
     }
 
     /// `size` capped to `maxWidth`, aspect kept, never upscaled and never

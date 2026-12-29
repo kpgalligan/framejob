@@ -142,7 +142,8 @@ enum ShortcutOverlays {
     /// Both doors' run, on main, after the files are read: the module chosen by CU-81, the
     /// plan, and — only when the plan places something and no module could be reused — the
     /// template written into `graphics/` (not undoable, G-3) and the plan made again when the
-    /// written name is not the one predicted.
+    /// written name is not the one predicted. A plan the document has no room for, or a canvas
+    /// too large for a graphic, throws before the template is written (#760).
     static func prepared(
         _ document: ProjectDocument, clips ids: [UInt32], tracks: [UInt32: ReelCursor],
         settings: ShortcutOverlaySettings, from: Ticks?, to: Ticks?
@@ -158,12 +159,26 @@ enum ShortcutOverlays {
                 clips, tracks: tracks, project: document.editedProject, settings: settings,
                 module: module, schema: template.schema, from: from, to: to)
         }
+        /// Why the plan cannot be made on the document, before anything is written (#760).
+        func requireRoom(_ plan: ShortcutOverlayPlan) throws {
+            guard plan.added > 0 else { return }
+            do {
+                try document.checkCanvasSides(subject: "Shortcut overlays take their size")
+                try document.tryEdit(plan.ops)
+            } catch {
+                let reason = (error as? ReelCoreError)?.message ?? error.localizedDescription
+                throw AutoZoom.Refusal(message: AutoZoom.sentence(reason))
+            }
+        }
         if let reused = reusableModule(in: store, bytes: template.bytes) {
-            return (try planned(reused), reused, false)
+            let plan = try planned(reused)
+            try requireRoom(plan)
+            return (plan, reused, false)
         }
         let predicted = store.uniqueModuleName(templateName)
         let first = try planned(predicted)
         guard first.added > 0 else { return (first, predicted, false) }
+        try requireRoom(first)
         let written: String
         do {
             written = try document.writeGraphicModule(from: template.url)

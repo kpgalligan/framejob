@@ -179,8 +179,8 @@ extension AgentServer {
     /// together — this method decides which container an op is addressed to,
     /// and that one decides which ops may take the unscoped answer.
     ///
-    /// It mirrors that method rather than calling it because `addressed` is
-    /// private to `ProjectDocument` — but the two must not drift, and the
+    /// It mirrors that method rather than calling it because a call's own
+    /// `scope` comes first here — but the two must not drift, and the
     /// reason is not tidiness: `AgentServer.performGroupedEdit` TRIES the ops
     /// on the handle first, purely, to turn a refusal into a message instead
     /// of a beep, and a trial addressed differently from the commit would

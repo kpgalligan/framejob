@@ -378,6 +378,7 @@ final class GraphicBrowserSheetController: NSViewController, NSTableViewDataSour
                     throw ReelCoreError(
                         message: "The template \"\(item.name)\" is not in this build's bundle")
                 }
+                try editor.document?.requireRoom(for: template)
                 try editor.insertGraphic(from: template.template.url, grouped: false)
             case .project:
                 try editor.insertProjectGraphic(named: item.name, grouped: false)

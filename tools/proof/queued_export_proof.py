@@ -126,8 +126,9 @@ MUTANTS = {
         SOURCES, "if let error = Self.gone(opened + drawn) { throw error }",
         "if let error = Self.gone([]) { throw error }")]),
     "range-ignored": (["F3"], [(
-        SOURCES, "duration > 0 && start < range.upperBound && range.lowerBound < start + duration",
-        "duration > 0")]),
+        SOURCES, "segment.duration > 0 && segment.start < range.upperBound\n"
+        "            && range.lowerBound < segment.start + segment.duration",
+        "segment.duration > 0")]),
     "slate-kept": (["F4", "F6"], [(
         SOURCES, "Self.gone((rebuilds ? opened : []) + drawn + [masks].compactMap { $0 })",
         "nil")]),

@@ -82,7 +82,11 @@ extension EditorViewController {
         let urls = document.mediaURLs()
         let time = document.playhead
         let graphics = GraphicRegistry.shared.snapshot(for: document.recipeKey)
+        // An edit before the frame is drawn publishes another handle (spec §11 #734 (f)).
+        ReverseSource.shared.pin(
+            ReverseSource.shared.resolution(for: document.recipeKey), for: project)
         EditorViewController.qualifierPickQueue.async { [weak self] in
+            defer { ReverseSource.shared.unpin(project) }
             let color = QualifierPick.sample(
                 project: project, urls: urls, at: time, clip: behind, point: target,
                 canvas: snapshot, graphics: graphics)

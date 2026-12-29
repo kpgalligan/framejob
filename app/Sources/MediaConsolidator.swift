@@ -109,6 +109,46 @@ enum MediaConsolidator {
             copies.isEmpty && relinks.isEmpty && aliases.isEmpty && cursorCopies.isEmpty
                 && cursorRelinks.isEmpty && cursorAliases.isEmpty
         }
+
+        /// Why there is nothing to do: the menu's alert and the tool's note. A missing file is no
+        /// work, so it is named here (spec §11 #775).
+        var nothingToDo: String {
+            guard !missing.isEmpty || !missingCursors.isEmpty else {
+                return "Every file this project uses is already inside the package."
+            }
+            var parts = ["Every file this project can find is already inside the package."]
+            if !missing.isEmpty {
+                parts.append(
+                    "\(missing.count) missing file\(missing.count == 1 ? " needs" : "s need") "
+                        + "relinking first.")
+            }
+            if missingCursors.count == 1 {
+                parts.append(
+                    "The cursor file “\(missingCursors[0])” is missing: select its movie in the "
+                        + "Media tab and use Locate… in the Cursor section.")
+            } else if !missingCursors.isEmpty {
+                parts.append(
+                    "\(missingCursors.count) cursor files are missing ("
+                        + missingCursors.prefix(3).joined(separator: ", ")
+                        + (missingCursors.count > 3 ? ", …" : "")
+                        + "): select each movie in the Media tab and use Locate… in the Cursor "
+                        + "section.")
+            }
+            return parts.joined(separator: " ")
+        }
+
+        /// The sheet's first line: the files to copy, cursor files among them, or the links to
+        /// correct when there are none.
+        var opening: String {
+            let count = copies.count + cursorCopies.count
+            guard count > 0 else {
+                let links = relinks.count + aliases.count + cursorRelinks.count
+                    + cursorAliases.count
+                return "Relinking \(links)…"
+            }
+            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            return "Copying \(count) file\(count == 1 ? "" : "s") (\(size)) into the package…"
+        }
     }
 
     /// What a run actually did.
@@ -287,6 +327,8 @@ enum MediaConsolidator {
         var relinks: [CursorCopy] = []
         var aliases: [CursorCopy] = []
         var missing: [String] = []
+        /// The missing files' paths: one two media share is named once.
+        var missingPaths: Set<String> = []
         var bySource: [String: URL] = [:]
     }
 
@@ -302,7 +344,9 @@ enum MediaConsolidator {
     ) -> Int64 {
         guard let cursor = entry.cursor, let file = cursorURL(for: entry) else { return 0 }
         guard FileManager.default.fileExists(atPath: file.path) else {
-            cursors.missing.append(file.lastPathComponent)
+            if cursors.missingPaths.insert(file.standardizedFileURL.path).inserted {
+                cursors.missing.append(file.lastPathComponent)
+            }
             return 0
         }
         let url = file.resolvingSymlinksInPath().standardizedFileURL
@@ -452,7 +496,10 @@ enum MediaConsolidator {
                 cancelled = true
                 break
             }
-            guard entry.movie.map({ landed.contains($0.path) }) ?? true else { continue }
+            guard entry.movie.map({ landed.contains($0.path) }) ?? true else {
+                failures.append(entry.name + " — its movie could not be copied")
+                continue
+            }
             progress?(plan.bytes > 0 ? Double(written) / Double(plan.bytes) : 0, entry.name)
             guard !manager.fileExists(atPath: entry.destination.path) else {
                 failures.append(entry.name + taken)

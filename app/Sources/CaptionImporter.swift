@@ -459,6 +459,7 @@ extension EditorViewController {
             // shape `SilenceDetector` and `AudioNormalize` were moved off
             // in the same phase. A producer reads the container it writes.
             plan = try CaptionImporter.plan(for: url, in: document.editedProject)
+            try document.tryEdit(plan.ops)  // the whole document's limits (#791)
         } catch {
             let alert = NSAlert(error: error)
             alert.beginSheetModal(for: window, completionHandler: nil)

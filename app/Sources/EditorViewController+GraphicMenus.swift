@@ -126,6 +126,7 @@ extension EditorViewController {
             throw ReelCoreError(message: ProjectDocument.noGraphicsFolderSentence)
         }
         let make = try document.graphicClipMaker(named: name)
+        try document.requireRoom(for: make)
         addGeneratedClip(named: "Insert Graphic", grouped: grouped, make)
     }
 

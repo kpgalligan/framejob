@@ -63,6 +63,8 @@ enum FillerDetector {
         /// sorted and distinct: the gate gives these no job and no reason a
         /// person sees, so the sheet and the tool say it themselves.
         var missing: [UInt32] = []
+        /// The project's Timecode, for the sheet's readout.
+        var timecodeFrames = true
     }
 
     /// One run of consecutive fillers in a clip's word order, in source ticks.
@@ -198,7 +200,8 @@ enum FillerDetector {
             fps: snapshot.canvas.fps, scope: scope, clips: clips, needsTranscript: needs.sorted(),
             skipped: named == nil ? [] : problems, locked: locked, neighbours: neighbours,
             nests: SilenceDetector.nestExtents(in: snapshot),
-            walls: SilenceDetector.overlapWalls(snapshot), missing: missing.sorted())
+            walls: SilenceDetector.overlapWalls(snapshot), missing: missing.sorted(),
+            timecodeFrames: snapshot.canvas.timecodeFrames)
     }
 
     /// The scope's door: a media's transcript only when its marker serves

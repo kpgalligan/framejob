@@ -169,11 +169,26 @@ if let one = fixture(), let input = twoRuns(one.document), let twin = fixture() 
         ? "2 cuts · removes "
             + ReelTime.format(expected.removed, fps: input.fps, frames: true)
         : "<detect gave \(expected.spans.count) spans>"
+    // The same in milliseconds, which `read` takes from the project (#774).
+    var inMilliseconds = input
+    inMilliseconds.timecodeFrames = false
+    let second = sheet(one.document, TimelineView(), inMilliseconds, cache: one.document.cacheDirectory)
+    let wantSecond = want.components(separatedBy: "removes")[0] + "removes "
+        + ReelTime.format(expected.removed, fps: input.fps, frames: false)
+    let read = FillerDetector.read(from: twin.document, clips: nil).timecodeFrames
+    twin.document.applyEdit("Timecode", [.setCanvas(timecodeFrames: false)])
+    let readSecond = FillerDetector.read(from: twin.document, clips: nil).timecodeFrames
+    twin.document.undoManager?.undo()
+    spin(0.1)
     row("S1",
         s.summaryLabel.stringValue == want && s.applyButton.isEnabled
+            && second.summaryLabel.stringValue == wantSecond && want != wantSecond && read
+            && !readSecond
             && timeline.candidateSpans == s.outcome.spans && s.outcome.spans == expected.spans
             && s.mediaRows.isEmpty,
-        "summary \"\(s.summaryLabel.stringValue)\", want \"\(want)\"; Remove enabled "
+        "summary \"\(s.summaryLabel.stringValue)\", want \"\(want)\"; in milliseconds "
+            + "\"\(second.summaryLabel.stringValue)\", want \"\(wantSecond)\"; read \(read), then "
+            + "\(readSecond); Remove enabled "
             + "\(s.applyButton.isEnabled); wash \(spans(timeline.candidateSpans)), outcome "
             + "\(spans(s.outcome.spans)); rows \(s.mediaRows.count)")
 

@@ -169,6 +169,8 @@ An overlay never lasts less than 10 frames for each keycap plus 25, the time the
 
 The clips go on the front-most track named **Shortcuts** when it's in front of every clip's track, unlocked, shown, not a matte and free over their span. Otherwise they go on a new **Shortcuts** track at the front. A module in `graphics/` whose text equals the bundled template is reused, and otherwise the template is copied in once, only when something is placed.
 
+It's refused, with nothing copied in, when the canvas or the open nest is wider or taller than 8192 pixels, or when the project has no room for the [clips or the track](/reference/limits/#project-size).
+
 The overlays are ordinary graphic clips. See [Change an overlay](/recording/shortcut-overlays/#change-an-overlay).
 
 It returns what any edit returns, and adds:

@@ -20,7 +20,8 @@ missing `speech.mov` is a scored FAIL):
   S0  the probe builds (a build failure is this row's scored FAIL).
   S1  a document with one clip and a hand-built `Input` holding two separate
       filler runs: the summary is "2 cuts · removes T" from `detect`, Remove is
-      enabled, `timeline.candidateSpans == outcome.spans`, no rows.
+      enabled, `timeline.candidateSpans == outcome.spans`, no rows; T is in
+      milliseconds when the project's Timecode is, which `read` carries (#774).
   S2  presented with a still animator, `applyButton.performClick(nil)` gives
       the clips a twin document gets from `.rippleDeleteRanges` of both spans;
       the undo is "Remove Filler Words" and one undo restores;
@@ -144,6 +145,9 @@ ENABLE = "isEnabled = !outcome.spans.isEmpty && runningMedia == nil"
 MUTANTS = {
     "options-drop-request": (["S4"], [(FT, "marker?.speakerLabels ?? false", "false")]),
     "estimate-no-refresh": (["S3"], [(FT, "refresh = true", "refresh = false")]),
+    "fillers-in-frames": (["S1"], [(FS, "frames: input.timecodeFrames)", "frames: true)")]),
+    "timecode-unread": (["S1"], [("FillerDetector.swift",
+        "timecodeFrames: snapshot.canvas.timecodeFrames)", "timecodeFrames: true)")]),
     "no-wash": (["S1"], [(FS, "tornDown ? [] : outcome.spans", "[]")]),
     "wash-kept": (["S2"], [(FS, "        timeline?.candidateSpans = []\n", "")]),
     "first-span-only": (["S2"], [(FS, "ranges: spans.map {", "ranges: spans.prefix(1).map {")]),

@@ -847,7 +847,7 @@
     {
      "id": "timecode-format",
      "name": "Timecode",
-     "summary": "Shows times as Frames (HH:MM:SS:FF) or Milliseconds (HH:MM:SS.mmm) everywhere in the project.",
+     "summary": "Shows times as Frames (HH:MM:SS:FF) or Milliseconds (HH:MM:SS.mmm) across the project.",
      "page": "projects/background-and-timecode",
      "anchor": "choose-a-timecode-format",
      "where": "Document tab ▸ Appearance ▸ Timecode"
@@ -17300,7 +17300,7 @@
      "name": "Graphic and cursor warnings",
      "summary": "A warning does not stop an export: the finish line adds a count and its tooltip lists each one.",
      "page": "export/progress-and-report",
-     "anchor": "graphic-and-cursor-warnings",
+     "anchor": "graphic-cursor-and-reverse-warnings",
      "where": "Exporting sheet"
     },
     {

@@ -14,6 +14,9 @@
 // the clip goes is each caller's: `EditorViewController.generatedClipOps`,
 // Add Text's rule (G-16 (a)). A module that does not compile places nothing
 // and throws its first diagnostic (G-45 (f)).
+//
+// `requireRoom` is asked first (#760): a template is copied only when its clip
+// can be placed, so a sheet that stays open leaves no copy per press.
 
 import Foundation
 
@@ -53,8 +56,8 @@ extension ProjectDocument {
     /// The op that places one clip drawn by `graphics/<name>.js` at a track
     /// and a time: its `meta` duration and size, its schema. Throws the
     /// module's first diagnostic when it does not compile, the store's
-    /// sentence when the folder does not hold it, and the `meta` sentence
-    /// when a duration or side is not a whole number in range.
+    /// sentence when the folder does not hold it, and what
+    /// `graphicClipMaker(name:meta:schema:)` throws.
     func graphicClipMaker(named name: String) throws -> (UInt32, Ticks) -> ReelOp {
         guard let store = graphicStore else {
             throw ReelCoreError(message: Self.noGraphicsFolderSentence)
@@ -70,6 +73,15 @@ extension ProjectDocument {
                 message: "graphics/\(name).js does not compile: "
                     + (first?.message ?? "no diagnostic") + line)
         }
+        return try graphicClipMaker(name: name, meta: meta, schema: schema)
+    }
+
+    /// The same op for a compiled module under `name`, which need not be written yet. Throws the
+    /// `meta` sentence when a duration or side is not a whole number in range, and
+    /// `checkCanvasSides`'.
+    func graphicClipMaker(
+        name: String, meta: [String: Any], schema: [String: Any]
+    ) throws -> (UInt32, Ticks) -> ReelOp {
         let frame = max(project.snapshot.canvas.fps.frameDuration, 1)
         let duration: Ticks?
         let width: UInt32?
@@ -85,10 +97,41 @@ extension ProjectDocument {
         } catch let error as AgentServer.ToolError {
             throw ReelCoreError(message: error.message)
         }
+        try checkCanvasSides(
+            width: width == nil, height: height == nil, subject: "This graphic takes its size")
         return { track, at in
             .addGraphicClipRaw(
                 track: track, at: at, duration: duration, name: name, width: width,
                 height: height, props: nil, schema: schema)
         }
+    }
+
+    /// Throws when a side a graphic leaves to the edited canvas (`width`, `height`) is more than
+    /// a graphic can be drawn at. An open nest has a size of its own, so the sentence says which.
+    func checkCanvasSides(width: Bool = true, height: Bool = true, subject: String) throws {
+        let canvas = editedProject.snapshot.canvas
+        let most = GraphicLibrary.maxSide
+        guard (width && canvas.width > most) || (height && canvas.height > most) else { return }
+        throw ReelCoreError(
+            message: "\(subject) from \(scope == nil ? "the canvas" : "this nest"), which is "
+                + "\(canvas.width) × \(canvas.height), and a graphic can be at most \(most) pixels "
+                + "on a side.")
+    }
+
+    /// Throws why `template`'s clip cannot be placed now, before its module is written: it is
+    /// tried under the name its copy would get. A template that did not compile passes, for the
+    /// copy's own diagnostic to say.
+    func requireRoom(for template: GraphicTemplateLibrary.Entry) throws {
+        guard case .compiled(_, _, let meta, let schema) = template.entry, let store = graphicStore
+        else { return }
+        let name = store.uniqueModuleName(
+            GraphicTemplates.moduleName(
+                from: template.template.url.deletingPathExtension().lastPathComponent))
+        try requireRoom(for: graphicClipMaker(name: name, meta: meta, schema: schema))
+    }
+
+    /// Throws why `make`'s clip cannot be placed now: the clip and track limits.
+    func requireRoom(for make: (UInt32, Ticks) -> ReelOp) throws {
+        try tryEdit(EditorViewController.generatedClipOps(in: self, make))
     }
 }

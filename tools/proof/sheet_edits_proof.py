@@ -4,7 +4,7 @@
     python3 tools/proof/sheet_edits_proof.py [--sources DIR] [--only G1,E3,…] [--mutant NAME]
 
 `sheet_edits_probe.swift` is built over `--sources` (this tree's `app/Sources`) with
-`swift_build.py` and run in six processes at the same time, each under a scratch home. It drives
+`swift_build.py` and run in seven processes at the same time, each under a scratch home. It drives
 the real sheets over real documents. Prints `<ID> pass|fail — <detail>` per row, then
 `scores: N/M`. No app, no network, no key; needs `ffmpeg` for the small clips.
 
@@ -30,6 +30,8 @@ G, Generate Captions, from a transcript already in the cache (a word a second):
       the lost one. An older transcript the new one could not replace is not read. The heard clip deleted, the refused one left: the card gives the refusal.
   G14 no room for the captions after a run that still owes a delete: nothing placed, and the card
       gives the placement's sentence and the delete's (#766).
+  G15 a clip in an open nest of a document at its clip limit: nothing placed, and the card says the
+      limit (#791).
 E, Export:
   E1  the range moved, the canvas grown, a named size kept through it, a half-typed custom size left
       alone, the range cleared, the timeline emptied: the card says each at once.
@@ -53,6 +55,8 @@ M2  a relink overtaken while its file is read: the agent's stays, an alert names
 M3  the person's second choice for a media wins over the first, with no alert, whichever lands last.
 A1  Auto Zoom, T1 Speed Up Typing (a trim, another cursor file, no clip left), W1 Switch by Speaker
     (another selection, a cut, no clip left), F1 Follow Subject (one clip fewer, none): as fresh.
+W2  Switch by Speaker, T2 Speed Up Typing in an open nest of a document at its track or clip limit: the
+    sheet says so with its button off, and not once there is room (spec §11 #791).
 F2  Follow Subject with one of two clips gone and the analysis to make: the other is framed.
 Q1  Remove Track's question, Q2 Remove Media's, with a clip more, or the thing itself gone: nothing,
     and it is said. CONTROLS: nothing changed, and an edit elsewhere: removed.
@@ -75,8 +79,8 @@ import swift_build
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/sheet-edits"
 PROBE = "sheet-edits-probe"
-PARTS = ["G1 G2 G3 G4 G5 G13", "G6 G7 G8 G9 C1 G14", "E1 E2 E3 E4 E5 G10 G11", "R1 S1 S2 P1 C2 C3",
-         "M1 M2 M3 A1 T1 S3 G12", "W1 F1 Q1 Q2 F2"]
+PARTS = ["G1 G2 G3 G4 G5 G13", "G6 G7 G8 G9 C1 G14 G15", "E1 E2 E3 E4 E5 G10 G11", "R1 S1 S2 P1 C2 C3",
+         "M1 M2 M3 A1 T1 S3 G12", "W1 F1 Q1 Q2 F2", "W2 T2"]
 ROWS = " ".join(PARTS).split()
 BUILD_WALL = 500
 RUN_WALL = 170
@@ -109,6 +113,8 @@ MUTANTS = {
     "one-lost-all-lost": (["G13"], [
         ("TranscribeSheetController+Landing.swift", "            guard cues.isEmpty else {",
          "            guard cues.isEmpty || run.lost else {")]),
+    "nest-captions-untried": (["G15"], [
+        ("TranscribeSheetController+Commit.swift", "            try document.tryEdit(plan.ops)\n", "")]),
     "no-room-says-no-more": (["G14"], [
         ("TranscribeSheetController+Commit.swift",
          "            statusLabel.stringValue = ([error.localizedDescription] + cloudLines)\n"
@@ -200,6 +206,11 @@ MUTANTS = {
         ("SwitchSpeakerSheetController.swift",
          "            from: document, clips: chosen, pairing: chosenPairing,",
          "            from: document, clips: nil, pairing: chosenPairing,")]),
+    "nest-switch-untried": (["W2"], [
+        ("SwitchSpeakerSheetController.swift", "                    try document.tryEdit(edit.ops)\n", "")]),
+    "nest-typing-untried": (["T2"], [
+        ("SpeedUpTypingSheetController.swift",
+         "                try document.tryEdit(speechOps + plan.ops)\n", "")]),
     "follow-asks-once": (["F1"], [
         ("FollowSubjectSheetController.swift", "        if asked, !finished { ask() }\n", "")]),
     "removes-what-was-not-counted": (["Q1", "Q2"], [
@@ -299,7 +310,7 @@ def mutate(sources, name, dest):
 
 
 def run(binary, here, rows):
-    """({row: what the probe printed}, why not or None), the rows run in up to six processes."""
+    """({row: what the probe printed}, why not or None), the rows run in up to seven processes."""
     made = fixtures()
 
     def part(given):
@@ -320,7 +331,7 @@ def run(binary, here, rows):
         return [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{")], why
 
     parts = [p for p in ([r for r in part.split() if r in rows] for part in PARTS) if p]
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(7) as pool:
         answers = list(pool.map(part, parts))
     left = proof_defaults.remove_domain(PROBE)
     if left:
@@ -356,6 +367,12 @@ def follows(x):
     return fresh(x, 2) and "no longer on the timeline" in x["shown"][1]
 
 
+def limited(x, why):
+    """The limit's sentence with the button off in the full document's nest, and neither with room."""
+    return (x["open"] and x["untouched"] and why in x["full"] and not x["full_on"]
+            and "too many" not in x["room"] and x["room_on"])
+
+
 JUDGES = {
     "G1": lambda x: placed(x, False) and x["summary"] == x["fresh_summary"],
     "G2": lambda x: placed(x, False) and x["given"] == 1,
@@ -380,6 +397,8 @@ JUDGES = {
     and x["lost"]["card"].count("could not be kept to read again") == 1
     and "could not be kept to read again" in x["older"]["card"] and x["older"]["got"] == []
     and "it was refused" in x["refused"]["card"] and x["refused"]["got"] == [],
+    "G15": lambda x: x["open"] and x["untouched"]
+    and "too many clips: 4097 (max 4096)" in x["card"] and "added" not in x["card"],
     "G14": lambda x: x["filled"] == x["got"] == 4096 and x["step"] == "Fill" and "room for" in x["card"]
     and "AssemblyAI has not confirmed deleting the transcript of “A.mp4”" in x["card"],
     "E1": lambda x: x["opened"]["seconds"] == 4 and x["ranged"]["seconds"] == 2
@@ -427,6 +446,8 @@ JUDGES = {
     "T1": lambda x: fresh(x, 3) and x["pressed"],
     "W1": lambda x: x["unselected"] == x["opened"] and x["cut"] == x["want"]
     and "no longer on the timeline" in x["gone"] and x["off"],
+    "W2": lambda x: limited(x, "too many tracks: 65 (max 64)"),
+    "T2": lambda x: limited(x, "too many clips: 4098 (max 4096)"),
     "F1": lambda x: follows(x["center"]) and follows(x["subject"]),
     "F2": lambda x: x["step"] == "Follow Subject" and x["refusals"] == [],
     "Q1": lambda x: x["plain"]["step"] == x["elsewhere"]["step"] == "Remove Track"

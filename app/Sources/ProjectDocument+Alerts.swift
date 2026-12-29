@@ -40,12 +40,7 @@ extension ProjectDocument {
         }
         guard !alertQueue.showing else { return }
         if window.attachedSheet != nil {
-            if !alertQueue.watchingSheets {
-                alertQueue.watchingSheets = true
-                NotificationCenter.default.addObserver(
-                    self, selector: #selector(alertWindowDidEndSheet(_:)),
-                    name: NSWindow.didEndSheetNotification, object: window)
-            }
+            watchSheets(of: window)
             return
         }
         guard !alertQueue.waiting.isEmpty else { return }
@@ -63,7 +58,20 @@ extension ProjectDocument {
         DispatchQueue.main.async { [weak self] in self?.drainAlerts() }
     }
 
+    /// From now on each sheet's end on `window` shows the next waiting error, then asks again
+    /// for a reversed copy a sheet held up (spec §11 #734 (e)).
+    func watchSheets(of window: NSWindow) {
+        guard !alertQueue.watchingSheets else { return }
+        alertQueue.watchingSheets = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(alertWindowDidEndSheet(_:)),
+            name: NSWindow.didEndSheetNotification, object: window)
+    }
+
     @objc private func alertWindowDidEndSheet(_ notification: Notification) {
-        DispatchQueue.main.async { [weak self] in self?.drainAlerts() }
+        DispatchQueue.main.async { [weak self] in
+            self?.drainAlerts()
+            self?.ensureReversedMedia()
+        }
     }
 }

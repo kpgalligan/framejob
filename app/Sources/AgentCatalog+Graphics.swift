@@ -329,7 +329,9 @@ extension AgentServer {
                     + "module (from project) is placed as it is, with no copy. name in the "
                     + "reply is the module the clip is drawn by. A module that does not compile "
                     + "places nothing and is refused with its first error; the template's copy "
-                    + "stays in graphics/. With a nest open the clip lands inside it. "
+                    + "stays in graphics/. A clip the project has no room for, or a module with no "
+                    + "meta size on a canvas over 8192 pixels wide or tall, is refused before the "
+                    + "template is copied. With a nest open the clip lands inside it. "
                     + "list_graphics lists what there is.",
                 [
                     "name": [

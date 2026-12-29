@@ -38,7 +38,8 @@ extension AudioPane {
                     "Status",
                     [
                         inspectorReadout(width: 170) {
-                            guard binding.audioClips.count == 1, let clip = binding.primary,
+                            guard binding.audioClips.count == 1,
+                                let clip = binding.audioClips.first,
                                 let document = binding.document
                             else { return "—" }
                             return AudioPane.isolationWords(

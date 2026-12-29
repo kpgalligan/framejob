@@ -95,7 +95,8 @@ extension Exporter {
     /// edit for the burn-in at all.
     ///
     /// `graphics` goes the same way for the same reason: the export's pin is
-    /// on the export's key, and each image frame pins it on its own.
+    /// on the export's key, and each image frame pins it on its own, so what a
+    /// frame warned is recorded on the export's key as the frame is written.
     ///
     /// Every writer writes `temporary`, the hidden sibling `Exporter` renames
     /// over `url` on a success (spec §11 #531); `url` itself is only what the
@@ -131,7 +132,7 @@ extension Exporter {
         }
         return try ImageSequenceWriter(
             project: project, urls: urls, settings: settings, options: options,
-            graphics: graphics, to: temporary)
+            graphics: graphics, reportKey: built.recipeKey, to: temporary)
     }
 }
 
@@ -342,6 +343,9 @@ final class ImageSequenceWriter: ExportPipeline {
     private let options: RecipeOptions
     /// The export's compiled graphics, pinned per frame for the same reason.
     private let graphics: GraphicSet?
+    /// The export's own key, whose pin collects what the frames' graphics warn
+    /// (spec §11 G-24 (c), #754); nil collects nothing.
+    private let reportKey: Int?
     private let destination: URL
     private let format: ImageSequenceFormat
     /// Every frame's time in the PROJECT's clock, in order. Precomputed:
@@ -374,6 +378,14 @@ final class ImageSequenceWriter: ExportPipeline {
     private let lock = NSLock()
     private var appended = 0
     private var cancelRequested = false
+    private var slated: Set<UInt32> = []
+
+    /// The reversed clips its frames drew as slates (spec §11 #734 (c)).
+    var reverseWarnings: [ExportReverseWarning] {
+        lock.lock()
+        defer { lock.unlock() }
+        return Exporter.reverseWarnings(slated: slated, in: project.snapshot)
+    }
 
     /// Called once, on the main thread, and then dropped.
     private var completion: ((Result<URL, any Error>) -> Void)?
@@ -383,7 +395,7 @@ final class ImageSequenceWriter: ExportPipeline {
     /// rendered and nothing is written until `start`.
     init(
         project: ReelProject, urls: [UInt32: URL], settings: ExportSettings,
-        options: RecipeOptions, graphics: GraphicSet?, to url: URL
+        options: RecipeOptions, graphics: GraphicSet?, reportKey: Int? = nil, to url: URL
     ) throws {
         guard let format = ImageSequenceFormat(container: settings.container) else {
             throw Exporter.ExportError.fileTypeUnsupported(settings.container)
@@ -402,6 +414,7 @@ final class ImageSequenceWriter: ExportPipeline {
         self.urls = urls
         self.options = options
         self.graphics = graphics
+        self.reportKey = reportKey
         self.destination = url
         self.format = format
         self.fps = settings.fps
@@ -515,8 +528,17 @@ final class ImageSequenceWriter: ExportPipeline {
         if let failure = rendered.graphics.first(where: { $0.failed }) {
             return Exporter.graphicFailed(failure)
         }
+        if let key = reportKey {
+            for report in rendered.graphics { GraphicRegistry.shared.record(report, for: key) }
+        }
+        if !rendered.slated.isEmpty {
+            lock.lock()
+            slated.formUnion(rendered.slated)
+            lock.unlock()
+        }
         guard let image = rendered.image else {
-            let timecode = ReelTime.format(time, fps: fps, frames: true)
+            let timecode = ReelTime.format(
+                time, fps: fps, frames: project.snapshot.canvas.timecodeFrames)
             return Exporter.ExportError.failed(
                 "The frame at \(timecode) could not be rendered, so the "
                     + "\(format.displayName) was not written.")

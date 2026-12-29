@@ -396,7 +396,8 @@ final class ExportQueueRowView: NSView {
     /// name alone cannot say which of two exports of one project this is —
     /// then the memory hold's whole sentence while a job waits on it (the status label
     /// truncates its tail, so the row alone may cut it short; CX-18), then each graphic
-    /// warning a completed job gave, one per line, then each cursor warning (spec §11 CU-38 (c)).
+    /// warning a completed job gave, one per line, then each cursor warning (spec §11 CU-38 (c)), then
+    /// each reverse warning (#734).
     static func toolTip(for job: ExportQueueController.Job) -> String {
         var tip =
             job.destination.path + "\n"
@@ -408,6 +409,9 @@ final class ExportQueueRowView: NSView {
         }
         if let cursors = Exporter.cursorWarningDetails(job.cursorWarnings) {
             tip += "\n" + cursors
+        }
+        if let reverses = Exporter.reverseWarningDetails(job.reverseWarnings) {
+            tip += "\n" + reverses
         }
         return tip
     }

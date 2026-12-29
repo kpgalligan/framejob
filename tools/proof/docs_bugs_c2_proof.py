@@ -161,7 +161,7 @@ MUTANTS = {
         "transcribed\" }\n"
         "        return \"No clip plays this file, so it cannot be transcribed\"\n")]),
     "missing-empty": (["F3"], False, [(
-        "app/Sources/FillerDetector.swift", "missing: missing.sorted())", "missing: [])")]),
+        "app/Sources/FillerDetector.swift", "missing: missing.sorted(),", "missing: [],")]),
     "nothing-in-scope-kept": (["F7", "F8"], True, [
         (FILLERS, SCOPE_TEST, SCOPE_KEPT), (FILLER_TOOL, SCOPE_TEST, SCOPE_KEPT)]),
 }

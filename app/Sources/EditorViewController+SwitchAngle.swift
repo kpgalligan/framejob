@@ -3,8 +3,8 @@ import AppKit
 /// Clip ▸ Switch Angle ▸ (road map "creator-jobs" SW1, spec §11 SW-13…SW-15):
 /// the one selected clip re-picked from the chosen covering track by
 /// `SwitchAngle.plan`, as one undo step through `applyEdit`, then the new
-/// pieces selected. A plan's refusal beeps and reaches the inspector's
-/// refusal strip. `switch_angle`'s tool mirrors it (`AgentServer+Switch.swift`).
+/// pieces selected. A plan's refusal, or an error such as the clip limit,
+/// beeps and reaches the inspector's refusal strip (#791). `switch_angle`'s tool mirrors it (`AgentServer+Switch.swift`).
 /// The rows are `SwitchAngleMenuFiller`'s (`AppDelegate+ClipMenus.swift`).
 extension EditorViewController {
 
@@ -30,8 +30,9 @@ extension EditorViewController {
         do {
             answer = try SwitchAngle.plan(
                 clip: clip.id, angle: track, in: document.editedProject)
+            if case .plan(let plan) = answer { try document.tryEdit(plan.ops) }
         } catch {
-            NSSound.beep()
+            document.refuse("switch_angle", error.localizedDescription)
             return
         }
         switch answer {
@@ -39,10 +40,7 @@ extension EditorViewController {
             document.applyEdit(plan.actionName, plan.ops)
             document.selection = Set(plan.pieces)
         case .refused(let reason):
-            NSSound.beep()
-            NotificationCenter.default.post(
-                name: .projectDocumentDidRefuse, object: document,
-                userInfo: ["refusal": ReelRefusal(op: "switch_angle", reason: reason)])
+            document.refuse("switch_angle", reason)
         }
     }
 

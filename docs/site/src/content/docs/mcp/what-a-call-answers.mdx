@@ -72,6 +72,7 @@ The summary holds:
 | `selection` | The ids of the selected clips |
 | `unsaved_changes` | Whether the project has changes to save |
 | `missing_media` | The ids of media whose file is gone. It only appears when there are some, and `relink_media` points one at its new place. |
+| `pending_reverses` | The ids of [reversed clips](/speed/reverse/) whose backwards copy isn't made yet. It only appears when there are some. |
 
 An edit made inside a nest also answers `scope`, the nest it landed in. See [Editing inside a nest](/mcp/nests/). A speed edit that takes a clip past ×12 adds `audio_left_out` and `audio_note`.
 

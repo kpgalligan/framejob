@@ -244,7 +244,7 @@ disabled row "No Covering Angle"; one selector, `switchAngle:`, the track id as 
 represented object; enabled when exactly one clip is selected, its track is unlocked, it is not
 linked, the row's track still covers it and no sheet is up; allowed inside a nest; re-picks the
 shot from that track as one undo step "Switch Angle" (or "Switch Angle (transition removed)")
-and selects the new pieces, a refusal in the inspector's refusal strip; no key equivalent, the
+and selects the new pieces, a refusal or an error (§11 #791) in the inspector's refusal strip; no key equivalent, the
 owner's answer (bare 1–9 come with the Angle Viewer); its mirror is `switch_angle`), Add Background ▸ (Solid Color · Image… — road map
 2's phase 6c, a submenu rather than one dialog because the two are
 different commands: the colour takes no dialog at all and is re-coloured

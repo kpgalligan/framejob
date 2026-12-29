@@ -33,7 +33,8 @@ extension AgentServer {
                     + "keyboard-keys template is reused; otherwise the template is copied in "
                     + "once (written), and only when something is placed. Refused: a clip that "
                     + "is not a media clip, whose media has no cursor file or whose file is "
-                    + "missing, or that plays reversed. Answers added, dropped, merged, track, "
+                    + "missing, or that plays reversed; a canvas over 8192 pixels wide or tall; "
+                    + "overlays the project has no room for. Answers added, dropped, merged, track, "
                     + "new_track, module, written and overlays [{at, duration, keys, label}] (at "
                     + "in container ticks); with no shortcut in the clips' played windows, ok "
                     + "with a note and no undo step.",

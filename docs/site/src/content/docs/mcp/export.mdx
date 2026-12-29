@@ -103,6 +103,7 @@ A `done` result adds these keys.
 | `loudness` | What the mix measured. See [The loudness report](#the-loudness-report). |
 | `graphic_warnings` | `[{name, frame, message}]`, each distinct warning a graphic gave while the file was drawn. Collecting stops after 64 distinct reports, so a noisy graphic's list can be cut short. `frame` is the graphic's own frame, or `null`. Absent when there were none. |
 | `cursor_warnings` | `[{media, path, message}]`, each media whose cursor file couldn't be drawn. Its clips were written without a cursor. Absent when there were none. |
+| `reverse_warnings` | `[{clip, message}]`, each [reversed clip](/speed/reverse/) written as a slate, without its sound, or both, because its backwards copy wasn't made yet. Absent when there were none. |
 
 ## Cancel export
 

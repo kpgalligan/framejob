@@ -288,7 +288,8 @@ The patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`, `set_graphic` 
   pre-rendered reversed asset for that media's segments (§11). `in` is measured in the direction the
   clip PLAYS, so reversing keeps the in point and therefore shows different frames; the alternative
   would put two conventions into every trim and split. Media sources only, an **error** on any other
-  kind. Refused on a linked clip, as `set_speed` is (§11 AU-94).
+  kind. Refused on a linked clip, as `set_speed` is (§11 AU-94). The tool answers `reversed_copy`,
+  `ready` or `pending` with a `note` (§11 #734 (d)).
 
 - **`freeze_frame {clip, at, duration=2 s}`** — `split` at `at`, `insert_time(at, duration)`, then a
   `still {media, at: source time}` clip filling the gap on the same track with the original's video

@@ -221,6 +221,7 @@ extension AgentServer {
                 plan = try CaptionLayout.place(
                     outcome.cues, problems: problems, in: document.editedProject,
                     style: style, looks: asked.looks, replacing: replacing)
+                try document.tryEdit(plan.ops)  // the whole document's limits (#791)
             } catch {
                 throw ToolError(message: error.localizedDescription + paid(document))
             }

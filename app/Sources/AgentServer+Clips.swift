@@ -342,7 +342,9 @@ extension AgentServer {
     ///
     /// `reversed` is required rather than a toggle on purpose: an agent that
     /// cannot see the current value would otherwise have to read the project
-    /// back to know which way it just flipped it.
+    /// back to know which way it just flipped it. Reversed, it answers whether
+    /// the copy the clip plays from is there, and what makes it when it is not
+    /// (spec §11 #734 (d)); a picture has no copy and answers neither.
     func setReversed(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clip = try clipArg(a, "clip", document)
@@ -350,7 +352,8 @@ extension AgentServer {
             throw ToolError(message: "reversed must be true or false.")
         }
         return try editResult(
-            document, "Reverse", [.setReversed(clip: clip.id, reversed: reversed)])
+            document, "Reverse", [.setReversed(clip: clip.id, reversed: reversed)],
+            reversed ? document.reversedCopyFields(for: clip) : [:])
     }
 
     /// `freeze_frame` — ⇧⌘F (`freezeSelection`): a split, an inserted gap, and

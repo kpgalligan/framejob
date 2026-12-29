@@ -93,7 +93,8 @@ extension AgentServer {
                     + "archived and still open with its original footage deleted. The project "
                     + "must have been saved (call save_project with a path first); files that "
                     + "are already inside are left alone, missing files are reported rather "
-                    + "than guessed at, and a file that cannot be copied leaves its media entry "
+                    + "than guessed at (missing, and missing_cursors for recordings' cursor "
+                    + "files, which set_media_cursor points at), and a file that cannot be copied leaves its media entry "
                     + "pointing at the original, so the project always still opens. This can "
                     + "take a while and copies as many bytes as the footage weighs.",
                 [:]),

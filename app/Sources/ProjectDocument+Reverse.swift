@@ -98,10 +98,11 @@ extension ProjectDocument {
     /// Renders whatever reversed asset is missing, behind a progress sheet.
     ///
     /// Deliberately quiet about the cases where it should do nothing: a live
-    /// gesture (the timeline is moving under the user), a sheet already up
-    /// (Export, Consolidate, or this one), and a document with no window
-    /// (the agent's, which gets slates and no dialog). It also never retries
-    /// media the user has already stopped — see `refusedReverseMedia`.
+    /// gesture (the timeline is moving under the user) and a document with no
+    /// window (the agent's, which gets slates and no dialog). Under another
+    /// sheet (Export, Consolidate, an alert) it asks again when that sheet
+    /// ends (spec §11 #734 (e)). It never retries media the user has already
+    /// stopped — see `refusedReverseMedia`.
     ///
     /// Asynchronous on purpose: it is called from inside an edit, and putting
     /// a sheet up while the model is mid-mutation is how re-entrancy bugs
@@ -117,6 +118,7 @@ extension ProjectDocument {
                 host.view.window?.attachedSheet == nil
             else {
                 self.isPresentingReverseSheet = false
+                if let window = self.windowForSheet { self.watchSheets(of: window) }
                 return
             }
             self.renderingReverseMedia = jobs.map { $0.media }
@@ -144,6 +146,46 @@ extension ProjectDocument {
             ReverseCache.existing(media: media.id, source: source, in: cache) != nil
         else { return refusedReverseMedia.contains(media.id) ? .stopped : .pending }
         return .ready
+    }
+
+    /// The clips waiting for a reversed copy, as last published: what the tools answer as
+    /// `pending_reverses` (spec §11 #734 (d)).
+    var pendingReverses: [Int] {
+        ReverseSource.shared.resolution(for: recipeKey).pending.sorted().map { Int($0) }
+    }
+
+    /// `set_reversed`'s `reversed_copy`, and the `note` beside a `pending` one, for a clip about
+    /// to be reversed (spec §11 #734 (d)); empty when it needs no copy or its file is missing.
+    func reversedCopyFields(for clip: ClipSnapshot) -> [String: Any] {
+        guard let id = clip.source.mediaID, let media = project.snapshot.media(id),
+            media.kind != .image, media.duration > 0, let source = mediaURL(for: media),
+            let cache = cacheDirectory
+        else { return [:] }
+        guard ReverseCache.existing(media: id, source: source, in: cache) == nil else {
+            return ["reversed_copy": "ready"]
+        }
+        let shows = media.hasVideo && clip.enabled.video
+        let until = [
+            shows ? "draws a slate" : nil, media.hasAudio || !shows ? "plays no sound" : nil,
+        ].compactMap { $0 }.joined(separator: " and ")
+        let next: String
+        if windowForSheet == nil {
+            next = "This project is open with no window, and only a project's window makes it."
+        } else if refusedReverseMedia.contains(id) {
+            next = "Its render was stopped or failed. To start it again, turn reversing off on every "
+                + "clip of the file and then on, or use Render Reverse in the Clip tab's Timing "
+                + "section."
+        } else if windowForSheet?.attachedSheet != nil, !isPresentingReverseSheet {
+            next = "A sheet is open in the project's window; it is made once that sheet closes."
+        } else {
+            next = "The project's window makes it now, behind the Reversing sheet."
+        }
+        return [
+            "reversed_copy": "pending",
+            "note": "The clip's reversed copy is not made yet, and render_frame and export do not "
+                + "wait for it: until it is, the clip \(until). " + next
+                + " The clip is in pending_reverses until then.",
+        ]
     }
 
     /// The sheet's one exit. Everything here is ordered around one fact: the

@@ -91,6 +91,7 @@ extension AgentServer {
         do {
             switch graphic {
             case .template(let template):
+                try document.requireRoom(for: template)
                 placed = try document.writeGraphicModule(from: template.template.url)
             case .project(let module):
                 placed = module

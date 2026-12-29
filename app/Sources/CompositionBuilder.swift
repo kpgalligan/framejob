@@ -48,6 +48,9 @@ struct BuiltComposition {
     /// Where a pause can lose the player its place in the sound (spec §11
     /// AU-171), in ticks: `Playback+SlowResume.swift` reads it.
     var slowedSound: [Range<Ticks>] = []
+    /// The reversed clips this build found no reversed copy for (spec §11 #734): each a slate,
+    /// and silent, in whatever is drawn or written from it.
+    var pendingReverses: Set<UInt32> = []
 
     /// A copy whose read is every composition audio track owned by one of
     /// `tracks`, the timeline track ids one stem holds.
@@ -221,7 +224,8 @@ enum CompositionBuilder {
             meters: meters, output: plan.output, recipeKey: recipeKey, audioOwners: owners,
             trackDynamics: dsp.trackDynamics.filter { Set(owners.values).contains($0.key) },
             slowedSound: BuiltComposition.slowedSound(
-                in: retimed, audioTracks: inputParameters.count))
+                in: retimed, audioTracks: inputParameters.count),
+            pendingReverses: reverse.pending)
     }
 
     // MARK: - The media-less timeline

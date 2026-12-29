@@ -34923,9 +34923,9 @@ every block, with the fix off: 7 of 30 pauses wrong at ×0.25 and ×0.5; with it
 and without the change: `media_less_playback_probe.py` 19/32 and `playback_prefetch_proof.py` 12 to 14
 of 15 (#836). `make gate` PASS.
 
-## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-five mutants; spec §11 #832, #766)
+## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-eight mutants; spec §11 #832, #766, #791)
 
-A probe over the real sheets and real documents, no app and no key, in six processes at the same time.
+A probe over the real sheets and real documents, no app and no key, in seven processes at the same time.
 Most rows ask one question: does a sheet that was up through an edit say, or place, what a sheet opened
 after the edit does? So the expected answer is a fresh sheet's, never a number typed here. Its docstring
 lists the rows.
@@ -34955,6 +34955,7 @@ python3 tools/proof/sheet_edits_proof.py [--only G3,E3] [--mutant captions-never
 | `found-file-keeps-its-choice`, `relink-lands-late`, `second-choice-loses` | M1; M2; M3 |
 | `cursor-file-read-once`, `switch-follows-the-selection`, `follow-asks-once`, `gone-clip-still-followed` | A1, T1; W1; F1; F2 |
 | `removes-what-was-not-counted` | Q1, Q2 |
+| `no-room-says-no-more`, `nest-captions-untried`, `nest-switch-untried`, `nest-typing-untried` | G14; G15; W2; T2 |
 
 Recorded 2026-12-28: 36/36, the thirty-four mutants CAUGHT. On Release: `input_fixes_proof.py` 24/24,
 `number_fields_proof.py` 36/36, `retime_proof.py` 12/12, `speed_sheet_probe.py` 10/10,
@@ -35046,3 +35047,52 @@ run by itself. Red without the change too: `fillers_proof.py` 16/17 (M4, #833), 
 221/223 (row 2's decodes, `row_fl`), `transcript_cut_proof.py` 24/25 (C1), `transcript_proof.py` 22/23 on
 one run and 23/23 on another (G3, M4's cause), and two rows of `cloud_captions_probe.py` section 18
 (`project.yml`'s blocks, the pane's height). The twenty-seven mutants CAUGHT. `make gate` PASS.
+
+## What went unsaid — the docs audit's second batch, its other half (`unsaid_proof.py`, `unsaid_probe.swift`, and rows of two older proofs; 44 mutants, and five beside them; spec §11 #734, #754, #760, #764, #773, #774, #775, #791)
+
+A probe over the agent's tools, the sheets, the inspector and `Exporter`, in six processes at the same
+time; no app, no network and no key. Its docstring lists the rows. The nest rows of three sheets are
+`sheet_edits_proof.py`'s W2, T2 and G15, and Remove Filler Words' readout is `filler_sheet_proof.py`'s S1.
+
+- **A missing copy is a copy moved away.** The app makes each reversed copy, then the probe moves
+  `cache/reversed` aside and refuses the renders, so the state holds for as long as a row needs and the same
+  clips are the control once it is put back.
+- **An edit during a wait needs a wait.** V6, V8 and V9 give another clip Remove Background, whose masks
+  `-RCDevAnalysisHold` keeps 4 s away, and edit in that time.
+- **A view's `needsDisplay` is read on its layer** (T2): the view's own getter reads false straight after
+  it is set.
+- **Not driven, only read:** Save Frame's and the qualifier pick's pins (V8 drives `render_frame`'s), and
+  the whole-document trials of `transcribe`, Import Captions… and a recording's Speed up typing.
+
+```sh
+python3 tools/proof/unsaid_proof.py [--only V1,I2] [--mutant never-asked-again]
+```
+
+| Mutants | Rows |
+|---|---|
+| `copy-never-pending`, `refusal-unsaid`, `sheet-unsaid`, `never-asked-again`, `no-window-unsaid` | V1, V3; V1; V2; V2; V3 |
+| `every-pending-slated`, `range-not-asked`, `unheard-named`, `always-a-slate`, `image-frames-unread` | V4; V5; V5; V5; V5 |
+| `read-before-the-wait`, `picture-off-still-a-slate`, `frame-unpinned`, `sheet-unpinned`, `pins-uncounted` | V6; V3; V8; V9; V9 |
+| `older-reading-wins`, `looks-unpinned`, `sheet-line-uncounted`, `frame-warnings-dropped` | V9; V10; V7; G1 |
+| `documents-canvas-asked`, `nest-called-the-canvas`, `one-side-asked`, `template-copied-first`, `tool-copies-first` | I3; I3; I1; I1, I2; I4 |
+| `project-module-untried`, `overlays-written-first`, `reused-overlays-untried` | I2; I5; I5 |
+| `renders-counted`, `inner-number-as-place`, `status-of-the-first` | A1; A1; A2 |
+| `export-in-frames`, `speed-in-frames`, `ramp-in-frames`, `silence-in-frames`, `voice-in-frames` | T1; T1; T1; T1; T1 |
+| `failed-frame-in-frames`, `media-row-left` | T1; T2 |
+| `cursor-copies-uncounted`, `missing-cursor-unsaid`, `missing-cursors-key-dropped`, `shared-cursor-named-twice`, `left-cursor-unsaid` | C1; C1, C2; C2; C3; C3 |
+| `switch-only-beeps`, `nest-plan-untried` | N1; N1 |
+
+Recorded 2026-12-28 on Release: `unsaid_proof.py` 24/24, `sheet_edits_proof.py` 40/40 (its T1, which could
+fail on a busy Mac, now waits for speech detection first), `filler_sheet_proof.py` 22/22, `phase9_proof.py`
+262/262, `op_argument_proof.py` 210/210, `refusal_proof.py` 187/187, `tool_text_proof.py` 11/11,
+`graphic_browser_proof.py` 22/22, `cu5_proof.py` 9/9, `cu8_proof.py` 12/12, `cu10_proof.py` 12/12,
+`switch_pieces_proof.py` 6/6, `switch_speaker_proof.py` 16/16, `cursor_layer_proof.py` 30/30,
+`queued_export_proof.py` 26/26 (its R2 ran out of time once beside other proofs), `export_status_proof.py`
+9/9, `export_frame_count_proof.py` 18/18, `encoder_limit_proof.py` 17/17, `own_media_proof.py` 23/23,
+`audio_ap5_proof.py` 37/37, `audio_ap12_proof.py` 16/16, `number_fields_proof.py` 36/36,
+`relink_sheet_probe.py` 12/12, `wrong_edits_proof.py` 16/16, `look_proof.py` 29/29, `qualifier_proof.py`
+40/40, `ramp_preset_proof.py` 12/12, `speed_sheet_probe.py` 10/10, `source_mirror_probe.py` 40/40,
+`docs_bugs_b4_proof.py` 14/14, `c2` 39/39. Red without the change too: `graphics_proof.py` 47/51,
+`graphics_menu_proof.py` 42/44, `silence2_proof.py` 97/100, `fillers_proof.py` 16/17 (all #833), and
+`missing_audio_proof.py` 13/15, whose K rows compare with digests recorded on another Mac. The forty-nine
+mutants CAUGHT, and two re-aimed ones. `make gate` PASS.

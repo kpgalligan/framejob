@@ -160,6 +160,16 @@ struct ReverseResolution: Equatable {
     static let none = ReverseResolution(ready: [:], pending: [])
 
     var isEmpty: Bool { ready.isEmpty && pending.isEmpty }
+
+    /// This reading of one handle's copies and another: a clip is pending only when neither found
+    /// its copy.
+    func joined(with other: ReverseResolution) -> ReverseResolution {
+        let ready = ready.merging(other.ready) { own, _ in own }
+        return ReverseResolution(
+            ready: ready, pending: pending.union(other.pending).subtracting(ready.keys),
+            rampAudio: rampAudio ?? other.rampAudio, isolated: isolated ?? other.isolated,
+            cache: cache ?? other.cache)
+    }
 }
 
 /// What the Clip tab's Timing section says about one clip's reverse, and the
@@ -250,7 +260,9 @@ enum ReverseStatus: Equatable {
 /// about the disk — a reverse render that finished in the meantime republishes
 /// under the SAME handle — so the pin answers exactly when the document has
 /// moved on or gone, and nothing that worked before it existed behaves
-/// differently. `ExportQueueController` is its one caller today; see
+/// differently. Whatever renders a document's handle, or one made from it, off
+/// the main thread pins it: the export queue, the Export… sheet,
+/// `render_frame`, Save Frame, both canvas picks and the Look gallery; see
 /// `pin(_:for:)` for what a caller owes.
 final class ReverseSource {
     static let shared = ReverseSource()
@@ -280,6 +292,8 @@ final class ReverseSource {
     private struct Pin {
         let project: ReelProject
         let resolution: ReverseResolution
+        /// The renders holding it: two may write from one handle at once.
+        let holders: Int
     }
 
     private let lock = NSLock()
@@ -324,24 +338,32 @@ final class ReverseSource {
     /// built from that handle still finds it after the document has edited,
     /// undone or closed its way onto a different one.
     ///
-    /// **What the caller owes: exactly one `unpin` per `pin`, and a pin per
-    /// handle at a time.** The table is keyed by identity, so a second pin of
-    /// one handle replaces the first rather than stacking — the queue holds
-    /// at most one because it runs one job at a time, which is where that
-    /// invariant is stated and kept. A pin never released retains the Rust
+    /// **What the caller owes: exactly one `unpin` per `pin`.** The table is
+    /// keyed by identity and counts its holders, so a queued job and an
+    /// Export… sheet may write from one handle and neither end drops the
+    /// other's (spec §11 #734 (f)). A copy that either reading found stays
+    /// ready: a queued job pins at its launch what it read when it was queued,
+    /// which can be the older reading. A pin never released retains the Rust
     /// project behind the handle for the life of the process.
     func pin(_ resolution: ReverseResolution, for project: ReelProject) {
         lock.lock()
         defer { lock.unlock() }
-        pins[ObjectIdentifier(project)] = Pin(project: project, resolution: resolution)
+        let handle = ObjectIdentifier(project)
+        let held = pins[handle]
+        pins[handle] = Pin(
+            project: project,
+            resolution: held.map { resolution.joined(with: $0.resolution) } ?? resolution,
+            holders: (held?.holders ?? 0) + 1)
     }
 
-    /// Releases what `pin` held. Safe to call twice and safe to call for a
-    /// handle that was never pinned.
+    /// Releases one `pin`. Safe to call for a handle that was never pinned.
     func unpin(_ project: ReelProject) {
         lock.lock()
         defer { lock.unlock() }
-        pins.removeValue(forKey: ObjectIdentifier(project))
+        let handle = ObjectIdentifier(project)
+        guard let pin = pins[handle] else { return }
+        pins[handle] = pin.holders > 1
+            ? Pin(project: pin.project, resolution: pin.resolution, holders: pin.holders - 1) : nil
     }
 
     /// What is pinned against `project`, or nil. Nothing in the app reads

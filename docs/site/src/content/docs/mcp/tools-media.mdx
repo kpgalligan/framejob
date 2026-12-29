@@ -151,7 +151,7 @@ It copies as many bytes as the footage weighs, so it can take a while, and it ha
 
 Files already inside are left alone, and missing files are reported rather than guessed at. A file that can't be copied keeps pointing at the original, so the project always still opens.
 
-It answers `ok: true`, `copied`, `bytes`, `directory`, `summary`, `failures` and `missing` when there are any, and the `project` summary. When every file it can find is already inside, it answers `copied: 0`, `directory`, `missing`, a `note`, and the summary, and makes no step.
+It answers `ok: true`, `copied`, `bytes`, `directory`, `summary`, `failures`, `missing` and `missing_cursors` when there are any, and the `project` summary. `missing_cursors` names recordings' cursor files that aren't where the project expects them, and [`set_media_cursor`](/mcp/tools-recording/#set_media_cursor) points a media at its file. When every file it can find is already inside, it answers `copied: 0`, `directory`, `missing`, `missing_cursors` when there are any, a `note` that says why, and the summary, and makes no step.
 
 It's refused when the project has never been saved, so call `save_project` with a path first, when the project references no media files, and when nothing could be copied. The undo step is called "Consolidate Media".
 

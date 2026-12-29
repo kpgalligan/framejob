@@ -72,6 +72,7 @@ extension TranscribeSheetController {
             plan = try CaptionLayout.place(
                 result.cues, problems: result.problems + kept, in: document.editedProject,
                 style: style, looks: looks, replacing: replacing)
+            try document.tryEdit(plan.ops)
         } catch {
             statusLabel.stringValue = ([error.localizedDescription] + cloudLines)
                 .joined(separator: "\n")

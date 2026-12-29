@@ -910,7 +910,7 @@ final class ProjectDocument: NSDocument {
     /// (The refusal it should have produced went to an error SHEET on the
     /// window, where no agent can see it.) An explicit scope is the caller's
     /// statement about which container they mean, and it outranks the view.
-    private func addressed(_ ops: [ReelOp]) -> [ReelOp] {
+    func addressed(_ ops: [ReelOp]) -> [ReelOp] {
         guard let nest = scope else { return ops }
         return ops.map { $0.isDocumentLevel || $0.scope != nil ? $0 : $0.scoped(nest) }
     }

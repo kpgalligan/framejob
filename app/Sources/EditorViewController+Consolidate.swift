@@ -70,12 +70,7 @@ extension EditorViewController {
             let alert = NSAlert()
             alert.alertStyle = .informational
             alert.messageText = "Nothing to consolidate."
-            alert.informativeText =
-                plan.missing.isEmpty
-                ? "Every file this project uses is already inside the package."
-                : "Every file this project can find is already inside the package. "
-                    + "\(plan.missing.count) missing file"
-                    + "\(plan.missing.count == 1 ? " needs" : "s need") relinking first."
+            alert.informativeText = plan.nothingToDo
             alert.addButton(withTitle: "OK")
             alert.beginSheetModal(for: window, completionHandler: nil)
             return
@@ -143,7 +138,7 @@ final class ConsolidateProgressSheetController: NSViewController {
         styleSheetProgressBar(bar)
 
         styleSheetStatusLabel(statusLabel)
-        statusLabel.stringValue = summaryOfPlan()
+        statusLabel.stringValue = plan.opening
 
         styleSheetDetailLabel(detailLabel)
 
@@ -176,13 +171,6 @@ final class ConsolidateProgressSheetController: NSViewController {
                 })
             DispatchQueue.main.async { self?.finished(outcome) }
         }
-    }
-
-    private func summaryOfPlan() -> String {
-        let count = plan.copies.count
-        let size = ByteCountFormatter.string(fromByteCount: plan.bytes, countStyle: .file)
-        guard count > 0 else { return "Relinking \(plan.relinks.count + plan.aliases.count)…" }
-        return "Copying \(count) file\(count == 1 ? "" : "s") (\(size)) into the package…"
     }
 
     // MARK: - Run callbacks

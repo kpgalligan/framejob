@@ -207,9 +207,11 @@ Nothing on the timeline moves. The clip keeps its start, its length and its in p
 
 :::caution
 A clip plays backwards from a rendered copy of its file. In a project with a window, the Reversing sheet appears to make the copy the first time. Until the copy exists the clip shows a [slate](/speed/reverse/#the-slate), and an export writes the slate. A project open with no window shows no sheet and starts no render, so its reversed clips stay on the slate until the project is opened in a window.
+
+Nothing waits for the copy. [`render_frame`](/mcp/render-frame/) names a clip it drew as a slate, and [`export_status`](/mcp/export/#export-status) lists one that was written without its copy in `reverse_warnings`.
 :::
 
-**Answers** the usual `ok` and `project`. The undo step is named Reverse. A clip already playing that way changes nothing.
+**Answers** the usual `ok` and `project`, and `reversed_copy` when it reverses a clip: `ready`, or `pending` with a `note` that says what makes the copy. A picture needs no copy, and a clip whose file is in `missing_media` can't have one made, so neither gets the key. While a copy is missing, `pending_reverses` in the [project summary](/mcp/what-a-call-answers/) lists the clip, so wait for it to leave that list before you export. The undo step is named Reverse. A clip already playing that way changes nothing.
 
 **Won't run** when the clip isn't a video or audio file clip, which is an error, or when it's [linked](#linked-clips).
 

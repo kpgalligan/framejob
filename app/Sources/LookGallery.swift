@@ -185,7 +185,13 @@ final class LookGallery {
             dump = URL(fileURLWithPath: folder).appendingPathComponent(String(number))
         }
         #endif
+        // The trial handles find no cache by themselves: the reversed files and the masks are the
+        // document's (spec §11 #734 (f)).
+        let reverse = ReverseSource.shared.resolution(for: document.recipeKey)
+        let pinned = trials.compactMap { $0 }
+        pinned.forEach { ReverseSource.shared.pin(reverse, for: $0) }
         Self.queue.async { [weak self] in
+            defer { pinned.forEach { ReverseSource.shared.unpin($0) } }
             var images: [CGImage?] = []
             for trial in trials {
                 if token.isCancelled { return }

@@ -267,8 +267,9 @@ final class SilenceSheetController: NSViewController, NSTextFieldDelegate {
     private func summaryText() -> String {
         guard !outcome.isEmpty else { return "No cuts" }
         let cuts = outcome.spans.count == 1 ? "1 cut" : "\(outcome.spans.count) cuts"
+        let canvas = input.snapshot.canvas
         let removed = ReelTime.format(
-            outcome.removed, fps: input.snapshot.canvas.fps, frames: true)
+            outcome.removed, fps: canvas.fps, frames: canvas.timecodeFrames)
         return cuts + " · removes " + removed
     }
 

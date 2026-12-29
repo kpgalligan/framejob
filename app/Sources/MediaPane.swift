@@ -330,6 +330,7 @@ final class MediaPane: InspectorPaneView {
             let visible = snapshot.media(row.media).map { filter.admits($0, in: snapshot) } ?? false
             if row.view.isHidden == visible { row.view.isHidden = !visible }
             row.view.syncToolTip()
+            row.view.syncTimecode()
             if visible { shown += 1 }
         }
         let empty = shown == 0 && !rows.isEmpty

@@ -293,6 +293,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
                     selection: Set(chosen), in: container)
                 {
                 case .edit(let edit):
+                    try document.tryEdit(edit.ops)
                     return (edit, SpeakerSwitch.summary(shots, added: added, names: names))
                 case .refused(let why):
                     return (nil, why)

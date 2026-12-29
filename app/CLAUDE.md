@@ -265,7 +265,7 @@ detail there.
   W-6). It lives there, not in `InspectorPane.swift`, for the size rule.
 
 **The document.**
-- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`)
+- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`)
   — NSDocument, `.framejob` package read/write, and the single mutation
   point (see Undo); `+Close` is `releaseOnClose()`, the body of `close()`:
   inside the once-only guard it calls `shutDownForClose()` on each editor in
@@ -359,7 +359,10 @@ detail there.
   for a main-queue turn after the last one's `didPresent` or the window's last
   sheet end, and only while no sheet is attached, since AppKit drops an error
   sheet asked for while another is attached (#195, `relink_sheet_probe.py`
-  A1–A5); with no window, it is app-modal at once. `+Graphics`
+  A1–A5); with no window, it is app-modal at once. Its `watchSheets(of:)` also asks
+  again, at a sheet's end, for a reversed copy that sheet held up (#734). `+Trial` is
+  `tryEdit`: ops tried on the whole document, for a plan made on an open nest's view,
+  which cannot see the document's clip and track limits (#791). `+Graphics`
   is the document's side of the package's `graphics/`:
   `startGraphicStore()`, run from `makeWindowControllers()` and seeding an
   untitled document's root from `autosavedContentsFileURL/graphics`, and
@@ -1069,7 +1072,7 @@ detail there.
   else the placeholder "No Covering Angle", which carries `switchAngle:`
   with no track so the three-way check sees the selector, and is always
   disabled). `EditorViewController+SwitchAngle` is `switchAngle`
-  (`applyEdit`, then the pieces selected; a refusal posted to the strip)
+  (`applyEdit`, then the pieces selected; a refusal or an error posted to the strip)
   and `validateSwitchAngleAction`, one line in the frozen file after
   `validateCameraLayoutAction` (one selected, unlocked, unlinked clip the
   row's track still covers, no sheet; allowed inside a nest).
@@ -3415,7 +3418,9 @@ the key map behind it.
   `cursorWarningSuffix` — " 1 cursor warning" / " N cursor warnings", then " (hover for
   details)." or "." — and `cursorWarningDetails`, the sentences one a line, which the Export
   Queue row's message and tooltip and the progress sheet's line and tooltip show after the
-  graphic count, CU3b, spec §11 CU-38 (c)) ·
+  graphic count, CU3b, spec §11 CU-38 (c)) · `Exporter+Reverse.swift` (`ExportReverseWarning`:
+  the reversed clips an export plays that its build found no copy for, from
+  `BuiltComposition.pendingReverses`, and `render_frame`'s `slated`; nothing waits, spec §11 #734) ·
   `Exporter+Masks.swift` (road map creator-jobs CO2b, spec §11 CO-22 (e), (f): `waitForMasks`,
   the export's wait for every person mask its range draws (none for a sound file, #755), called by `withRampAudio` BEFORE its
   image-sequence guard so GIF and APNG wait too, under a lane owner per export key released by
@@ -4132,7 +4137,7 @@ free.
 - `AudioMatchRun.swift` — one Match Audio press's renders: the reference once
   as it plays, each target's trial for its spectrum and fit, then an inner
   `LoudnessMeasureRun` to the reference's loudness; `referenceProject`; an
-  `AudioMeasureRunning`.
+  `AudioMeasureRunning` whose `progress` counts clips, not renders (#764).
 - `AudioMatchSheetController.swift` — the Match Audio sheet (Match to,
   Loudness, EQ), its hand-back from `viewDidDisappear` and its dev accept
   (AU-121, AU-128).
@@ -4316,7 +4321,8 @@ free.
   `NSCondition`; no AppKit or document off main; a main hop per frame for the
   newest subject only. `ProjectDocument+GraphicInsert.swift` —
   `writeGraphicModule`, `graphicClipMaker` and `noGraphicsFolderSentence`,
-  the bodies the sheet and `insert_graphic` share. `GraphicPackage.swift` —
+  the bodies the sheet and `insert_graphic` share, with `requireRoom` and
+  `checkCanvasSides`, asked before a template is copied (#760). `GraphicPackage.swift` —
   `GraphicPackage`, `GraphicPackageJob`, `GraphicPackageResult` (G-46): a
   fresh indexed library (`GraphicStore.makeIndexedLibrary()`,
   `bundledFontURLs(in:)`), the module drawn at default props and each
@@ -4336,7 +4342,7 @@ free.
   takes a link's fetched file (`origin`, shown as `graphicimport.origin`;
   `onRead` is told the read's outcome and then owns showing a refusal, spec
   §11 G-49).
-- `ExportQueueController.swift` (+`Files`) · `ExportHeldFiles.swift` ·
+- `ExportQueueController.swift` (+`Files`, +`Job`) · `ExportHeldFiles.swift` ·
   `ExportQueueWindowController.swift` — the
   controller has NO AppKit in it so a probe can drive it; one job at a time on
   the MAIN thread with a fresh `Exporter` each (two concurrent ones deadlock);

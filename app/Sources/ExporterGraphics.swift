@@ -25,7 +25,8 @@ extension Exporter {
     /// the failure first, then the warnings (`GraphicRegistry.reports`); and
     /// each cursor file the frame could not draw (spec §11 CU-37 (c)); and
     /// each cut-out clip drawn uncut because its masks were not ready within
-    /// the frame's wait, ascending (spec §11 CO-22 (f)).
+    /// the frame's wait, ascending (spec §11 CO-22 (f)); and each reversed clip drawn as a
+    /// slate because its reversed copy is not ready, ascending (spec §11 #734).
     struct RenderedFrame {
         let image: CGImage?
         let graphics: [GraphicReport]
@@ -34,6 +35,7 @@ extension Exporter {
         /// True when the reader gave the frame up after `FrameSeek.limit` seconds with no
         /// sample (spec §11 #685); `image` is then nil.
         var timedOut = false
+        var slated: [UInt32] = []
     }
 
     /// Whether an export's graphics are drawn deep (spec §11 PR-15): true exactly when the

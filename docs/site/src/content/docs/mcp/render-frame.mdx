@@ -217,6 +217,10 @@ So after setting a cutout, read that sentence before trusting the frame. [`analy
 
 A screen recording's cursor is drawn from its cursor file. When the file can't be read, the clip draws without one and the answer says "The cursor of media 5 is not drawn: …".
 
+### A reversed clip that isn't ready
+
+A [reversed clip](/speed/reverse/) draws a slate until its backwards copy exists, and `render_frame` doesn't wait for it. The answer says "Clip 12 is drawn as a slate: its reversed copy is not ready." It names only a clip whose picture is in the frame. `pending_reverses` in [`get_project`](/mcp/get-project/) lists every clip still waiting, sound-only ones too.
+
 ## Frames from an HDR project
 
 In an [HDR project](/hdr/dynamic-range/), the frame depends on the format:

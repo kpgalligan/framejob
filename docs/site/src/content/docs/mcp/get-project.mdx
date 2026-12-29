@@ -35,6 +35,7 @@ See [Units and ids](/mcp/units-and-ids/).
 | `in_out_range` | `start` and `end` in ticks. Only there when a range is set. |
 | `scope` | The id of the [open nest](#the-report-while-a-nest-is-open), or `null` at the timeline. |
 | `missing_media` | The ids of media whose file has moved. Only there when one has. `relink_media` points one at its new place. |
+| `pending_reverses` | The ids of [reversed clips](/speed/reverse/) whose backwards copy isn't made yet. Until it is, none of them plays any sound, and one with a picture draws a slate. Only there when one is waiting. |
 | `graphics` | The project's [graphic modules](#the-graphics-summary). |
 | `note` | A reminder of the rules above. With a nest open, it also says what's different. |
 

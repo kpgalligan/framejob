@@ -35,7 +35,7 @@ An untitled project has no package to copy into. On one, the command asks "Save 
 
 ## While it copies
 
-The sheet shows a bar, a line such as "Copying 4 files (2.1 GB) into the package…", and the name of the file being copied. When every file is already inside and only the project's links need correcting, the line reads "Relinking 2…".
+The sheet shows a bar, a line such as "Copying 4 files (2.1 GB) into the package…", and the name of the file being copied. The count includes [cursor files](#cursor-files). When every file is already inside and only the project's links need correcting, the line reads "Relinking 2…".
 
 **Cancel** stops between files, so the sheet shows "Stopping…" until the file in progress is done. What was copied stays copied and the project points at it, and the rest keep pointing at the originals. The project always opens. Run the command again to copy the rest.
 
@@ -69,6 +69,7 @@ With nothing to do, Frame Job doesn't open the sheet. It shows an alert reading 
 
 - "Every file this project uses is already inside the package."
 - "Every file this project can find is already inside the package. 2 missing files need relinking first."
+- "Every file this project can find is already inside the package. The cursor file “Recording.fjcursor” is missing: select its movie in the Media tab and use Locate… in the Cursor section." With several missing, it names up to three. See [Cursor files](#cursor-files).
 
 ### LUTs
 
@@ -80,7 +81,7 @@ A screen recording's [cursor file](/recording/cursor-files/) is copied too, next
 
 - It's copied only once its movie is, and the project points at the copy only once it's there.
 - One that can't be copied is listed with the other failures, and the recording keeps its original cursor file.
-- One that's missing is left alone: "1 cursor file was missing and left alone."
+- One that's missing is left alone: "1 cursor file was missing and left alone." When there's nothing else to do, the "Nothing to consolidate." alert names it.
 
 ### WebM, MKV and converted files
 

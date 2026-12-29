@@ -63,6 +63,11 @@ final class ExportProgressSheetController: NSViewController {
     /// it is over.
     private var ledgerToken: UInt64?
 
+    /// Which clips play from a reversed copy, read with the project: an agent's edit under the
+    /// sheet publishes another handle (spec §11 #734 (f)). Pinned from the start of the write.
+    private let reverse: ReverseResolution
+    private var pinned = false
+
     /// Called once when the export succeeds, after the sheet has become its result panel, and
     /// never on a failure or a cancel. Set by `EditorViewController.beginExport`, the person's
     /// door (spec §11 TIP-4); nil for a sheet built any other way.
@@ -100,6 +105,7 @@ final class ExportProgressSheetController: NSViewController {
         self.destination = url
         self.options = options
         self.graphics = graphics
+        self.reverse = ReverseSource.shared.resolution(publishedFor: project)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -112,6 +118,7 @@ final class ExportProgressSheetController: NSViewController {
         let token = ledgerToken
         ledgerToken = nil
         ExportEncoderLedger.shared.end(token)
+        if pinned { ReverseSource.shared.unpin(project) }
     }
 
     override func loadView() {
@@ -144,6 +151,8 @@ final class ExportProgressSheetController: NSViewController {
         didStart = true
         // Registered before the booking and the call, as an early refusal finishes inside it.
         Self.writing.add(self)
+        ReverseSource.shared.pin(reverse, for: project)
+        pinned = true
         // Booked BEFORE `export`, whose early refusals finish synchronously inside it.
         ledgerToken = ExportEncoderLedger.shared.begin(settings)
         exporter.export(
@@ -180,6 +189,8 @@ final class ExportProgressSheetController: NSViewController {
     private func finished(_ result: Result<URL, any Error>) {
         Self.writing.remove(self)
         didFinish = true
+        if pinned { ReverseSource.shared.unpin(project) }
+        pinned = false
         // Cleared before `end`, whose post may launch a held queue job.
         let token = ledgerToken
         ledgerToken = nil
@@ -194,17 +205,19 @@ final class ExportProgressSheetController: NSViewController {
             // report rather than a promise.
             let measured = exporter.loudnessReport.map { " \($0.summary)." } ?? ""
             // What the graphics and the cursors warned while the file was
-            // drawn: a count on the line, the list in its tooltip (G-24 (c),
-            // CU-38 (c)).
+            // drawn, and the reversed clips it went without: a count on the
+            // line, the list in its tooltip (G-24 (c), CU-38 (c), #734).
             let warnings = exporter.graphicWarnings
             let cursorWarnings = exporter.cursorWarnings
             statusLabel.stringValue = "Exported “\(url.lastPathComponent)”"
                 + "\(ExportStemsPipeline.summary(settings)).\(measured)"
                 + Exporter.graphicWarningSuffix(warnings)
                 + Exporter.cursorWarningSuffix(cursorWarnings)
+                + Exporter.reverseWarningSuffix(exporter.reverseWarnings)
             let details = [
                 Exporter.graphicWarningDetails(warnings),
                 Exporter.cursorWarningDetails(cursorWarnings),
+                Exporter.reverseWarningDetails(exporter.reverseWarnings),
             ].compactMap { $0 }
             statusLabel.toolTip = details.isEmpty ? nil : details.joined(separator: "\n")
             statusLabel.textColor = DS.textStrong

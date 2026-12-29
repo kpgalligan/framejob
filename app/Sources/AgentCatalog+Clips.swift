@@ -390,9 +390,16 @@ extension AgentServer {
                     + "about the timeline moves: the clip keeps its start, its duration and its "
                     + "in point, and the in point is measured in the direction the clip plays, "
                     + "so reversing a trimmed clip shows the other end of the file. Media clips "
-                    + "only: any other kind is an error. The reversed frames are pre-rendered on "
-                    + "the app side the first time they are needed, so the first render_frame or "
-                    + "export after this may take a moment.",
+                    + "only: any other kind is an error. The clip plays from a reversed copy of its "
+                    + "file, which the project's window makes once behind the Reversing sheet; a "
+                    + "project open with no window makes none. render_frame and export do not wait "
+                    + "for it: until it is made the clip plays no sound and, if it has a picture, "
+                    + "draws a slate. "
+                    + "reversed_copy answers ready, or pending with a note that says what makes "
+                    + "it; pending_reverses in the project summary and get_project lists the clips "
+                    + "still waiting, so export once a clip has left it. A picture needs no copy, "
+                    + "and a clip whose file is missing (missing_media) can have none made: both "
+                    + "answer neither key.",
                 [
                     "clip": clipDescription,
                     "reversed": "true plays it backwards, false forwards again.",

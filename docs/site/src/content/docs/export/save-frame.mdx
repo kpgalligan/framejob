@@ -77,13 +77,13 @@ Save the frame again once the clip's **Status** row shows the masks are done. An
 
 ## Good to know
 
-A graphic that fails draws its error card in the saved frame, and a clip whose cursor file can't be read is drawn without its cursor. Save Frame doesn't warn you about either, so look at the picture.
+A graphic that fails draws its error card in the saved frame, and a clip whose cursor file can't be read is drawn without its cursor. A [reversed clip](/speed/reverse/#the-slate) whose backwards copy isn't rendered yet is drawn as a slate. Save Frame doesn't warn you about any of these, so look at the picture.
 
 ## The same still for an agent
 
 `render_frame` writes the same bytes as Save Frame for the same frame and format. It returns the picture itself as well as a file, an 8-bit PNG copy of it when the file is a 16-bit PNG or a HEIC, at the file's size, and with no path it writes a temporary file and names it. The format comes from `format` if you pass it, otherwise from the path's extension, otherwise PNG.
 
-It also reports what Save Frame keeps quiet: when a graphic in the frame warned or failed it names the graphic, its frame and the message, and it names a cursor file it couldn't read. Like Save Frame, it waits 30 seconds for masks and says which clip it drew whole. An agent can ask for more than the menu offers, such as a timecode burn-in, an ungraded picture or scope measurements. See [Check the picture: render_frame](/mcp/render-frame/).
+It also reports what Save Frame keeps quiet: when a graphic in the frame warned or failed it names the graphic, its frame and the message, and it names a cursor file it couldn't read and a reversed clip it drew as a slate. Like Save Frame, it waits 30 seconds for masks and says which clip it drew whole. An agent can ask for more than the menu offers, such as a timecode burn-in, an ungraded picture or scope measurements. See [Check the picture: render_frame](/mcp/render-frame/).
 
 ## Related
 

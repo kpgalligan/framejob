@@ -60,6 +60,8 @@ final class MediaRowView: NSView, NSDraggingSource {
     private var triedThumbnail = false
     private var mouseDownAt: CGPoint?
     private var hovered = false
+    /// The Timecode setting the row was last drawn with; nil before it draws.
+    private var drawnFrames: Bool?
 
     /// Whether this row is the document's selected media. Read rather than
     /// stored, because the pane is rebuilt whole whenever the media list
@@ -99,6 +101,13 @@ final class MediaRowView: NSView, NSDraggingSource {
         let wanted = entry.map(Self.toolTip(for:)) ?? Self.dragHint
         if toolTip != wanted { toolTip = wanted }
     }
+
+    /// Redraws the length when the project's Timecode has changed since it was drawn (#774).
+    func syncTimecode() {
+        if let drawnFrames, drawnFrames != timecodeFrames { needsDisplay = true }
+    }
+
+    private var timecodeFrames: Bool { pane?.binding.documentCanvas.timecodeFrames ?? true }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
@@ -254,9 +263,10 @@ final class MediaRowView: NSView, NSDraggingSource {
 
     private func metaLine(_ entry: MediaSnapshot) -> String {
         var parts: [String] = []
+        drawnFrames = timecodeFrames
         if entry.duration > 0 {
             parts.append(
-                ReelTime.format(entry.duration, fps: entry.fps, frames: true))
+                ReelTime.format(entry.duration, fps: entry.fps, frames: timecodeFrames))
         }
         if entry.width > 0, entry.height > 0 {
             parts.append("\(entry.width)×\(entry.height)")

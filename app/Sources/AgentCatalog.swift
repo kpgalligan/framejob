@@ -343,7 +343,8 @@ extension AgentServer {
                     + "so an id is unambiguous on its own. tracks[0] is the BACK of the layer "
                     + "stack (the bottom lane of the timeline); times are ticks at 600000 per "
                     + "second. missing_media lists media whose file has moved — relink_media "
-                    + "points it at the new one. graphics: every module in the package's "
+                    + "points it at the new one. pending_reverses lists reversed clips whose "
+                    + "reversed copy is not made yet (set_reversed). graphics: every module in the package's "
                     + "graphics/ with its revision, whether it compiles, and the clips drawn "
                     + "by it.",
                 [:]),

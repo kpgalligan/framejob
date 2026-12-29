@@ -181,7 +181,10 @@ It won't place anything when:
 - `name` isn't a template or a module of the project. The error lists what there is.
 - The module doesn't compile. The error gives the first problem, and a template's copy stays in `graphics/`.
 - A `meta` value it would use isn't a whole number in range.
-- The canvas is wider or taller than 8192 pixels and the module gives no size.
+- The canvas, or the open nest, is wider or taller than 8192 pixels and the module gives no size.
+- The project has no room for another [clip or track](/reference/limits/#project-size).
+
+In the last three cases a template isn't copied.
 
 ## `add_graphic_clip`
 

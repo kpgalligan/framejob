@@ -164,6 +164,9 @@ final class Exporter {
     /// CU-37 (c)), found by the wait before the build and set on main before
     /// the write; reset in `export`.
     private(set) var cursorWarnings: [ExportCursorWarning] = []
+    /// Each reversed clip the file shows as a slate or leaves silent (spec §11 #734), set in
+    /// `finish` and read as `graphicWarnings` is; reset in `export`.
+    private(set) var reverseWarnings: [ExportReverseWarning] = []
     /// What this export reads (spec §11 #726 (d)), made with the build and asked again at the
     /// end; reset in `export`.
     private var sources: ExportSources?
@@ -232,6 +235,7 @@ final class Exporter {
         loudnessReport = nil
         graphicWarnings = []
         cursorWarnings = []
+        reverseWarnings = []
         sources = nil
         writing = nil
         pendingLoudness = nil
@@ -298,6 +302,9 @@ final class Exporter {
                     cancelled: { self?.isCancelled ?? true })
                 return try Exporter.withRampAudio(plan: plan, urls: urls, settings: settings,
                     key: key, cancelled: { self?.isCancelled ?? true }, then: build) }
+            let slated = Exporter.reverseWarnings(
+                (try? result.get())?.pendingReverses ?? [], plan: plan, snapshot: project.snapshot,
+                settings: settings)
             // Read here, not on the main thread: the markers come off the
             // SNAPSHOT, and on a handle nothing has looked at yet that is the
             // first decode of the whole project JSON.
@@ -315,6 +322,7 @@ final class Exporter {
             }
             DispatchQueue.main.async { [weak self] in
                 self?.cursorWarnings = cursorWarnings
+                self?.reverseWarnings = slated
                 self?.sources = sources
                 self?.startWriting(
                     result, project: project, urls: urls, chapters: chapters,
@@ -502,6 +510,7 @@ final class Exporter {
         writing = nil
         loudnessReport = pendingLoudness
         graphicWarnings = Exporter.graphicWarnings(on: recipeKey)
+        if let images = writer as? ImageSequenceWriter { reverseWarnings = images.reverseWarnings }
         pendingLoudness = nil
         timer?.invalidate()
         timer = nil

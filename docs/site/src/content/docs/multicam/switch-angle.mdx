@@ -84,13 +84,14 @@ When a switch can't be done, nothing changes. Frame Job beeps and shows the reas
 | --- | --- |
 | "clip 7's edge is held at tick …, short of tick …, so clip 9 cannot be re-picked" | The clip next to the shot plays a [speed ramp](/speed/speed-ramps/) that can't give up the transition's frames. The message names that clip and the shot. |
 | "track 3 does not cover clip 12: nothing with a picture plays on it at tick …" | The camera doesn't cover the shot, and the message names the first moment it doesn't. The menu only lists cameras that cover the shot, so this one normally comes back to an agent calling `switch_angle`. |
+| "too many clips: 4097 (max 4096)" | The shot would become several pieces and take the project past [its limit](/reference/limits/#project-size). Clips inside nests count too. |
 
 ## Good to know
 
 - Switch Angle works inside an open [nest](/editing/nests/), on the nest's own tracks.
 - Only the shot's track has to be unlocked. A locked camera track is still listed, and you can switch to it.
 - Frame Job doesn't check what kind of clip you've selected. A text or picture clip with a camera covering it gets replaced in the same way.
-- A shot that becomes several pieces adds clips. At the project's limit of 4,096 clips, Frame Job beeps and nothing changes, with no message.
+- A shot that becomes several pieces adds clips. If that would take the project past its limit of 4,096 clips, the switch [isn't made](#when-a-switch-fails).
 
 ## With an agent
 

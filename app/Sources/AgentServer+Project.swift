@@ -319,6 +319,8 @@ extension AgentServer {
         result.merge(scopeReport(document)) { _, new in new }
         let missing = document.missingMedia.map { Int($0.id) }
         if !missing.isEmpty { result["missing_media"] = missing }
+        let pending = document.pendingReverses
+        if !pending.isEmpty { result["pending_reverses"] = pending }
         result["graphics"] = graphicsSummary(document)
         result["note"] =
             "Times are ticks at 600000 per second. tracks[0] is the BACK of the layer stack; "

@@ -187,6 +187,7 @@ final class SpeedUpTypingSheetController: NSViewController, NSTextFieldDelegate 
                 cacheDirectory: document.cacheDirectory, settings: settings, from: nil, to: nil)
             {
             case .planned(let speechOps, let plan):
+                try document.tryEdit(speechOps + plan.ops)
                 stopWaiting()
                 planned = (speechOps, plan)
                 summaryLabel.stringValue = SpeedUpTyping.summary(plan, settings: settings)

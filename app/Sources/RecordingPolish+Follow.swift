@@ -233,6 +233,7 @@ extension RecordingPolish {
             SpeedAudioDrop.mayCross(step.ops)
             ? SpeedAudioDrop.crossing(applying: step.ops, to: document.editedProject) : []
         guard crossing.isEmpty else { return SpeedAudioDrop.note(crossing) }
+        try document.tryEdit(step.ops)
         document.performGroupedEdit(step.name, step.ops)
         return nil
     }

@@ -105,12 +105,13 @@ final class SpeedRampSheetController: NSViewController, NSTextFieldDelegate {
         let snapshot = project.snapshot
         guard let target = snapshot.clip(clip) else { return Readout(lines: [], canApply: false) }
         let fps = snapshot.canvas.fps
+        let frames = snapshot.canvas.timecodeFrames
         let from = target.start + (span?.from ?? 0)
         let to = span.map { target.start + $0.to } ?? target.end
         let place = span == nil ? "the whole clip" : "the range"
         let head =
-            "\(shape.displayName) · \(place) " + ReelTime.format(from, fps: fps, frames: true)
-            + " – " + ReelTime.format(to, fps: fps, frames: true)
+            "\(shape.displayName) · \(place) " + ReelTime.format(from, fps: fps, frames: frames)
+            + " – " + ReelTime.format(to, fps: fps, frames: frames)
         let trial: ReelEdit
         do {
             trial = try project.applying(op)

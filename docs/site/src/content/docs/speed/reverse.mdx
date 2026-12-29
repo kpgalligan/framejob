@@ -65,7 +65,7 @@ Across several clips, the row shows the state that needs attention first: Not re
 
 ## The Reversing sheet
 
-The sheet appears when a reversed clip needs a copy that doesn't exist, unless that file's render was cancelled or failed. Ticking **Reverse** is the usual reason. Opening a project whose package has lost its `cache` folder is another.
+The sheet appears when a reversed clip needs a copy that doesn't exist, unless that file's render was cancelled or failed. Ticking **Reverse** is the usual reason. Opening a project whose package has lost its `cache` folder is another. If another sheet is open, this one comes up when that sheet closes.
 
 It shows a progress bar, the line "Rendering a reversed copy of “name”…" or "Rendering reversed copies of 3 files…", and the name of the file being worked on. When it finishes, the sheet closes and the clip plays backwards.
 
@@ -88,7 +88,7 @@ The sheet says how many files failed, for example "2 files could not be reversed
 Until a clip's copy exists, it shows a slate instead of playing forwards: a dark plate with diagonal stripes, in the clip's place on the canvas. The clip plays no sound either. A clip with no picture stays silent and draws nothing.
 
 :::caution
-An export made while a clip shows a slate writes the slate. Finish the render first.
+An export made while a clip shows a slate writes the slate, and leaves out the clip's sound. The finished line counts a [reverse warning](/export/progress-and-report/#graphic-cursor-and-reverse-warnings). Finish the render first.
 :::
 
 ## Render Reverse
@@ -144,7 +144,7 @@ Frame Job won't reverse a clip linked to its detached sound. The foot of the ins
 
 ## With an agent
 
-`set_reversed` takes the clip and `reversed`, true or false, so it says which way to play and isn't a toggle. The Reversing sheet appears in the project's window, as it does when you tick **Reverse**, and the clip shows the [slate](#the-slate) until the copy exists. See [`set_reversed`](/mcp/tools-speed/#set_reversed).
+`set_reversed` takes the clip and `reversed`, true or false, so it says which way to play and isn't a toggle. The Reversing sheet appears in the project's window, as it does when you tick **Reverse**, and the clip shows the [slate](#the-slate) until the copy exists. The tool's answer says whether the copy is ready. See [`set_reversed`](/mcp/tools-speed/#set_reversed).
 
 ## Related
 

@@ -585,6 +585,8 @@ final class AgentServer {
         ]
         let missing = document.missingMedia.map { Int($0.id) }.sorted()
         if !missing.isEmpty { result["missing_media"] = missing }
+        let pending = document.pendingReverses
+        if !pending.isEmpty { result["pending_reverses"] = pending }
         return result
     }
 

@@ -227,7 +227,8 @@ final class FillerSheetController: NSViewController {
     private func summaryText() -> String {
         guard !outcome.spans.isEmpty else { return "No cuts" }
         let cuts = outcome.spans.count == 1 ? "1 cut" : "\(outcome.spans.count) cuts"
-        return cuts + " · removes " + ReelTime.format(outcome.removed, fps: input.fps, frames: true)
+        return cuts + " · removes " + ReelTime.format(
+            outcome.removed, fps: input.fps, frames: input.timecodeFrames)
     }
 
     /// The second line, joined: what the count alone would hide.

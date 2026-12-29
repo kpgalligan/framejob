@@ -135,6 +135,11 @@ extension AgentServer {
             // timeline whatever the timeline happens to be showing. With no
             // nest open the two are the same handle and every earlier
             // phase's frame comparison is unaffected.
+            //
+            // The reversed copies are pinned with it: the wait for masks below
+            // can outlast an edit, which publishes another handle (#734 (f)).
+            ReverseSource.shared.pin(
+                ReverseSource.shared.resolution(for: document.recipeKey), for: document.editedProject)
             return (
                 document.editedProject, document.mediaURLs(), max(0, t),
                 document.editedProject.snapshot.canvas.size,
@@ -142,6 +147,7 @@ extension AgentServer {
             )
         }
         let (project, urls, time, canvasSize, graphics) = context
+        defer { ReverseSource.shared.unpin(project) }
         var maxWidth: Int?
         if let requested = try intArg(a, "max_width") {
             guard requested >= 16, requested <= 8192 else {
@@ -244,6 +250,10 @@ extension AgentServer {
             (project.snapshot.clips + project.snapshot.nests.flatMap(\.clips))
                 .filter { CutoutWants.kind(of: $0) == .foreground }.map(\.id))
         for sentence in Exporter.cutoutSentences(rendered.uncut, foreground: foreground) {
+            text += " " + sentence
+        }
+        // A reversed clip whose copy is not made (spec §11 #734).
+        for sentence in Exporter.reverseSentences(rendered.slated) {
             text += " " + sentence
         }
         // What the model sees (spec §11 PR-22): the file's bytes, or an 8-bit PNG copy of a deep

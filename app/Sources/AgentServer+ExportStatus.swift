@@ -97,6 +97,8 @@ private struct AgentExportRecord {
     var graphicWarnings: [ExportGraphicWarning]
     /// The media whose cursor file was not drawn (spec §11 CU-37 (c)).
     var cursorWarnings: [ExportCursorWarning]
+    /// The reversed clips written without their copies (spec §11 #734).
+    var reverseWarnings: [ExportReverseWarning]
     /// `systemUptime` at the first terminal sight, nil until then.
     var finished: TimeInterval?
     /// The file's size as read at that finish.
@@ -111,6 +113,7 @@ private struct AgentExportRecord {
         loudness = job.loudness
         graphicWarnings = job.graphicWarnings
         cursorWarnings = job.cursorWarnings
+        reverseWarnings = job.reverseWarnings
         guard job.state.isFinished, finished == nil else { return }
         finished = ProcessInfo.processInfo.systemUptime
         bytes =
@@ -151,7 +154,8 @@ final class AgentExports {
             settings: settings, burnInTimecode: burnInTimecode, started: started,
             state: job.state, progress: job.progress, phase: job.phase, message: job.message,
             destination: job.destination, loudness: job.loudness,
-            graphicWarnings: job.graphicWarnings, cursorWarnings: job.cursorWarnings)
+            graphicWarnings: job.graphicWarnings, cursorWarnings: job.cursorWarnings,
+            reverseWarnings: job.reverseWarnings)
         record.copy(job)
         records[id] = record
     }
@@ -170,7 +174,8 @@ final class AgentExports {
             answer = AgentServer.exportResult(
                 settings: record.settings, burnInTimecode: record.burnInTimecode,
                 path: record.destination.path, bytes: record.bytes, loudness: record.loudness,
-                graphicWarnings: record.graphicWarnings, cursorWarnings: record.cursorWarnings)
+                graphicWarnings: record.graphicWarnings, cursorWarnings: record.cursorWarnings,
+                reverseWarnings: record.reverseWarnings)
             // The queue row's own success sentence (spec §11 #395), as the
             // row held it at the finish; `exportResult`'s keys stay the ones
             // `export` answered before #326.

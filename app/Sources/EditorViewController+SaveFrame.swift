@@ -205,7 +205,11 @@ extension EditorViewController {
         let project = document.editedProject
         let urls = document.mediaURLs()
         let graphics = GraphicRegistry.shared.snapshot(for: document.recipeKey)
+        // An edit during the wait for masks publishes another handle (spec §11 #734 (f)).
+        ReverseSource.shared.pin(
+            ReverseSource.shared.resolution(for: document.recipeKey), for: project)
         EditorViewController.frameGrabQueue.async { [weak self] in
+            defer { ReverseSource.shared.unpin(project) }
             let result: Result<URL, Error>
             // `render_frame`'s expression, so the two stay one frame's bytes: a
             // JPEG of an HLG project is its SDR version (spec §11 HD-14 (e)).

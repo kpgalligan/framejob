@@ -73,3 +73,79 @@ rule (2026-12-28).
   bit depth and stems with the rest, and in an HLG project says Dynamic Range is not one
   (HD-14 (h)). **#792 — The Media tab's Unused only says "nest".** (Both recorded before
   the code, 2026-12-28; read, not proved: one string each.)
+- **#734 — A reversed clip whose copy is not ready is named wherever it is drawn or
+  written.** (Asked for by the owner, 2026-12-28, with the seven below. Recorded before
+  the code. Extends CU-37 (c), CU-38 (c) and CO-22 (f) to it; adds a key to #326's
+  `done` answer.) Nothing waits: §7.8 and SR-12 (h) stand. The tools said a first
+  render "may take a moment", and answered a slate as a finished picture.
+  (a) `BuiltComposition.pendingReverses` is what the build itself read. A list read
+  before an export's waits would name a clip whose copy landed during them.
+  (b) `render_frame` says "Clip N is drawn as a slate: its reversed copy is not ready."
+  for each such clip in the recipe at `t`, ascending, before its last sentence. Save
+  Frame stays silent, as it is for a graphic: the canvas shows the slate.
+  (c) A finished export answers `reverse_warnings [{clip, message}]`, absent when none,
+  counted on the finish line and the queue row after the cursor count and listed in
+  their tooltips. Only clips the range plays are named, by the test `ExportSources`
+  uses (`plays`, `isHeard`), and the message says what each lost in that file: a slate
+  with no sound, a slate, or its sound alone. A GIF or an APNG resolves the reverse
+  again for every frame, so it names what its frames drew.
+  (d) `set_reversed` answers `reversed_copy`, `ready` or `pending`, and with `pending` a
+  `note`: what the clip shows and plays until then, and what makes the copy: nothing in a
+  project with no window, nothing after a render that was stopped or failed until it is
+  asked for again, the window once its open sheet ends, or the window now.
+  `pending_reverses`, the clips still waiting, is in every `project` summary and in
+  `get_project`, absent when none: a relink, a paste, an undo and an open reach this
+  state too.
+  (e) `ensureReversedMedia` under another sheet asks again when that sheet ends. It gave
+  up until the next edit, and the Clip tab read "Rendering…" with nothing rendering.
+  (f) A render keeps the resolution it was asked with. `render_frame`, Save Frame, the
+  qualifier's pick and Export…'s own sheet pin it, as the queue does: an edit during
+  their waits published another handle, and a reversed clip then played forwards, neither
+  slated nor named. The Look gallery pins its trial handles, which had always drawn a
+  reversed clip forwards and a cut-out one whole. Pins are counted, since a queued job may
+  write from the same handle, and a copy either found stays ready.
+  Proof: `unsaid_proof.py` V1 to V10; Save Frame's and the qualifier's pins were read, not
+  driven.
+- **#754 — A GIF or an APNG answers its graphics' warnings.** (Recorded before the
+  code, 2026-12-28. G-24 (c) has no exception for them.) Each frame is drawn on a key of
+  its own; what it warned is recorded on the export's key once the frame is known not to
+  have failed. Proof: `unsaid_proof.py` G1.
+- **#760 — A graphic that cannot be placed is refused before anything is written, and
+  Insert ▸ Graphic… stays open.** (Recorded before the code, 2026-12-28. Extends G-45
+  (f).) (a) A graphic whose `meta` leaves a side to a canvas, or a nest, over 8,192 px
+  is refused in a sentence that names which; the core's "pass width and height" stays
+  for `add_graphic_clip`, which takes them. (b) The placement is tried on the whole
+  document, a template's under the name its copy would get, so the clip and track limits
+  are answered there too and no copy is left. From File… copies first, since a module
+  must be in the folder to compile. (c) Add Shortcut Overlays, through all three of its
+  doors, does both. Proof: `unsaid_proof.py` I1 to I5.
+- **#764 — Match Audio's sheet counts clips, not renders.** (Recorded before the code,
+  2026-12-28. Restores AU-65.) The reference is clip 1, and a clip measured for its tone
+  and again for its loudness keeps its number, so the total never grows and the count
+  goes back once. Proof: `unsaid_proof.py` A1.
+- **#773 — Voice Isolation's and Voice Effect's Status describe the one selected clip
+  with sound**, whatever starts first. (Recorded before the code, 2026-12-28. Clarifies
+  AU-56 and AU-146.) Several with sound still read "—". Proof: `unsaid_proof.py` A2.
+- **#774 — The Media tab, the sheets' readouts and a failed frame's sentence follow the
+  project's Timecode.** (Recorded before the code, 2026-12-28.) Export, Speed, Speed Ramp,
+  Remove Silences and Remove Filler Words. An audio-only export's length stays in
+  milliseconds, Switch by Speaker's reasons in frames (SW-24), and Match Audio's and the
+  measurement note's clock in m:ss (AU-121). Proof: `unsaid_proof.py` T1, T2;
+  `filler_sheet_proof.py` S1.
+- **#775 — Consolidate Media names the cursor files it could not find when there is
+  nothing else to do, and counts the ones it copies.** (Recorded before the code,
+  2026-12-28. Extends CU-51, whose rule that a missing one is no work stands.) The alert
+  and the tool's `note` are one sentence, naming up to three; the tool adds
+  `missing_cursors`, absent when none, to both its answers. The sheet's first line counts
+  cursor files with movies, so one left behind because its movie's copy failed is listed
+  with the failures. A file two media share is named once. Proof: `unsaid_proof.py` C1 to C3.
+- **#791 — Switch Angle says why it failed, and a plan made inside a nest is tried on the
+  whole document.** (Recorded before the code, 2026-12-28. Extends SW-15 (c).) An error
+  goes to the inspector's foot like a refusal. A nest's view cannot count the timeline's
+  own clips, so the plan could pass and the edit fail in an alert, with clips selected
+  that were never made. `ProjectDocument.tryEdit` is that trial; #760, the Switch by
+  Speaker, Speed Up Typing and Generate Captions sheets, `transcribe` (so a paid run's bill
+  is still given, #766), File ▸ Import Captions… and a recording's Speed up typing use it
+  too. Split at Shot Changes already counts the document's clips.
+  Proof: `unsaid_proof.py` N1; `sheet_edits_proof.py` W2, T2, G15; the last three were
+  read, not driven.

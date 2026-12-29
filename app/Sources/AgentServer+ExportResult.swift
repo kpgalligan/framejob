@@ -12,7 +12,7 @@ extension AgentServer {
     static func exportResult(
         settings: ExportSettings, burnInTimecode: Bool, path: String, bytes: Int,
         loudness: ExportLoudness?, graphicWarnings: [ExportGraphicWarning],
-        cursorWarnings: [ExportCursorWarning]
+        cursorWarnings: [ExportCursorWarning], reverseWarnings: [ExportReverseWarning]
     ) -> [String: Any] {
         var result: [String: Any] = [
             "ok": true,
@@ -70,6 +70,11 @@ extension AgentServer {
         }
         if let warned = cursorWarningsResult(cursorWarnings) {
             result["cursor_warnings"] = warned
+        }
+        if !reverseWarnings.isEmpty {
+            result["reverse_warnings"] = reverseWarnings.map {
+                ["clip": $0.clip, "message": $0.message] as [String: Any]
+            }
         }
         return result
     }

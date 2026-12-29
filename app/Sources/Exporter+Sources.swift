@@ -29,9 +29,6 @@ struct ExportSources: Equatable {
         reverse: ReverseResolution, dsp: AudioDSPParameters, settings: ExportSettings
     ) {
         let range = settings.start..<(settings.start + max(settings.duration, 0))
-        func plays(_ start: Ticks, _ duration: Ticks) -> Bool {
-            duration > 0 && start < range.upperBound && range.lowerBound < start + duration
-        }
         func file(_ media: UInt32) -> File? {
             urls[media].map { File(url: $0, name: "“\(snapshot.media(media)?.name ?? $0.lastPathComponent)”") }
         }
@@ -51,7 +48,7 @@ struct ExportSources: Equatable {
         rebuilds = settings.isImageSequence || !settings.stems.isEmpty
         var shown: Set<UInt32> = []
         for segment in settings.isAudioOnly ? [] : plan.videoTracks.flatMap(\.segments)
-        where plays(segment.start, segment.duration) && !reverse.pending.contains(segment.clip) {
+        where Self.plays(segment, in: range) && !reverse.pending.contains(segment.clip) {
             shown.insert(segment.media)
             // A reversed copy carries no rotation and no range label: both are read off the
             // media's own file (`CompositionBuilder.orientationCodes`, `fullRangeMedia`).
@@ -59,7 +56,7 @@ struct ExportSources: Equatable {
         }
         for track in settings.isImageSequence ? [] : plan.audioTracks {
             for segment in track.segments
-            where plays(segment.start, segment.duration) && !reverse.pending.contains(segment.clip)
+            where Self.plays(segment, in: range) && !reverse.pending.contains(segment.clip)
                 && Self.isHeard(segment, on: track, in: range) {
                 // Its renders are named by the media's own file.
                 add(segment, alsoItsOwn: segment.ramp != nil
@@ -109,9 +106,15 @@ struct ExportSources: Equatable {
         (self.opened, self.drawn) = (opened, drawn)
     }
 
+    /// Whether any of `segment` is inside `range`.
+    static func plays(_ segment: PlanSegment, in range: Range<Ticks>) -> Bool {
+        segment.duration > 0 && segment.start < range.upperBound
+            && range.lowerBound < segment.start + segment.duration
+    }
+
     /// Whether any of `segment` in `range` is above silence in its track's envelope: a muted
     /// track, or one another track's solo silences, keeps its segments at zero.
-    private static func isHeard(
+    static func isHeard(
         _ segment: PlanSegment, on track: PlanTrack, in range: Range<Ticks>
     ) -> Bool {
         guard let ramps = track.ramps, !ramps.isEmpty else { return true }

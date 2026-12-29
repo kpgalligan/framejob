@@ -68,7 +68,7 @@ When an export finishes, the status line names the file and says what the sound 
 
 **Show in Finder** reveals the file and closes the sheet. **Close** closes the sheet.
 
-## Graphic and cursor warnings
+## Graphic, cursor and reverse warnings
 
 A warning doesn't stop an export. The finish line adds a count, and its tooltip lists each warning.
 
@@ -76,8 +76,9 @@ A warning doesn't stop an export. The finish line adds a count, and its tooltip 
 | --- | --- | --- |
 | "1 graphic warning (hover for details)." | A [graphic](/graphics/what-is-a-graphic/) warned while the file was drawn. | Each warning, with the graphic's name and its frame. |
 | "1 cursor warning (hover for details)." | A clip's cursor file couldn't be drawn, so that clip is written without its cursor. | Each one, for example "The cursor of media 3 is not drawn: …" |
+| "1 reverse warning (hover for details)." | A [reversed clip](/speed/reverse/#the-slate)'s backwards copy wasn't rendered yet, so the clip is written as a slate, without its sound, or both. | Each one, for example "“Talk.mov” (clip 12) is written as a slate, with no sound: its reversed copy was not ready." |
 
-The cursor count comes after the graphic count. A finished row in the Export Queue shows the same counts, and its tooltip lists the same warnings.
+The counts come in that order. A finished row in the Export Queue shows the same counts, and its tooltip lists the same warnings.
 
 ## Failures
 
@@ -114,7 +115,7 @@ Jobs in the [Export Queue](/export/export-queue/#quit-with-jobs-in-the-queue) as
 
 An agent's `export` puts a job on the Export Queue and returns at once, with no progress sheet. A bad argument, a missing folder, an empty timeline, a graphic that doesn't compile, a range over the 600-frame limit or a size that breaks the same-shape rule comes back from `export` before anything is queued. Failures while writing and the loudness figures come back from `export_status`, and `cancel_export` stops the job.
 
-Warnings arrive in the finished `export_status` as `graphic_warnings` and `cursor_warnings`, and are left out when there are none. The list of graphic warnings stops after 64 distinct ones. See [Export: start, then poll](/mcp/export/).
+Warnings arrive in the finished `export_status` as `graphic_warnings`, `cursor_warnings` and `reverse_warnings`, and are left out when there are none. The list of graphic warnings stops after 64 distinct ones. See [Export: start, then poll](/mcp/export/).
 
 ## Related
 

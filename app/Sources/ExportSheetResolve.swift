@@ -491,7 +491,9 @@ extension ExportSheetController {
             let duration = ReelTime.format(settings.duration, fps: settings.fps, frames: false)
             return "Audio only · \(duration)"
         }
-        let duration = ReelTime.format(settings.duration, fps: settings.fps, frames: true)
+        let duration = ReelTime.format(
+            settings.duration, fps: settings.fps,
+            frames: editor?.document?.project.snapshot.canvas.timecodeFrames ?? true)
         var text = "\(settings.width) × \(settings.height) · \(settings.fps.displayName) fps · "
             + duration
         if Self.isFrameSequence(container: settings.container) {

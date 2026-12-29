@@ -116,7 +116,7 @@ A module gives its length in frames, counted at the project's frame rate, so a 1
 
 A graphic bigger than the canvas is scaled down to fit when **Fit new clips to canvas** is on in the [Document tab](/projects/document-tab/), as a shape is. It still draws at its own size.
 
-Frame Job won't place a clip when the module's length isn't a whole number of at least 1 frame, or its width or height isn't a whole number from 1 to 8192. The message names the value that's wrong. A module that gives no size of its own can't be placed on a canvas wider or taller than 8192 pixels.
+Frame Job won't place a clip when the module's length isn't a whole number of at least 1 frame, or its width or height isn't a whole number from 1 to 8192. The message names the value that's wrong. A module that gives no size of its own can't be placed on a canvas, or in an open nest, wider or taller than 8192 pixels.
 
 ## A module that doesn't compile
 
@@ -128,7 +128,7 @@ From the sheet, Frame Job beeps, the message appears under the lists and the she
 
 A copy Frame Job made along the way stays in your project, whether it came from a template or a file. You'll find it in grey under **This Project**. Fix it and insert it from there, or remove it with [**File ▸ Delete Graphic…**](/graphics/manage-graphics/).
 
-A message about a length or size that's out of range appears in the same places.
+A message about a length or size that's out of range appears in the same places. So does one that says the project has no room for another [clip or track](/reference/limits/#project-size). In those cases a template isn't copied into your project.
 
 ## On the timeline
 

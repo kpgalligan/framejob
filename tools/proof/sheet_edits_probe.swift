@@ -364,7 +364,8 @@ func landing(
         sheet.replaceCheckbox.performClick(nil)
     }
     let jobs = sheet.jobs(in: given)
-    let cues = heard.compactMap { id in e.snapshot.clip(id) }.map { clip in
+    let inside = e.doc.editedProject.snapshot  // the open nest's, for G15
+    let cues = heard.compactMap { id in inside.clip(id) }.map { clip in
         CaptionLayout.Cue(
             start: clip.start + T(1), end: clip.start + T(2), text: "word",
             tag: "clip \(clip.id) at \(String(format: "%.1f", S(clip.start) + 1)) s",
@@ -374,7 +375,7 @@ func landing(
     sheet.didStart = true
     sheet.startRun(jobs)
     sheet.showProgress()
-    sheet.run?.transcribed = Set(heard.compactMap { e.snapshot.clip($0)?.source.mediaID })
+    sheet.run?.transcribed = Set(heard.compactMap { inside.clip($0)?.source.mediaID })
     sheet.run?.unkept = Set(unkept)
     under()
     sheet.finishCloud(
@@ -505,6 +506,22 @@ row("G14") {
     var out = landing(e, heard: media, report: owes) {}
     out["filled"] = filled
     out["got"] = e.snapshot.clips.count
+    return out
+}
+
+row("G15") {
+    // A clip in an open nest, the timeline's own clips filling the document.
+    let e = Editor([file("A.mp4")], at: [0])
+    defer { e.end() }
+    e.edit(.nest(clips: e.clips))
+    fill(e, tracks: false)
+    let (before, total) = (e.doc.project, ShotSplit.clipCount(e.snapshot))
+    e.controller.openNest(clipID: e.snapshot.clips.first { $0.source.nestID != nil }!.id)
+    spin(0.2)
+    var out = landing(e, heard: e.clips) {}
+    out["open"] = e.doc.scope != nil && total == 4096
+    out["untouched"] = e.doc.project === before
+    out["got"] = nil  // the four thousand
     return out
 }
 
@@ -985,6 +1002,11 @@ func planning<S: NSViewController>(
 }
 func cursorEditor() -> Editor {
     let e = Editor([file("S.mov"), file("A.mp4")], at: [0, 0], canvas: (640, 360))
+    // Speed Up Typing waits for A's speech, which a busy Mac can take longer over than a row does.
+    e.doc.generateCaches()
+    waitUntil(60) {
+        e.doc.cacheDirectory.map { MediaImporter.loadSpeech(for: e.media[1], in: $0) != nil } ?? false
+    }
     return e
 }
 func otherCursor(_ e: Editor) -> ReelOp {
@@ -1064,6 +1086,90 @@ row("W1") {
         "opened": opened, "unselected": unselected, "cut": cut, "gone": gone, "off": off,
         "want": summary(fresh, "switchspeaker.summary"),
     ]
+}
+/// Tracks, or clips, to the document's limit, on the timeline.
+func fill(_ e: Editor, tracks: Bool) {
+    let nests = e.snapshot.nests
+    if tracks {
+        let have = e.snapshot.tracks.count + nests.reduce(0) { $0 + $1.tracks.count }
+        e.doc.performGroupedEdit("Agent", (0..<(64 - have)).map { _ in .addTrack(index: 0) })
+        return
+    }
+    e.edit(.addTrack(index: 0))
+    let track = e.snapshot.tracks[0].id
+    e.edit(.addTextClip(track: track, at: T(100), duration: T(1), text: nil))
+    var made = [e.snapshot.clips.first { $0.track == track }!.id]
+    var left: Int { 4096 - ShotSplit.clipCount(e.snapshot) }
+    while left > 0 {
+        let known = Set(e.snapshot.clips.map(\.id))
+        e.edit(.duplicate(clips: Array(made.prefix(left)), delta: T(Double(made.count)), track: nil))
+        made += e.snapshot.clips.map(\.id).filter { !known.contains($0) }.sorted()
+    }
+}
+/// What the sheet says in an open nest of a document at its limit, and with room again.
+func atTheLimit(
+    _ e: Editor, tracks: Bool, _ id: String, _ button: String, _ make: () -> NSViewController
+) -> [String: Any] {
+    e.edit(.nest(clips: e.clips))
+    fill(e, tracks: tracks)
+    let before = e.doc.project
+    e.controller.openNest(clipID: e.snapshot.clips.first { $0.source.nestID != nil }!.id)
+    spin(0.2)
+    var out: [String: Any] = ["open": e.doc.scope != nil]
+    for key in ["full", "room"] {
+        if key == "room" {
+            let spare = tracks ? ReelOp.removeTrack(track: e.snapshot.tracks[0].id)
+                : .delete(clips: e.snapshot.clips.filter { $0.source.nestID == nil }.map(\.id))
+            e.controller.leaveAllNests(to: 0)
+            e.edit(spare)
+            e.controller.openNest(clipID: e.snapshot.clips.first { $0.source.nestID != nil }!.id)
+            spin(0.2)
+        }
+        let sheet = make()
+        e.controller.presentAsSheet(sheet)
+        waitUntil(5) { e.window.attachedSheet?.contentViewController === sheet }
+        out[key] = summary(sheet, id)
+        out[key + "_on"] = walk(sheet.view).compactMap { $0 as? NSButton }.first { $0.action == NSSelectorFromString(button) }?.isEnabled ?? false
+        _ = press("cancelClicked:", sheet)
+        guard e.closed else { return ["failed": "the sheet stayed"] }
+        if key == "full" { out["untouched"] = e.doc.project === before }
+    }
+    return out
+}
+row("W2") {
+    let e = Editor([file("A.mp4"), file("B.mp4")], at: [0, 0])
+    defer { e.end() }
+    e.doc.generateCaches()
+    guard let cache = e.doc.cacheDirectory,
+        waitUntil(60, {
+            e.media.allSatisfy { MediaImporter.loadLoudness(for: $0, in: cache) != nil
+                && MediaImporter.loadSpeech(for: $0, in: cache) != nil }
+        })
+    else { return ["failed": "no caches"] }
+    // Each camera's voice, written by hand over the tones': one after the other.
+    for (index, id) in e.media.enumerated() {
+        let media = e.snapshot.media(id)!
+        let count = MediaSpeech.chunkCount(duration: media.duration)
+        let voice: [Float] = (0..<count).map { ($0 < count / 2) == (index == 0) ? 1 : 0 }
+        let stamp = MediaImporter.CacheStamp.stamp(for: media, url: e.doc.mediaURLs()[id]!)!
+        try! voice.withUnsafeBufferPointer { Data(buffer: $0) }
+            .write(to: MediaImporter.speechURL(for: id, in: cache))
+        _ = MediaImporter.writeStamp(
+            MediaImporter.SpeechStamp(stamp), to: MediaImporter.speechMarkerURL(for: id, in: cache))
+        MediaImporter.postCacheChange(media: id, kind: MediaImporter.speechKind)
+    }
+    spin(0.5)
+    return atTheLimit(e, tracks: true, "switchspeaker.summary", "switchClicked:") {
+        e.doc.selection = Set(e.clips)
+        return SwitchSpeakerSheetController(document: e.doc)
+    }
+}
+row("T2") {
+    let e = cursorEditor()
+    defer { e.end() }
+    return atTheLimit(e, tracks: false, "speeduptyping.summary", "applyClicked:") {
+        SpeedUpTypingSheetController(document: e.doc, clips: [e.clips[0]])
+    }
 }
 row("F1") {
     let e = Editor([file("A.mp4"), file("B.mp4")], at: [0, 0], canvas: (360, 640))
