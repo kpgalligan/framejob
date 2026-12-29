@@ -365,7 +365,7 @@ final class SwitchSpeakerSheetController: NSViewController, NSTextFieldDelegate 
         finished = true
         dismiss(self)
         document.applyEdit(SpeakerSwitch.actionName, edit.ops)
-        document.selection = edit.selection
+        document.selectAfterEdit(edit.selection)
         settings.remember(changedFrom: opened, in: .standard)
     }
 }

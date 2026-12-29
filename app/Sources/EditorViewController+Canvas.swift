@@ -103,7 +103,7 @@ extension EditorViewController {
     }
 
     /// Playhead → canvas. Separate from `refreshCanvas` because playback moves
-    /// it thirty times a second and nothing else changes; the overlay rebuilds
+    /// it at every tick and nothing else changes; the overlay rebuilds
     /// its recipe lazily, so this costs nothing with an empty selection.
     func canvasPlayheadMoved() {
         previewCanvas?.setPlayhead(document?.playhead ?? 0)
@@ -112,6 +112,8 @@ extension EditorViewController {
         guard let document = document, let canvas = previewCanvas else { return }
         let target = CanvasEditTarget.current(document)
         if canvas.editTarget != target { canvas.editTarget = target }
+        // A region mode ends when the playhead leaves its clip, however it moved.
+        syncRegionMode()
         // A scrub or playback leaving the aim's clip, or filming a region's.
         syncStageAim()
     }

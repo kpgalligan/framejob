@@ -94,6 +94,43 @@ final class InspectorBinding {
     enum ReadMode: Hashable { case end, start, playhead, defaults }
     private(set) var mode: ReadMode = .end
 
+    /// The one clip `eachClip` is asking about, in place of the selection.
+    private var focus: ClipSnapshot?
+
+    /// `body` for each selected clip as if it were the only one selected
+    /// (spec §11 #758): the first-clip readers, the mixed tests and the ops
+    /// all start from `clips`.
+    func eachClip<T>(_ body: () -> T) -> [T] {
+        let (saved, all) = (focus, clips)
+        defer { focus = saved }
+        return all.map { clip in
+            focus = clip
+            return body()
+        }
+    }
+
+    /// `mixed`, while the clips selected are the ones selected now: what a
+    /// field built for these clips asks. A pane rebuilt for another selection
+    /// ends the old field's editing then, and the value it shows was typed for
+    /// these alone (spec §11 #730).
+    func here(_ mixed: @escaping () -> Bool) -> () -> Bool {
+        let built = Set(ids)
+        return { [weak self] in
+            guard let self, Set(self.ids) == built else { return false }
+            return mixed()
+        }
+    }
+
+    /// Whether `test` holds for any selected clip, each asked alone.
+    func anyClip(_ test: () -> Bool) -> Bool {
+        let (saved, all) = (focus, clips)
+        defer { focus = saved }
+        return all.contains { clip in
+            focus = clip
+            return test()
+        }
+    }
+
     /// Runs `read` in `mode` and restores the mode it found.
     func at<T>(_ mode: ReadMode, _ read: () -> T) -> T {
         let saved = self.mode
@@ -134,7 +171,7 @@ final class InspectorBinding {
     var snapshot: ProjectSnapshot { project?.snapshot ?? .empty }
     var canvas: CanvasSnapshot { snapshot.canvas }
     var playhead: Ticks { document?.playhead ?? 0 }
-    var clips: [ClipSnapshot] { inspector?.selectedClips ?? [] }
+    var clips: [ClipSnapshot] { focus.map { [$0] } ?? inspector?.selectedClips ?? [] }
     var ids: [UInt32] { clips.map { $0.id } }
     var primary: ClipSnapshot? { clips.first }
     var isEmpty: Bool { clips.isEmpty }

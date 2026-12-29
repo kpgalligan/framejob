@@ -1698,12 +1698,12 @@
    "reached_after": [],
    "other_caller": "app/Sources/MediaRowView.swift `func removeMedia(` — a Media tab row's Remove item"
   },
-  "app/Sources/OptionControls.swift:178": {
+  "app/Sources/OptionFieldControl.swift:175": {
    "token": "popUp",
    "func": "showQuickMenu",
    "reached_from": [],
    "reached_after": [],
-   "other_caller": "app/Sources/OptionControls.swift `func showQuickMenu(` — an inspector field's chevron (mouse only)"
+   "other_caller": "app/Sources/OptionFieldControl.swift `func showQuickMenu(` — an inspector field's chevron (mouse only)"
   },
   "app/Sources/OptionControls.swift:401": {
    "token": "popUp",

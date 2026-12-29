@@ -22,13 +22,13 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`03-window-layout.md`](03-window-layout.md) | 73 | The window's regions, as the design handoff specifies them. |
 | **§4 — The regions in detail** | | |
 | [`04.1-toolbar.md`](04.1-toolbar.md) | 30 | The toolbar. |
-| [`04.2-preview-canvas.md`](04.2-preview-canvas.md) | 235 | The preview canvas: selection, handles, crop and region modes, on-canvas text, snapping, Show Ungraded and the scopes panel (its two slots, their sizes and the four scopes drawn). |
-| [`04.3a-inspector-clip-tab.md`](04.3a-inspector-clip-tab.md) | 148 | The inspector's tab strip and its Clip tab: the sub-tabs and pinned block, the selection header and name field, sections, row marks, Reset/Clear, the note on the section list, and the controls the sections use (Rasterize's `OptionControls`). |
-| [`04.3b-inspector-clip-sections.md`](04.3b-inspector-clip-sections.md) | 413 | The Clip tab's sections: every video section. |
+| [`04.2-preview-canvas.md`](04.2-preview-canvas.md) | 237 | The preview canvas: selection, handles, crop and region modes, on-canvas text, snapping, Show Ungraded and the scopes panel (its two slots, their sizes and the four scopes drawn). |
+| [`04.3a-inspector-clip-tab.md`](04.3a-inspector-clip-tab.md) | 152 | The inspector's tab strip and its Clip tab: the sub-tabs and pinned block, the selection header and name field, sections, row marks, Reset/Clear, the note on the section list, and the controls the sections use (Rasterize's `OptionControls`). |
+| [`04.3b-inspector-clip-sections.md`](04.3b-inspector-clip-sections.md) | 415 | The Clip tab's sections: every video section. |
 | [`04.3c-inspector-media-document-assistant.md`](04.3c-inspector-media-document-assistant.md) | 251 | The inspector's Media tab (find band, rows, drags, Consolidate, import), the File menu's caption commands (Import, Generate and Export Captions), the Document tab and the Assistant tab. |
 | [`04.3d-inspector-clip-sections-audio-text-shape.md`](04.3d-inspector-clip-sections-audio-text-shape.md) | 247 | The Clip tab's audio, text and shape sections (continues §4.3b). |
-| [`04.3e-inspector-transcript-tab.md`](04.3e-inspector-transcript-tab.md) | 174 | The inspector's Transcript tab (road map "creator-jobs" TX2a, TX2b, TX3a, TX1b, TX3b): the timeline's words in paragraphs, the bar (Words from, Language, the status with Stop or Read, the notes), the highlight that follows the playhead, a click to seek, the keys, selecting words as the in/out range and deleting them as one "Delete Words" (where a cut falls, the refusals), pause tokens shortened as one "Delete Pause", the reading on this Mac and the rebuilds. |
-| [`04.4-timeline.md`](04.4-timeline.md) | 283 | The timeline: its bar, the level meter, ruler, tracks, clip bodies, gestures, entering a nest. |
+| [`04.3e-inspector-transcript-tab.md`](04.3e-inspector-transcript-tab.md) | 176 | The inspector's Transcript tab (road map "creator-jobs" TX2a, TX2b, TX3a, TX1b, TX3b): the timeline's words in paragraphs, the bar (Words from, Language, the status with Stop or Read, the notes), the highlight that follows the playhead, a click to seek, the keys, selecting words as the in/out range and deleting them as one "Delete Words" (where a cut falls, the refusals), pause tokens shortened as one "Delete Pause", the reading on this Mac and the rebuilds. |
+| [`04.4-timeline.md`](04.4-timeline.md) | 285 | The timeline: its bar, the level meter, ruler, tracks, clip bodies, gestures, entering a nest. |
 | **§5 — Editing model** | | |
 | [`05.1-time.md`](05.1-time.md) | 32 | Ticks (600 000 per second), frame rates, snapping to the grid, frames timecode. |
 | [`05.2a-project-schema-canvas-media-video.md`](05.2a-project-schema-canvas-media-video.md) | 485 | The project JSON schema (format version 34): what a patch means, the example document, `source`, `canvas`, `media[]`, `graphic`, an action end's graphic and speed, `enabled`, and every `video.*` field. |
@@ -56,7 +56,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.5b-compositor-passes-grades.md`](07.5b-compositor-passes-grades.md) | 451 | The compositor's per-layer passes and pipelines, the cursor and the cutout, the adjustment pass and its qualifier, the encoded-sRGB blend, transitions, mattes, tone, wheels, curves, looks and `.cube` LUTs, and the frame budget. |
 | [`07.5c-compositor-stage.md`](07.5c-compositor-stage.md) | 122 | §7.5 continued: Film in 3D's pass — the card's surface, the decode, the film and its light, bloom, the composite and its spill, and the scratch targets. |
 | [`07.6-playback-update-rules.md`](07.6-playback-update-rules.md) | 91 | What playback does after every edit: rebuild or refresh. |
-| [`07.7-import.md`](07.7-import.md) | 276 | `MediaImporter.probe`, the formats import accepts, the cursor file attached at import and relink, the WebM/Matroska rewrap and its PQ copy's HDR10 fields, its copy's progress window, the copy's original, and the opt-in ffmpeg step's original and checked VP9 copy. |
+| [`07.7-import.md`](07.7-import.md) | 277 | `MediaImporter.probe`, the formats import accepts, the cursor file attached at import and relink, the WebM/Matroska rewrap and its PQ copy's HDR10 fields, its copy's progress window, the copy's original, and the opt-in ffmpeg step's original and checked VP9 copy. |
 | [`07.8-export.md`](07.8-export.md) | 342 | Export: the presets and settings, writers, formats, Quality, each codec's row (ProRes 4444, HEVC with alpha and 10-bit, AV1, AV1 and VP9 in WebM, VP9 alpha), and the queue's encoder memory and time estimate. |
 | [`07.8b-export-picture-and-refusals.md`](07.8b-export-picture-and-refusals.md) | 150 | §7.8 continued: depth, an HLG project, the deliverables, a frame within a pixel of the canvas's shape, and what can only stop an export. |
 | [`07.8c-export-sound-waits-gif-graphics.md`](07.8c-export-sound-waits-gif-graphics.md) | 323 | §7.8 continued: WAV and AIFF, stems, track and bus dynamics, loudness, the master, where a sample lands, the wait for person masks, ramp audio, isolated voice and voice effects, GIF and APNG, graphics. |
@@ -77,7 +77,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 344 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 31596 in 89 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 31745 in 89 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

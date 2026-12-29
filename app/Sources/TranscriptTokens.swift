@@ -131,18 +131,37 @@ struct TranscriptTokens {
         return out
     }
 
-    /// The highlighted token at `playhead` (TX-22): the LATEST token whose
-    /// start is at or before it, so a word stays lit through the pause after
-    /// it; nil before the first. A binary search: the tokens are in start
-    /// order (TX-10).
-    func highlight(at playhead: Ticks) -> Int? {
+    /// The highlighted token at `playhead` (TX-22 as amended by #783): the
+    /// LATEST token whose start, or whose start's nearest frame when that is
+    /// earlier, is at or before it, so the word a click seeks to is lit and a
+    /// word stays lit through the pause after it; nil before the first. Of
+    /// several whose nearest frame is the playhead's own, `sought` when it is
+    /// one. A binary search: the tokens are in start order (TX-10), and the
+    /// snap keeps the order.
+    func highlight(
+        at playhead: Ticks, fps: Fps, sought: TimelineTranscript.Identity? = nil
+    ) -> Int? {
+        func frame(_ index: Int) -> Ticks {
+            ReelTime.snapToFrame(tokens[index].word.start, fps: fps)
+        }
         var low = 0
         var high = tokens.count
         while low < high {
             let mid = (low + high) / 2
-            if tokens[mid].word.start <= playhead { low = mid + 1 } else { high = mid }
+            if min(tokens[mid].word.start, frame(mid)) <= playhead {
+                low = mid + 1
+            } else {
+                high = mid
+            }
         }
-        return low == 0 ? nil : low - 1
+        guard low > 0 else { return nil }
+        guard let sought else { return low - 1 }
+        var index = low - 1
+        while index >= 0, frame(index) == playhead {
+            if tokens[index].word.id == sought { return index }
+            index -= 1
+        }
+        return low - 1
     }
 
     /// The token carrying `id`, if any.

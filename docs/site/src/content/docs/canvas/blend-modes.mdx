@@ -52,7 +52,13 @@ A blend needs something under the layer, and over the empty black canvas it can'
 
 The Transform section warns you when that's what's happening, for example "Nothing behind this clip — multiply reads black here." or "Nothing behind this clip — add changes nothing here." Hold the pointer over the **Blend** popup for the same explanation.
 
-The note looks at the clip's whole span, not only the frame at the playhead, so it stays away if anything sits behind any part of the clip. Hidden tracks don't count, and neither do clips with their picture turned off. With several clips selected, it's about the first one.
+The note looks at the clip's whole span, not only the frame at the playhead, so it stays away if a picture sits behind any part of the clip. These don't count as one:
+
+- clips on a hidden track or a [matte track](/canvas/matte-tracks/)
+- clips with their picture turned off, and sound
+- an [adjustment clip](/color/adjustment-clips/), unless its grade can lighten black, as **Fade**, **Invert** or a look can
+
+With several clips selected, the note is about the first one. A clip that isn't drawn itself, because its track is hidden or a matte or its picture is off, gets no note.
 
 It appears only while the canvas background is opaque black. Over a transparent canvas, a blend draws the layer untouched.
 

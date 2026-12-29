@@ -324,7 +324,8 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
     open. **A tile click** (choice 8) sets the kind and keeps each clip's amount (100 % for a clip
     with none); None removes; undo "Look". **Clip ▸ Look ▸** (choice 9), after Motion ▸: the eight,
     a separator, None; a checkmark on the shared kind, a dash when mixed; for the selected clips
-    that take a grade (video, image, still, adjustment), off when none do; no shortcut; undo
+    that take a grade (video, image, still, adjustment) and whose picture is on (amended by
+    #772), off when none do; no shortcut; undo
     "Look".
   - **[b] The four points choices 6–9 left open**, accepted by the owner "As described" on
     2026-10-10 (GR5b): (1) **with an action selected**, a tile, None, Reset and Clip ▸ Look ▸

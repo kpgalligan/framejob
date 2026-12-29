@@ -55,19 +55,19 @@ If the defaults suit you, [the Motion menu](#use-the-motion-menu) is quicker.
 
 The two durations and **Period** snap to the project's frame grid. The In is measured from the clip's first frame and the Out back from its last.
 
-The section's header sums up the first selected clip's presets, for example "in fade · out slide left · pulse". With no presets it reads "off".
+The section's header sums up the first selected clip's presets, for example "in fade · out slide left · pulse". With no presets it reads "off", and "mixed" when another selected clip has presets the first one's summary doesn't show.
 
 ## Use the Motion menu
 
-**Clip ▸ Motion** has three submenus, **In**, **Out** and **During**, then [**Preview**](#preview-a-preset). Each submenu lists its kinds, then **None** to clear the slot. They work on every selected clip that has a picture, and they're dimmed when no selected clip has one. None of them has a keyboard shortcut.
+**Clip ▸ Motion** has three submenus, **In**, **Out** and **During**, then [**Preview**](#preview-a-preset). Each submenu lists its kinds, then **None** to clear the slot. They work on every selected clip that shows a picture, and they're dimmed when none does. A clip whose [picture is switched off](/editing/enable-picture-and-sound/), such as a detached sound, keeps its presets but isn't changed. None of them has a keyboard shortcut.
 
-A checkmark shows the kind every selected clip shares. If the clips disagree, nothing is checked. If none of them has a preset in that slot, **None** is checked. A kind can also carry an [(inactive)](#inactive-presets) label.
+A checkmark shows the kind those clips all share. If the clips disagree, nothing is checked. If none of them has a preset in that slot, **None** is checked. A kind can also carry an [(inactive)](#inactive-presets) label.
 
 ## Change or clear a preset
 
 Choosing a different kind keeps the settings the slot already had: an In or Out keeps its duration, and a During keeps its amount and period. A slot that's empty, including one you've set to **None**, starts at the defaults: 0.5 s for an In or Out, and 50% with a 1 s period for a During.
 
-To clear one slot, choose **None**. To clear all three, choose **Reset** in the section's header. **Reset** shows only when the first selected clip has a preset, and it clears every selected clip.
+To clear one slot, choose **None**. To clear all three, choose **Reset** in the section's header. **Reset** shows when any selected clip has a preset, and it clears them all.
 
 Each change is one undo step, however many clips are selected.
 
@@ -86,13 +86,13 @@ Choose **Preview** in the section, or **Clip ▸ Motion ▸ Preview**. Frame Job
 
 The clip goes round until you stop it.
 
-With several clips selected, it previews the first selected clip that has a picture.
+With several clips selected, it previews the first selected clip that shows a picture.
 
 The range and Loop stay until you clear them. Choose **Mark ▸ Clear Range** (<kbd>⌥X</kbd>) and click the **Loop** button in the toolbar. A range you'd already set is replaced.
 
 ## Read presets on the timeline
 
-Small marks on a clip's name strip show its presets:
+Small marks on a clip's name strip show its presets, while its picture is on:
 
 - **A wedge at each end** along the bottom of the strip stands for an In or an Out. It's as long as the preset's duration at the current zoom, at least 2 points wide so a short preset still shows, and never wider than the clip. The Clip tab's [action lane](/motion/action-lane/) shows the same two wedges, hanging from its top.
 - **A wave symbol** at the right end of the strip stands for a During movement. On a clip too narrow to fit it, the symbol is left out.

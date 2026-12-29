@@ -79,7 +79,7 @@ final class Playback {
     let rebuildLog = PlaybackRebuildLog()
     #endif
 
-    /// The in/out range when one is set: playback wraps at its end (§4.4).
+    /// The in/out range when one is set: forward playback wraps at its end (§4.4).
     var loopRange: (start: Ticks, duration: Ticks)? {
         didSet { syncItemEndAction() }
     }
@@ -564,7 +564,8 @@ final class Playback {
     /// a tick is heard only when it is where the player is or is seeking to
     /// (`currentTime`) and differs from the last report: AVFoundation can
     /// deliver a callback late, for a seek since superseded or an item since
-    /// swapped out, and that one is dropped (#204, #209).
+    /// swapped out, and that one is dropped (#204, #209). The loop wraps
+    /// forward play alone: reverse play runs on past both its ends (#747).
     private func timeAdvanced(_ time: CMTime) {
         let ticks = max(0, CompositionBuilder.ticks(time))
         if player.rate != 0 { noteSlowedSound(at: currentTime, rate: player.rate) }
@@ -572,7 +573,7 @@ final class Playback {
         if player.rate == 0, ticks != currentTime || ticks == reported { return }
         if !isSeeking { lastKnownTime = ticks }
         report(ticks)
-        guard let loop = loopRange, player.rate != 0, loop.duration > 0,
+        guard let loop = loopRange, player.rate > 0, loop.duration > 0,
             ticks >= loop.start + loop.duration
         else { return }
         seek(to: loop.start)

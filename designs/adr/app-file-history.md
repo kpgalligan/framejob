@@ -887,7 +887,9 @@ to pay a toll starts from it. A file not listed has no named seam yet.
   `-RCDevExportFault` hooks and the readers' log line) took it to 565. The next seam: the plain
   pump (`// MARK: - The pumps`, `pump(_:from:reading:on:group:tracksProgress:gain:frames:end:)`)
   out to an `ExporterWriter+Pump.swift`.
-- `OptionControls.swift`: the precedent is `OptionControls+Choices.swift`.
+- `OptionControls.swift`: the precedents are `OptionControls+Choices.swift` and
+  `OptionFieldControl.swift` (the number field, a pure move ahead of #730: 1,091 lines before,
+  823 after).
 - `VideoPane.swift`: a section out as an extension, the precedent `VideoPane+Obscure.swift`. The
   grading road map's GR1 moved `// MARK: Colour` and `colorSection()` to `VideoPane+Color.swift`
   as an `extension VideoPane`, a pure move gated with GR1's other four before the grade section

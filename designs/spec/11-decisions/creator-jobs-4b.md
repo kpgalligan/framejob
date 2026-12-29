@@ -231,7 +231,7 @@ top of CO2a1, CO2a2 and CO2b. Vision runs on the Mac, so nothing here is keyed (
     changed and the read-out alone otherwise. The pane's Analyze Now drops the held status.
   - **(e) The menu.** Clip ▸ Remove Background, right after Look ▸, no key equivalent (the
     owner's answer): enabled when the selection in the open scope holds a clip that can be cut
-    out; its checkmark is on when every such clip is cut out, mixed when some are, off when none
+    out and whose picture is on (amended by #772); its checkmark is on when every such clip is cut out, mixed when some are, off when none
     is; it toggles them (all on → all off; otherwise the off ones on, a cut-out clip's own values
     kept) as one undo step, "Remove Background", one base `set_video` per clip as Clip ▸ Motion ▸
     writes.

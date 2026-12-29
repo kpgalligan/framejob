@@ -300,6 +300,10 @@ final class TimelineView: NSView, NSTextFieldDelegate {
         snapshot: ProjectSnapshot, selection: Set<UInt32>, playhead: Ticks,
         inOutRange: (start: Ticks, end: Ticks)?, cacheDirectory: URL?
     ) {
+        // The rows a header drag counted at its press are gone (spec §11 #780).
+        if trackDrag != nil, self.snapshot.tracks.map(\.id) != snapshot.tracks.map(\.id) {
+            trackDrag = nil
+        }
         self.snapshot = snapshot
         self.selection = selection
         self.playhead = playhead
@@ -760,6 +764,7 @@ final class TimelineView: NSView, NSTextFieldDelegate {
         } else if var session = trackDrag {
             session.update(row: layout.unclampedRow(atY: point.y))
             trackDrag = session
+            headers.needsDisplay = true  // they draw its line, and nothing else marks them
         } else if actionDrag != nil {
             continueActionDrag(at: point)
         }
@@ -1692,9 +1697,9 @@ final class TimelineHeaderView: NSView {
         }
 
         // The drop line for a header reorder in flight.
-        if let drag = timeline?.trackDrag, drag.didMove, drag.row != drag.originalRow {
+        if let row = timeline?.trackDrag?.lineRow {
             DS.playhead.setFill()
-            let y = layout.rowTop(drag.row) - TimelineLayout.rulerHeight
+            let y = layout.rowTop(row) - TimelineLayout.rulerHeight
             NSRect(x: 0, y: y - 1, width: bounds.width, height: 2).fill()
         }
 

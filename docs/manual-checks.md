@@ -261,9 +261,9 @@ the same way.
 - **Source:** #48; spec §10 step 8.
 
 **TL-5 — Slip, roll and nudge**
-- **Do:** 1. ⌥⇧-drag a clip's body. 2. ⌥⇧-drag the edge between two clips. 3. Select a clip, press `,` and `.`, then the same with ⇧; nudge it into a neighbour. 4. ⌘Z after each.
-- **Expect:** slip scrolls the filmstrip in place; roll moves the neighbour's edge with it and shows a snap line; nudge moves ±1 frame (±10 with ⇧); a refused nudge beeps.
-- **Source:** #48.
+- **Do:** 1. ⌥⇧-drag a clip's body. 2. ⌥⇧-drag the edge between two clips. 3. Select a clip, press `,` and `.`, then the same with ⇧; nudge it into a neighbour. 4. ⌘Z after each. 5. Add a German or a French input source in System Settings, switch to it and press the four nudges again.
+- **Expect:** slip scrolls the filmstrip in place; roll moves the neighbour's edge with it and shows a snap line; nudge moves ±1 frame (±10 with ⇧); a refused nudge beeps. On a German layout the same keys do the same; on a French one the key right of `,` moves later, 1 alone and 10 with ⇧.
+- **Source:** #48, #777.
 
 **TL-6 — Lift a range, close a gap, select a track, drop from Media**
 - **Do:** 1. Set a range with nothing selected; press ⌫. Repeat while typing in an inspector field. 2. Double-click an empty span of a lane. 3. ⌥-click a track header. 4. From the Media tab, ⌥-drop a clip onto the timeline, then ⇧⌥-drop one.

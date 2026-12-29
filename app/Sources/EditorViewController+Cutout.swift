@@ -23,12 +23,17 @@ extension EditorViewController {
         playback.refreshPausedFrame()
     }
 
-    /// The selected clips in the open scope that can be cut out (CO-30 (e)).
-    private var cutoutTargets: [ClipSnapshot] {
+    /// The selected clips in the open scope that can be cut out, their picture on or not: Analyze
+    /// Now's, since a picture's one mask is wanted either way. A video clip whose picture is off
+    /// wants none until it is back, and its status says so.
+    private var cuttableClips: [ClipSnapshot] {
         guard let document = document else { return [] }
         let snapshot = document.editedProject.snapshot
         return selectedClips.filter { CutoutStatus.canCutOut($0, in: snapshot) }
     }
+
+    /// The menu's: those whose picture is on (CO-30 (e), spec §11 #772).
+    private var cutoutTargets: [ClipSnapshot] { cuttableClips.filter(\.enabled.video) }
 
     /// Clip ▸ Remove Background: every target cut out → all off; otherwise the ones without a
     /// cutout on, each cut-out clip's own values kept. One undo step, one base `set_video` per
@@ -38,7 +43,7 @@ extension EditorViewController {
             NSSound.beep()
             return
         }
-        let ops = CutoutStatus.toggleOps(selectedClips, in: document.editedProject.snapshot)
+        let ops = CutoutStatus.toggleOps(cutoutTargets, in: document.editedProject.snapshot)
         guard !ops.isEmpty else {
             NSSound.beep()
             return
@@ -64,11 +69,11 @@ extension EditorViewController {
         case #selector(toggleRemoveBackground(_:)):
             guard let document = document else { return false }
             (item as? NSMenuItem)?.state = CutoutStatus.menuState(
-                selectedClips, in: document.editedProject.snapshot)
+                cutoutTargets, in: document.editedProject.snapshot)
             return !cutoutTargets.isEmpty
         case #selector(analyzeCutoutNow(_:)):
             guard let document = document else { return false }
-            return cutoutTargets.filter { $0.video?.cutout != nil }.contains { clip in
+            return cuttableClips.filter { $0.video?.cutout != nil }.contains { clip in
                 switch CutoutStatus.status(of: clip.id, in: document).state {
                 case .analyzing, .failed: return true
                 default: return false

@@ -126,7 +126,8 @@ MUTANTS = {
          "        stringValue = read()\n        window?.makeFirstResponder(window?.contentView)\n",
          "        window?.makeFirstResponder(window?.contentView)\n")]),
     "name-written-back": (["E4"], [
-        ("InspectorNameField.swift", "if value != read(), !untouched {", "if value != read() {")]),
+        ("InspectorNameField.swift", "if restates || (value != read() && !untouched) {",
+         "if value != read() {")]),
     "content-keeps-typing": (["E5"], [
         ("InspectorLabels.swift", "        case .escape: onEscape?()\n",
          "        case .escape: super.keyDown(with: event)\n")]),

@@ -26,7 +26,7 @@
 | N | Toggle snapping |
 | T | Add text clip at playhead |
 | C | Crop mode on the selected clip, if it has source pixels or sits on a matte track; a beep otherwise (§11 K-7) |
-| Z | Region mode on the canvas — drag a rectangle over the selected clip to zoom to it (⇧ fills instead of fits), Esc cancels. Z again disarms it, and so does moving the selection: one key in and out, because a modal overlay that has lost focus can no longer be dismissed by Esc |
+| Z | Region mode on the canvas — drag a rectangle over the selected clip to zoom to it (⇧ fills instead of fits), Esc cancels. Z again disarms it, and so does moving the selection or the playhead leaving the clip (§11 #781): one key in and out, because a modal overlay that has lost focus can no longer be dismissed by Esc |
 | ⇧Z | Fit timeline |
 | ⌘= (⌘+ too) / ⌘- / ⌘0 | Zoom the canvas in / out / fit — the timeline zooms by pinch and ⌥/⌘-scroll, and ⇧Z fits it |
 | ⇧⌘N | New track |
@@ -47,7 +47,7 @@
 | ⌃⌘U | View ▸ Show Ungraded — the preview (and the Preview Window) as if no clip were graded, with an "Ungraded" tag (grading GR3, §11 GR-4). A checkmark toggle; view state, not persisted; never an export or Save Frame… |
 | ⌃⌘W | View ▸ Scopes — the scopes panel beside the preview, two slots each picking Waveform, Parade, Vectorscope or Histogram (grading GR3, grading-2 G2-1, §11 GR-5, GR-10). A checkmark toggle; view state, not persisted, and the picks have no item or key |
 | ⌃⌘L | View ▸ Loudness Meter — the live loudness column left of Scopes: momentary, short-term and integrated LUFS and the true-peak maximum of the mix as the preview plays it at ×1, with a Reset (road map "audio" AP7, §11 AU-75, AU-76). A checkmark toggle; view state, not persisted |
-| `,` / `.` (⇧ ×10) | Nudge the selection one frame |
+| `,` / `.` (⇧ ×10) | Nudge the selection one frame: by the key, not the character ⇧ makes of it (§11 #777) |
 | ⌥-drag clip | Duplicate |
 | Drag a clip's volume line | Set the level in force there, in dB, one step "Set Volume" (road map "audio" AP8a, §11 AU-82); ⇧ and a double-click on the line act on the clip |
 | ⌥-click / ⌥-drag a clip's volume line | Add a volume point there as an action (or split the volume action under it), then drag it; one step "Add Volume Point" (§11 AU-83) |
@@ -198,12 +198,12 @@ is present or a media in scope has a current filler transcript — greyed for th
 key alone, with `ModelKeys`' sentence as its tooltip and " (needs your
 AssemblyAI key)" on its title, §11 CJ-12; no key equivalent, for
 Remove Silences…' reason), Transition ▸, Motion ▸ (In ▸ / Out ▸ / During ▸, each the kinds
-and None; no key equivalent), Look ▸ (the eight looks, a separator, then the
+and None; for the selected clips that show a picture, §11 #772; no key equivalent), Look ▸ (the eight looks, a separator, then the
 project's `.cube` LUTs in media-list order and a second separator when there
 are any, then None — §11 GR-8 [b]; a LUT item is named by its file less
 `.cube`; a checkmark on the kind or LUT every grading target carries, a dash
-on one only some carry; for the selected clips that take a grade, off when
-none do; no key equivalent; undo "Look"; §11 GR-7), Voice ▸ (§11 AU-158, the menu half of
+on one only some carry; for the selected clips that take a grade and whose picture is on (#772), off
+when none do; no key equivalent; undo "Look"; §11 GR-7), Voice ▸ (§11 AU-158, the menu half of
 the Sound tab's Voice Effect section and a UI path `set_audio`'s `voice` mirrors: the headers
 Voice, Tone, Character and Space, each over its kinds — Pitch, High, Deep, Robot; Bass, Treble,
 Bright, Telephone, Radio; Lo-Fi, Distorted; Echo, Room, Hall, Plate, Cathedral — a separator,
@@ -212,12 +212,12 @@ every such clip carries, a dash on one only some carry, None likewise for no eff
 keeps each clip's amount (1 with none) and clears a stored pitch; no key equivalent; undo
 "Voice Effect"), Remove Background (road map
 creator-jobs CO3, §11 CO-30 (e): enabled when the selection in the open scope holds a media
-or still clip of a video file with pictures, or an image clip (CO10b, §11 CO-108); checked when every such clip has Remove
+or still clip of a video file with pictures, or an image clip (CO10b, §11 CO-108), its picture on (#772); checked when every such clip has Remove
 Background on, a dash when some do; all on turns every one off, otherwise the ones without
 it on, each clip's own values kept; one undo step "Remove Background"; no key equivalent, the
 owner's answer; its mirrors are `set_video`'s `cutout` and `analyze_cutout`), Film in 3D (road
-map "stage-3d" ST2, §11 ST-15: enabled when the selection holds a clip with pixels that is not a
-nest or adjustment clip and not put behind a subject; checked when every such clip is filmed, a
+map "stage-3d" ST2, §11 ST-15: enabled when the selection holds a clip showing a picture (#772) that is not
+an adjustment clip and not put behind a subject; checked when every such clip is filmed, a
 dash when some are; all filmed writes one `set_video {stage: null}` on them all, otherwise one
 `set_video {stage: {}}` on those without, each filmed clip's camera kept; one undo step "Film in
 3D"; no key equivalent — bare Z is Zoom to Region; its mirror is `set_video`'s `stage`), Aim 3D

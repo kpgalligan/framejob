@@ -674,7 +674,7 @@ final class EditorViewController: NSViewController {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.allowedContentTypes = ProjectDocument.readableTypes.compactMap(UTType.init) + [MediaImporter.lutType]
+        panel.allowedContentTypes = ProjectDocument.mediaTypeIdentifiers.compactMap(UTType.init) + [MediaImporter.lutType]
         #if FRAMEJOB_DEV_TOOLS  // A demo run's open answered ahead (spec §11 FV-58): no panel.
         if let url = DemoDriver.takeOpenAhead() { DemoRun.later { document.importMedia([url]) }; return }
         #endif
@@ -765,7 +765,14 @@ final class EditorViewController: NSViewController {
             goToEnd(nil)
         case 27: return deselectActionCommand()
         default:
-            return handleEditorCharacter(Character(scalar), shift: shift)
+            if handleEditorCharacter(Character(scalar), shift: shift) { return true }
+            // `,` and `.` by the key, since ⇧ makes other characters of it.
+            guard let sign = EditorKey.nudge(
+                typed: event.charactersIgnoringModifiers,
+                alone: event.characters(byApplyingModifiers: []),
+                shifted: event.characters(byApplyingModifiers: .shift))
+            else { return false }
+            nudgeSelection(frames: sign * (shift ? 10 : 1))
         }
         return true
     }
@@ -808,12 +815,6 @@ final class EditorViewController: NSViewController {
         // (EditorViewController+ZoomRegion.swift).
         case "z":
             zoomToRegion(nil)
-        // ⇧ is still applied to `charactersIgnoringModifiers`, so ⇧, arrives
-        // as "<" on a US layout — both spellings mean the same nudge.
-        case ",", "<":
-            nudgeSelection(frames: shift ? -10 : -1)
-        case ".", ">":
-            nudgeSelection(frames: shift ? 10 : 1)
         default:
             return false
         }

@@ -48,7 +48,7 @@ extension ActionLaneView {
             }
         }
         // `drawNameStrip`'s gate, and `drawMotionWedges`' length: the EDGE's.
-        if InspectorTab.hasPixels(clip, in: snapshot), let motion = clip.videoProps.motion {
+        if InspectorTab.showsPicture(clip, in: snapshot), let motion = clip.videoProps.motion {
             let tall = min(8, lane.height)
             if let edge = motion.inEdge, edge.isActive {
                 decor.wedgeIn = CGRect(

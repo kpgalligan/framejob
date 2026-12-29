@@ -73,6 +73,9 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
     private let write: (Ticks) -> Void
     private let fps: () -> Fps
     private let frames: () -> Bool
+    /// `OptionFieldControl`'s `mixed` and `typedOverMixed` (spec §11 #730).
+    private let mixed: () -> Bool
+    private var typedOverMixed = false
     private let onEdit: () -> Void
     /// The text the field held when it took the focus; nil at rest.
     private var focusText: String?
@@ -80,12 +83,13 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
     init(
         read: @escaping () -> Ticks, write: @escaping (Ticks) -> Void,
         fps: @escaping () -> Fps, frames: @escaping () -> Bool,
-        onEdit: @escaping () -> Void
+        mixed: @escaping () -> Bool = { false }, onEdit: @escaping () -> Void
     ) {
         self.read = read
         self.write = write
         self.fps = fps
         self.frames = frames
+        self.mixed = mixed
         self.onEdit = onEdit
         super.init(frame: .zero)
         DSField.style(self, height: DS.controlHeight, radius: DS.controlRadius, font: DS.mono(11))
@@ -114,9 +118,11 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { focusText = stringValue }
+        if accepted { (focusText, typedOverMixed) = (stringValue, false) }
         return accepted
     }
+
+    func controlTextDidChange(_ obj: Notification) { typedOverMixed = mixed() }
 
     /// Esc: what was typed is dropped and the keys go back to the editor, as
     /// in the number field (spec §11 #749).
@@ -124,6 +130,7 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
         _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
     ) -> Bool {
         guard commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        typedOverMixed = false
         stringValue = formatted
         window?.makeFirstResponder(window?.contentView)
         return true
@@ -134,7 +141,15 @@ final class InspectorTimecodeField: NSTextField, OptionControl, NSTextFieldDeleg
     /// trimmed back to where it was (spec §11 #746).
     func controlTextDidEndEditing(_ obj: Notification) {
         let untouched = stringValue == focusText
+        let restates = typedOverMixed && stringValue == formatted && mixed()
         focusText = nil
+        typedOverMixed = false
+        if restates {
+            write(read())
+            onEdit()
+            stringValue = formatted
+            return
+        }
         guard stringValue != formatted else { return }
         guard !untouched else {
             stringValue = formatted

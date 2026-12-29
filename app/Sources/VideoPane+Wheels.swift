@@ -163,6 +163,10 @@ final class ColorWheelsView: NSView {
                 binding?.apply(name, ops(kind.patch(ColorWheelPatch(master: value))))
             },
             enabled: { true },
+            // Its own value: the row's badge speaks for all nine.
+            mixed: binding.here { [weak binding] in
+                binding?.mixedVideo { kind.wheel($0.wheels).master } ?? false
+            },
             onEdit: { [weak binding] in binding?.edited() })
         disc.keyed = { [weak self] in self?.keyed() ?? false }
         strip.keyed = { [weak self] in self?.keyed() ?? false }

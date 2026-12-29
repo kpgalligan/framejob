@@ -105,14 +105,14 @@ extension VideoPane {
         func field(
             _ index: Int, name: String, min lower: Double, max upper: Double,
             quick: [Double] = [], read: @escaping (ObscureProps) -> Double,
-            write: @escaping (Int, Double) -> [ReelOp]
+            write: @escaping (Int, Double) -> [ReelOp], mixed: @escaping () -> Bool
         ) -> OptionFieldControl {
             OptionFieldControl(
                 width: InspectorMetrics.fieldWidth, unit: " px", decimals: 0, min: lower,
                 max: upper, quick: quick,
                 read: { at(index).map(read) ?? 0 },
                 write: { value in binding.apply(name, write(index, value)) },
-                enabled: { true },
+                enabled: { true }, mixed: binding.here(mixed),
                 onEdit: { binding.edited() })
         }
 
@@ -168,18 +168,22 @@ extension VideoPane {
                     read: { at(index)?.feather ?? 0 },
                     ops: { v in edited(index) { $0.feather = v } },
                     mixed: { mixedAt(index) { $0.feather } }))
+            let centers = { mixedAt(index) { $0.x } || mixedAt(index) { $0.y } }
+            let sizes = { mixedAt(index) { $0.width } || mixedAt(index) { $0.height } }
             rows.append(
                 inspectorRow(
                     "Center",
                     [
                         field(
                             index, name: "Obscure Center", min: -20000, max: 20000,
-                            read: { $0.x }, write: { i, value in edited(i) { $0.x = value } }),
+                            read: { $0.x }, write: { i, value in edited(i) { $0.x = value } },
+                            mixed: centers),
                         field(
                             index, name: "Obscure Center", min: -20000, max: 20000,
-                            read: { $0.y }, write: { i, value in edited(i) { $0.y = value } }),
+                            read: { $0.y }, write: { i, value in edited(i) { $0.y = value } },
+                            mixed: centers),
                     ],
-                    mixed: { mixedAt(index) { $0.x } || mixedAt(index) { $0.y } },
+                    mixed: centers,
                     binding: binding, writes: edited(index)))
             // The core takes width and height as strictly greater than zero
             // (`above`, not `at_least`), exactly as it does the spotlight's:
@@ -192,17 +196,20 @@ extension VideoPane {
                         field(
                             index, name: "Obscure Size", min: 1, max: 20000,
                             quick: [120, 240, 480, 960], read: { $0.width },
-                            write: { i, value in edited(i) { $0.width = value } }),
+                            write: { i, value in edited(i) { $0.width = value } }, mixed: sizes),
                         field(
                             index, name: "Obscure Size", min: 1, max: 20000,
                             quick: [68, 135, 270, 540], read: { $0.height },
-                            write: { i, value in edited(i) { $0.height = value } }),
+                            write: { i, value in edited(i) { $0.height = value } }, mixed: sizes),
                     ],
-                    mixed: { mixedAt(index) { $0.width } || mixedAt(index) { $0.height } },
+                    mixed: sizes,
                     binding: binding, writes: edited(index)))
         }
         if count == 0 {
-            rows.append(inspectorRow(nil, [InspectorRowLabel("No obscured regions.")]))
+            rows.append(
+                inspectorRow(
+                    nil, [InspectorRowLabel("No obscured regions.")],
+                    mixed: { binding.mixedVideo { $0.obscure.count } }, binding: binding))
         }
         let add = OptionButtonControl(
             title: "Add Region",
@@ -236,7 +243,7 @@ extension VideoPane {
                     ? regions[0].kind.displayName.lowercased() : "\(regions.count) regions"
             },
             reset: { binding.apply("Obscure", binding.ops(.clear, in: .obscure)) },
-            differs: { !list().isEmpty },
+            differs: { binding.anyClip { !list().isEmpty } },
             defaultExpanded: false,
             rows: rows)
     }

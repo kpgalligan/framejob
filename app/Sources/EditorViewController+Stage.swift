@@ -5,14 +5,15 @@
 import AppKit
 
 extension EditorViewController {
-    /// The selected clips Film in 3D acts on: those with pixels the core takes a stage on (not an
-    /// adjustment clip; a nest clip is filmed as one card) and not put behind a subject, which a
-    /// stage refuses (ST-14). The 3D Camera section's checkbox takes the same clips.
+    /// The selected clips Film in 3D acts on: those showing a picture the core takes a stage on
+    /// (not an adjustment clip; a nest clip is filmed as one card) and not put behind a subject,
+    /// which a stage refuses (ST-14). The 3D Camera section's checkbox takes the same clips, and
+    /// those whose picture is off (spec §11 #772).
     private var stageTargets: [ClipSnapshot] {
         guard let document = document else { return [] }
         let snapshot = document.editedProject.snapshot
         return selectedClips.filter {
-            InspectorTab.hasPixels($0, in: snapshot) && $0.canBeFilmed
+            InspectorTab.showsPicture($0, in: snapshot) && $0.canBeFilmed
                 && $0.video?.behindSubject != true
         }
     }

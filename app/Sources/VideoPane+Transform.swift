@@ -195,14 +195,18 @@ extension VideoPane {
     ///
     /// Read off the FIRST video clip's props, as every other reading in this
     /// section is: with a mixed selection the row already shows one clip's
-    /// value and the mixed badge says the rest disagree.
+    /// value and the mixed badge says the rest disagree. A clip that is not
+    /// drawn itself reads black nowhere, so it gets no note.
     private func blendNote() -> String? {
         let mode = binding.videoProps.blend
         guard mode != .normal, let clip = binding.videoClips.first else { return nil }
         let snapshot = binding.snapshot
+        guard VideoPane.draws(clip, on: snapshot.track(clip.track), in: snapshot) else {
+            return nil
+        }
         return VideoPane.blendTrapNote(
             mode, over: snapshot.canvas.background,
-            hasLayerBehind: hasVisibleLayerBehind(clip, in: snapshot))
+            hasLayerBehind: VideoPane.hasLayerBehind(clip, in: snapshot))
     }
 
     /// The note's whole rule, as a function of the three things it depends on
@@ -236,27 +240,66 @@ extension VideoPane {
         return "Nothing behind this clip — \(mode.displayName.lowercased()) \(verb)."
     }
 
-    /// Whether anything DRAWS under `clip` for any part of its span.
+    /// Whether anything behind `clip` gives it something to blend with for any
+    /// part of its span: a clip that draws, or an adjustment clip that turns
+    /// the black canvas into something else (spec §11 #782).
     ///
     /// Tracks are back-to-front (§6: index 0 is the back), so "behind" is the
-    /// prefix of the track list before this clip's own, and a hidden track or
-    /// a clip with its video switched off contributes nothing to blend with.
-    /// Deliberately a question about the timeline rather than about the frame
-    /// under the playhead: the note is about the clip, and a blend that has a
-    /// backdrop for only half its span is not the mistake this warns about.
-    private func hasVisibleLayerBehind(_ clip: ClipSnapshot, in snapshot: ProjectSnapshot)
-        -> Bool
-    {
-        guard let index = snapshot.tracks.firstIndex(where: { $0.id == clip.track }) else {
-            return false
-        }
-        for track in snapshot.tracks.prefix(index) where !track.hidden {
-            let covered = snapshot.clips(onTrack: track.id).contains { other in
-                other.enabled.video && other.start < clip.end && other.end > clip.start
+    /// prefix of the track list before this clip's own. Deliberately a question
+    /// about the timeline rather than about the frame under the playhead: the
+    /// note is about the clip, and a blend that has a backdrop for only half
+    /// its span is not the mistake this warns about.
+    static func hasLayerBehind(_ clip: ClipSnapshot, in snapshot: ProjectSnapshot) -> Bool {
+        guard let index = snapshot.trackIndex(of: clip.track) else { return false }
+        return snapshot.tracks.prefix(index).contains { track in
+            snapshot.clips(onTrack: track.id).contains { other in
+                other.start < clip.end && other.end > clip.start
+                    && (draws(other, on: track, in: snapshot) || liftsBlack(other, on: track))
             }
-            if covered { return true }
         }
-        return false
+    }
+
+    /// Whether `clip`, on `track`, puts a picture of its own on the canvas: it
+    /// shows one, on a track that is drawn. A nest draws when something in it
+    /// does; an adjustment clip never does.
+    static func draws(
+        _ clip: ClipSnapshot, on track: TrackSnapshot?, in snapshot: ProjectSnapshot
+    ) -> Bool {
+        guard let track, !track.hidden, track.matte == .none,
+              InspectorTab.showsPicture(clip, in: snapshot), !InspectorTab.isAdjustment(clip)
+        else { return false }
+        guard case .nest = clip.source else { return true }
+        guard let nest = snapshot.nest(for: clip) else { return false }
+        return nest.clips.contains { inner in
+            draws(inner, on: nest.tracks.first { $0.id == inner.track }, in: snapshot)
+        }
+    }
+
+    /// Whether an adjustment clip can turn the black canvas into something
+    /// else: what each step of `framejob_adjust_fragment` does to (0, 0, 0).
+    /// **A new grade key that lifts black is added here.** It may answer true
+    /// for a grade that lifts nothing (some looks), never false for one that
+    /// does, since the note would then be false.
+    static func liftsBlack(_ clip: ClipSnapshot, on track: TrackSnapshot) -> Bool {
+        guard InspectorTab.isAdjustment(clip), clip.enabled.video, !track.hidden,
+              track.matte == .none
+        else { return false }
+        let props = clip.videoProps
+        let color = props.color
+        if color.brightness > 0 || color.contrast < 0 || color.shadows > 0 || color.blacks > 0
+            || color.fade > 0
+        {
+            return true
+        }
+        if !props.wheels.lift.isNeutral || props.look != nil { return true }
+        let curves = [CurveChannel.master, .red, .green, .blue].map { props.curves.points($0) }
+        if curves.contains(where: { ($0.first?.y ?? 0) > 0 }) { return true }
+        if props.filters.contains(where: { $0.kind == .invert && $0.amount > 0 }) { return true }
+        return clip.actions.contains { action in
+            guard let end = action.end.video else { return false }
+            return end.color != nil || end.wheels != nil || end.curves != nil || end.look != nil
+                || end.filters != nil
+        }
     }
 
     /// Fit is `min(cw/sw, ch/sh)`, Fill is `max` (§5.3), centred either way.

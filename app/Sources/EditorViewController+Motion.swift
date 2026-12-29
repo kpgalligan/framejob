@@ -5,9 +5,9 @@ import AppKit
 /// (`VideoPane+Motion.swift`), and the UI paths `set_video`'s `motion`
 /// mirror names.
 ///
-/// The targets are the selected clips that put pixels on the canvas
-/// (`InspectorTab.hasPixels`), the test the section and the timeline's
-/// wedges gate on too. Every write is ONE `set_video` PER CLIP, because a
+/// The targets are the selected clips that show a picture
+/// (`InspectorTab.showsPicture`), the test the timeline's wedges gate on too;
+/// the section also keeps a clip whose picture is off (spec §11 #772). Every write is ONE `set_video` PER CLIP, because a
 /// `motion` patch replaces the whole object and each clip keeps its own other
 /// two slots; the ops go as one edit, so a selection is one undo step.
 extension EditorViewController {
@@ -58,7 +58,7 @@ extension EditorViewController {
     private var motionTargets: [ClipSnapshot] {
         guard let document = document else { return [] }
         let snapshot = document.editedProject.snapshot
-        return selectedClips.filter { InspectorTab.hasPixels($0, in: snapshot) }
+        return selectedClips.filter { InspectorTab.showsPicture($0, in: snapshot) }
     }
 
     private func setMotionCommand(slot: MotionSlot, sender: Any?) {

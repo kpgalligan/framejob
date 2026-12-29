@@ -220,6 +220,13 @@ final class AudioPane: InspectorPaneView {
                     ReelTime.seconds(props.fadeOut))
             },
             reset: { binding.apply("Fades", audio: AudioPatch(fadeIn: 0, fadeOut: 0)) },
+            // The lengths alone, as Reset writes: a shape with none is nothing
+            // to clear (spec §11 #750).
+            differs: {
+                binding.anyClip {
+                    binding.audioProps.fadeIn > 0 || binding.audioProps.fadeOut > 0
+                }
+            },
             defaultExpanded: false,
             rows: [
                 inspectorValueRow(

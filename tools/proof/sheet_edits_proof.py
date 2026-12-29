@@ -57,6 +57,8 @@ A1  Auto Zoom, T1 Speed Up Typing (a trim, another cursor file, no clip left), W
     (another selection, a cut, no clip left), F1 Follow Subject (one clip fewer, none): as fresh.
 W2  Switch by Speaker, T2 Speed Up Typing in an open nest of a document at its track or clip limit: the
     sheet says so with its button off, and not once there is room (spec §11 #791).
+W3  Switch by Speaker's sheet and its tool, two selected cameras cut at both ends of the range: the
+    timeline shows the pieces that joined the selection (spec §11 #769).
 F2  Follow Subject with one of two clips gone and the analysis to make: the other is framed.
 Q1  Remove Track's question, Q2 Remove Media's, with a clip more, or the thing itself gone: nothing,
     and it is said. CONTROLS: nothing changed, and an edit elsewhere: removed.
@@ -80,7 +82,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "tools/proof/work/sheet-edits"
 PROBE = "sheet-edits-probe"
 PARTS = ["G1 G2 G3 G4 G5 G13", "G6 G7 G8 G9 C1 G14 G15", "E1 E2 E3 E4 E5 G10 G11", "R1 S1 S2 P1 C2 C3",
-         "M1 M2 M3 A1 T1 S3 G12", "W1 F1 Q1 Q2 F2", "W2 T2"]
+         "M1 M2 M3 A1 T1 S3 G12", "W1 F1 Q1 Q2 F2", "W2 T2", "W3"]
 ROWS = " ".join(PARTS).split()
 BUILD_WALL = 500
 RUN_WALL = 170
@@ -208,6 +210,12 @@ MUTANTS = {
          "            from: document, clips: nil, pairing: chosenPairing,")]),
     "nest-switch-untried": (["W2"], [
         ("SwitchSpeakerSheetController.swift", "                    try document.tryEdit(edit.ops)\n", "")]),
+    "speaker-sheet-undrawn": (["W3"], [
+        ("SwitchSpeakerSheetController.swift", "        document.selectAfterEdit(edit.selection)\n",
+         "        document.selection = edit.selection\n")]),
+    "speaker-tool-undrawn": (["W3"], [
+        ("AgentServer+Switch.swift", "            document.selectAfterEdit(edit.selection)\n",
+         "            document.selection = edit.selection\n")]),
     "nest-typing-untried": (["T2"], [
         ("SpeedUpTypingSheetController.swift",
          "                try document.tryEdit(speechOps + plan.ops)\n", "")]),
@@ -446,6 +454,8 @@ JUDGES = {
     "T1": lambda x: fresh(x, 3) and x["pressed"],
     "W1": lambda x: x["unselected"] == x["opened"] and x["cut"] == x["want"]
     and "no longer on the timeline" in x["gone"] and x["off"],
+    "W3": lambda x: all(x[door]["timeline"] and x[door]["count"] > 2
+                        for door in ("sheet", "tool")),
     "W2": lambda x: limited(x, "too many tracks: 65 (max 64)"),
     "T2": lambda x: limited(x, "too many clips: 4098 (max 4096)"),
     "F1": lambda x: follows(x["center"]) and follows(x["subject"]),

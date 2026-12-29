@@ -52,14 +52,31 @@ struct InspectorRowDefault {
     let differs: () -> Bool
     let ops: () -> [ReelOp]
 
+    /// A default asked of each selected clip alone (spec §11 #758): the row
+    /// differs when any clip does, and only those are written, each with its
+    /// own default. One clip's ops are answered whether or not it differs.
+    static func perClip(
+        _ binding: InspectorBinding, name: String, differs: @escaping () -> Bool,
+        ops: @escaping () -> [ReelOp]
+    ) -> InspectorRowDefault {
+        InspectorRowDefault(
+            name: name,
+            differs: { [weak binding] in binding?.anyClip(differs) ?? false },
+            ops: { [weak binding] in
+                guard let binding else { return [] }
+                guard binding.clips.count > 1 else { return ops() }
+                return binding.eachClip { differs() ? ops() : [] }.flatMap { $0 }
+            })
+    }
+
     /// The default a typed row derives from its own `read` and `ops`: the
     /// value `read` answers in `.defaults`, written through `ops`.
     static func derived<T: Equatable>(
         _ binding: InspectorBinding, name: String, read: @escaping () -> T,
         ops: @escaping (T) -> [ReelOp]
     ) -> InspectorRowDefault {
-        InspectorRowDefault(
-            name: name,
+        perClip(
+            binding, name: name,
             differs: { [weak binding] in
                 guard let binding else { return false }
                 return read() != binding.at(.defaults, read)

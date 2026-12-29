@@ -21,7 +21,7 @@ extension VideoPane {
             id: "video.speed", title: "Speed",
             summary: { String(format: "%.2f×", Self.rateRead(binding)) },
             reset: { binding.apply("Set Speed", Self.rateOps(binding, rate: 1)) },
-            differs: { Self.rateRead(binding) != 1 },
+            differs: { binding.anyClip { Self.rateRead(binding) != 1 } },
             defaultExpanded: false,
             rows: [
                 inspectorValueRow(
@@ -93,18 +93,20 @@ extension VideoPane {
     private func fitRow() -> NSView {
         let binding = self.binding
         let ids = binding.clips.filter { $0.source.hasSourceBound }.map(\.id)
+        let mixed = {
+            binding.mixed(ids.compactMap { binding.snapshot.clip($0) }) { $0.duration }
+        }
         let field = InspectorTimecodeField(
             read: { ids.first.flatMap { binding.snapshot.clip($0) }?.duration ?? 0 },
             write: { binding.apply("Fit to Duration", Self.fitOps(ids, duration: $0)) },
             fps: { binding.canvas.fps }, frames: { binding.canvas.timecodeFrames },
-            onEdit: { binding.edited() })
+            mixed: mixed, onEdit: { binding.edited() })
         field.toolTip = "Type a length: the rate changes so the clip plays in it"
         // Its writes are the clip's (`set_speed`), so the row is ⊘ while an
         // action is selected (spec §11 SR-21 (a), CI-7).
         let length = ids.first.flatMap { binding.snapshot.clip($0) }?.duration ?? 0
         return inspectorRow(
-            "Fit to", [field],
-            mixed: { binding.mixed(ids.compactMap { binding.snapshot.clip($0) }) { $0.duration } },
+            "Fit to", [field], mixed: mixed,
             binding: binding, writes: Self.fitOps(ids, duration: length))
     }
 

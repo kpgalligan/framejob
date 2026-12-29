@@ -82,8 +82,8 @@ RUN_WALL = 150
 # name: (the rows it must fail, [(file, before, after), ...])
 MUTANTS = {
     "inspector-text-written-back": (["R1", "R2", "R6"], [
-        ("OptionControls.swift",
-         "guard !untouched, let value = parsedValue(field.stringValue) else { return }",
+        ("OptionFieldControl.swift",
+         "guard !untouched || restates, let value = parsedValue(field.stringValue) else { return }",
          "guard let value = parsedValue(field.stringValue) else { return }")]),
     "timecode-text-written-back": (["R7"], [
         ("InspectorLabels.swift",

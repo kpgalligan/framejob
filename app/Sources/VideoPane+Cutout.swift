@@ -55,6 +55,9 @@ extension VideoPane {
             else { return nil }
             return (clip.id, document)
         }
+        // Decided once: a section is built for its selection, and the header asks
+        // it of each clip alone (#758), whose status it must not go and read.
+        let several = binding.videoClips.count > 1
         func statusWords() -> String {
             guard let (clip, document) = single() else { return "—" }
             return CutoutStatus.words(memo.status(of: clip, in: document).state)
@@ -127,7 +130,7 @@ extension VideoPane {
             id: "video.cutout", title: "Background",
             summary: {
                 guard anyOn() else { return "off" }
-                return single() == nil ? "on" : statusWords()
+                return several || single() == nil ? "on" : statusWords()
             },
             reset: { binding.apply("Remove Background", offOps()) },
             defaultExpanded: false,

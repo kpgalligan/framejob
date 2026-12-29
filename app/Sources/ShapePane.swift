@@ -38,7 +38,7 @@ final class ShapePane: InspectorPaneView {
             id: "shape.kind", title: "Shape",
             summary: { binding.shapeProps.kind.displayName.lowercased() },
             reset: { binding.apply("Shape", shape: ShapePatch(radius: 0)) },
-            differs: { binding.shapeProps.radius != 0 },
+            differs: { binding.anyClip { binding.shapeProps.radius != 0 } },
             rows: [
                 inspectorPopupRow(
                     "Kind", binding, name: "Shape Kind", items: kinds.map { $0.displayName },
@@ -81,7 +81,7 @@ final class ShapePane: InspectorPaneView {
             id: "shape.stroke", title: "Stroke",
             summary: { on() ? String(format: "%.1f px", current().width) : "off" },
             reset: { binding.apply("Stroke", shape: ShapePatch(stroke: .some(StrokeProps()))) },
-            differs: { binding.shapeProps.stroke != StrokeProps() },
+            differs: { binding.anyClip { binding.shapeProps.stroke != StrokeProps() } },
             defaultExpanded: false,
             rows: [
                 inspectorCheckRow(
@@ -300,11 +300,14 @@ final class ShapePane: InspectorPaneView {
                 enabled: { on() && area() && current()?.kind == .linear }),
         ]
         for index in 0..<list().count {
+            let mixed = { mixedAt(index) { $0.color } || mixedAt(index) { $0.at } }
+            let mixedHere = binding.here(mixed)
             let swatch = OptionSwatchControl(
                 read: { at(index)?.color.nsColor ?? .black },
                 write: { color in
                     guard let stop = at(index),
                         let next = changedRGBA(color, from: stop.color)
+                            ?? (mixedHere() ? stop.color : nil)
                     else { return }
                     binding.apply(
                         "Gradient Stop",
@@ -324,7 +327,7 @@ final class ShapePane: InspectorPaneView {
                         "Gradient Stop",
                         edited(replacing: index, GradientStop(at: value / 100, color: stop.color)))
                 },
-                enabled: area,
+                enabled: area, mixed: mixedHere,
                 onEdit: { binding.edited() })
             let remove = OptionButtonControl(
                 title: "Remove",
@@ -344,7 +347,7 @@ final class ShapePane: InspectorPaneView {
             rows.append(
                 inspectorRow(
                     "Stop \(index + 1)", [swatch, position, remove],
-                    mixed: { mixedAt(index) { $0.color } || mixedAt(index) { $0.at } },
+                    mixed: mixed,
                     binding: binding, writes: ops(current())))
         }
         if !on() {

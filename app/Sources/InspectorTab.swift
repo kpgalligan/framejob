@@ -42,6 +42,14 @@ enum InspectorTab: Int, CaseIterable {
         }
     }
 
+    /// Whether the clip shows a picture now: it has pixels AND its picture is
+    /// on, which Detach Audio, Switch by Speaker and `set_enabled` turn off.
+    /// What the timeline's marks and the Clip menu's picture commands ask; the
+    /// inspector asks `hasPixels`, since the settings are kept (spec §11 #772).
+    static func showsPicture(_ clip: ClipSnapshot, in snapshot: ProjectSnapshot) -> Bool {
+        clip.enabled.video && hasPixels(clip, in: snapshot)
+    }
+
     /// Whether the clip carries live audio: its media has a track AND this
     /// half of the clip is enabled (Detach Audio flips that, §6).
     ///

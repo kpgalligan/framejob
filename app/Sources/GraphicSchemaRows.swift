@@ -320,7 +320,7 @@ enum GraphicSchemaRows {
                 enabled: { true }, onEdit: { [weak binding] in binding?.edited() })
             : InspectorNameField(
                 read: read, write: { [weak binding] in binding?.apply(name, write($0)) },
-                enabled: { true }, onEdit: { [weak binding] in binding?.edited() })
+                enabled: { true }, mixed: binding.here(mixed), onEdit: { [weak binding] in binding?.edited() })
         // Either control takes the row's width (`inspectorRow`, spec §11 G-48).
         return inspectorRow(
             entry.label, [control], mixed: mixed, binding: binding, writes: write(read()),

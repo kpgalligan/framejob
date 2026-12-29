@@ -135,25 +135,6 @@ final class ProjectDocument: NSDocument {
     /// written.
     var inOutRange: (start: Ticks, end: Ticks)?
 
-    /// The track a command with no track argument of its own acts on: the
-    /// first selected clip's, else the front-most (`tracks` is back to
-    /// front, so the last is the front).
-    ///
-    /// It lives here because two commands with the SAME NAME read it — Edit
-    /// ▸ Insert at Playhead and the media row's own Insert at Playhead —
-    /// and the row cannot reach the editor. Two spellings of the rule would
-    /// let one menu item land the clip on a different track from the other.
-    var targetTrack: UInt32? {
-        // The edited project: with a nest open, "the track a command with no
-        // track argument acts on" is one of the NEST's, and the op that names
-        // it carries the scope.
-        let snapshot = editedProject.snapshot
-        if let clip = snapshot.clips.first(where: { selection.contains($0.id) }) {
-            return clip.track
-        }
-        return snapshot.tracks.last?.id
-    }
-
     /// The Media tab's selected row, if any — what Edit ▸ Insert at Playhead
     /// and Overwrite at Playhead place.
     ///
@@ -290,10 +271,10 @@ final class ProjectDocument: NSDocument {
     /// of the footage, which is why `fileWrapper(ofType:)` carries it across
     /// every save and why `readPackage` re-anchors at it.
 
-    /// Everything the Info.plist claims. The package first (it is what
-    /// `writableTypes` offers); the rest are the Alternate handlers — opening
-    /// one builds a fresh untitled project around it (spec §1).
-    private static let mediaTypeIdentifiers: [String] = [
+    /// The media types the Info.plist claims as an Alternate handler: opening
+    /// one builds a fresh untitled project around it (spec §1). File ▸ Add
+    /// Media… lists these and never a project, which opens (spec §11 #776).
+    static let mediaTypeIdentifiers: [String] = [
         "com.apple.quicktime-movie",
         "public.mpeg-4",
         "com.apple.m4v-video",
@@ -307,6 +288,8 @@ final class ProjectDocument: NSDocument {
         "public.heic",
     ]
 
+    /// Everything the Info.plist claims, the package first (it is what
+    /// `writableTypes` offers): File ▸ Open…, the Dock and a drop on a window.
     override class var readableTypes: [String] {
         [projectTypeIdentifier] + mediaTypeIdentifiers
     }

@@ -97,7 +97,8 @@ file holds #827, and a new decision of this kind is appended here. It is new bec
   changing another
   control used to empty the field and then cut at 0.05 s, or export at
   16 pixels.
-  (e) Accepted. Retyping the very digits a rounded value shows writes nothing;
+  (e) Accepted (amended by #730: not on a row marked mixed). Retyping the very
+  digits a rounded value shows writes nothing;
   the menu beside the field, or another digit, does. A number typed in a sheet
   is taken to the decimals the field shows, as leaving the field always did.
   (f) Proof: `number_fields_proof.py`, `docs_bugs_a3_proof.py`'s inspector rows,

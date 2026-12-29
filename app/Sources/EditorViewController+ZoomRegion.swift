@@ -25,7 +25,7 @@ import AppKit
 /// Esc reaches it; it clears its callbacks before it is torn down from inside
 /// its own event handler; it hands focus back to the canvas overlay on the way
 /// out; and a `sync…` hook closes it when the selection it was armed for
-/// moves.
+/// moves, or the playhead leaves its clip.
 ///
 /// **The one thing it does differently.** The eyedropper takes a click and
 /// this takes a DRAG, so the session lives on the view between mouse-down and
@@ -105,7 +105,8 @@ extension EditorViewController {
     /// from a completed drag, and from `syncRegionMode`.
     func endRegionMode() { dismissCanvasMode(canvasRegion) }
 
-    /// Called from `refreshCanvas`, beside `syncChromaEyedropper`: the mode is
+    /// Called from `refreshCanvas`, beside `syncChromaEyedropper`, and from
+    /// `canvasPlayheadMoved`, so playback and a scrub reach it: the mode is
     /// armed for ONE clip, so the moment the selection stops being that clip
     /// — or the playhead leaves it, which would put the action's start off the
     /// clip — it is aimed at nothing and closes itself.
@@ -116,7 +117,7 @@ extension EditorViewController {
             // clip's `during`, not about the moment the mode was armed, and
             // Clip ▸ Motion ▸ During, an undo and an agent's `set_video` can
             // all add or clear one while the band is up. So it is re-read
-            // here, where every `refreshCanvas` passes.
+            // here, where every `refreshCanvas` passes (and every tick).
             region.note = regionNote(region.purpose, clip: region.clip)
             return
         }

@@ -148,7 +148,9 @@ on 2026-11-11 because this file had passed the spec's ~500-line split rule (#548
   (or the same one again after leaving it) starts over.
 - **CI-9 — Reset shows only while a section differs from its default, and
   with an action selected the same slot reads Clear** (road map 9 §7, the
-  clip inspector redesign's phase 3b). A row's DEFAULT is its own `read`
+  clip inspector redesign's phase 3b). (Amended by #758: with several clips
+  selected each is asked alone; Fades has an explicit `differs` too, #750.)
+  A row's DEFAULT is its own `read`
   run in `InspectorBinding.ReadMode.defaults`, where the four props readers
   answer `VideoProps.identity`, `AudioProps()`, `TextProps()` and
   `ShapeProps()` without the FFI; a section differs when its explicit
@@ -214,7 +216,8 @@ on 2026-11-11 because this file had passed the spec's ~500-line split rule (#548
   not positive, on open and on every commit — so both lanes' guards are
   defensive, and the proof asks the wall of an in-memory clip. A tick the core
   still refuses stays SWALLOWED (#8's eighth decision, CI-10's last
-  sentence): nothing new surfaces a drag's refusal, and the typed Start and
+  sentence; the HUD gives the action's times as the project holds them, so it
+  stops with the band, amended by #771): nothing new surfaces a drag's refusal, and the typed Start and
   Length fields remain where a person hears the sentence. A drop re-selects
   the action and parks the playhead at its NEW end through the existing
   `selectAction(_:on:)`. The timeline selects at mouse-DOWN, as it did; the
@@ -242,7 +245,8 @@ on 2026-11-11 because this file had passed the spec's ~500-line split rule (#548
   right edge; a fade when `InspectorTab.hasAudio` and `fade_in` /
   `fade_out` is positive, a 10 pt-tall right triangle at the lane's bottom
   corner, white 16 %, as wide as the fade's fraction (at least 2 pt); a
-  wedge when `InspectorTab.hasPixels` and the motion edge is active, 8 pt
+  wedge when `InspectorTab.showsPicture` (amended by #772; `hasPixels`
+  before) and the motion edge is active, 8 pt
   tall at the lane's top corner in `DS.textFaint`, as long as the EDGE —
   `drawMotionWedges`' rule, not the handoff's fixed 0.5 s. The detail
   row's Curve popup titles drop "Ease " in the lane only (`Curve.laneName`;

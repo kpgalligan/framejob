@@ -5,8 +5,8 @@ import AppKit
 /// the screen's brightness, bloom (strength, threshold), exposure and the shoulder. Each row
 /// writes a sparse `StagePatch(look:)` through the inspector's one rule — the selected action's
 /// end, else the base — and every write, a row's default and Reset included, goes through one
-/// gate, `look(_:)`, which answers no ops unless every selected clip has a BASE stage
-/// (`allFilmed`): a write to a clip with no base stage would land on the base
+/// gate, `look(_:)`, which answers no ops unless every clip it is asked about has a BASE stage
+/// (`allFilmed`; the selection for a row's edit, each clip alone for a default and Reset): a write to a clip with no base stage would land on the base
 /// (`structural(video:for:)`) and turn Film in 3D on, which is the 3D Camera section's
 /// checkbox's to do. The rows are enabled by the same test. Rust decides the light's direction,
 /// its lobe and the exposure's gain (`recipe_stage.rs`); nothing here computes one.
@@ -38,7 +38,9 @@ extension VideoPane {
             id: "video.stage_look", title: "3D Look",
             summary: { differs() ? "adjusted" : "default" },
             reset: {
-                let ops = look(.defaults)
+                // The filmed clips of the selection: `look` alone answers for none
+                // while one is not filmed (spec §11 #758).
+                let ops = binding.eachClip { look(.defaults) }.flatMap { $0 }
                 if !ops.isEmpty { binding.apply("3D Look", ops) }
             },
             defaultExpanded: false,

@@ -137,16 +137,16 @@ At a hard cut it aims for a transition 0.5 s long, snapped to frames, and makes 
 
 <AtAGlance tools="set_video" />
 
-**Motion ▸** sets how the clip enters, leaves and moves, and previews the result. Every item is available when a selected clip is anything but sound alone. See [Motion presets](/motion/motion-presets/).
+**Motion ▸** sets how the clip enters, leaves and moves, and previews the result. Every item is available when a selected clip shows a picture, so not on a sound or on a clip whose picture is off. See [Motion presets](/motion/motion-presets/).
 
 | Item | Rows |
 | --- | --- |
 | **In ▸** | **Fade**, **Zoom In**, **Zoom Out**, **Slide Left**, **Slide Right**, **Slide Up**, **Slide Down**, **Spin**, **Pop**, then **None** |
 | **Out ▸** | The same as **In ▸** |
 | **During ▸** | **Pulse**, **Shake**, **Spin**, **Bounce**, **Drift**, then **None** |
-| **Preview** | Sets the in/out range to the first selected clip with a picture, turns Loop on and plays it. The range and Loop stay set afterwards. |
+| **Preview** | Sets the in/out range to the first selected clip that shows a picture, turns Loop on and plays it. The range and Loop stay set afterwards. |
 
-In each submenu a checkmark shows the kind every selected clip has. An In or Out kind with a length of zero reads "Fade (inactive)", or "Fade (some inactive)" when only some of the selected clips with that kind have zero length.
+In each submenu a checkmark shows the kind every selected clip that shows a picture has. An In or Out kind with a length of zero reads "Fade (inactive)", or "Fade (some inactive)" when only some of the selected clips with that kind have zero length.
 
 Every During motion starts from where the clip is placed, so the clip's first frame sits exactly there.
 
@@ -158,9 +158,9 @@ Every During motion starts from where the clip is placed, so the clip's first fr
 
 The rows are **Warm**, **Cool**, **Teal & Orange**, **Vivid**, **Faded**, **Vintage**, **Dramatic** and **Black & White**, then the project's `.cube` LUTs in Media list order when it has any, then **None**. The LUT rows are updated each time the menu opens.
 
-A checkmark marks a look every selected clip has, and a dash marks one only some of them have. Each clip keeps its amount, and a clip with no look starts at full strength.
+A checkmark marks a look every selected clip it can act on has, and a dash marks one only some of them have. Each clip keeps its amount, and a clip with no look starts at full strength.
 
-It's available when a selected clip shows a picture from a file, or is an adjustment clip.
+It's available when a selected clip shows a picture from a file, or is an adjustment clip. A clip whose picture is off is left alone.
 
 ## Voice
 
@@ -191,9 +191,9 @@ It's available when a selected clip has sound.
 
 **Remove Background** keeps the person and removes the rest of the picture, or turns that off. It has no key. See [Remove Background](/effects/remove-background/).
 
-It's checked when every selected clip has it, and shows a dash when some do. With every clip it can act on already cut out, it turns them all off. Otherwise it turns on the ones without, and each clip already cut out keeps its values.
+It's checked when every selected clip it can act on has it, and shows a dash when some do. With all of them already cut out, it turns them all off. Otherwise it turns on the ones without, and each clip already cut out keeps its values.
 
-It's available when a selected clip plays a video file, is a freeze frame of one, or is a picture.
+It's available when a selected clip plays a video file, is a freeze frame of one, or is a picture. A clip whose picture is off is left alone.
 
 ## Film in 3D
 
@@ -201,9 +201,9 @@ It's available when a selected clip plays a video file, is a freeze frame of one
 
 **Film in 3D** puts the selected clips on a card in 3D, filmed by a camera straight in front of it, or turns that off. It has no key. See [Film in 3D](/canvas/film-in-3d/).
 
-It's checked when every selected clip is filmed in 3D, and shows a dash when some are. With every clip it can act on already filmed, it turns them all off. Otherwise it turns on the ones without, and each clip already filmed keeps its camera. One undo step.
+It's checked when every selected clip it can act on is filmed in 3D, and shows a dash when some are. With all of them already filmed, it turns them all off. Otherwise it turns on the ones without, and each clip already filmed keeps its camera. One undo step.
 
-It's available when a selected clip draws a picture and isn't an adjustment clip or a clip put behind a subject. A nest clip is [filmed as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
+It's available when a selected clip shows a picture and isn't an adjustment clip or a clip put behind a subject. A nest clip is [filmed as one card](/canvas/film-in-3d/#film-a-nest-as-one-card).
 
 ## Aim 3D Camera
 

@@ -495,6 +495,14 @@ struct TrackDragSession {
         return .moveTrack(track: track, index: trackCount - 1 - row)
     }
 
+    /// The row whose TOP edge is the gap the track lands in; nil when it
+    /// stays. Going down it lands below the row under the pointer, since the
+    /// tracks it passes move up (spec §11 #780).
+    var lineRow: Int? {
+        guard didMove, row != originalRow else { return nil }
+        return row > originalRow ? row + 1 : row
+    }
+
     mutating func update(row: Int) {
         self.row = min(max(row, 0), max(trackCount - 1, 0))
         didMove = true

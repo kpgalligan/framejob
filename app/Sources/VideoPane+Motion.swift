@@ -66,7 +66,8 @@ extension VideoPane {
             "Preview", #selector(EditorViewController.previewClipMotion(_:)),
             toolTip:
                 "Play the clip in a loop: sets the in/out range to the clip and turns Loop on"
-                + " — both stay until you clear them")
+                + " — both stay until you clear them",
+            enabled: { binding.videoClips.contains { $0.enabled.video } })
 
         return InspectorSection(
             id: "video.motion", title: "Motion presets",

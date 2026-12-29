@@ -1136,16 +1136,16 @@ func atTheLimit(
     }
     return out
 }
-row("W2") {
-    let e = Editor([file("A.mp4"), file("B.mp4")], at: [0, 0])
-    defer { e.end() }
+/// Two cameras whose voices come one after the other: caches made, and each voice written by hand
+/// over the tones'. False when the caches never came.
+func voices(_ e: Editor) -> Bool {
     e.doc.generateCaches()
     guard let cache = e.doc.cacheDirectory,
         waitUntil(60, {
             e.media.allSatisfy { MediaImporter.loadLoudness(for: $0, in: cache) != nil
                 && MediaImporter.loadSpeech(for: $0, in: cache) != nil }
         })
-    else { return ["failed": "no caches"] }
+    else { return false }
     // Each camera's voice, written by hand over the tones': one after the other.
     for (index, id) in e.media.enumerated() {
         let media = e.snapshot.media(id)!
@@ -1159,10 +1159,52 @@ row("W2") {
         MediaImporter.postCacheChange(media: id, kind: MediaImporter.speechKind)
     }
     spin(0.5)
+    return true
+}
+row("W2") {
+    let e = Editor([file("A.mp4"), file("B.mp4")], at: [0, 0])
+    defer { e.end() }
+    guard voices(e) else { return ["failed": "no caches"] }
     return atTheLimit(e, tracks: true, "switchspeaker.summary", "switchClicked:") {
         e.doc.selection = Set(e.clips)
         return SwitchSpeakerSheetController(document: e.doc)
     }
+}
+/// Whether the timeline shows what the document holds selected.
+func shownSelected(_ e: Editor) -> [String: Any] {
+    ["count": e.doc.selection.count, "timeline": e.controller.timeline!.selection == e.doc.selection,
+     "clips": e.snapshot.clips.count]
+}
+row("W3") {
+    // The cameras selected and cut at both ends of the range: their new pieces join the selection
+    // (SW-23 (f)), and the window shows it (#769).
+    var out: [String: Any] = [:]
+    for door in ["sheet", "tool"] {
+        let e = Editor([file("A.mp4"), file("B.mp4")], at: [0, 0])
+        defer { e.end() }
+        guard voices(e) else { return ["failed": "no caches"] }
+        e.doc.selection = Set(e.clips)
+        e.range(2, 8)
+        if door == "sheet" {
+            let sheet = SwitchSpeakerSheetController(document: e.doc)
+            e.controller.presentAsSheet(sheet)
+            waitUntil(5) { e.window.attachedSheet?.contentViewController === sheet }
+            _ = press("switchClicked:", sheet)
+            guard e.closed else { return ["failed": "the sheet stayed"] }
+        } else {
+            NSDocumentController.shared.addDocument(e.doc)
+            var answer = "", done = false
+            Thread.detachNewThread {
+                let got = AgentServer.shared.execute(tool: "switch_by_speaker", argumentsJSON: "{}")
+                DispatchQueue.main.async { (answer, done) = (got, true) }
+            }
+            waitUntil(30) { done }
+            out["answer"] = String(answer.prefix(400))
+        }
+        spin(0.2)
+        out[door] = shownSelected(e)
+    }
+    return out
 }
 row("T2") {
     let e = cursorEditor()

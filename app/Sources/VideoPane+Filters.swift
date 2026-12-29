@@ -147,7 +147,10 @@ extension VideoPane {
                     }))
         }
         if count == 0 {
-            rows.append(inspectorRow(nil, [InspectorRowLabel("No filters on this clip.")]))
+            rows.append(
+                inspectorRow(
+                    nil, [InspectorRowLabel("No filters on this clip.")],
+                    mixed: { binding.mixedVideo { $0.filters.count } }, binding: binding))
         }
         let add = OptionButtonControl(
             title: "Add Filter",
@@ -173,7 +176,7 @@ extension VideoPane {
                     ? stack[0].kind.displayName.lowercased() : "\(stack.count) filters"
             },
             reset: { binding.apply("Filters", binding.ops(.clear, in: .filters)) },
-            differs: { !list().isEmpty },
+            differs: { binding.anyClip { !list().isEmpty } },
             defaultExpanded: false,
             rows: rows)
     }

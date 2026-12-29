@@ -611,10 +611,19 @@ final class PreviewCanvasView: NSView {
         if let shape = clip.shape, case .shape = clip.source {
             target = .box(shape.boxSize)
         } else if clip.text != nil, case .text = clip.source {
-            // An auto-sized text clip has no stored width, so the measured box
-            // (divided back out of the scale) is the width the drag starts from.
+            // `width` is where the words wrap: the box less its margins, which
+            // the renderer adds outside it. An auto-sized text has none stored,
+            // so the laid-out width of the text the drag WRITES stands in, not
+            // the box on screen (spec §11 #779).
             target = .textWidth(
-                start.text?.width ?? (Double(rect.width) / max(base.scale, 0.001)))
+                start.text.map { text in
+                    text.width
+                        ?? max(
+                            CanvasScaleSession.minBox,
+                            Double(
+                                LayerRenderers.measuredSize(for: text).width
+                                    - 2 * LayerRenderers.textInsets(text).x))
+                } ?? CanvasScaleSession.minBox)
         } else {
             target = .uniform
         }

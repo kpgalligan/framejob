@@ -182,6 +182,9 @@ final class InspectorSection: NSView {
         let gutters = Self.gutters(in: content)
         let writing = gutters.filter { !$0.writes.isEmpty }
         let binding = gutters.lazy.compactMap { $0.binding }.first
+        func sectionDiffers() -> Bool {
+            differs?() ?? gutters.contains { $0.default?.differs() == true }
+        }
         marks = SectionMarks(
             keyed: gutters.reduce(into: Set<String>()) { $0.formUnion($1.keyedWrites()) }.count,
             other: gutters.contains {
@@ -189,10 +192,20 @@ final class InspectorSection: NSView {
             },
             allNotAnimatable: !writing.isEmpty
                 && writing.allSatisfy { $0.mark == .notAnimatable },
-            differs: differs?() ?? gutters.contains { $0.default?.differs() == true },
+            differs: sectionDiffers(),
             editing: gutters.contains { $0.animates } ? binding?.selectedActionNumber : nil)
         inertNote?.refresh()
-        header.refresh(summary: summary?(), marks: marks)
+        // The words are the first clip's. Where they would hide another clip's
+        // change ("none" beside Reset) they read "mixed", unless no clip alone
+        // says them: then the section already speaks for them all (#758).
+        var words = summary?()
+        if marks.differs, let binding, let first = words, binding.clips.count > 1,
+            binding.anyClip({ summary?() != first && sectionDiffers() }),
+            binding.anyClip({ summary?() == first })
+        {
+            words = "mixed"
+        }
+        header.refresh(summary: words, marks: marks)
     }
 }
 

@@ -342,13 +342,13 @@ final class CurveEditorView: NSView, OptionControl {
 
     /// The selected point moved to `x`, `y` (either nil to keep it), clamped
     /// like a drag: one step. The In and Out fields and the arrows write here.
-    func place(x: Double? = nil, y: Double? = nil) {
+    func place(x: Double? = nil, y: Double? = nil, restating: Bool = false) {
         guard let index = state.selected else { return }
         var list = points
         guard list.indices.contains(index) else { return }
         let target = CurvePoint(x: x ?? list[index].x, y: y ?? list[index].y)
         let moved = Self.clamped(target, at: index, in: list, domain: domain)
-        guard moved != list[index] else { return }
+        guard moved != list[index] || (restating && target == list[index]) else { return }
         list[index] = moved
         added = nil
         if state.working != nil { state.working = list }

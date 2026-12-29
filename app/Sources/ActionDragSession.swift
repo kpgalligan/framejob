@@ -134,6 +134,19 @@ struct ActionDragSession {
         let sign = offset < 0 ? "−" : "+"
         return "\(from) → \(to)  \(sign)\(seconds):\(rest < 10 ? "0" : "")\(rest)"
     }
+
+    /// This session with the action where the PROJECT holds it, which is what
+    /// the HUD says: a tick the core refused (media running out, a linked
+    /// clip's rate) left the band where it was (spec §11 #771). Nil when the
+    /// action has gone. For drawing only: a tick's op is the base and the
+    /// pointer's travel.
+    func placed(in clip: ClipSnapshot) -> ActionDragSession? {
+        guard let live = clip.actions.first(where: { $0.id == action }) else { return nil }
+        var session = self
+        session.start = live.start
+        session.duration = live.duration
+        return session
+    }
 }
 
 // MARK: - What both lanes draw while a drag is live

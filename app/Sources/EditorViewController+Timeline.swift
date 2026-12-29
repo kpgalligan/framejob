@@ -187,13 +187,10 @@ extension EditorViewController {
             .sorted { $0.start < $1.start }
     }
 
-    /// The track a track command acts on: the one holding the first selected
-    /// clip, else the front-most (spec §4.4 puts that on top).
+    /// The track a track command acts on: `ProjectDocument.targetTrack`'s row.
     var currentTrack: TrackSnapshot? {
-        guard let document = document else { return nil }
-        let snapshot = document.editedProject.snapshot
-        if let clip = selectedClips.first, let track = snapshot.track(clip.track) { return track }
-        return snapshot.tracks.last
+        guard let document, let id = document.targetTrack else { return nil }
+        return document.editedProject.snapshot.track(id)
     }
 
     /// Clips that both are selected and cross the playhead — what a

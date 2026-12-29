@@ -214,10 +214,10 @@ extension TimelineContentView {
             height: min(DS.clipHeaderHeight, body.height))
         NSColor.black.withAlphaComponent(0.26).setFill()
         strip.fill()
-        // `hasPixels` is the test the Motion section and Clip ▸ Motion gate
-        // on: a detached audio twin clones the video props, and its strip
-        // must not claim a motion it never shows.
-        let motion = InspectorTab.hasPixels(clip, in: owner.snapshot) ? clip.videoProps.motion : nil
+        // `showsPicture` is the test Clip ▸ Motion gates on: a detached audio
+        // twin clones the video props with its picture off, and its strip must
+        // not claim a motion it never shows (spec §11 #772).
+        let motion = InspectorTab.showsPicture(clip, in: owner.snapshot) ? clip.videoProps.motion : nil
         if let motion = motion {
             drawMotionWedges(motion, clip: clip, strip: strip, body: body)
         }

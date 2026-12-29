@@ -256,6 +256,13 @@ transcript shows: stay and scroll; (3) the title is "Transcript" if T1 passes, e
   pointer. The owner: "The text view scrolls vertically, even when I'm just trying to select
   horizontally."
   **Amended 2026-11-10, by TX-37:** the follow also waits while the find bar is open.
+  **Amended 2026-12-28, by #783:** the highlight is the latest word whose start, or whose start's
+  nearest frame when that is earlier, is at or before the playhead. So the word a click, a timecode
+  or an arrow seeks to is lit while paused, up to half a frame before its start and never later
+  than it. Of several words whose starts snap to the frame the playhead is on, the one sought in the
+  text is lit until the playhead leaves that frame, else the last of them. The click still seeks to
+  the nearest frame (`setPlayhead`): the first frame at or after the start was not taken, because it
+  can cut the word's onset and light a later word that starts in the same frame.
 - **TX-23 — `transcript_view` is a dev tool** (Debug and Release, never Distribution), off main
   with every step through `onMain`: `transcript_view {project?, focus?: boolean, select?: [integer,
   integer] | null, click?: integer, wait?: number}`. It applies `focus` (the view made first

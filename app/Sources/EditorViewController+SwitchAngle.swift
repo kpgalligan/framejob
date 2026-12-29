@@ -38,7 +38,7 @@ extension EditorViewController {
         switch answer {
         case .plan(let plan):
             document.applyEdit(plan.actionName, plan.ops)
-            document.selection = Set(plan.pieces)
+            document.selectAfterEdit(Set(plan.pieces))
         case .refused(let reason):
             document.refuse("switch_angle", reason)
         }

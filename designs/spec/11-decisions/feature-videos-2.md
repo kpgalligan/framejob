@@ -191,7 +191,7 @@ when a video needed it), and `--plan`'s estimate, which ran 13–18 % over both 
   group (FV-5), all inside `DemoDriverControls.pick`: (a) `NSColorPanel.shared`'s `alphaValue`
   and whether it is visible remembered, its target and action set to nil, the panel ordered out
   and made transparent (`alphaValue = 0`), so the swatch's own `panel.color = read()` reaches no
-  earlier swatch and no frame of the panel shows; (b) the swatch's own `mouseDown(with:)` with a
+  earlier swatch (since #658 the swatch unbinds the panel itself) and no frame of the panel shows; (b) the swatch's own `mouseDown(with:)` with a
   `leftMouseDown` made at the hit (the swatch binds the panel to its file-private relay and
   orders it front), the panel's `alphaValue` read straight after; (c) the panel not visible is
   "The swatch is disabled: its press did not open the color panel."; (d) the panel's `target`

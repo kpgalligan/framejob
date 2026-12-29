@@ -38,7 +38,10 @@ extension VideoPane {
         func allOn() -> Bool {
             !binding.videoClips.isEmpty && gated().count == binding.videoClips.count
         }
-        func current() -> HideSilentProps? { gated().first?.video?.hideSilent }
+        // Off the snapshot, so `.defaults` is answered here (spec §11 #758).
+        func current() -> HideSilentProps? {
+            binding.mode == .defaults ? nil : gated().first?.video?.hideSilent
+        }
         /// The media's `set_media_speech` ops, or nil when `ops(forMedia:)`
         /// refused: then the row writes nothing and the note says why.
         func spans(_ media: UInt32) -> [ReelOp]? {

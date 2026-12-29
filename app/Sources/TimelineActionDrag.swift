@@ -112,10 +112,11 @@ extension TimelineContentView {
             id: session.action, start: session.originalStart, duration: session.originalDuration)
         ActionDragSession.drawGhost(
             Self.bandRect(original, clip: clip, lane: lane, layout: layout))
-        let text = session.hud(base: clip.start, frames: owner.snapshot.canvas.timecodeFrames)
+        guard let placed = session.placed(in: clip) else { return }
+        let text = placed.hud(base: clip.start, frames: owner.snapshot.canvas.timecodeFrames)
         let width = ActionDragSession.hudWidth(text)
         let visible = visibleRect
-        var x = layout.x(for: clip.start + session.start)
+        var x = layout.x(for: clip.start + placed.start)
         x = min(max(x, visible.minX + TimelineLayout.headerWidth), visible.maxX - width)
         var y = max(rect.minY - 18, visible.minY + layout.lanesTop)
         y = min(y, visible.maxY - ActionDragSession.hudHeight)

@@ -1421,7 +1421,7 @@
     {
      "id": "timeline-current-track",
      "name": "The current track",
-     "summary": "Commands that need one track use the track of the first selected clip, or the front-most track when nothing is selected.",
+     "summary": "Commands that need one track use the track of the earliest selected clip, or the front-most track when nothing is selected.",
      "page": "timeline/tracks",
      "anchor": "the-current-track",
      "where": "Track menu"
@@ -5735,7 +5735,7 @@
     {
      "id": "motion-menu",
      "name": "The Clip ▸ Motion menu",
-     "summary": "Each of In, Out and During lists its kinds, then None to clear the slot, and works on every selected clip that has a picture.",
+     "summary": "Each of In, Out and During lists its kinds, then None to clear the slot, and works on every selected clip that shows a picture.",
      "page": "motion/motion-presets",
      "anchor": "use-the-motion-menu",
      "where": "Clip ▸ Motion"

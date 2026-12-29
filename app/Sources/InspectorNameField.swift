@@ -26,6 +26,9 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
     /// Not `enabled`: `NSControl` already owns that name, and a stored
     /// property would be read as an override of it.
     private let isLive: () -> Bool
+    /// `OptionFieldControl`'s `mixed` and `typedOverMixed` (spec §11 #730).
+    private let mixed: () -> Bool
+    private var typedOverMixed = false
     private let onEdit: () -> Void
     private var placeholder: String?
     /// The text the field held when it took the focus; nil at rest.
@@ -54,16 +57,19 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
 
     override func textDidChange(_ notification: Notification) {
         super.textDidChange(notification)
+        typedOverMixed = mixed()
         needsDisplay = true
     }
 
     init(
         read: @escaping () -> String, write: @escaping (String) -> Void,
-        enabled: @escaping () -> Bool, onEdit: @escaping () -> Void
+        enabled: @escaping () -> Bool, mixed: @escaping () -> Bool = { false },
+        onEdit: @escaping () -> Void
     ) {
         self.read = read
         self.write = write
         self.isLive = enabled
+        self.mixed = mixed
         self.onEdit = onEdit
         super.init(frame: .zero)
         isBezeled = false
@@ -99,7 +105,7 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { focusText = stringValue }
+        if accepted { (focusText, typedOverMixed) = (stringValue, false) }
         return accepted
     }
 
@@ -109,18 +115,22 @@ final class InspectorNameField: NSTextField, OptionControl, NSTextFieldDelegate 
         _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
     ) -> Bool {
         guard commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        typedOverMixed = false
         stringValue = read()
         window?.makeFirstResponder(window?.contentView)
         return true
     }
 
     /// Text nobody changed is no edit, whatever the name is by now (spec §11
-    /// #746, #749).
+    /// #746, #749), except on a mixed row, where the text shown, typed, is
+    /// given to every clip (#730).
     func controlTextDidEndEditing(_ obj: Notification) {
         let value = stringValue
         let untouched = value == focusText
+        let restates = typedOverMixed && value == read() && mixed()
         focusText = nil
-        if value != read(), !untouched {
+        typedOverMixed = false
+        if restates || (value != read() && !untouched) {
             write(value)
             onEdit()
         }

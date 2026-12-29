@@ -3,8 +3,8 @@
 
 Before it, the only way to delete an EMPTY track that was not the front-most
 was to select a clip on it first, and an empty track has none: Track ▸
-Remove Track acts on `currentTrack`, which is the first selected clip's
-track or else the front-most. The menu (`TimelineView+TrackMenu.swift`)
+Remove Track acts on `currentTrack`, which is the earliest selected clip's
+track (`ProjectDocument.targetTrack`, spec §11 #751) or else the front-most. The menu (`TimelineView+TrackMenu.swift`)
 names its track by the click instead, and carries the header's four toggles
 beside Remove Track.
 

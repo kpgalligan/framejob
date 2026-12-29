@@ -142,7 +142,7 @@ func inspectorValueRow(
             width: width, unit: unit, decimals: decimals, min: lower, max: upper, quick: quick,
             read: read,
             write: { [weak binding] value in binding?.apply(name, ops(value)) },
-            enabled: enabled,
+            enabled: enabled, mixed: mixed.map(binding.here) ?? { false },
             onEdit: { [weak binding] in binding?.edited() }))
     // A field-only row has no rail to put the playhead's tick on, so it says
     // the value in words when it differs by more than half a display unit.
@@ -192,10 +192,15 @@ func inspectorColorRow(
     ops: @escaping (RGBA) -> [ReelOp], mixed: (() -> Bool)? = nil,
     enabled: @escaping () -> Bool = { true }, resets: Bool = true, discrete: Bool = false
 ) -> NSView {
+    let mixedHere = mixed.map(binding.here)
     let swatch = OptionSwatchControl(
         read: { read().nsColor },
         write: { [weak binding] color in
-            guard let next = changedRGBA(color, from: read()) else { return }
+            // On a mixed row the color shown is one too (spec §11 #730). Once
+            // written the clips agree, so the panel's repeats are dropped.
+            let shown = read()
+            guard let next = changedRGBA(color, from: shown) ?? (mixedHere?() == true ? shown : nil)
+            else { return }
             binding?.apply(name, ops(next))
         },
         enabled: enabled,

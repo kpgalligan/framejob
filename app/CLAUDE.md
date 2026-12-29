@@ -265,7 +265,7 @@ detail there.
   W-6). It lives there, not in `InspectorPane.swift`, for the size rule.
 
 **The document.**
-- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`)
+- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`Selection`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`)
   — NSDocument, `.framejob` package read/write, and the single mutation
   point (see Undo); `+Close` is `releaseOnClose()`, the body of `close()`:
   inside the once-only guard it calls `shutDownForClose()` on each editor in
@@ -295,7 +295,10 @@ detail there.
   PATH of (nest, clip) steps, not a nest id, because two clips can show one
   nest at two starts; `editedProject` is a STORED, memoised `rc_project_scoped`
   handle, and `project` still means the parent for save, export and
-  consolidate. A range is cleared on every scope change: a pair of ticks means
+  consolidate. `+Selection` is `targetTrack`, the one current track (the earliest selected clip's, the front-most
+  of a tie; spec §11 #751), and `selectAfterEdit(_:)`: **a selection set after an edit goes through
+  it**, since the edit's own post went out before the selection moved (#769).
+  A range is cleared on every scope change: a pair of ticks means
   one thing inside a nest and another to an export. `+UndoGroup`:
   `inUndoGroupIfRegistered` runs a body with an undo group pending, and
   `registerUndo(restoring:actionName:)`'s first statement
@@ -1685,7 +1688,10 @@ the key map behind it.
   ends every OTHER armed mode first; a fourth mode inherits that by being
   installed at all. Both overlays subclass `CanvasModeOverlay`
   (`+Eyedropper`), which owns Esc, the crosshair, the hint pill and
-  `detachCallbacks`, and every mode is torn down by `dismissCanvasMode`;
+  `detachCallbacks`, and every mode is torn down by `dismissCanvasMode`,
+  which hands on the keys only when the mode held them or nobody did, to the canvas while a
+  selected clip is drawn and else to the editor (spec §11 #781);
+  `syncRegionMode` and `syncStageAim` run on every playhead move too;
   a pick maps its press through `pickedCanvasPixel(atWindow:)`, a region
   through `canvasPixel(atWindow:)`. The region frame reads the EVALUATED props (the opposite
   of every session in `CanvasSessions.swift`) because a region is drawn on
@@ -1790,6 +1796,8 @@ the key map behind it.
   `NSApplication` offers a ⌘ key to the key window's key equivalents before
   `sendEvent`; and `TextFocus.host(of:)` answers an enclosing `TextFocusHosting` view, so a
   press on the find bar's own buttons keeps the typing.
+  `EditorKey.nudge` is which way a key nudges on any layout, from what it typed, types alone and
+  types with ⇧ (spec §11 #777), asked once `handleEditorCharacter` has declined;
   `EditorKey.isBare` is the bare-key map's modifier rule (⇧ ⇪ always;
   `.numericPad`/`.function` on function-key scalars; never ⌘ ⌥ ⌃), read by
   `handleEditorKey` (#61). `CanvasKey.isPlain` is the canvas keys' modifier
@@ -1810,7 +1818,8 @@ the key map behind it.
   zones, selection rings (`drawClips`, #66), the last also drawing the dashed
   accent echo ring on each selected clip's partner (spec §11 AU-97) — because
   a zone lies inside the PREVIOUS clip's body) · `TimelineSessions.swift`
-  (drag, trim, slip, roll sessions; `TrimSession.alone` and
+  (drag, trim, slip, roll sessions, and the header drag's, whose `lineRow` is the gap it lands in,
+  spec §11 #780; `TrimSession.alone` and
   `RollSession.alone`, so a linked SOUND half's edge moves alone, spec §11
   AU-93, and `ClipSnapshot.isLinkedSound`) · `TimelineView+Rename` (the one inline editor
   for clips, tracks and markers; it drops an unchanged and an empty commit,
@@ -1895,7 +1904,8 @@ the key map behind it.
   `ActionDragSession.swift` is the ONE session both lanes drag a band with,
   in clip time: frame snap, the two walls the core's refusals name, one
   `set_action` of start AND duration per tick, "Move Action" / "Resize
-  Action", the HUD's text, and the HUD and ghost painters. It is only ever
+  Action", the HUD's text (of the session `placed(in:)` the project's own action, spec §11 #771),
+  and the HUD and ghost painters. It is only ever
   built for an action with a positive duration (`duration: 0` is invalid
   input to the core, not a refusal; no opened project holds one).
 - `ClipLabel.swift` — the ONE home of the label and marker colour
@@ -1991,8 +2001,9 @@ the key map behind it.
 **Inspector.**
 - `InspectorTab.swift` — `InspectorTab` (Clip, Media, Document, Transcript,
   Assistant — five tabs, spec §11 TX-20; the raw value is the strip index, so
-  the Assistant is 4) and the three kind tests the Clip tab's
-  sections are chosen by; a pure move out of `InspectorPane.swift` (road map
+  the Assistant is 4), the three kind tests the Clip tab's
+  sections are chosen by, and `showsPicture`, pixels AND the picture on, which the timeline's marks
+  and the Clip menu's picture commands ask (spec §11 #772); a pure move out of `InspectorPane.swift` (road map
   12 A2) before `assistant` was added.
 - `InspectorNameField.swift` — a pure move out of `InspectorPane.swift`:
   the one-line name field, drawn by `InspectorNameFieldCell` as the value
@@ -2057,6 +2068,9 @@ the key map behind it.
   the playhead, over a cache keyed by clip and `ReadMode`; `.defaults` is
   what a row resets to — `VideoProps.identity`, `AudioProps()`,
   `TextProps()`, `ShapeProps()` — with no FFI and no cache entry, CI-9;
+  `anyClip` / `eachClip` ask or write each selected clip as if it were alone, and **an explicit
+  `differs`, or a row default built by hand, goes through them** (`InspectorRowDefault.perClip`),
+  spec §11 #758;
   `graphicProps(_:)` — a graphic clip's props in the binding's mode (the END with an action
   selected, the stored props with none), `[:]` in `.defaults`)) ·
   `InspectorRows.swift` (a pure move out of `InspectorPane.swift`, B87: the row builders, whose
@@ -2333,7 +2347,8 @@ the key map behind it.
   canvas snapshot, the recipe's canvas and the plan; `CanvasBlending`, and
   `RecipeCanvas.blended`, which decodes a colour Frame Job draws — the
   background, a shadow — on a linear canvas) · `OptionControls.swift` (the descriptor-driven
-  row controls) · `OptionControls+Choices.swift` (the typed, value-carrying
+  row controls) · `OptionFieldControl.swift` (the number field, a pure move; it writes only what was
+  typed, and on a row marked `mixed` the value shown too, spec §11 #746, #730) · `OptionControls+Choices.swift` (the typed, value-carrying
   `OptionPopupControl` init over the index one). `VideoPane+Motion.swift` owns the wrapping
   `InspectorNoteLabel` (`wraps: true`) for selected zero-duration edges; it refreshes with
   the section and leaves stored kind and Duration editable. Its old "Motion
@@ -2459,7 +2474,7 @@ the key map behind it.
   that wants each miss of the document's `TranscriptFill` one at a time (`let take = 1`, the
   `one-wait` mutant's anchor) from a lock-guarded `pending` list `update()` replaces; hiding
   releases the want, clears the waiter's media and drops the words. `TranscriptTokens` is pure
-  (TX-22's paragraph rule, the pause sets, the binary-search highlight). `TranscriptView` is NOT
+  (TX-22's paragraph rule, the pause sets, the binary-search highlight over each start or its nearest frame, #783). `TranscriptView` is NOT
   an `NSText` (TX-21): a TextKit 2 view (viewport layout; after a rebuild or a width change the
   whole text is laid out once in idle time by `layOutAll()`, a one-shot run-loop observer that
   `scheduleWholeLayout()` replaces when asked again, re-anchored on `standingAnchor()`'s word
@@ -2587,7 +2602,8 @@ the key map behind it.
   composition without a rebuild (`previewComposition(…, sdrVersion:)`, the
   way Preview Quality does): View ▸ Show SDR Version, spec §11 HD-14.
   `+Loop` holds `loopEnd` (nil for a loop starting at or past the item's end,
-  which stops there) and `itemPlayedToEnd()`: while `loopEnd` is set and the
+  which stops there) and `itemPlayedToEnd()` (both wraps are for forward play
+  alone, #747): while `loopEnd` is set and the
   transport is not reversing, `actionAtItemEnd` is `.none`
   (`syncItemEndAction`), and the periodic observer or the item-end
   notification wraps it, the notification alone for a loop running past the

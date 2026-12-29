@@ -359,7 +359,7 @@ def project_json(
     version=6, background=None, behind=None, hidden=False, behind_video=True, **clip_kw
 ):
     """One shape (or text) clip on one track, plus an optional clip on a
-    track BEHIND it — the fixture `VideoPane.hasVisibleLayerBehind` is asked
+    track BEHIND it — the fixture `VideoPane.hasLayerBehind` is asked
     about. The front clip starts a second in so that START ORDER, which is
     how the harness's `selectIndex` picks, is unambiguous: Swift's sort is
     not documented stable and two clips at 0 would have no defined order."""

@@ -178,6 +178,7 @@ MUTANTS = {
     "no-redisplay": ([N20], [
         (FIELD, """    override func textDidChange(_ notification: Notification) {
         super.textDidChange(notification)
+        typedOverMixed = mixed()
         needsDisplay = true
     }
 

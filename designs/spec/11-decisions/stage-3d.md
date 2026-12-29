@@ -506,7 +506,7 @@ builds them, and which bind once it has.
   the method; from ST7 Aim on Canvas) and "3D Look" (light, brightness, bloom, exposure,
   shoulder), each a file of its own registered in `ClipPane.makeSections()`, writing through
   the inspector's one rule (the selected action's end, else the base). Clip ▸ Film in 3D toggles
-  the group on the selection (`set_video {stage}`); Clip ▸ Aim 3D Camera enters a canvas mode in
+  the group on the selected clips whose picture is on (`set_video {stage}`; amended by #772); Clip ▸ Aim 3D Camera enters a canvas mode in
   which a drag aims the camera at the region (⇧ fills, Esc cancels) and an ⌥-click puts the
   focus on the clicked point, each adding an action at the playhead with curve `smooth`, as Zoom
   to Region adds one. Its op is `add_camera_action(clip, at, duration?, region?, focus?, fit?,

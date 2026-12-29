@@ -34923,7 +34923,7 @@ every block, with the fix off: 7 of 30 pauses wrong at ×0.25 and ×0.5; with it
 and without the change: `media_less_playback_probe.py` 19/32 and `playback_prefetch_proof.py` 12 to 14
 of 15 (#836). `make gate` PASS.
 
-## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; thirty-eight mutants; spec §11 #832, #766, #791)
+## #832 — a sheet follows an edit made under it (`sheet_edits_proof.py`, `sheet_edits_probe.swift`; forty mutants; spec §11 #832, #766, #791)
 
 A probe over the real sheets and real documents, no app and no key, in seven processes at the same time.
 Most rows ask one question: does a sheet that was up through an edit say, or place, what a sheet opened
@@ -34956,6 +34956,7 @@ python3 tools/proof/sheet_edits_proof.py [--only G3,E3] [--mutant captions-never
 | `cursor-file-read-once`, `switch-follows-the-selection`, `follow-asks-once`, `gone-clip-still-followed` | A1, T1; W1; F1; F2 |
 | `removes-what-was-not-counted` | Q1, Q2 |
 | `no-room-says-no-more`, `nest-captions-untried`, `nest-switch-untried`, `nest-typing-untried` | G14; G15; W2; T2 |
+| `speaker-sheet-undrawn`, `speaker-tool-undrawn` (#769) | W3 |
 
 Recorded 2026-12-28: 36/36, the thirty-four mutants CAUGHT. On Release: `input_fixes_proof.py` 24/24,
 `number_fields_proof.py` 36/36, `retime_proof.py` 12/12, `speed_sheet_probe.py` 10/10,
@@ -35096,3 +35097,82 @@ fail on a busy Mac, now waits for speech detection first), `filler_sheet_proof.p
 `graphics_menu_proof.py` 42/44, `silence2_proof.py` 97/100, `fillers_proof.py` 16/17 (all #833), and
 `missing_audio_proof.py` 13/15, whose K rows compare with digests recorded on another Mac. The forty-nine
 mutants CAUGHT, and two re-aimed ones. `make gate` PASS.
+
+## Selection, keys and canvas — the docs audit's third batch (`several_clips_proof.py`, `drags_and_keys_proof.py` and their probes, and rows of two older proofs; eighty mutants; spec §11 #730, #658, #747, #750, #751, #758, #769, #771, #772, #776, #777, #779, #780, #781, #782, #783)
+
+`several_clips_proof.py` is several clips selected and a clip whose picture is off;
+`drags_and_keys_proof.py` is playback, keys, canvas modes and timeline drags. Both build a probe over
+`app/Sources` and run it in processes of its own; no app instance, no media file and no network, but both
+read the Release app's `default.metallib`. Their docstrings list the rows. Beside them:
+
+| Issue | Rows |
+|---|---|
+| #769 | `sheet_edits_proof.py` W3, Switch by Speaker's sheet and its tool; Switch Angle is S1 here |
+| #783 | `transcript_tab_proof.py` T18p, T19p, and T3 and T4 as amended |
+| #781 | `editor_dedup_probe.py` C1 to C3, compared with a capture of the sources before the change |
+
+- **A mixed field is typed in through the window's field editor**, never by setting its value: what is
+  tested is whether anything was typed.
+- **`several_clips_probe.swift` names nothing the base lacks**, so it runs over the old sources: 3/34 there
+  before D10 and M12 were added, the three being controls. `drags_and_keys_probe.swift` names what the change
+  added and does not build there, so its evidence is its mutants.
+- **The rows that play (L1 to L3, R2) run after the others, alone.**
+- **K3 sends French's key through an `NSEvent` subclass** that answers another layout's characters. K1 and K2
+  translate macOS's own layouts and never switch to one.
+- **C3 of `editor_dedup_probe.py` found a fault in #781's fix** that its own rows and two reviews had not:
+  after a Qualifier pick on an adjustment clip, which the canvas never draws, Space no longer panned. R5
+  holds it.
+
+```sh
+python3 tools/proof/several_clips_proof.py [--only M1,D5] [--mutant visit-writes]
+python3 tools/proof/drags_and_keys_proof.py [--only L1,K2] [--mutant line-above-the-pointer]
+```
+
+| Mutants of `several_clips_proof.py` | Rows |
+|---|---|
+| `shown-value-dropped`, `visit-writes`, `mixed-asked-at-the-end`, `length-asked-at-the-end` | M1, M6, M11; M2; M12; M12 |
+| `name-asked-at-the-end`, `any-selection-taken`, `stop-color-not-given`, `shape-asks-the-first` | M12; M12; M12; D10 |
+| `stroke-asks-the-first`, `analyze-gated`, `rounded-text-written`, `quick-pick-dropped` | D10; P4; M6; M5 |
+| `esc-writes-the-length`, `esc-writes-the-name`, `length-not-given`, `name-not-given` | M3; M3; M3; M3 |
+| `swatch-still-bound`, `color-not-given`, `curve-point-dropped`, `first-clip-only` | M8; M7; M11; D1, D2, D3, D5, D9 |
+| `row-reset-writes-all`, `agreeing-clip-rewritten`, `one-clip-silent`, `none-beside-reset` | D3, D4; D3; D8; D1, D6 |
+| `on-overruled`, `empty-list-unbound`, `look-reset-all-or-none`, `gate-has-no-default` | D6; D6; D7; D8 |
+| `fades-ask-the-shape`, `fades-in-alone`, `stored-order`, `tie-to-the-back` | F1; F1; T1; T2 |
+| `selection-not-drawn`, `picture-off-counts`, `inspector-gated-too`, `import-gated` | S1; P1, P2, P3; P4; P4 |
+| `look-takes-any`, `cutout-takes-any`, `preview-only-beeps`, `sound-is-behind` | P3; P3; P4; B1, B4 |
+| `matte-is-behind`, `grade-never-counts`, `every-grade-counts`, `red-curve-missed` | B1, B5; B2, B3; B2, B3; B2 |
+| `action-end-missed`, `undrawn-clip-warned`, `project-listed` | B3; B5; O1 |
+
+| Mutants of `drags_and_keys_proof.py` | Rows |
+|---|---|
+| `loop-wraps-backwards`, `loop-at-one-rate`, `readout-follows-the-pointer`, `readout-place-follows` | L1, L2; L3; A1, A2, A3; A1, A3 |
+| `gone-action-read`, `line-above-the-pointer`, `headers-not-marked`, `drag-over-new-rows` | A4; H1, H3; H2; H4 |
+| `key-before-character`, `shift-reads-the-character`, `shifted-text-unread`, `azerty-forgotten` | K1, K2; K1, K3; K3; K1, K3 |
+| `digits-nudge`, `margin-counted-twice`, `backdrop-alone`, `base-text-measured` | K1, K2; W1, W2, W3; W1, W2; W3 |
+| `mode-outlives-the-clip`, `mode-ends-at-every-tick`, `keys-always-taken`, `canvas-with-nothing-drawn` | R1, R2, R3; R1, R2; R4; R4 |
+| `adjustment-clip-returns`, `keys-never-given` | R5; R4 |
+
+`transcript_tab_proof.py`'s are `highlight-containment` (re-aimed), `highlight-raw-start`,
+`highlight-snapped-start`, `sought-forgotten`, `sought-unasked` and `sought-for-good`. Two first written for
+`several_clips_proof.py`, a value written again to clips that agree on it, by a number field (M4) and by a
+wheel's master (M9), were taken out: the core answers an identity, so nothing differs.
+
+Recorded 2026-12-29: `several_clips_proof.py` 36/36, `drags_and_keys_proof.py` 22/22, `editor_dedup_probe.py`
+8/8 against the old sources' capture. On Release: `transcript_tab_proof.py` 28/28, `sheet_edits_proof.py`
+41/41, `clip_inspector4_proof.py` 46/46, `5` 37/37, `6` 25/25, `graphics_inspector_proof.py` 100/100,
+`e2_chrome.py` 52/52, `phase6_chrome.py` 70/70, `editor_keys_undo_proof.py` 21/21, `space_key_proof.py`
+29/29, `text_focus_proof.py` 57/57, `text_edit_proof.py` 15/15, `switch_pieces_proof.py` 6/6,
+`switch_speaker_proof.py` 16/16, `speed_sheet_probe.py` 10/10, `look_proof.py` 29/29, `wheels_proof.py`
+22/22, `curves_proof.py` 58/58, `qualifier_proof.py` 40/40, `transcript_find_proof.py` 27/27,
+`docs_bugs_a2_proof.py` 43/43, `a4` 23/23, `b1` 12/12, `co9_proof.py` 12/12, `cu5_proof.py` 9/9,
+`wrong_edits_proof.py` 16/16, `cursor_layer_proof.py` 30/30, `demo_names_proof.py` 14/14,
+`demo_driver_proof.py` 21/21, `word_looks_sheet_proof.py` 9/9, `number_fields_proof.py` 36/36,
+`input_fixes_proof.py` 24/24, `name_field_proof.py` 39/39, `op_argument_proof.py` 210/210, `phase9_proof.py`
+262/262, `tool_text_proof.py` 11/11, `playhead_echo_probe.py` 34/34, `slow_resume_proof.py` 12/12,
+`scope_playhead_probe.py` 16/16. That run was before the change R5 holds; after it the two new proofs,
+`editor_dedup_probe.py`, `space_key_proof.py`, `text_focus_proof.py`, `editor_keys_undo_proof.py` and
+`qualifier_proof.py` were run again with the same scores. Red without the change too: `stage3d_proof.py`
+66/69 (#842), `co3_proof.py` 12/13 (#833), `docs_bugs_a3_proof.py` 87/94 (#826), `ramp_proof.py` 42/43
+(U1, which varies), `track_menu_probe.py` 19/25, `matte_chrome_probe.py` 9/10 and `e1_chrome.py` 18/22 (all
+#839: titles and rows added in October). The eighty mutants CAUGHT, four of them older ones re-aimed. `make
+gate` PASS.

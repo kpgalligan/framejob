@@ -6,8 +6,9 @@ import AppKit
 /// checkbox and Reset are the clip's — one base `set_video` named "Film in 3D" whatever is
 /// selected, since the group's presence is the base's at every time (ST-5) and
 /// `structural(video:for:)` sends a `stage` null, or any write to a clip with no base stage,
-/// there. The checkbox reads and turns on the clips Clip ▸ Film in 3D does: the selection less
-/// any clip put behind a subject, which a stage refuses (ST-14), and it is disabled with none.
+/// there. The checkbox reads and turns on the selection less any clip put behind a subject,
+/// which a stage refuses (ST-14), and it is disabled with none; Clip ▸ Film in 3D also leaves out
+/// a clip whose picture is off (spec §11 #772).
 /// The camera rows write a sparse `StagePatch` through the inspector's one rule: the selected
 /// action's end, else the base; they are enabled when every selected clip has a base stage.
 /// Focus ▸ Point keys the evaluated target as the point, so nothing jumps; Follows Target writes

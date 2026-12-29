@@ -149,3 +149,124 @@ rule (2026-12-28).
   too. Split at Shot Changes already counts the document's clips.
   Proof: `unsaid_proof.py` N1; `sheet_edits_proof.py` W2, T2, G15; the last three were
   read, not driven.
+- **#730, #658 — On a row marked mixed, the value shown is an edit once somebody types or
+  picks it.** (Asked for by the owner, 2026-12-28, with the audit's third batch. Recorded
+  before the code. Amends #746 (e), #749 and FV-35's last finding.)
+  (a) A number field, a quick pick, a color swatch, Fit to's timecode and a graphic's
+  one-line string take the row's mixed test. The value shown, typed or picked, is written to
+  every clip the row applies to, as one undo step: the first clip's exact value, never its
+  rounded text. Typed means a key or a paste changed the text since it took the focus, so
+  typing a value and then the old one back counts. Whether the row is mixed is asked as the
+  text is typed and again at the end, and only of the clips the field was built for
+  (`InspectorBinding.here`), so a clip selected, or changed by an agent, while the field is
+  still focused is not written.
+  (b) A visit still writes nothing: clicking in and leaving, Return without typing, Esc, a
+  text that says no number, and opening the color panel.
+  (c) A control whose row speaks for more than it writes asks about what it writes: a
+  wheel's master field, a curve point's fields, a qualifier range's fields.
+  (d) **Multi-line text is left out**: Text ▸ Content and a graphic's multi-line string. A
+  letter typed and deleted over forty selected captions would give them all the first
+  one's words. The filter's position pop-up is a move, not a value, and is left out too.
+  (e) #658: a swatch unbinds the shared color panel, gives it its own color and only then
+  binds it. AppKit sends the panel's action when its color is set (measured at FV-35), so
+  the swatch clicked before took the new one's color.
+  Proof: `several_clips_proof.py` M1 to M12.
+- **#758 — A row or a section differs when any selected clip does, and a reset gives each
+  clip its own default.** (Recorded before the code, 2026-12-28. Amends CI-9.)
+  (a) `InspectorBinding.anyClip` and `eachClip` run a test or a write for each selected
+  clip as if it were the only one. The row's mixed test was not the answer: a shadow's Blur
+  is "mixed" between a clip with no shadow and one with, and resetting both would turn the
+  first one's shadow on. Only a clip that differs is written, so its other values stay. With
+  one clip selected a row's write is what it was, whether or not it differs.
+  (b) CI-9's rule that `differs` is false right after `reset` stands, and now holds for 3D
+  Look with only some of the clips filmed: its Reset writes the filmed ones.
+  (c) The header's words stay the first clip's, or the section's own word for a selection
+  that disagrees (CO-94's "on"), except that a first clip's words which hide another clip's
+  change read "mixed": "none" beside Reset would be false.
+  (d) Hide While Silent's Pre-roll, Hold and Fade had no default to differ from, so their
+  Reset to default was grey with one clip too; it works.
+  Proof: `several_clips_proof.py` D1 to D10.
+- **#750 — Fades' Reset is about the two lengths.** (Recorded before the code, 2026-12-28.
+  Restores CI-9.) A shape with no length is nothing to clear, so it brings up no Reset;
+  Reset keeps the shapes, as before, and a shape goes back through its row. Proof:
+  `several_clips_proof.py` F1.
+- **#751 — One current track: the earliest selected clip's, the front-most of those that
+  start together, else the front-most track.** (Recorded before the code, 2026-12-28.)
+  `ProjectDocument.targetTrack` is the one rule and `currentTrack` reads it. Close Gap,
+  Select All on Track, Insert and Overwrite took the first clip in stored order. The tie goes
+  to the front, not to the lower id, because synced cameras start together and a person can
+  see a lane but not an id. Proof: `several_clips_proof.py` T1, T2.
+- **#769 — A selection set after an edit is drawn.** (Recorded before the code,
+  2026-12-28.) An edit posts before the selection moves, so Switch Angle, and Switch by
+  Speaker's sheet and tool, left the window showing nothing selected, or too few.
+  `ProjectDocument.selectAfterEdit(_:)` sets it and posts; it is called only once an edit
+  has landed. Proof: `several_clips_proof.py` S1; `sheet_edits_proof.py` W3.
+- **#772 — Marks and menu commands speak for what shows; the inspector holds what is
+  stored.** (Recorded before the code, 2026-12-28. Amends CI-12, ST-15, CO-30 (e) and GR-7's
+  menu.) `InspectorTab.showsPicture` is a clip with pixels whose picture is on. The strip's
+  and the lane's motion marks, and Clip ▸ Motion, Look, Remove Background and Film in 3D, ask
+  it, so a detached sound, or a camera Switch by Speaker turned off, claims and takes none of
+  them. The inspector still asks `hasPixels`, because the settings are kept and come back with
+  the picture; Motion presets' Preview is dimmed, and Import LUT…, the inspector's own
+  button, still works, as Analyze Now does for a picture (a video clip that is off wants no
+  masks until it is back). Clip ▸ Camera Layout, Follow Subject and Auto Zoom have
+  the same gap under rules of their own (#844). Proof:
+  `several_clips_proof.py` P1 to P4.
+- **#782 — What counts as behind a blended clip is what draws there.** (Recorded before the
+  code, 2026-12-28.) Not a sound, a clip with its picture off, a clip on a hidden or a matte
+  track, or a nest holding none that draws. An adjustment clip draws nothing but grades the
+  canvas too (GR-6), so it counts only when its grade can lift black, on the clip or at an
+  action's end (`VideoPane.liftsBlack`, what each step of `framejob_adjust_fragment` does to
+  black; any look counts, though not all lift it). A clip that is not drawn itself gets no
+  note, since it "reads black" nowhere. A new grade key that lifts black is added there.
+  Proof: `several_clips_proof.py` B1 to B5.
+- **#776 — Add Media… lists the media types and `.cube`, never a project.** (Recorded before
+  the code, 2026-12-28.) `readableTypes` keeps the project for File ▸ Open…, the Dock and a
+  drop on the window, which open one. Relink… and Locate… still list nothing, since a
+  missing file may be a kind no panel names. Proof: `several_clips_proof.py` O1.
+- **#747 — The loop wraps forward play only.** (Asked for by the owner, 2026-12-28, with the
+  second half of the audit's third batch. Recorded before the code.) `timeAdvanced` was the one
+  wrap that asked for a moving player and not for a forward one, so J from past a loop's end
+  jumped to its start. Reverse play runs on past both ends. Proof:
+  `drags_and_keys_proof.py` L1 to L3.
+- **#771 — A band drag's readout gives the times the project holds.** (Recorded before the
+  code, 2026-12-28. Amends CI-11.) A tick the core refuses is still swallowed, and the text,
+  and on the timeline its place, stay with the band (`ActionDragSession.placed(in:)`); each
+  tick's op is still the base and the pointer's travel. An action removed under the drag
+  leaves no readout. Proof: `drags_and_keys_proof.py` A1 to A4.
+- **#777 — The nudge keys are the ones that type `,` and `.`, and ⇧ is read from the
+  event.** (Recorded before the code, 2026-12-28.) `EditorKey.nudge` asks what was typed, then
+  what the key types alone, then, for a punctuation key, what it types with ⇧.
+  (a) What was typed comes first: ten of the installed layouts (Ukrainian, Azeri) have `,`
+  over `.` on one key, and a typed `,` must not move a clip later.
+  (b) What it types alone makes ⇧, and ⇧. work where they type `;` and `:` (German, Spanish,
+  Italian, the Nordic ones and some seventy more).
+  (c) French and Belgian type `.` only with ⇧, over `;`: that key alone moves one frame
+  later. Only for punctuation, or a plain 7 on a Russian layout would nudge.
+  (d) The separate `<` `>` key no longer nudges; it was never documented, and moved
+  ten frames LATER with ⇧ and one earlier without. The keypad's keys stay out (#61).
+  Two other faults of non-US layouts, the letter keys where a layout types no Latin letters
+  and Turkish's I, are #846. Proof: `drags_and_keys_proof.py` K1 to K3.
+- **#779 — An auto-sized text's side handle starts from the width of its words.** (Recorded
+  before the code, 2026-12-28.) `text.width` is where the words wrap, and the renderer adds the
+  outline's or the backdrop's margin, and a word caption's room, outside it; the drag
+  started from the whole box. It measures the text it writes, the action's end when one is
+  selected. A width stored by an earlier drag stays: nothing tells it from a chosen one.
+  Accepted: the width follows the pointer by the box's proportions, as a fixed one's does, so a
+  wide margin makes the edge lag the pointer. Proof: `drags_and_keys_proof.py` W1 to W3.
+- **#780 — A dragged header's line marks the gap the track lands in, and is drawn while it is
+  dragged.** (Recorded before the code, 2026-12-28.) Going down that is below the row under the
+  pointer, since the tracks it passes move up (`TrackDragSession.lineRow`). A change to
+  the track list under the drag ends it: its rows were counted at the press. Proof:
+  `drags_and_keys_proof.py` H1 to H4.
+- **#781 — Zoom to Region and Place on Canvas end when the playhead leaves the clip, however
+  it moves**, as Aim 3D Camera does (ST-15). (Recorded before the code, 2026-12-28.) With Loop on
+  over that clip they end at the first wrap, since its end is reported first.
+  A mode that ends hands on the keys only when it held them, or nobody did, and to the canvas
+  only while a selected clip is drawn there, else to the editor, whose arrows step frames: one the
+  playhead closes must not take them from a field, the transcript or a curve, where ⌫ would then
+  delete the clip. With no clip selected, or adjustment clips alone, which are never drawn there, there
+  is nothing to nudge: they go to the canvas, so Space still pans after a Qualifier pick (2026-12-29). Crop mode has the same gap by playback and a scrub, and is left to #845, because a
+  loop over the clip being cropped must not end it. Proof: `drags_and_keys_proof.py` R1 to R4.
+- **#783 — A word clicked in the transcript is the word lit.** Recorded with TX-22, as its
+  amendment, in [`creator-jobs-3.md`](creator-jobs-3.md). Proof: `transcript_tab_proof.py`.

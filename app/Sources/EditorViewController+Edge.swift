@@ -97,10 +97,10 @@ extension EditorViewController {
 
     // MARK: - Closing a gap
 
-    /// Clip ▸ Close Gap: the gap under the playhead, on the selected clip's
-    /// track — or, with nothing selected, the front-most track, which is
-    /// where the eye goes and where `EditorViewController+AddClips` puts a
-    /// new clip for the same reason.
+    /// Clip ▸ Close Gap: the gap under the playhead, on the current track
+    /// (`ProjectDocument.targetTrack`) — with nothing selected the front-most,
+    /// which is where the eye goes and where `EditorViewController+AddClips`
+    /// puts a new clip for the same reason.
     func closeGapAtPlayheadCommand() {
         guard let document = document, let track = targetTrack else {
             NSSound.beep()
@@ -134,8 +134,8 @@ extension EditorViewController {
 
     // MARK: - Selecting a whole track
 
-    /// Edit ▸ Select All on Track: every clip on the selected clip's track,
-    /// or on the front-most track when nothing is selected.
+    /// Edit ▸ Select All on Track: every clip on the current track
+    /// (`ProjectDocument.targetTrack`).
     func selectAllOnTrack() {
         guard let document = document, let track = targetTrack else {
             NSSound.beep()
@@ -150,8 +150,8 @@ extension EditorViewController {
         viewStateDidChange()
     }
 
-    /// The track these commands act on — `ProjectDocument.targetTrack`, so
-    /// the Edit menu and the media row's context menu cannot disagree.
+    /// The track these commands act on — `ProjectDocument.targetTrack`, so the
+    /// Edit, Clip and Track menus and the media row's cannot disagree.
     var targetTrack: UInt32? { document?.targetTrack }
 
     // MARK: - Validation

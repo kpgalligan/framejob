@@ -26,6 +26,11 @@ by no more than 0.5 pt (TX-22 at CP1). T16 (#444) a voice cache replaced under
 shown `.assemblyai` words (alpha [10.0, 10.4) s, beta [12.9, 13.3) s, preloaded
 with an all-voiced cache) and announced as `word_onset_probe.swift`'s U9 does:
 within 5 s one pause token follows clip 3's alpha and beta starts a paragraph.
+T18p (#783) 205 starts across a frame at five rates: the frame a click goes to
+lights the word, which is lit by its own start and never more than half a frame
+before it; of two in one frame the one sought. T19p every word clicked and every
+timecode, paused, is the word lit; two words share a frame, the first is lit when
+clicked and the second once the frame is left and come back to.
 T17 (#444) the same landing while the tab's cloud load of a planted transcript
 is held (`TranscriptTabSource.loadHold`, as U10): after the release the cloud
 words show with the new cache's pause and paragraph break.
@@ -41,10 +46,11 @@ App rows (the app `proof_app` chooses; `RC_PROOF_APP=release` for the record):
   T2  on TX1's fixtures (two tracks, a nest, a locked track, a clip with its
       audio off): the tokens and `no_words` equal `get_timeline_transcript`'s,
       every key and id included.
-  T3  after `play_preview`, `highlight` is the latest token started at the
-      answered `playhead`.
+  T3  after `play_preview`, `highlight` is the latest token whose start, or
+      whose start's nearest frame when that is earlier, has come at the answered
+      `playhead` (TX-22 as amended by #783).
   T4  `click: i` puts the playhead at word i's frame-snapped start; paused
-      stays paused (the playing half is the probe's T4p: no MCP door starts
+      stays paused, word i lit (the playing half is the probe's T4p: no MCP door starts
       playback); the selection is TX-31's plan of word i (TX3a), i inside it.
   T6  a 3,600 s silent AAC with 27,000 words in 900 paragraphs (1.6 s gaps)
       served by the fake through `transcribe {engine: assemblyai, place:
@@ -84,6 +90,13 @@ app `proof_app` chooses, rc 0 and "new problems: 0".
 Mutants (`--mutant NAME`, or all with `--mutants`): each anchor occurs once;
 a mutant is caught when every row it names fails.
   highlight-containment  the highlight by containment (T3p)
+  highlight-raw-start    a word's start alone, so a click lights the word before
+                         (T18p, T19p)
+  highlight-snapped-start  its nearest frame alone, so a word lights late (T18p)
+  sought-forgotten       the word sought is not told from others of its frame
+                         (T18p, T19p)
+  sought-unasked         the pane forgets it (T19p)
+  sought-for-good        the pane keeps it once the frame is left (T19p)
   follow-pause-ignored   the 3 s follow pause ignored (T8)
   space-consumed         the view swallows every key it does not take, Space
                          included, so J and L never reach the editor (T5)
@@ -133,7 +146,7 @@ WORK = ROOT / "tools/proof/work/transcript_tab"
 PROBE = ROOT / "tools/proof/transcript_tab_probe.swift"
 FONTS = ROOT / "app/Resources/Fonts"
 PROBE_ROWS = ["T0", "T1", "T3p", "T4p", "T5", "T7", "T8", "T9", "T10", "T13p", "T14p", "T15p",
-              "T16", "T17"]
+              "T16", "T17", "T18p", "T19p"]
 APP_ROWS = ["Z0", "M1", "T2", "T3", "T4", "T6", "T12", "B1", "B2", "B3"]
 OTHER_ROWS = ["T11", "B4"]
 ROWS = PROBE_ROWS + APP_ROWS + OTHER_ROWS
@@ -158,8 +171,18 @@ TD = "TranscriptView+Delete.swift"
 TP = "TranscriptPane.swift"
 MUTANTS = {
     "highlight-containment": ("probe", ["T3p"], [
-        (TT, "        return low == 0 ? nil : low - 1\n",
-         "        return low == 0 || tokens[low - 1].word.end <= playhead ? nil : low - 1\n")]),
+        (TT, "        guard low > 0 else { return nil }\n",
+         "        guard low > 0, tokens[low - 1].word.end > playhead else { return nil }\n")]),
+    "highlight-raw-start": ("probe", ["T18p", "T19p"], [
+        (TT, "if min(tokens[mid].word.start, frame(mid)) <= playhead {", "if tokens[mid].word.start <= playhead {")]),
+    "highlight-snapped-start": ("probe", ["T18p"], [
+        (TT, "if min(tokens[mid].word.start, frame(mid)) <= playhead {", "if frame(mid) <= playhead {")]),
+    "sought-unasked": ("probe", ["T19p"], [
+        (TP, "            sought: sought?.id)\n", "            sought: nil)\n")]),
+    "sought-for-good": ("probe", ["T19p"], [
+        (TP, "        if let held = sought, held.at != document.playhead { sought = nil }\n", "")]),
+    "sought-forgotten": ("probe", ["T18p", "T19p"], [
+        (TT, "            if tokens[index].word.id == sought { return index }\n", "")]),
     "follow-pause-ignored": ("probe", ["T8"], [
         (TH, "guard follow, let valid, !personScrolledRecently else { return }",
          "guard follow, let valid else { return }")]),
@@ -482,8 +505,9 @@ def app_rows(results, wanted, app_path, files):
                 played = s.op("play_preview", seconds=2)
                 shown = view(s)
                 starts = [t["start"] for t in shown.get("tokens", [])]
-                want = max((i for i, st in enumerate(starts) if st <= shown["playhead"]),
-                           default=None)
+                fps = s.project()["canvas"]["fps"]
+                want = max((i for i, st in enumerate(starts)
+                            if min(st, snap(st, fps)) <= shown["playhead"]), default=None)
                 return (shown.get("highlight") == want and want is not None,
                         f"played to {played.get('to')}; playhead {shown.get('playhead')}; "
                         f"highlight {shown.get('highlight')} (want {want})")
@@ -502,10 +526,12 @@ def app_rows(results, wanted, app_path, files):
                 selection = shown.get("selection") or [None, None]
                 planned = (shown.get("cut") or {}).get("selection")
                 return (shown.get("playhead") == want and selection == planned
+                        and shown.get("highlight") == 7
                         and selection[0] <= 7 <= selection[1]
                         and shown.get("playing") is False,
                         f"playhead {shown.get('playhead')} (want {want}); selection "
-                        f"{selection} (the plan's {planned}); playing {shown.get('playing')}")
+                        f"{selection} (the plan's {planned}); highlight {shown.get('highlight')}; "
+                        f"playing {shown.get('playing')}")
             run("T4", t4)
             if state.get("t2") is not None:
                 close(state["t2"])

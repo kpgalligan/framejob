@@ -27,8 +27,8 @@ extension VideoPane {
         let row = inspectorRow(
             nil, [view], mixed: { binding.mixedVideo { $0.curves } }, binding: binding,
             writes: ops(.reset),
-            default: InspectorRowDefault(
-                name: "Curves", differs: { !curves().isIdentity },
+            default: .perClip(
+                binding, name: "Curves", differs: { !curves().isIdentity },
                 ops: { [weak binding] in binding?.curvesReset(CurveChannel.allCases) ?? [] }))
         let gutter = row.gutter
         view.editor.keyed = { [weak gutter] in gutter?.isKeyed == true }
@@ -129,17 +129,26 @@ final class CurvesView: NSView {
         setContentCompressionResistancePriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         picker.onSelect = { [weak self] channel in self?.choose(channel) }
         picker.onReset = { [weak self] channel in self?.reset([channel]) }
+        picker.canReset = { [weak binding] channel in
+            binding?.anyClip { !channel.domain.isIdentity(curves().points(channel)) } ?? false
+        }
 
         let editor = self.editor
+        // The fields write the edited channel's whole list (spec §11 #730).
+        let mixed = binding.here { [weak binding] in
+            binding?.mixedVideo { $0.curves.points(state.channel) } ?? false
+        }
         let inField = CurvePointField(
             axis: .x, domain: { state.channel.domain },
             read: { [weak editor] in editor?.selectedPoint?.x },
-            write: { [weak editor] value in editor?.place(x: value) },
+            write: { [weak editor] value in editor?.place(x: value, restating: mixed()) },
+            mixed: mixed,
             onEdit: { [weak binding] in binding?.edited() })
         let outField = CurvePointField(
             axis: .y, domain: { state.channel.domain },
             read: { [weak editor] in editor?.selectedPoint?.y },
-            write: { [weak editor] value in editor?.place(y: value) },
+            write: { [weak editor] value in editor?.place(y: value, restating: mixed()) },
+            mixed: mixed,
             onEdit: { [weak binding] in binding?.edited() })
         let delete = OptionButtonControl(
             title: "Delete", action: { [weak editor] in editor?.deleteSelected() },
@@ -225,7 +234,7 @@ final class CurvePointField: NSView, OptionControl {
 
     init(axis: CurveAxis, domain: @escaping () -> CurveDomain,
          read: @escaping () -> Double?, write: @escaping (Double) -> Void,
-         onEdit: @escaping () -> Void) {
+         mixed: @escaping () -> Bool, onEdit: @escaping () -> Void) {
         self.read = read
         self.domain = domain
         fields = [CurveDomain.tone, .hueShift, .hueGain].map { d in
@@ -235,7 +244,7 @@ final class CurvePointField: NSView, OptionControl {
             let control = OptionFieldControl(
                 width: InspectorMetrics.fieldWidth, unit: unit, decimals: decimals, min: low,
                 max: high, read: { read() ?? 0 }, write: write,
-                enabled: { read() != nil && domain() == d }, onEdit: onEdit)
+                enabled: { read() != nil && domain() == d }, mixed: mixed, onEdit: onEdit)
             return (d, control)
         }
         super.init(frame: .zero)
@@ -309,6 +318,8 @@ final class CurveChannelPicker: NSView, OptionControl {
     private let curves: () -> ColorCurves
     var onSelect: (CurveChannel) -> Void = { _ in }
     var onReset: (CurveChannel) -> Void = { _ in }
+    /// Whether any selected clip's channel is not its identity.
+    var canReset: (CurveChannel) -> Bool = { _ in false }
     /// One accessibility cell per channel, in `CurveChannel.allCases` order.
     private(set) var cells: [CurveChannelCell] = []
 
@@ -357,7 +368,7 @@ final class CurveChannelPicker: NSView, OptionControl {
             title: "Reset \(channel.title)", action: #selector(resetPicked(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = channel.rawValue
-        item.isEnabled = !channel.domain.isIdentity(curves().points(channel))
+        item.isEnabled = canReset(channel)
         menu.autoenablesItems = false
         menu.addItem(item)
         return menu

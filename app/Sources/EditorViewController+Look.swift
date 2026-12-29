@@ -6,7 +6,8 @@ import AppKit
 /// mirror names.
 ///
 /// The targets are `LookGallery.targets`: the selected clips that take a
-/// grade (video, image, still, adjustment). A choice is ONE `set_video` over
+/// grade (video, image, still, adjustment), the menu's those whose picture is
+/// on (spec §11 #772). A choice is ONE `set_video` over
 /// all of them — a kind alone keeps each clip's amount (1 on a clip with
 /// none), None is `look: null` — on the clips' own look, whatever action is
 /// selected (GR-7 [b] (1)), one undo step "Look". The tags are the Motion
@@ -23,6 +24,10 @@ extension EditorViewController {
         return LookGallery.targets(selectedClips, in: document.editedProject.snapshot)
     }
 
+    /// The menu's: those whose picture is on. The Look section's Import LUT…
+    /// takes them all, as its tiles do.
+    private var shownLookTargets: [ClipSnapshot] { lookTargets.filter(\.enabled.video) }
+
     /// The one tag that means None, as `lookMenu()` writes it.
     private static let lookNoneTag = -1
     /// The tag of an imported LUT's item, as `LookMenuFiller` writes it.
@@ -30,7 +35,7 @@ extension EditorViewController {
 
     /// The sender's tag indexes `LookKind.allCases`; −1 is None; −2 a LUT.
     @objc func setLook(_ sender: Any?) {
-        let targets = lookTargets
+        let targets = shownLookTargets
         let item = sender as? NSMenuItem
         guard let document = document, let tag = item?.tag, !targets.isEmpty else {
             NSSound.beep()
@@ -102,7 +107,7 @@ extension EditorViewController {
     /// (GR-7 [b] (3)), off otherwise; enabled exactly when there is a target.
     func validateLookAction(_ action: Selector, item: any NSValidatedUserInterfaceItem) -> Bool? {
         guard action == #selector(setLook(_:)) else { return nil }
-        let targets = lookTargets
+        let targets = shownLookTargets
         let menuItem = item as? NSMenuItem
         if menuItem?.tag == Self.lookLUTTag {
             let lut = (menuItem?.representedObject as? NSNumber)?.uint32Value

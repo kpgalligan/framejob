@@ -306,8 +306,8 @@ enum CanvasScaleTarget: Equatable {
     case uniform
     /// A shape's box, in model units.
     case box(CGSize)
-    /// A text clip's wrap width (nil = auto-sized); the measured width at
-    /// mouse-down stands in for it.
+    /// A text clip's wrap width (nil = auto-sized); the laid-out width at
+    /// mouse-down, without the box's margins, stands in for it.
     case textWidth(Double)
 }
 

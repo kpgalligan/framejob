@@ -41,6 +41,9 @@ final class TranscriptPane: InspectorPaneView {
     /// The window the tab last showed in: a pane being removed has none.
     private weak var shownWindow: NSWindow?
     private var shownRebuilds = -1
+    /// The word last sought in the text and the frame it went to, until the
+    /// playhead leaves that frame.
+    private var sought: (id: TimelineTranscript.Identity, at: Ticks)?
     /// The range the selection last set (TX-31); nil after a clear or a cut.
     private var rangeSet: TranscriptCut.Range?
     /// Find (spec §11 TX-37, `+Find`): the bar above the text, no height
@@ -193,7 +196,7 @@ final class TranscriptPane: InspectorPaneView {
     func playheadMoved() {
         guard isShown, let document = inspector?.document else { return }
         transcriptView.setHighlight(
-            source.model.highlight(at: document.playhead),
+            lit(in: document),
             follow: (host?.transcriptIsPlaying ?? false) && !find.isOpen)
     }
 
@@ -221,7 +224,7 @@ final class TranscriptPane: InspectorPaneView {
         let found = findKeep()
         transcriptView.show(
             source.model, pauses: pauses, fps: canvas.fps, timecodeFrames: canvas.timecodeFrames)
-        transcriptView.setHighlight(source.model.highlight(at: document.playhead), follow: false)
+        transcriptView.setHighlight(lit(in: document), follow: false)
         refreshFind(keeping: found)  // the matches over the new words (TX-37 (g))
         // The selection was re-mapped by identity: while the document's range
         // is still the one it set, the range follows it (TX-31) — a selected
@@ -349,13 +352,31 @@ final class TranscriptPane: InspectorPaneView {
 
     // MARK: - Seeking
 
-    private func seek(token index: Int) {
-        guard source.model.tokens.indices.contains(index) else { return }
-        host?.transcriptSeek(to: source.model.tokens[index].word.start)
+    /// The word lit at the playhead, the one last sought while the playhead is
+    /// still on its frame (TX-22 as amended by #783).
+    private func lit(in document: ProjectDocument) -> Int? {
+        if let held = sought, held.at != document.playhead { sought = nil }
+        return source.model.highlight(
+            at: document.playhead, fps: document.editedProject.snapshot.canvas.fps,
+            sought: sought?.id)
     }
 
+    private func seek(token index: Int) {
+        guard source.model.tokens.indices.contains(index), let document = inspector?.document
+        else { return }
+        let word = source.model.tokens[index].word
+        // Before the seek, which moves the highlight at once.
+        sought = (
+            word.id,
+            ReelTime.snapToFrame(
+                max(0, word.start), fps: document.editedProject.snapshot.canvas.fps)
+        )
+        host?.transcriptSeek(to: word.start)
+    }
+
+    /// A paragraph starts at its first word.
     private func seek(paragraph index: Int) {
         guard source.model.paragraphs.indices.contains(index) else { return }
-        host?.transcriptSeek(to: source.model.paragraphs[index].start)
+        seek(token: source.model.paragraphs[index].firstToken)
     }
 }

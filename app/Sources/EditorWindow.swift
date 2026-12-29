@@ -173,6 +173,16 @@ enum EditorKey {
         if (0xF700...0xF8FF).contains(scalar) { allowed.formUnion([.numericPad, .function]) }
         return flags.intersection(.deviceIndependentFlagsMask).subtracting(allowed).isEmpty
     }
+
+    /// The nudge keys on any layout (spec §11 #777): −1 for `,`, 1 for `.`, else nil. What was
+    /// TYPED decides first, so a `,` or a `.` typed with ⇧ keeps its direction (Ukrainian has `,`
+    /// over `.` on one key); then what the key types ALONE, so ⇧, works where it types `;`; then,
+    /// for a punctuation key, what it types with ⇧ (French has `.` over `;`). Pure.
+    static func nudge(typed: String?, alone: String?, shifted: String?) -> Int? {
+        func sign(_ text: String?) -> Int? { text == "," ? -1 : text == "." ? 1 : nil }
+        if let own = sign(typed) ?? sign(alone) { return own }
+        return alone?.first?.isPunctuation == true ? sign(shifted) : nil
+    }
 }
 
 /// The canvas keys' modifier rule (spec §11 K-5): every real arrow carries

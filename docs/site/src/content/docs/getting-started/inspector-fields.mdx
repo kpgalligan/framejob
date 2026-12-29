@@ -32,7 +32,7 @@ All of these give the keyboard back to the editor, so <kbd>Space</kbd> plays str
 
 - A number past the field's range is held to the end of the range.
 - Text that isn't a number changes nothing, and the field goes back to the value it had. Decimals take a full stop, whatever your Mac's region.
-- An unchanged value isn't an edit, so clicking into a field and leaving makes no undo step.
+- An unchanged value isn't an edit, so clicking into a field and leaving makes no undo step. With several clips selected, typing the value [a mixed row](#edit-several-clips-at-once) already shows is an edit.
 
 Three other kinds of field work a little differently. <kbd>⎋</kbd> throws your typing away in each of them too.
 
@@ -48,7 +48,7 @@ A greyed control is dimmed and takes no clicks. It usually depends on something 
 
 A field with common values has a chevron at its right. Click the chevron for a menu of those values, each spelled as the field shows it at rest, with a checkmark on the current one. The Shadow section's **Opacity**, for example, offers `0%`, `25%`, `50%`, `75%` and `100%`.
 
-Anything you were typing in the field is applied before the menu opens. A value past the field's range is held to the end of the range, as a typed one is. Picking the value the field already holds changes nothing and makes no undo step.
+Anything you were typing in the field is applied before the menu opens. A value past the field's range is held to the end of the range, as a typed one is. Picking the value the field already holds changes nothing and makes no undo step, except on [a mixed row](#edit-several-clips-at-once).
 
 ## Drag a slider
 
@@ -70,13 +70,17 @@ With several clips selected, the inspector shows the first clip's values. A row 
 
 The control stays live. An edit gives every selected clip the same value, as one undo step, and the badge goes.
 
+To bring the others into line with the value shown, type it again and press <kbd>↩</kbd>, or pick it from the field's quick picks. A colour swatch works the same way: open it and pick the colour it already shows. Clicking into the field and leaving, or pressing <kbd>⎋</kbd>, still changes nothing.
+
+Multi-line text, such as the Text sub-tab's **Content**, is different. It changes only when the text does, so typing a letter and deleting it leaves every clip's words alone.
+
 A row writes only to the clips it applies to. With a video clip and a text clip selected, a text setting changes the text clip and leaves the video clip alone.
 
 The [Color tab](/color/color-tab/) works the same way.
 
 ## Reset a section
 
-A **Reset** button appears on a section's header only while that section differs from its default. Click it to put the whole section back, as one undo step. Clicking the button doesn't fold the section, though a click anywhere else on the header does.
+A **Reset** button appears on a section's header only while that section differs from its default. Click it to put the whole section back, as one undo step. With several clips selected, it appears when any of them differs, and it puts them all back. Clicking the button doesn't fold the section, though a click anywhere else on the header does.
 
 Not every section has one. While you're editing an [action](/motion/edit-an-action/), a section the action can animate hides Reset, and the same place shows **Clear** while the action changes something in that section. A section no action can animate keeps its Reset.
 
@@ -91,7 +95,7 @@ Right-click a row's label, slider, checkbox or pop-up, or the space beside them,
 | **Reset to default** | The row has a default | Puts the row back to its default |
 | **Set end value to default** | Takes the place of **Reset to default** while an action is selected, on a row that animates | Sets the row's value at the action's end to the default |
 
-The last two are greyed while the row already holds its default. A row with nothing to offer has no menu.
+The last two are greyed while the row already holds its default. With several clips selected, **Reset to default** is on when any of them differs. It changes only those, and each goes back to its own default. A row with nothing to offer has no menu.
 
 What the marks in a row's left gutter mean is on [Set what an action animates to](/motion/edit-an-action/). An agent sets an action's end values with `set_action_end`. See [Tools: animation](/mcp/tools-animation/).
 

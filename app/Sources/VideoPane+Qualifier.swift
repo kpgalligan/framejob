@@ -61,7 +61,7 @@ extension VideoPane {
             id: "video.qualifier", title: "Qualifier",
             summary: { qualifier().summary },
             reset: { binding.apply("Qualifier", ops(.reset)) },
-            differs: { !qualifier().isNeutral },
+            differs: { binding.anyClip { !qualifier().isNeutral } },
             defaultExpanded: false,
             rows: rows)
     }
@@ -96,17 +96,17 @@ extension VideoPane {
         }
         let stripRow = inspectorRow(
             nil, [check, strip], mixed: mixed, binding: binding, writes: ops(.reset),
-            default: InspectorRowDefault(
-                name: name, differs: on, ops: { ops(.toggle(range, false)) }))
+            default: .perClip(
+                binding, name: name, differs: on, ops: { ops(.toggle(range, false)) }))
         let gutter = stripRow.gutter
         strip.keyed = { [weak gutter] in gutter?.isKeyed == true }
-        return [stripRow, qualifierFields(range, read: read, ops: ops)]
+        return [stripRow, qualifierFields(range, read: read, ops: ops, mixed: mixed)]
     }
 
     /// The range's three captioned fields across one row.
     private func qualifierFields(
         _ range: QualifierRange, read: @escaping () -> ColorQualifier,
-        ops: @escaping (ColorQualifierPatch) -> [ReelOp]
+        ops: @escaping (ColorQualifierPatch) -> [ReelOp], mixed: @escaping () -> Bool
     ) -> NSView {
         let binding = self.binding
         let name = range.title
@@ -157,7 +157,7 @@ extension VideoPane {
                     write: { [weak binding] value in
                         binding?.apply(name, ops(field.put(read(), value)))
                     },
-                    enabled: on,
+                    enabled: on, mixed: binding.here(mixed),
                     onEdit: { [weak binding] in binding?.edited() }))
         }
         return inspectorRow(nil, controls, binding: binding, writes: ops(.reset))

@@ -264,7 +264,7 @@ extension AgentServer {
         let apply = call.apply
         if apply {
             try performGroupedEdit(document, SpeakerSwitch.actionName, edit.ops)
-            document.selection = edit.selection
+            document.selectAfterEdit(edit.selection)
         }
         func id(_ value: UInt32?) -> Any { value.map { NSNumber(value: $0) } ?? NSNull() }
         var fields: [String: Any] = [

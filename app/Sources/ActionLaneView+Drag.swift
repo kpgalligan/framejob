@@ -124,7 +124,8 @@ extension ActionLaneView {
             * CGFloat(session.originalStart + session.originalDuration) / span
         ActionDragSession.drawGhost(
             CGRect(x: from, y: lane.minY + 4, width: max(to - from, 2), height: lane.height - 8))
-        let text = session.hud(base: 0, frames: binding.canvas.timecodeFrames)
+        guard let placed = session.placed(in: clip) else { return }
+        let text = placed.hud(base: 0, frames: binding.canvas.timecodeFrames)
         ActionDragSession.drawHUD(
             text,
             at: CGPoint(

@@ -130,12 +130,44 @@ do {
 do {
     let model = TranscriptTokens.build(
         [word("one", 0, 0.4), word("two", 0.5, 0.9), word("three", 1.9, 2.3)], pauses: [:])
-    let inGap = model.highlight(at: Ticks(1.4 * Double(SEC)))
-    let before = model.highlight(at: -1)
-    let onThird = model.highlight(at: Ticks(1.9 * Double(SEC)))
+    let inGap = model.highlight(at: Ticks(1.4 * Double(SEC)), fps: .thirty)
+    let before = model.highlight(at: -1, fps: .thirty)
+    let onThird = model.highlight(at: Ticks(1.9 * Double(SEC)), fps: .thirty)
     row("T3p", inGap == 1 && before == nil && onThird == 2,
         "inside the 1 s gap \(String(describing: inGap)) (want 1); before the first "
             + "\(String(describing: before)); at the third's start \(String(describing: onThird))")
+}
+
+// MARK: - T18p the word a click seeks to is the word lit (TX-22 as amended by #783)
+
+do {
+    var wrong: [String] = [], swept = 0
+    for fps in [Fps(num: 24, den: 1), .thirty, Fps(num: 60, den: 1), Fps(num: 24_000, den: 1001),
+                Fps(num: 30_000, den: 1001)] {
+        let frame = fps.frameDuration
+        // 41 starts across one frame, each with a word 0.4 s before it and one after it.
+        for step in 0...40 {
+            let start = 2 * SEC + frame * Ticks(step) / 40
+            let model = TranscriptTokens.build(
+                [word("a", 1.6, 1.7), word("b", Double(start) / Double(SEC), 2.2), word("c", 2.5, 2.6)],
+                pauses: [:])
+            let at = ReelTime.snapToFrame(model.tokens[1].word.start, fps: fps)
+            swept += 1
+            if model.highlight(at: at, fps: fps) != 1 { wrong.append("\(fps) \(step) click") }
+            // Never later than its start, nor more than half a frame before it.
+            if model.highlight(at: model.tokens[1].word.start, fps: fps) != 1 { wrong.append("\(fps) \(step) start") }
+            if model.highlight(at: start - frame / 2 - 2, fps: fps) != 0 { wrong.append("\(fps) \(step) early") }
+        }
+    }
+    // Two words whose starts share the frame at 2 s, the second a word of no length.
+    let shared = TranscriptTokens.build(
+        [word("a", 1.6, 1.7), word("b", 1.99, 2.0), word("c", 2.01, 2.01), word("d", 2.5, 2.6)], pauses: [:])
+    let b = shared.tokens[1].word.id, c = shared.tokens[2].word.id, a = shared.tokens[0].word.id
+    let lit = [nil, b, c, a].map { shared.highlight(at: 2 * SEC, fps: .thirty, sought: $0) }
+    let past = shared.highlight(at: 2 * SEC + 20_000, fps: .thirty, sought: b)
+    row("T18p", wrong.isEmpty && swept == 205 && lit == [2, 1, 2, 2] && past == 2,
+        "\(swept) starts, wrong \(wrong.prefix(5)); one frame's words, sought none, b, c, a: \(lit) (want "
+            + "2, 1, 2, 2); a frame on \(String(describing: past)) (want 2)")
 }
 
 // MARK: - T9 the break rule
@@ -283,7 +315,8 @@ do {
 let heard = TimelineTranscript.MediaWords(
     media: 20, engine: .apple, language: "en-US", fillersReported: false,
     words: (0..<800).map { (n: Int) -> TimelineTranscript.SourceWord in
-        let at = Double(n) * 0.15
+        // Off the frame grid, below it and above it; 21 starts in 20's frame.
+        let at = n == 21 ? 20 * 0.15 + 0.015 : Double(n) * 0.15 + 0.01
         return TimelineTranscript.SourceWord(
             text: "spoken\(n)", source: Ticks(at * Double(SEC)),
             sourceEnd: Ticks((at + 0.1) * Double(SEC)), speaker: nil)
@@ -410,6 +443,31 @@ if let (document, editor, window, pane) = openEditor() {
     row("T4p", playing && clicked == wanted && still && view.selection == 40...40,
         "playing before \(playing); playhead after the click \(clicked) (want \(wanted)); still "
             + "playing \(still); selection \(String(describing: view.selection))")
+
+    // T19p paused, every word and timecode clicked is the one lit, on the frame it went to.
+    var unlit: [Int] = [], offGrid = 0
+    let count = min(model().tokens.count, 60)
+    for index in 0..<count {
+        view.click(token: index)
+        let start = model().tokens[index].word.start
+        if ReelTime.snapToFrame(start, fps: fps) != start { offGrid += 1 }
+        if view.highlight != index || document.playhead != ReelTime.snapToFrame(start, fps: fps) { unlit.append(index) }
+    }
+    var paragraphs = 0
+    for (index, paragraph) in model().paragraphs.prefix(8).enumerated() {
+        view.onParagraph?(index)
+        if view.highlight != paragraph.firstToken { unlit.append(-1 - index) }
+        paragraphs += 1
+    }
+    // The frame left and come back to by hand: the last word of the frame, whatever was sought before.
+    view.click(token: 20)
+    let shared = document.playhead, sought = view.highlight
+    editor.setPlayhead(shared + 60 * fps.frameDuration)
+    editor.setPlayhead(shared)
+    let returned = view.highlight
+    row("T19p", unlit.isEmpty && count >= 40 && offGrid >= 10 && paragraphs >= 2 && sought == 20 && returned == 21,
+        "\(count) words clicked, \(offGrid) off the frame grid, not lit \(unlit.prefix(6)); \(paragraphs) "
+            + "timecodes; of two words in a frame, clicked \(String(describing: sought)) (want 20), the frame left and come back to \(String(describing: returned)) (want 21)")
 
     // T10 a click on a clip keeps the tab and scrolls to it.
     guard let inspector = editor.inspector else { exit(1) }

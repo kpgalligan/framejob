@@ -58,6 +58,13 @@ extension EditorViewController {
     /// no-op for nil, which is "that mode is not armed".
     func dismissCanvasMode(_ mode: CanvasModeOverlay?) {
         guard let mode else { return }
+        // The keys go back to the canvas only when this mode held them, or
+        // nobody did: one the playhead closes must not take them from a field,
+        // the transcript or a curve, whose ⌫ would then delete the clip (spec
+        // §11 #781). Read before the view goes.
+        let window = view.window
+        let first = window?.firstResponder
+        let handsBack = first === mode || first === window || first === window?.contentView
         // The pitfall `PreviewCanvasView.finishTextEditing` documents: the
         // teardown runs from inside the overlay's OWN event handler, so the
         // callbacks are cleared before the view goes and a second entry finds
@@ -70,9 +77,14 @@ extension EditorViewController {
         NSCursor.arrow.set()
         // Focus goes back where the canvas keys live, or Esc would leave the
         // arrow-key nudge and the Space pan dead until the user clicked the
-        // canvas again.
-        if let overlay = previewCanvas?.overlay {
-            view.window?.makeFirstResponder(overlay)
+        // canvas again. With no selected clip drawn there, as when the playhead
+        // has left it, the arrows are the editor's frame step: the canvas
+        // would turn the one that brings the clip back into a nudge. An
+        // adjustment clip is never drawn there, so it has no such key.
+        if handsBack, let canvas = previewCanvas {
+            let returns = canvas.primaryBox == nil
+                && selectedClips.contains { !InspectorTab.isAdjustment($0) }
+            window?.makeFirstResponder(returns ? window?.contentView : canvas.overlay)
         }
     }
 
