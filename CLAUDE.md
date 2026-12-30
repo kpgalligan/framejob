@@ -316,9 +316,10 @@ else is what bloats files:
 - **A fix never changes what a feature promises on its own authority**
   (`designs/features/README.md`). Before an issue is batched, triage reads the
   feature's brief and the principles in `designs/features/MAP.md`: an issue
-  that would contradict a line, or that the brief is silent on where a person
-  can see the difference, takes the `product-decision` label and waits for the
-  owner; a feature with no brief gets one first. A fix that changes an
+  that would contradict a line, or that the brief is silent on where there is
+  a real choice, takes the `product-decision` label and waits for the owner;
+  where the brief is silent and only one answer fits, the fix adds the line,
+  tagged `agent`; a feature with no brief gets one first. A fix that changes an
   `agent` or `inferred` line edits that line in the same change. A new page,
   tool or menu item joins its `MAP.md` entry in the same change, and a new
   feature gets its entry and a brief with the owner's intent before its code.

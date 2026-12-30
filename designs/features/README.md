@@ -22,8 +22,17 @@ what was decided.
     an acceptance or the reverse, what is saved or exported, or adds or removes a capability. It is
     NOT batched. It gets the `product-decision` label and one paragraph for the owner: what the
     brief says, what the issue wants, the options, a recommendation.
-  - **The brief is silent** on something a person can see: treated as a change. The owner's answer
-    becomes a new line.
+  - **The brief is silent, and only one answer fits**: the principles, the feature's other lines
+    and Frame Job's own conventions leave one sensible answer (a label cut off, a hyphen where
+    every other field writes a minus sign, a control offered where it can do nothing). It may be
+    batched. The fix adds the line to the brief, tagged `agent`, in the same change, and its
+    commit message names the line.
+  - **The brief is silent, and there is a real choice**: two answers a reasonable person could
+    want, a default or a number a person sees, what is remembered, how something looks by design,
+    or a new capability. It is NOT batched; it is treated as a change, and the owner's answer
+    becomes a new line. When in doubt between these two, it is a real choice.
+- **A batch's report lists every line it added or changed in a brief**, so the owner sees
+  afterwards what was settled without them.
 - **The entry has no brief yet**: write it first, by the rules below, then triage. No brief, no
   bulk fix.
 - **The implementer**, to know which behaviours a fix must leave alone.
