@@ -70,10 +70,8 @@ is said, from this Mac's engine (free, nothing uploaded) or AssemblyAI's on the 
 ## Not wanted
 - N1 [owner 2026-10-05, W-10] Restyling a placed track in place: regenerating is not slow for them.
 - N2 [owner 2026-09-30, #95] Uploading only the part a clip plays: every re-cut would bill again.
-- N3 [owner 2026-09-21, R6-5] A relay paying AssemblyAI with a key of Frame Job's (C2): deferred,
-  not rejected; it must know who is calling, and people bring their own key (#125).
-- N4 [owner 2026-09-30, R6-22] A speaker label or name on a cue: AssemblyAI's "A"/"B" would read as
-  a bug, so colour only. Naming the speakers is a candidate, #192.
+- N4 [owner 2026-09-30, R6-22] AssemblyAI's "A"/"B" label on a cue: it would read as a bug, so
+  colour only.
 - N5 [agent, W-9] Keyword emphasis or emoji chosen by a language model: a word is styled by its
   time, never its meaning. The assistant restyles only when a person asks it to (AI-6).
 - N6 [agent, W-1] One clip per word, or a caption source kind of its own: no row in two styles, the
@@ -81,6 +79,12 @@ is said, from this Mac's engine (free, nothing uploaded) or AssemblyAI's on the 
 - N7 [agent, R6-2] Transcription in the background or at import: it costs money and needs consent.
 - N8 [measured, R6-5] The key in the Keychain on an ad-hoc signed build: spike C0 found the next
   build blocked on a modal and unable to delete the item. A signed build's Keychain is #126.
+
+## Deferred
+- D1 [owner 2026-09-21, R6-5] A relay paying AssemblyAI with a key of Frame Job's (C2): it must
+  know who is calling, and people bring their own key. Waits on an integrated AI offering (#125).
+- D2 [owner 2026-09-30, #192] Real speaker names on captions, with a way to say who "A" is: iced,
+  "May do it. May not."
 
 ## Open
 - Intent: is this the feel? One pass from speech to captions good enough to post, with nothing

@@ -71,7 +71,7 @@ Every `P`, `L`, `N` and `D` line carries exactly one tag:
 | `[inferred]` | A docs page states it and no decision record was found. |
 
 A date is `YYYY-MM-DD`, or `date not recorded`. The ID is where the sentence is: a §11 ID, an
-issue number, or an ADR's name.
+issue number, a spec section (`spec §5.4`) or an ADR's name.
 
 ## How a line changes
 
