@@ -228,7 +228,7 @@ Cut a person out of ordinary video with no green screen.
 - pages: effects/remove-background
 - tools: analyze_cutout
 - menus: Remove Background
-- decisions: CO (creator-jobs-3 … -5); #439
+- decisions: CO-1..CO-46 and CO-100..CO-109, less CO-50..CO-56 (creator-jobs-3, -3b, -4, -4b, -5, -12, -14); #438 (creator-jobs-13); #540 (chrome-inspector-keys-2); #726, #772, #831 (deepening); road map creator-jobs (open); ADR effects-survey (E9); #432, #439
 
 ### Text Behind Subject · standard
 Put a title behind the person in the shot.
@@ -347,13 +347,14 @@ Bring a clip or an export to a target loudness, and read loudness live.
 One command that makes a spoken recording sound finished.
 - pages: audio/enhance-voice
 - tools: enhance_voice
-- menus: Enhance Voice, Voice
-- decisions: AU; ADR audio
+- menus: Enhance Voice
+- decisions: AU (audio-2: AU-60..AU-65, AU-67, AU-68, AU-69; audio-4: AU-150, AU-159; audio-5: AU-162, AU-167..AU-169); CI-10 (chrome-inspector-keys); ADR audio
 
 ### Clip sound tools · standard
 Voice Isolation and noise reduction, the fixed chain (hum removal, gate, de-esser, EQ, leveler,
 compressor, limiter) and the voice effects: what Enhance Voice sets for the person, by hand.
 - pages: audio/voice-isolation, audio/noise-reduction, audio/hum-removal, audio/gate, audio/de-esser, audio/eq, audio/leveler, audio/compressor, audio/limiter, audio/voice-effects
+- menus: Voice
 - decisions: AU (AU-50 on for voice isolation; #123 for voice effects)
 
 ### Match Audio · standard
@@ -387,7 +388,7 @@ Line up separately recorded sound and cameras by what they heard.
 - pages: audio/synchronize-audio, audio/weak-sync-matches
 - tools: sync_audio
 - menus: Synchronize Audio
-- decisions: SY (audio-sync); ADR audio-sync
+- decisions: audio-sync (SY-1..SY-22, SY-28..SY-34), speed-ramps (SR-20, SR-28), deepening (#737, #738); ADR audio-sync
 
 ## Clean-up and transcript
 
@@ -409,14 +410,14 @@ Cut the ums and uhs, and with the Assistant the false starts.
 - pages: cleanup/remove-filler-words, cleanup/filler-transcripts, cleanup/false-starts
 - tools: detect_fillers, transcribe_for_fillers
 - menus: Remove Filler Words…
-- decisions: TR (cut-by-transcript); ADR cut-by-transcript
+- decisions: TR-1..TR-10 (cut-by-transcript); CJ-10, CJ-12 (creator-jobs-2); TX-33 (creator-jobs-4); TX-70 (creator-jobs); AI-7 (assistant); deepening-7 (#748); deepening-8 (#774, #788, #789, #790); ADR cut-by-transcript
 
 ### Edit by transcript · headline
 Read a recording as text, find in it, and cut by deleting words or shortening pauses.
 - pages: captions/transcript-tab, captions/transcript-words, captions/follow-the-transcript, captions/find-in-the-transcript, captions/delete-words, captions/shorten-pauses, captions/transcript-keys
 - tools: get_transcript, get_timeline_transcript
 - menus: Transcript, Find…
-- decisions: TX (creator-jobs)
+- decisions: TX-10..TX-48 but TX-35, and TX-70 not built (creator-jobs); TR-5, TR-11, TR-13, TR-14 (cut-by-transcript); deepening-5 (#521), deepening-8 (#783, #787); ADR cut-by-transcript (get_transcript); road map creator-jobs still open, no ADR
 
 ## Captions
 
@@ -524,7 +525,7 @@ own fonts and pictures. Critical to motion graphics: the person Frame Job is for
 - pages: graphics/edit-a-module, graphics/write-a-module, graphics/module-api, graphics/fonts-and-pictures, graphics/agents-and-graphics
 - tools: write_graphic, get_graphic, graphic_reference, import_graphic_font, import_graphic_asset
 - menus: Graphics Reference, Add Font to Graphics…, Add Image to Graphics…
-- decisions: G; ADR roadmap-10
+- decisions: G-2, G-3, G-5, G-6, G-11..G-15, G-19 (c) (graphics), G-20..G-25, G-29 (graphics-2), G-31 (graphics-3), G-45 (graphics-6), AI-21 (assistant), PR-15 (precision-3), deepening-7 (#831), deepening-8 (#731, #759); ADR roadmap-10, svg-motion-plan
 
 ## Framing and multicam
 
@@ -533,28 +534,28 @@ Keep a person in frame as they move, and see who Frame Job found in the picture.
 - pages: framing/what-is-found, framing/show-subjects, framing/follow-subject, framing/reframe-clip
 - tools: reframe_clip
 - menus: Follow Subject…, Show Subjects
-- decisions: VR (creator-jobs)
+- decisions: VR (creator-jobs VR-1, VR-2, VR-4..VR-7; creator-jobs-7 VR-10..VR-16; creator-jobs-7b VR-20..VR-23; creator-jobs-9 VR-24..VR-26, VR-28; creator-jobs-9b VR-27; creator-jobs-10 VR-29; creator-jobs-11b VR-50, VR-51; creator-jobs-12 VR-53, VR-60..VR-63), CJ-20 (creator-jobs-1b), deepening (#735, #746, #772, #832), stage-3d (ST-15), #844; no ADR, the road map designs/creator-jobs.md is open
 
 ### Make Vertical Version · headline
 Make a vertical cut of a project, reframed on the speaker, with captions and graphics re-laid.
 - pages: framing/make-vertical-version, framing/vertical-what-changes, framing/follow-speaker
 - tools: make_vertical_version
 - menus: Make Vertical Version…
-- decisions: VR (creator-jobs-10 … -13)
+- decisions: VR-3 (creator-jobs), VR-30..VR-37 (creator-jobs-10b), VR-39, VR-40 (f), VR-45 (d, e) (creator-jobs-11), VR-50..VR-52 (creator-jobs-11b), VR-53, VR-54, VR-60..VR-62 (creator-jobs-12), VR-64..VR-66, #459, #460 (creator-jobs-13), deepening-5 (#527, #536), deepening-6 (#743), deepening-7 (#746), AI-7 (assistant); no ADR, road map creator-jobs still open
 
 ### Camera layouts · headline
 Arrange a camera and a screen side by side, stacked or picture in picture, and switch between them.
 - pages: framing/camera-layouts, framing/layout-section
 - tools: switch_layout
 - menus: Camera Layout
-- decisions: CO (creator-jobs-8b, -12)
+- decisions: CO-60..CO-73 (creator-jobs-8, -8b), chrome-inspector-keys-2 (CI-17, #529, #530), deepening-5 (#524, #535, #536), deepening-7 (#827), deepening-8 (#772); #844
 
 ### Switch by Speaker · headline
 Cut between cameras by who is talking.
 - pages: multicam/set-up, multicam/switch-by-speaker, multicam/switch-settings, multicam/one-microphone
 - tools: switch_by_speaker
 - menus: Switch by Speaker…
-- decisions: SW (creator-jobs)
+- decisions: SW (creator-jobs SW-3; creator-jobs-8b SW-10, SW-13; creator-jobs-9 SW-20..SW-27; creator-jobs-10 SW-80..SW-88), VR (creator-jobs-12 VR-60 (c)), creator-jobs-13 (#456), deepening (#526, #602, #746, #832), deepening-8 (#769, #772, #774); no ADR, road map creator-jobs open
 
 ### Switch Angle · standard
 Change which camera shows for a stretch, by hand.
@@ -583,28 +584,28 @@ Record a camera alone or beside the screen.
 The cursor is recorded as data, so it can be restyled, smoothed or hidden after.
 - pages: recording/cursor, recording/cursor-settings, recording/cursor-files
 - tools: set_media_cursor, get_cursor_events
-- decisions: CU-1 on (recording, creator-jobs-2)
+- decisions: CU (CU-1, CU-2, CU-4..CU-6, CU-8, CU-10..CU-26, CU-30..CU-43, CU-50..CU-55, CU-114, CU-115, CU-117; creator-jobs, -2, -5, -6, -8, -9b), recording ("Amended by CU-1", "Amended by CU-2"), deepening-8 (#763, #767, #775); road map designs/creator-jobs.md (no ADR yet)
 
 ### Auto Zoom · headline
 Zoom into where the clicks happened.
 - pages: recording/auto-zoom
 - tools: auto_zoom
 - menus: Auto Zoom…
-- decisions: CU (CU-76, CU-140)
+- decisions: creator-jobs (CU-5, CU-70..CU-77, CU-116, CU-118, CU-101, CU-140, CO-63, CO-80 (d)), deepening-7 (#746, #832), deepening-8 (#772), #844; road map creator-jobs CU7, CU11 (still open, no ADR)
 
 ### Shortcut overlays · headline
 Show the keys that were pressed.
 - pages: recording/record-shortcuts, recording/shortcut-overlays
 - tools: add_shortcut_overlays
 - menus: Add Shortcut Overlays
-- decisions: CU
+- decisions: creator-jobs (CJ-4, CU-1, CU-3, CU-5..CU-7, CU-60..CU-63, CU-80..CU-85, CU-91, CU-100..CU-102); deepening-7 (#744), deepening-8 (#760)
 
 ### Speed Up Typing · headline
 Fast-forward through the typing in a screen recording.
 - pages: recording/speed-up-typing
 - tools: speed_up_typing
 - menus: Speed Up Typing…
-- decisions: CU-93 (creator-jobs-7b)
+- decisions: CU (CU-91..CU-94, creator-jobs-7b; CU-25, CU-90), deepening (#736, #744, #746, #791, #832); road map creator-jobs CU9b
 
 ## Export
 
@@ -643,7 +644,7 @@ Save the frame under the playhead as a picture.
 Ask for an edit in words, inside the editor, on the person's own Anthropic key.
 - pages: assistant/set-up, assistant/chat, assistant/conversation, assistant/what-it-can-do, assistant/what-it-will-not-do, assistant/stop-a-turn, assistant/context-and-compaction, assistant/privacy, getting-started/ai-and-your-keys
 - menus: Assistant
-- decisions: AI (assistant), SA (swift-helper), CJ-3; ADR roadmap-12, swift-helper
+- decisions: AI-1..AI-21 (assistant), SA-2, SA-4, SA-14 (swift-helper), CJ-3, CJ-10..CJ-12 (creator-jobs), TR-5, TR-10, TR-11 (cut-by-transcript), deepening (#40, #326), PR-25 (precision); ADR roadmap-12, swift-helper
 
 ### Assistant cost and spend · standard
 What a conversation costs, shown as it is spent.
@@ -654,7 +655,7 @@ What a conversation costs, shown as it is spent.
 Any agent can drive Frame Job: read the project, make every edit, and check the picture.
 - pages: mcp/overview, mcp/connect-a-client, mcp/helper-and-socket, mcp/tool-calls, mcp/units-and-ids, mcp/patches, mcp/what-a-call-answers, mcp/typical-session, mcp/get-project, mcp/render-frame, mcp/tools
 - tools: get_project, render_frame
-- decisions: MC (agent-connection), deepening (the gate, the op table); ADR roadmap-07, roadmap-14
+- decisions: agent-connection (MC-1..MC-7), deepening (D2-1, D3-1, #21, #525, #734, #763, #841), assistant (AI-2, AI-3, AI-10, AI-12), precision (PR-22, PR-24, PR-25), creator-jobs (CJ-25, CO-6), grading (GR-4, GR-5, GR-10), graphics (G-38), cloud-captions (R6-12); spec §5.1, §5.5, §7.9; ADR roadmap-07, roadmap-14
 
 ## The app
 
