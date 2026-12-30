@@ -1,13 +1,17 @@
-# Feature map (proposed, not yet approved by the owner)
+# Feature map (principles, tiers and boundaries settled with the owner 2026-12-29)
 
 What Frame Job's features ARE, one level above the documentation site's listing: the unit a product
 decision belongs to. Each entry would get one brief in this folder (`speed-ramps.md`,
 `remove-silences.md` and `captions.md` are the samples). Names, boundaries and tiers are the owner's
-to change.
+to change, and were gone through with the owner on 2026-12-29.
 
 How it was derived: the site's 354 pages, the app's menu items, the 126 agent tools and spec §11's
 decision series, clustered by what a person would name in a sentence and by how the decisions were
 made. Every page, menu item and tool is assigned to exactly one entry.
+
+Who Frame Job is for (the owner, 2026-12-29): someone who publishes video, is not an editor, and
+wants the tool to do the editing work for them. They would use AI, the Assistant or an agent they
+connect, for the parts an editor does by hand, motion graphics among them.
 
 Tiers: **headline** (a reason someone picks Frame Job; full brief, the owner's intent first),
 **standard** (a named feature; a shorter brief), **foundation** (behaviour every editor has, where
@@ -16,32 +20,46 @@ the decisions are rules more than choices; one thin brief).
 `decisions:` names the §11 series or file and the ADR; a series shared by several entries (AU, CU,
 CO, the `deepening` issue series) is split entry by entry when the brief is written.
 
-## Principles (cross-cutting; each needs the owner's confirmation)
+## Principles (cross-cutting; gone through with the owner on 2026-12-29)
 
 Rules no single feature owns. A fix in any feature can break one, so they get their own record.
 
-- X1 **Refused, never repaired.** An edit that cannot be made is refused in a sentence naming what
-  is in the way; nothing is half-done or silently adjusted. [spec §5.5; owner 2026-11-12, #427]
+- X1 **Refused, never repaired.** A command or a tool call that cannot be made is refused in a
+  sentence naming what is in the way; nothing is half-done. A field or a drag stops at its limit.
+  Nothing is ever dropped or changed silently. [spec §5.5; owner 2026-11-12, #427; wording
+  confirmed by the owner 2026-12-29]
 - X2 **One command, one undo step**, named after the command; an edit that changes nothing makes
-  no step. [spec §5.5]
+  no step. [spec §5.5; put to the owner 2026-12-29, no change asked]
 - X3 **Everything a person can do, an agent can do**, through a tool that mirrors the UI path; a
-  tool call never puts up a question. [spec §7.9; MC]
-- X4 **Results are ordinary project content.** Captions are text clips, a ramp is Speed actions,
-  Auto Zoom makes ordinary actions: whatever a command makes can be edited by hand after. [W, SR-1, CU]
-- X5 **Nothing leaves the Mac unless the person chose it**, with the price in front of them; the
-  Assistant cannot start a paid upload. [R6, AI]
-- X6 **AI features run on the person's own keys**; no account. Prepaid credits were raised and put
-  on hold. [owner 2026-11-01, CJ-3; the hold is in session notes only]
-- X7 **On the Mac first**, a cloud service only where the Mac cannot do the job. [R6, TR-1]
+  tool call never puts up a question. The rule runs one way: something only an agent can do is a
+  gap in the UI, not a breach. [spec §7.9; MC; one-way confirmed by the owner 2026-12-29]
+- X4 **What a command makes is ordinary project content**: its words, timing and placement can
+  always be changed by hand. Captions are text clips, a ramp is Speed actions, Auto Zoom makes
+  ordinary actions. Where its look comes from somewhere else, such as a caption track's style, the
+  clip's own look controls say so and never silently do nothing. [W, SR-1, CU; wording confirmed
+  by the owner 2026-12-29]
+- X5 **None of the person's audio or picture leaves the Mac unless they, or an agent they
+  connected, asked for it**, with the price in front of a person who is asked. The built-in
+  Assistant can never start a paid upload. [R6, AI; wording confirmed by the owner 2026-12-29]
+- X6 **AI features run on the person's own keys**; no account. Selling prepaid credits has been
+  talked about and is not planned: it may never happen, so nothing is built toward it or to rule
+  it out. [owner 2026-11-01, CJ-3; owner 2026-12-29]
+- X7 **Analysis and transcription run on the Mac first**, a cloud service only where the Mac cannot
+  do the job. [R6, TR-1; scope confirmed by the owner 2026-12-29]
 - X8 **Media stays where it is** (by reference) until Consolidate; Frame Job itself never needs
-  ffmpeg. [foundations]
-- X9 **Everything lands on the project's frame grid.** [foundations, deepening]
-- X10 **A sheet follows an edit an agent makes under it.** [#832, asked for by the owner 2026-12-28]
-- X11 **Precision is kept unless there is a serious reason not to.** [session notes only]
-- X12 **Memory limits are a share of the Mac's memory**, never a fixed cap. [session notes; G-37, CX]
-- X13 **No telemetry**; a crash report is asked for each time. [session notes only]
-- X14 **Locked tracks are never changed**, and a command works on the timeline that is open (a nest
-  when one is open). [foundations, deepening]
+  ffmpeg. [foundations; put to the owner 2026-12-29, no change asked]
+- X9 **Everything lands on the project's frame grid.** [foundations, deepening; put to the owner 2026-12-29, no change asked]
+- X10 **A sheet follows an edit an agent makes under it**, and a new sheet is built that way.
+  [#832, asked for by the owner 2026-12-28; confirmed as a principle 2026-12-29]
+- X11 **Precision is kept unless there is a serious reason not to**; a niche format is not worth
+  extra work for it. [put to the owner 2026-12-29, no change asked]
+- X12 **Memory limits are a share of the Mac's memory**, never a fixed cap; a Mac with less than
+  16 GB is not a target. [owner 2026-10-21, G-37; put to the owner 2026-12-29, no change asked]
+- X13 **No telemetry for now**; a crash report, when Frame Job has them, is asked for each time.
+  Likely to be relaxed: the owner wants crash reports. [owner 2026-12-29]
+- X14 **An edit never moves, cuts or removes anything on a locked track**; selecting a clip there
+  or renaming it is allowed. A command works on the timeline that is open (a nest when one is
+  open). [foundations, deepening; wording confirmed by the owner 2026-12-29]
 
 ## Projects and media
 
@@ -315,7 +333,7 @@ A clip's volume and volume line, fades, crossfades, pan, channels, and animating
 - menus: Mute Audio
 - decisions: AU (audio); ADR audio
 
-### Normalize and loudness · headline
+### Normalize and loudness · standard
 Bring a clip or an export to a target loudness, and read loudness live.
 - pages: audio/normalize, audio/level-meter, audio/loudness-meter, export/loudness
 - tools: normalize_clip
@@ -329,20 +347,11 @@ One command that makes a spoken recording sound finished.
 - menus: Enhance Voice, Voice
 - decisions: AU; ADR audio
 
-### Voice Isolation and noise reduction · standard
-Separate a voice from the room and the noise behind it.
-- pages: audio/voice-isolation, audio/noise-reduction
-- decisions: AU-50 on
-
-### The clip's sound chain · standard
-Hum removal, gate, de-esser, EQ, leveler, compressor and limiter, in one fixed order.
-- pages: audio/hum-removal, audio/gate, audio/de-esser, audio/eq, audio/leveler, audio/compressor, audio/limiter
-- decisions: AU
-
-### Voice effects · standard
-Telephone, radio and the other voice treatments.
-- pages: audio/voice-effects
-- decisions: AU (#123)
+### Clip sound tools · standard
+Voice Isolation and noise reduction, the fixed chain (hum removal, gate, de-esser, EQ, leveler,
+compressor, limiter) and the voice effects: what Enhance Voice sets for the person, by hand.
+- pages: audio/voice-isolation, audio/noise-reduction, audio/hum-removal, audio/gate, audio/de-esser, audio/eq, audio/leveler, audio/compressor, audio/limiter, audio/voice-effects
+- decisions: AU (AU-50 on for voice isolation; #123 for voice effects)
 
 ### Match Audio · standard
 Make one clip sound like another.
@@ -436,7 +445,7 @@ Read and write SubRip and WebVTT files.
 
 ## Colour
 
-### Grading · headline
+### Grading · standard
 Light, colour, wheels and curves on a clip, animated, copied, and compared with the ungraded picture.
 - pages: color/color-tab, color/light, color/color-section, color/wheels, color/curves, color/hue-curves, color/animate-a-grade, color/copy-a-grade, color/show-ungraded
 - menus: Show Ungraded
@@ -475,7 +484,7 @@ Read each file's colour honestly: HDR sources, camera log, and log from the pers
 - tools: set_media_color
 - decisions: GR-15 on (grading-3), HD; ADR grading-3, hdr
 
-### HDR projects · headline
+### HDR projects · standard
 Edit and deliver in HDR (HLG, HDR10) with an SDR version, and choose how layers blend.
 - pages: hdr/dynamic-range, hdr/show-sdr-version, hdr/blending, hdr/export-hdr
 - menus: Show SDR Version
@@ -507,7 +516,8 @@ Send a graphic to someone as a file or a link.
 - decisions: G-46, G-47, G-49
 
 ### Graphic modules · headline
-Write a graphic in JavaScript, by hand or with an agent, with its own fonts and pictures.
+A graphic written for the person by the Assistant or an agent, or by hand in JavaScript, with its
+own fonts and pictures. Critical to motion graphics: the person Frame Job is for has AI write it.
 - pages: graphics/edit-a-module, graphics/write-a-module, graphics/module-api, graphics/fonts-and-pictures, graphics/agents-and-graphics
 - tools: write_graphic, get_graphic, graphic_reference, import_graphic_font, import_graphic_asset
 - menus: Graphics Reference, Add Font to Graphics…, Add Image to Graphics…
@@ -529,7 +539,7 @@ Make a vertical cut of a project, reframed on the speaker, with captions and gra
 - menus: Make Vertical Version…
 - decisions: VR (creator-jobs-10 … -13)
 
-### Camera layouts · standard
+### Camera layouts · headline
 Arrange a camera and a screen side by side, stacked or picture in picture, and switch between them.
 - pages: framing/camera-layouts, framing/layout-section
 - tools: switch_layout
@@ -564,7 +574,9 @@ Record a camera alone or beside the screen.
 - pages: recording/record-a-camera, recording/camera-beside-the-screen
 - decisions: CAM (camera-recording); ADR camera-recording
 
-### The recorded cursor · standard
+## Polishing a screen recording
+
+### The recorded cursor · headline
 The cursor is recorded as data, so it can be restyled, smoothed or hidden after.
 - pages: recording/cursor, recording/cursor-settings, recording/cursor-files
 - tools: set_media_cursor, get_cursor_events
@@ -577,14 +589,14 @@ Zoom into where the clicks happened.
 - menus: Auto Zoom…
 - decisions: CU (CU-76, CU-140)
 
-### Shortcut overlays · standard
+### Shortcut overlays · headline
 Show the keys that were pressed.
 - pages: recording/record-shortcuts, recording/shortcut-overlays
 - tools: add_shortcut_overlays
 - menus: Add Shortcut Overlays
 - decisions: CU
 
-### Speed Up Typing · standard
+### Speed Up Typing · headline
 Fast-forward through the typing in a screen recording.
 - pages: recording/speed-up-typing
 - tools: speed_up_typing
