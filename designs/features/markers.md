@@ -47,8 +47,9 @@ and how it must feel are in no record; see Open.
 - P12 [agent, spec §5.2b] A colour is a name: red, orange, yellow, green, blue or purple, the six
   of clip labels. Any other name is kept as given and drawn in the neutral text colour, never
   refused.
-- P13 [inferred] Only an agent can give a marker a colour (`add_marker`, `set_marker`); the Document
-  tab has no colour control, so a person's markers are all red.
+- P13 [owner 2026-12-29, #850] A person can change a marker's colour. Decided, not yet built:
+  until #850 lands only an agent can (`add_marker`, `set_marker`), the Document tab has no colour
+  control, and a person's markers are all red.
 - P14 [agent, spec §5.6] A project holds at most 1,024 markers.
 - P15 [agent, D2-1] `set_marker` naming none of `time`, `name`, `chapter` and `color` is refused as
   a call that forgot an argument, where the edit itself would answer "no change".
@@ -60,9 +61,10 @@ and how it must feel are in no record; see Open.
   the time, and nothing changes.
 - P18 [agent, CJ-50] New Project from Range keeps the markers inside the range, counted from the
   new project's start, and drops the rest.
-- P19 [agent, D7-3] Changing the project's frame rate moves every marker to the nearest frame of
-  the new rate. When two then share a frame, the first stored is kept and the other is dropped,
-  with nothing said.
+- P19 [owner 2026-12-29, #849] Changing the project's frame rate moves every marker to the nearest
+  frame of the new rate. A change that would put two markers on one frame is refused, naming the
+  two markers, as Retime Range refuses it (N3). Decided, not yet built: until #849 lands the first
+  stored is kept and the other is dropped with nothing said (D7-3).
 - P20 [agent, spec §6a] A nest has no markers. A marker tool sent with a `scope` is an error naming
   itself and the nest ("add_marker has no meaning inside nest 4").
 - P21 [agent, spec §4.4] While a nest is open the three Mark menu marker commands are off, and the
@@ -106,10 +108,6 @@ and how it must feel are in no record; see Open.
   (P16, P17), so after Remove Silences a marker no longer sits on the moment it marked. The only
   reason given is a code comment in `core/src/edit_time.rs` (a moved marker could land on a held
   frame); no decision record has it, and `timeline/markers` does not mention it. Is it wanted?
-- The frame rate change drops a colliding marker silently (D7-3), against X1 and against CU-90's
-  own "a silent drop is not fixable". Refuse, nudge the second marker a frame, or keep the drop?
-- Colour is the reverse of X3: an agent can set what a person cannot (P13). Should the Document
-  tab get a colour control, or is red-only for a person intended?
 - A marker's name is shown nowhere on the timeline once its field closes (#701), and no record
   says the ruler was meant to show only the flag.
 - Chapter naming, lengths and the whole range rule (P26 to P29) are on `export/chapters` only; no

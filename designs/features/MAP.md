@@ -56,7 +56,7 @@ Rules no single feature owns. A fix in any feature can break one, so they get th
 - X12 **Memory limits are a share of the Mac's memory**, never a fixed cap; a Mac with less than
   16 GB is not a target. [owner 2026-10-21, G-37; put to the owner 2026-12-29, no change asked]
 - X13 **No telemetry for now**; a crash report, when Frame Job has them, is asked for each time.
-  Likely to be relaxed: the owner wants crash reports. [owner 2026-12-29]
+  Likely to be relaxed: the owner wants crash reports (#848). [owner 2026-12-29]
 - X14 **An edit never moves, cuts or removes anything on a locked track**; selecting a clip there
   or renaming it is allowed. A command works on the timeline that is open (a nest when one is
   open). [foundations, deepening; wording confirmed by the owner 2026-12-29]

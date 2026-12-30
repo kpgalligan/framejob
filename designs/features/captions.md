@@ -98,7 +98,7 @@ is said, from this Mac's engine (free, nothing uploaded) or AssemblyAI's on the 
   know who is calling, and people bring their own key. Waits on an integrated AI offering (#125).
 - D2 [owner 2026-09-30, #192] Real speaker names on captions, with a way to say who "A" is: iced,
   "May do it. May not."
-- D3 [owner 2026-12-29, MAP X4] Captions drawn by a graphic module, to be built again. The
+- D3 [owner 2026-12-29, #847] Captions drawn by a graphic module, to be built again. The
   owner's decisions of 2026-11-21/22 stand, from session notes only: captions stay text clips,
   the built-in styles stay the default, the style lives on the track, and three looks are bundled
   (Marker, Bounce, Speakers).
@@ -118,7 +118,7 @@ is said, from this Mac's engine (free, nothing uploaded) or AssemblyAI's on the 
   owner's, the behaviour chosen is not attributed, so P17 is tagged `agent`. Owner to confirm.
 - R6-11, R6-18 and R6-21 are recorded as "accepted" without saying who accepted them.
 - Captions drawn by a graphic module (road map "caption-graphics", built 2026-11-22) were on a
-  branch that was never pushed and no longer exists; issues #632–#641 describe that lost build.
-  The owner wants it built again (D3). The new design says up front how each text tool behaves on
+  branch that was never pushed and no longer exists; issues #632–#641 described that lost build and are closed.
+  The owner wants it built again (D3, #847). The new design says up front how each text tool behaves on
   a styled caption (the Text sections, typing on the canvas, rescale, actions, Make Vertical, the
   retime after a speed change), by principle X4.
