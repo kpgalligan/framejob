@@ -1,0 +1,30 @@
+Yes
+
+---
+
+X13 will likely be relaxed. We'll want to get crash reports. Technically, that means you don't need to change the wording.
+X6 the prepaid credits plan is not certain. We may never do that.
+
+---
+
+X4: Where is the caption graphics unmerged branch?
+
+---
+
+The earlier checkout doesn't exist. That is unfortunate. The work was using the motion graphics feature to draw text for captions. I do want to reimplement that, so explain the issue with X4?
+
+---
+
+Yes, OK
+
+---
+
+Yes, those three are right
+
+---
+
+Graphic modules should stay headline. The motion graphics is a critical feature, and that persona would use AI to do it. Otherwise your suggestions look reasonable.
+
+---
+
+Yes
