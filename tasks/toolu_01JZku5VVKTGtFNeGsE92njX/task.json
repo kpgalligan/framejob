@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01JZku5VVKTGtFNeGsE92njX",
+  "agent_id": "a6cff7036dc1ddaca",
+  "subagent_type": "general-purpose",
+  "task_description": "Reconcile briefs group B",
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 175245,
+    "cache_read_tokens": 2738804,
+    "output_tokens": 29785,
+    "api_call_count": 23
+  },
+  "started_at": "2026-12-29T20:58:43.768305-05:00",
+  "completed_at": "2026-12-29T21:04:14.549663-05:00"
+}

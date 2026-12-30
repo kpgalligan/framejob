@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Pd7uaBscEziY3h6xwKtW69",
+  "agent_id": "aac0e4ae9a011a1e3",
+  "subagent_type": "general-purpose",
+  "task_description": "Reconcile briefs group C",
+  "token_usage": {
+    "input_tokens": 56,
+    "cache_creation_tokens": 201191,
+    "cache_read_tokens": 4032982,
+    "output_tokens": 36417,
+    "api_call_count": 28
+  },
+  "started_at": "2026-12-29T20:58:43.790597-05:00",
+  "completed_at": "2026-12-29T21:05:41.20275-05:00"
+}
