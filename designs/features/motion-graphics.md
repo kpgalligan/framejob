@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/`: `graphics.md` (G-1, G-3..G-5, G-
 G-18, G-19), `graphics-2.md` (G-24, G-26..G-29), `graphics-3.md` (G-30, G-32), `graphics-5.md`
 (G-34, G-36), `graphics-6.md` (G-37, G-38, G-40..G-42, G-45), `graphics-7.md` (G-48),
 `creator-jobs-11b.md` (VR-42, VR-44), `precision-3.md` (PR-13, PR-15), `mattes.md` (MT-4),
-`deepening-5.md` (#524), `deepening-7.md` (#740); `designs/adr/roadmap-10-graphics.md`
+`deepening-5.md` (#524), `deepening-7.md` (#740), `deepening-8.md` (#730, #732, #754, #760);
+`designs/adr/roadmap-10-graphics.md`
 
 ## Intent
 A person puts animated graphics (a lower third, a chart, a countdown) on the timeline as clips and
@@ -67,6 +68,11 @@ recorded; see Open.
   or in an alert after From File…; a copy already written stays in the project (G-16).
 - P17 [inferred] On the timeline a graphic clip is teal, with a `{}` mark and no thumbnails, and
   reads "Graphic" until it is given a name, whatever module draws it.
+- P62 [owner asked 2026-12-28, #760] A graphic that cannot be placed is refused before anything is
+  written, so no template copy is left: a length or size out of range (P14), a module with no size
+  of its own on a canvas, or in an open nest, over 8192 a side (the sentence says which), and a
+  project with no room for another clip or track. The sentence shows in the sheet, which stays
+  open, and `insert_graphic` answers the same; From File… still copies its file first.
 
 *The Graphic sub-tab and properties*
 - P18 [agent, G-15] The Graphic sub-tab shows when every selected clip is a graphic clip. Source
@@ -86,6 +92,10 @@ recorded; see Open.
   export's on its finish line and its Export Queue row.
 - P23 [owner asked 2026-10-30, G-48] A one-line text property's field takes the inspector row's
   width, giving way only to an "at end" tag; longer text scrolls inside it.
+- P63 [owner asked 2026-12-28, #730] With several clips selected, a Properties row marked mixed
+  takes the value it shows once that is typed or picked, a one-line text included, and writes it
+  to every clip as one undo step. A multi-line text property is left out: it changes only when
+  its text does.
 
 *Size and timing*
 - P24 [agent, G-9] A graphic has a timeline of its own, In and Length. Follow Clip is on for a new
@@ -169,6 +179,8 @@ recorded; see Open.
   into a video.
 - P50 [agent, G-24] Warnings do not stop an export. Each distinct one is reported once when the
   file is done, with the graphic and the first frame it happened on, up to 64.
+- P64 [owner asked 2026-12-28, #754] A GIF or an APNG reports its graphics' warnings as every other
+  export does (P50).
 - P51 [agent, VR-42] Make Vertical Version re-sizes a top-level graphic that is exactly the old
   canvas's size, each side, to the new canvas, moving its position and its actions' positions by
   the two sides' ratios and leaving its scale. Any other graphic keeps its size.
@@ -177,6 +189,9 @@ recorded; see Open.
 - P53 [agent, VR-44] An older copy is known by its text, never its name, and its earlier text is
   kept as a version; made in place, nothing is rewritten and the summary names each. A module that
   sizes itself by `ctx.height / 1080` is named as one that may not fit, and is never rewritten.
+- P65 [agent, #732] End screen's and Donut chart's older copies are rewritten in a vertical copy as
+  the six's are (P52, P53), because Make Vertical Version is how a landscape one reaches 4:5. The
+  other fifteen of the seventeen are never rewritten.
 - P54 [owner 2026-10-27, PR-13] At 8 bits a graphic's gradients carry a fixed fine pattern so that
   they do not band; flat colour, pictures, text and transparency are drawn exactly.
 - P55 [owner asked 2026-11-10, PR-15] In an export or a saved frame that keeps more than 8 bits, a

@@ -4,7 +4,8 @@ Covers: Screen recording
 Decision records: `designs/spec/11-decisions/recording.md` (its bullets have no IDs and are cited
 here by a few words of their titles; #478 is the one numbered entry), `creator-jobs.md` (CJ-1,
 CJ-4), `creator-jobs-6.md` (CU-62), `creator-jobs-10.md` (CU-100..CU-102), `creator-jobs-13.md`
-(#458, #546), `creator-jobs-14.md` (CU-140), `audio-2.md` (AU-68, AU-69), `precision-2.md` (PR-8),
+(#458, #546), `creator-jobs-14.md` (CU-140), `deepening-8.md` (#760 (c), #791), `audio-2.md`
+(AU-68, AU-69), `precision-2.md` (PR-8),
 `assistant.md` (AI-7); `designs/adr/roadmap-03-screen-recording.md` ("roadmap-03 ADR" below)
 
 ## Intent
@@ -175,6 +176,11 @@ When it lands
   sheet, no question. A step with nothing to do says nothing.
 - P46 [agent, CU-101] The panel never applies a speed-up that would leave a clip silent above ×12,
   because it cannot ask first; the inspector's foot says so.
+- P52 [owner asked 2026-12-28, #791] Speed up typing's step is tried on the whole project first, a recording landed
+  inside a nest included: one the project's 4,096 clips have no room for is not applied, and the
+  inspector's foot says so in place of an alert.
+- P53 [owner asked 2026-12-28, #760] Show shortcuts' step is tried the same way, and on a canvas or nest over 8,192
+  px a side: refused at the inspector's foot before the keys template is copied into the project.
 
 An agent
 - P47 [agent, roadmap-03 ADR] `record_screen` records for `seconds` of wall-clock time with no

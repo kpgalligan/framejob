@@ -4,8 +4,9 @@ Covers: Timeline, playhead and selection
 Decision records: spec §4.4 (the timeline), §4.1 (the time field), §5.2 (`name`, `label`), §6e
 (`set_clip`), §7.7 (thumbnails), §7.9e (the view-state tools) and §9 (keys), which hold most of
 what is recorded; spec §11 `chrome-inspector-keys.md` (SH-2), `chrome-inspector-keys-2.md` (K-4)
-and `deepening-7.md` (#770); the ADR `roadmap-02-ten-phases.md` (rm2 ADR: clip identity, a range's
-container); `designs/design_handoff_chrome/README.md` (chrome handoff) and
+and `deepening-7.md` (#770) and `deepening-8.md` (#751, #769, #772); the ADR
+`roadmap-02-ten-phases.md` (rm2 ADR: clip identity, a range's container);
+`designs/design_handoff_chrome/README.md` (chrome handoff) and
 `designs/design_handoff_sharp/README.md` (sharp handoff), normative for the metrics. §11's
 `foundations.md` holds no entry about the timeline's chrome.
 
@@ -85,6 +86,14 @@ around must feel is not recorded; see Open.
 - P21 [agent, rm2 ADR] A double-click renames a clip in place; a nest clip opens instead and is
   renamed with ⇧⌘R. The field drops an unchanged or an empty name with no undo step, and stays on
   its clip through a relayout.
+- P22 [agent, #751] Select All on Track works on the one current track: the track of the earliest
+  selected clip, the front-most of those that start together, else the front-most track. The
+  order the clips were selected in makes no difference.
+- P23 [agent, #772] A clip's motion marks on its name strip are drawn only while its picture is
+  on: a detached sound, or a camera Switch by Speaker turned off, draws neither.
+- P24 [agent, #769] A selection a command sets after its own edit (Switch Angle, Switch by
+  Speaker) is drawn as soon as the edit lands: the window never shows nothing selected, or too
+  few, after it.
 
 ## Accepted limits
 - L1 [agent, spec §7.7] A filmstrip covers the first 600 seconds of a file. Later in a longer file

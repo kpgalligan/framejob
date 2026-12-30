@@ -70,7 +70,7 @@ Bring files in, see them, remove and relink them; still images as clips.
 - pages: projects/import-media, projects/media-tab, projects/remove-media, projects/relink-media, text-and-shapes/image-clips
 - tools: import_media, add_media, remove_media, relink_media
 - menus: Add Media…
-- decisions: foundations, deepening (#63, #216, #497, #534, #741, #832), hdr (#487), precision-2 (PR-6), creator-jobs (TX-45); ADR roadmap-02
+- decisions: foundations, deepening (#63, #216, #497, #534, #741, #832), hdr (#487), precision-2 (PR-6), creator-jobs (TX-45); ADR roadmap-02; deepening-8 (#774, #776, #792)
 
 ### WebM, Matroska and ffmpeg conversion · standard
 Read WebM and Matroska directly, and convert what macOS cannot read with the person's own ffmpeg.
@@ -104,13 +104,13 @@ Read clips on the timeline, move around it, zoom it, select, snap, and set the i
 - pages: timeline/reading-a-clip, timeline/ruler-and-playhead, timeline/move-the-playhead, timeline/zoom-and-scroll, timeline/selecting-clips, timeline/snapping, timeline/in-out-range, timeline/names-and-labels
 - tools: set_playhead, set_range, set_selection, set_clip
 - menus: Select All, Select All on Track, Select After Playhead, Snapping, Set In, Set Out, Clear Range, Fit Timeline, Label
-- decisions: chrome-inspector-keys (SH-2, K-4), deepening (#770); spec §4.4, §4.1, §5.2, §6e, §7.7, §7.9e; ADR roadmap-02; handoffs chrome, sharp
+- decisions: chrome-inspector-keys (SH-2, K-4), deepening (#770); spec §4.4, §4.1, §5.2, §6e, §7.7, §7.9e; ADR roadmap-02; handoffs chrome, sharp; deepening-8 (#751, #769, #772)
 
 ### Playback and the preview · foundation
 Play, shuttle, loop and scrub; the preview, its quality and the separate Preview Window.
 - pages: timeline/playback, timeline/loop, timeline/preview, timeline/preview-quality, timeline/preview-window, audio/scrub-audio, canvas/zoom-and-pan
 - menus: Preview Quality, Preview Window, Preview, Zoom In, Zoom Out, Zoom to Fit
-- decisions: chrome-inspector-keys (K-1), deepening (#335, #654), audio (AU-100, AU-130..AU-136, AU-153, AU-171), creator-jobs (SW-6); spec §4.1, §7.6, §9; ADR app-file-history
+- decisions: chrome-inspector-keys (K-1), deepening (#335, #654), audio (AU-100, AU-130..AU-136, AU-153, AU-171), creator-jobs (SW-6); spec §4.1, §7.6, §9; ADR app-file-history; deepening-8 (#747, #772)
 
 ### Markers · standard
 Mark moments on the timeline, jump between them, and carry them into an export as chapters.
@@ -154,7 +154,7 @@ Select, move, scale, rotate and crop a picture; opacity, corner radius, snapping
 - pages: canvas/select-on-canvas, canvas/move-scale-rotate, canvas/canvas-snapping, canvas/safe-areas, canvas/crop, canvas/picture-tab, canvas/transform, canvas/corner-radius
 - tools: set_video
 - menus: Safe Areas
-- decisions: no series of its own (spec §4.1, §4.2, §4.3b, §5.3, §5.4, §6e); chrome-inspector-keys (CI-9, CI-16, K-5..K-7); deepening (#524, #535, #536)
+- decisions: no series of its own (spec §4.1, §4.2, §4.3b, §5.3, §5.4, §6e); chrome-inspector-keys (CI-9, CI-16, K-5..K-7); deepening (#524, #535, #536); deepening-8 (#781)
 
 ### Blend modes · standard
 How a picture mixes with what is behind it.
@@ -179,7 +179,7 @@ Film any picture as a card in 3D space, with a camera that moves, depth of field
 - pages: canvas/film-in-3d
 - tools: add_camera_action
 - menus: Film in 3D, Aim 3D Camera
-- decisions: ST (stage-3d), deepening (#735, #752); ADR stage-3d
+- decisions: ST (stage-3d), deepening (#735, #752); ADR stage-3d; deepening-8 (#758, #772)
 
 ## Text and shapes
 
@@ -243,7 +243,7 @@ Animate almost any setting over a stretch of a clip, as a band on the clip's act
 - pages: motion/actions, motion/what-can-animate, motion/add-an-action, motion/select-an-action, motion/edit-an-action, motion/change-an-action, motion/action-lane, motion/how-edits-move-actions
 - tools: add_action, set_action, set_action_end, remove_action
 - menus: Add Action
-- decisions: CI (chrome-inspector-keys), effects-motion (R5-4), deepening (#535, #723, #740), graphics (G-34, G-40..G-43), audio (AU-80, AU-85..AU-88), stage-3d (ST-9), speed-ramps (SR-10, SR-22); spec §2, §5.4, §6c; ADR roadmap-09, roadmap-07, roadmap-05
+- decisions: CI (chrome-inspector-keys), effects-motion (R5-4), deepening (#535, #723, #740), graphics (G-34, G-40..G-43), audio (AU-80, AU-85..AU-88), stage-3d (ST-9), speed-ramps (SR-10, SR-22); spec §2, §5.4, §6c; ADR roadmap-09, roadmap-07, roadmap-05; deepening-8 (#771, #772)
 
 ### Zoom to Region · standard
 Zoom the picture into a chosen region and back.
@@ -284,7 +284,7 @@ A clip's rate changes over time while the clip keeps its place.
 - pages: speed/speed-ramps, speed/make-a-ramp, speed/build-a-ramp, speed/edit-a-ramped-clip, speed/ramp-audio, speed/captions-and-speed
 - tools: add_speed_ramp
 - menus: Speed Ramp…
-- decisions: SR (speed-ramps); ADR speed-ramps
+- decisions: SR (speed-ramps); ADR speed-ramps; deepening-8 (#774)
 
 ### Retime Range · standard
 Speed up or slow down one stretch of the timeline.
@@ -390,7 +390,7 @@ Take the dead air out of a spoken recording in one pass.
 - pages: cleanup/remove-silences, cleanup/voice-or-level
 - tools: detect_silence
 - menus: Remove Silences…
-- decisions: silence; ADR roadmap-04
+- decisions: silence; ADR roadmap-04; deepening-8 (#774)
 
 ### Remove Filler Words · headline
 Cut the ums and uhs, and with the Assistant the false starts.
@@ -413,12 +413,12 @@ Turn speech into captions on the Mac, as ordinary text clips burned into the pic
 - pages: captions/how-captions-work, captions/generate-captions, captions/what-can-be-transcribed, captions/on-device-transcription, captions/subtitles, captions/edit-captions
 - tools: transcribe
 - menus: Generate Captions…
-- decisions: deepening, W; ADR roadmap-02, roadmap-08
+- decisions: deepening, W; ADR roadmap-02, roadmap-08; deepening-8 (#766, #791)
 
 ### Cloud transcription with AssemblyAI · headline
 Better words, speakers and fillers from a cloud service on the person's own key.
 - pages: captions/assemblyai-transcription, captions/assemblyai-privacy, captions/assemblyai-key
-- decisions: R6 (cloud-captions); ADR roadmap-06
+- decisions: R6 (cloud-captions); ADR roadmap-06; deepening-8 (#784, #785)
 
 ### Word captions · headline
 Large word-by-word captions for shorts, in five styles, re-laid for a new canvas.
@@ -493,12 +493,12 @@ Animated graphics as clips: insert one, set its properties, animate them, manage
 - pages: graphics/what-is-a-graphic, graphics/insert-a-graphic, graphics/graphic-tab, graphics/properties, graphics/size-and-timing, graphics/animate-properties, graphics/copy-properties, graphics/manage-graphics, graphics/video-inside-a-graphic, graphics/graphics-in-exports, graphics/vertical-graphics, graphics/playback-and-memory
 - tools: add_graphic_clip, insert_graphic, set_graphic, list_graphics, delete_graphic, rename_graphic, restore_graphic, render_graphic
 - menus: Graphic…, Paste Graphic Properties
-- decisions: G (graphics … graphics-7, less G-44, G-46, G-47, G-49 and the engine's), VR-42, VR-44 (creator-jobs-11b), PR-13, PR-15 (precision-3), MT-4 (mattes), deepening-5 (#524), deepening-7 (#740); ADR roadmap-10
+- decisions: G (graphics … graphics-7, less G-44, G-46, G-47, G-49 and the engine's), VR-42, VR-44 (creator-jobs-11b), PR-13, PR-15 (precision-3), MT-4 (mattes), deepening-5 (#524), deepening-7 (#740); ADR roadmap-10; deepening-8 (#730, #732, #754, #760)
 
 ### Bundled graphic templates · standard
 The graphics that ship in the app.
 - pages: graphics/templates
-- decisions: G-44, G-45 (graphics-6), G-16 (graphics), VR-43, VR-44, VR-47 (creator-jobs-11b), CU-80..CU-82 (creator-jobs-7); ADR roadmap-10
+- decisions: G-44, G-45 (graphics-6), G-16 (graphics), VR-43, VR-44, VR-47 (creator-jobs-11b), CU-80..CU-82 (creator-jobs-7); ADR roadmap-10; deepening-8 (#732, #761)
 
 ### Share a graphic · standard
 Send a graphic to someone as a file or a link.
@@ -557,7 +557,7 @@ Record a display or a window with system sound and a microphone, and land it on 
 - pages: recording/recorder-panel, recording/record-a-display, recording/record-a-window, recording/voice-overs, recording/system-audio-and-microphone, recording/pause-and-stop, recording/menu-bar-item, recording/where-it-lands, recording/when-it-lands, recording/files-and-formats, recording/permissions, recording/when-a-recording-stops, mcp/record-screen
 - tools: record_screen
 - menus: New Recording…, Pause Recording
-- decisions: recording, creator-jobs (CJ-1, CJ-4, CU-62, CU-100..CU-102, CU-140, #458, #546), audio (AU-68, AU-69), precision (PR-8), assistant (AI-7); ADR roadmap-03
+- decisions: recording, creator-jobs (CJ-1, CJ-4, CU-62, CU-100..CU-102, CU-140, #458, #546), audio (AU-68, AU-69), precision (PR-8), assistant (AI-7); ADR roadmap-03; deepening-8 (#760, #791)
 
 ### Camera recording · standard
 Record a camera alone or beside the screen.
@@ -597,7 +597,7 @@ Fast-forward through the typing in a screen recording.
 Deliver a movie or a sound file: format, size, rate, quality, range, presets, progress and report.
 - pages: export/export-sheet, export/formats, export/h264-and-hevc, export/prores, export/audio-only, export/size, export/frame-rate, export/quality, export/range, export/burn-in-timecode, export/presets, export/progress-and-report, export/what-an-export-includes
 - menus: Export…
-- decisions: deepening (#337, #378, #470, #477, #531, #727, #746, #755, #756, #832), graphics (G-8, G-17, G-33), precision (PR-3), audio (AU-27, AU-42); ADR roadmap-01, roadmap-02
+- decisions: deepening (#337, #378, #470, #477, #531, #727, #746, #755, #756, #832), graphics (G-8, G-17, G-33), precision (PR-3), audio (AU-27, AU-42); ADR roadmap-01, roadmap-02; deepening-8 (#734, #757, #774)
 
 ### AV1 and VP9 export · standard
 The open codecs, in MP4 and WebM.
@@ -647,7 +647,7 @@ Any agent can drive Frame Job: read the project, make every edit, and check the 
 The window's layout, the inspector and its fields, the menus, keys and typing.
 - pages: getting-started/editor-window, getting-started/inspector, getting-started/inspector-fields, getting-started/keys-and-typing
 - menus: File, Edit, Insert, Clip, Track, Mark, View, Window, Help, Frame Job, Hide Inspector, None, Clear Menu, Minimize, Bring All to Front, Hide Frame Job, Hide Others, Show All, Quit Frame Job, About Frame Job, Settings…, Frame Job Help
-- decisions: spec §3, §9; SH, K-1, K-4..K-6, CI-5, CI-7, CI-9, CI-10, CI-15 (chrome-inspector-keys); AI-14 (assistant); TX-20 (creator-jobs); G-48 (graphics); #746, #749 (deepening); ADR roadmap-09; handoffs chrome, sharp
+- decisions: spec §3, §9; SH, K-1, K-4..K-6, CI-5, CI-7, CI-9, CI-10, CI-15 (chrome-inspector-keys); AI-14 (assistant); TX-20 (creator-jobs); G-48 (graphics); #746, #749 (deepening); ADR roadmap-09; handoffs chrome, sharp; deepening-8 (#730, #658, #758, #772, #777)
 
 ### Install and updates · foundation
 What Frame Job needs, how it is installed, and how it updates itself.

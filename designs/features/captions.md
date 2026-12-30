@@ -4,7 +4,8 @@ Covers: Generate Captions and subtitles; Cloud transcription with AssemblyAI; Wo
 Decision records: `designs/spec/11-decisions/`: `cloud-captions.md` (R6-1..R6-24),
 `word-captions.md` (W-1..W-17), `speed-ramps-3.md` (SR-27), `cut-by-transcript.md` (TR-1, TR-8),
 `assistant.md` (AI-7), `creator-jobs.md` (CJ-3), `creator-jobs-9b.md` (TX-35), `creator-jobs-11.md`
-(VR-40, VR-45), `deepening-7.md` (#733, #832); `designs/adr/`: `roadmap-06-cloud-captions.md`,
+(VR-40, VR-45), `deepening-7.md` (#733, #832), `deepening-8.md` (#766, #784, #785, #791);
+`designs/adr/`: `roadmap-06-cloud-captions.md`,
 `roadmap-08-word-captions.md`
 
 ## Intent
@@ -66,6 +67,18 @@ is said, from this Mac's engine (free, nothing uploaded) or AssemblyAI's on the 
   `transcribe` places nothing on a project that changed under it (#733).
 - P18 [agent, TX-35] Whole timeline, In/out range and a `transcribe` naming no clips read only
   clips that can be heard; Selected clips and named clips read every clip, muted or not.
+- P19 [owner asked 2026-12-28, #766] When an AssemblyAI run's captions have no room in the project,
+  nothing is placed and `transcribe`'s error adds what was billed, that the same call is not billed
+  again when every transcript was kept, and any delete still owed. The sheet's card adds the run's
+  report lines there, and no bill.
+- P20 [owner asked 2026-12-28, #791] Captions made with a nest open are tried on the whole project before anything is
+  placed, so its 4,096 clips and 64 tracks are answered on the card or in `transcribe`'s error,
+  never in an alert after the edit.
+- P21 [agent, #784] A request AssemblyAI does not answer says "AssemblyAI did not answer in time.",
+  in a run and at Settings' Verify, and is retried or recovered as before. "AssemblyAI did not
+  finish the transcript in the time allowed." is only the wait for a transcript (R6-18).
+- P22 [agent, #785] A Remove of the key that fails says "The API key could not be removed: …" and
+  the saved key stays; "could not be saved" is a failed Save only.
 
 ## Not wanted
 - N1 [owner 2026-10-05, W-10] Restyling a placed track in place: regenerating is not slow for them.

@@ -2,9 +2,9 @@
 
 Covers: Film in 3D
 Decision records: `designs/spec/11-decisions/stage-3d.md` (ST-1..ST-15), `deepening-7.md` (#735,
-#752), `creator-jobs-8.md` (CU-111, amended by ST-12), `graphics-6.md` (G-43, the light's colour);
-`designs/adr/stage-3d.md` (closed 2026-12-05), whose "The owner's decisions (2026-12-04)" list is
-kept in `archive/stage-3d.md`
+#752), `deepening-8.md` (#758, #772), `creator-jobs-8.md` (CU-111, amended by ST-12),
+`graphics-6.md` (G-43, the light's colour); `designs/adr/stage-3d.md` (closed 2026-12-05), whose
+"The owner's decisions (2026-12-04)" list is kept in `archive/stage-3d.md`
 
 ## Intent
 A person films a clip's picture as a card of glass in 3D space, in the manner of a product launch
@@ -93,12 +93,12 @@ footage it is for is in no repo document; see Open.
 - P26 [owner asked 2026-12-28, #735] A blurred backdrop is never filmed in 3D: the copy drops the
   clip's 3D camera with its motion, and `reframe_clip`'s backdrop does too.
 - P27 [agent, ST-15] Clip ▸ Film in 3D, the 3D Camera section's checkbox and `set_video`'s `stage`
-  turn it on or off for the selection in one undo step. The 3D Camera and 3D Look rows write the
-  selected action's end, else the clip.
-- P28 [inferred] The menu item shows a check mark when every selected clip is filmed and a dash
-  when some are. With all filmed it turns them all off; otherwise it turns on only those without,
-  and a filmed clip keeps its camera. 3D Camera's Reset turns Film in 3D off; 3D Look's Reset
-  restores the look's defaults.
+  turn it on or off for the selection in one undo step (which clips each door takes is P36). The
+  3D Camera and 3D Look rows write the selected action's end, else the clip.
+- P28 [inferred] The menu item shows a check mark when every selected clip it can act on (P36) is
+  filmed and a dash when some are. With all filmed it turns them all off; otherwise it turns on
+  only those without, and a filmed clip keeps its camera. 3D Camera's Reset turns Film in 3D off;
+  3D Look's Reset restores the look's defaults.
 - P29 [owner 2026-12-04, stage-3d] Target and framing can be set by drawing a region on the
   canvas, as Zoom to Region does.
 - P30 [agent, ST-15] Clip ▸ Aim 3D Camera and `add_camera_action`: a drag fits the drawn region in
@@ -124,6 +124,12 @@ footage it is for is in no repo document; see Open.
 - P35 [agent, ST-5] Target and focus are fractions of the picture, so a canvas size change (Make
   Vertical Version) keeps the aim on the same part of the card. Light Color blends through even
   colours on the way (G-43).
+- P36 [agent, #772] Clip ▸ Film in 3D acts on, and its mark speaks for, only the selected clips
+  whose picture is on; a clip with its picture off is left alone. The 3D Camera section's
+  checkbox still films such a clip, because the setting is kept and comes back with the picture.
+- P37 [agent, #758] With several clips selected, a 3D section's Reset shows when any of them
+  differs from its default and writes only the clips that differ. 3D Look's Reset writes only
+  the filmed ones.
 
 ## Accepted limits
 - L1 [agent, ST-10] A 4K project at Preview Quality Full previews a strongly blurred card below

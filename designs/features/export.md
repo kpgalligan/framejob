@@ -3,6 +3,7 @@
 Covers: Export
 Decision records: `designs/spec/11-decisions/deepening-4.md` (#337, #378, #470, #477),
 `deepening-5.md` (#531), `deepening-6.md` (#727), `deepening-7.md` (#746, #755, #756, #832),
+`deepening-8.md` (#734, #757, #774),
 `graphics.md` (G-8, G-17), `graphics-4.md` (G-33), `precision.md` (PR-3), `audio.md` (AU-27, AU-42);
 `designs/adr/roadmap-01-m1-m3.md`, `roadmap-02-ten-phases.md` (phase 7). Spec §7.8 is the normative
 text for the formats, sizes and rates and names no decider. `foundations.md` holds no export entry.
@@ -101,6 +102,15 @@ must feel are not recorded; see Open.
 - P35 [inferred] An agent's `export` takes the sheet's choices with exact rates in place of the
   Quality tiers, has no frame rate, always goes through the Export Queue and replaces a file at
   its path (X3).
+- P36 [owner asked 2026-12-28, #734] An export never waits for a reversed clip's backwards copy: the
+  clip is written as a slate, without its sound, or both, and the finish line counts a reverse
+  warning after the cursor count, each clip named in its tooltip. An edit made during the export's
+  waits never turns such a clip forwards.
+- P37 [agent, #757] The Save preset question names every choice a preset stores: format, encoder
+  speed, size, frame rate, quality, bit depth, stems, loudness, range and burn-in. In an HLG
+  project it adds that Dynamic Range is not stored.
+- P38 [owner asked 2026-12-28, #774] The readout's movie length is written in the project's Timecode; an audio-only
+  file's length is always in milliseconds.
 
 ## Accepted limits
 - L1 [agent, G-17] A read that never returns (a volume that stops answering) is not woken: the

@@ -4,8 +4,9 @@ Covers: Actions
 Decision records: spec §2 (idea 3), §5.4 and §6c (the model and the four ops);
 `designs/spec/11-decisions/chrome-inspector-keys.md` (CI-1..CI-15) and `chrome-inspector-keys-2.md`
 (CI-18, CI-19); `effects-motion.md` (R5-4 only); `deepening-5.md` (#535), `deepening-6.md` (#723),
-`deepening-7.md` (#740); `graphics-5.md` and `graphics-6.md` (G-34, G-40..G-43); `audio-3.md`
-(AU-80, AU-85..AU-88); `stage-3d.md` (ST-9); `speed-ramps.md` and `speed-ramps-2.md` (SR-10, SR-22);
+`deepening-7.md` (#740), `deepening-8.md` (#771, #772); `graphics-5.md` and `graphics-6.md` (G-34,
+G-40..G-43); `audio-3.md` (AU-80, AU-85..AU-88); `stage-3d.md` (ST-9); `speed-ramps.md` and
+`speed-ramps-2.md` (SR-10, SR-22);
 `designs/adr/roadmap-09-clip-inspector.md`, `roadmap-07-deepening.md`,
 `roadmap-05-transitions-motion.md`
 
@@ -117,9 +118,10 @@ Who it is for and how it must feel are not recorded; see Open.
   clicked.
 - P33 [agent, SR-22] An action a trim left running past its clip's end can be re-curved, moved
   earlier or shortened, never ended later. Only the part inside the clip plays.
-- P34 [agent, CI-12] The Clip tab's lane shows the whole clip, with the clip's transition hatch,
-  fades and motion wedges under its bands. Its Curve pop-up shows the short names (Linear, In, Out,
-  In Out, Smooth) beside a glyph of the curve.
+- P34 [agent, #772] The Clip tab's lane shows the whole clip, with the clip's transition hatch,
+  fades and motion wedges under its bands (CI-12); the wedges show only while the clip's picture
+  is on. Its Curve pop-up shows the short names (Linear, In, Out, In Out, Smooth) beside a glyph of
+  the curve.
 - P35 [inferred] The lane draws the playhead as a thin line, and a clip with no actions reads
   "no actions · ⌥⌘K adds one". With several clips selected it reads "Select one clip to edit its
   actions."
@@ -134,6 +136,9 @@ Who it is for and how it must feel are not recorded; see Open.
   two: the first ends at the values reached at the cut, and both keep the curve.
 - P39 [agent, roadmap-05-transitions-motion] A transition that gives the incoming clip an earlier
   first frame moves its actions with that frame, so a zoom stays on the frame it was drawn over.
+- P40 [agent, #771] A band drag's readout gives the action's times as the project holds them:
+  where the band stops, the readout, and on the timeline its place, stop with it. An action
+  removed under the drag leaves no readout.
 
 ## Accepted limits
 - L1 [agent, CI-11] A band 15 pt wide or narrower has no grips and only moves: zoom the timeline in

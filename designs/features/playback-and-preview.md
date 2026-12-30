@@ -4,8 +4,9 @@ Covers: Playback and the preview
 Decision records: spec §4.1 (transport, Loop, the zoom popup), §7.6 (what an edit does to what
 plays), §9 (the keys, Preview Quality, the Preview Window);
 `designs/spec/11-decisions/chrome-inspector-keys-2.md` (K-1), `deepening-4.md` (#335),
-`deepening-6.md` (#654), `audio-3.md` (AU-100), `audio-4.md` (AU-130..AU-136, AU-153), `audio-5.md`
-(AU-171), `creator-jobs-8.md` (SW-1, SW-4, SW-6); `designs/adr/app-file-history.md` ("Playback"),
+`deepening-6.md` (#654), `deepening-8.md` (#747, #772), `audio-3.md` (AU-100), `audio-4.md`
+(AU-130..AU-136, AU-153), `audio-5.md` (AU-171), `creator-jobs-8.md` (SW-1, SW-4, SW-6);
+`designs/adr/app-file-history.md` ("Playback"),
 `designs/adr/audio.md`
 
 ## Intent
@@ -27,8 +28,8 @@ footage, is in no record; see Open.
 - P4 [agent, spec §4.1] Loop repeats the in/out range when one is set, else the whole timeline. A
   loop that ends at the timeline's very end goes round like any other (#466).
 - P5 [inferred] Loop is a toolbar button with no menu item or key: off when a window opens, per
-  window, never saved. It goes round at ×2 and ×4, forwards only (J runs on past the start), and a
-  play from before the loop's start plays from the playhead.
+  window, never saved. It goes round at ×2 and ×4, and a play from before the loop's start plays
+  from the playhead.
 - P6 [agent, spec §7.6] An edit never stops playback. One that changes only a look redraws the
   frame in place; one that changes the timeline's shape or the sound rebuilds what plays in the
   background and keeps the place and the play state. During a drag the rebuild waits for an 80 ms
@@ -68,6 +69,10 @@ footage, is in no record; see Open.
 - P19 [agent, K-1] X3's twist: playing, Loop, Preview Quality, the Preview Window and the zoom are
   view state with no agent tool. `set_playhead` is what an agent has, and `render_frame` always
   answers the full-quality frame.
+- P20 [owner asked 2026-12-28, #747] The loop wraps forward play only. Reverse play (J) runs on
+  past both of the loop's ends, and J pressed past a loop's end does not jump to its start.
+- P21 [agent, #772] Clip ▸ Motion ▸ Preview is on only when a selected clip shows a picture, and
+  previews the first one that does: a sound, or a clip whose picture is off, is passed over.
 
 ## Accepted limits
 - L1 [owner 2026-11-07, #544] With sound on the timeline the preview waits before it moves: about
@@ -122,5 +127,6 @@ footage, is in no record; see Open.
 - No record says what the preview shows parked on an open-GOP file's leading picture (#715);
   #685 fixed `render_frame` and Save Frame only.
 - Loop's rules in P5 and what P15 remembers have no decision record; they are the docs pages'.
+  Only the forward-only wrap is recorded (#747).
 - SW-6 left two rows (cuts on one composition track, angles at once) owed to a quiet Mac, and no
   record says a person has run PB-1..PB-4, PB-14, PB-15 or PB-20.

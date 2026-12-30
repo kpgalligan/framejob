@@ -2,8 +2,8 @@
 
 Covers: Speed ramps
 Decision records: `designs/spec/11-decisions/speed-ramps.md` (SR-1..SR-9), `speed-ramps-1b.md`
-(SR-10..SR-12), `speed-ramps-2.md` (SR-13..SR-22), `speed-ramps-3.md` (SR-23..SR-28);
-`designs/adr/speed-ramps.md` (closed at SR-22)
+(SR-10..SR-12), `speed-ramps-2.md` (SR-13..SR-22), `speed-ramps-3.md` (SR-23..SR-28),
+`deepening-8.md` (#774); `designs/adr/speed-ramps.md` (closed at SR-22)
 
 ## Intent
 A person, or an agent driving Frame Job, changes a clip's rate over time inside one clip, to hurry
@@ -51,6 +51,8 @@ sample, and undo works. Who it is for and how it must feel are not recorded; see
   whole clip. Its controls are the rate, the curve (ease in-out by default, or linear) and a hold.
 - P16 [owner 2026-10-25, SR-27] A speed or ramp edit of a clip with sound re-times the captions
   wholly over it in the same undo step, for a person and an agent alike.
+- P17 [owner asked 2026-12-28, #774] The Speed Ramp sheet's readout writes its span in the
+  project's Timecode, as the rest of the window writes a time.
 
 ## Not wanted
 - N1 [owner 2026-10-19, SY-41] A time-stretch of Frame Job's own for Keep pitch: it stays Apple's

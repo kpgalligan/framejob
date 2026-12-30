@@ -5,6 +5,7 @@ Decision records: spec §3 (window layout) and §9 (keys and menus);
 `designs/spec/11-decisions/chrome-inspector-keys.md` (SH-1, SH-2, CI-5, CI-7, CI-9, CI-10, CI-15)
 and `chrome-inspector-keys-2.md` (K-1, K-4, K-5, K-6, SH-3..SH-5); `assistant.md` (AI-14);
 `creator-jobs-3.md` (TX-20); `graphics-7.md` (G-48); `deepening-7.md` (#746, #749);
+`deepening-8.md` (#730 with #658, #758, #772, #777);
 `designs/adr/roadmap-09-clip-inspector.md`; the handoff READMEs `designs/design_handoff_chrome/`
 and `designs/design_handoff_sharp/`, normative for metrics and radii. The rest of the CI series is
 the Actions brief's; K-2, K-3, K-7, CI-16..CI-19 and #529..#540 belong to the canvas and text.
@@ -81,6 +82,25 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
 - P20 [agent, spec §9] While text is being edited ⌫, ⌘⌫, ⌘↓ and ⌘↑ are text keys: Delete, Ripple
   Delete, Open Nest and Close Nest are off. Esc leaves crop mode if it is on, otherwise deselects
   the selected action (K-6); with neither it is not consumed.
+- P21 [owner asked 2026-12-28, #730] On a row marked mixed, typing or picking the value it already
+  shows is an edit: every clip the row applies to gets the first clip's exact value, in one undo
+  step. A visit still writes nothing: clicking in and leaving, Return with nothing typed, Esc,
+  text that is no number, or opening a colour swatch, which never takes the colour of the swatch
+  clicked before it (#658).
+- P22 [owner asked 2026-12-28, #730] Multi-line text (Text ▸ Content, a graphic's multi-line
+  string) is left out of that: it changes only when its text does, so a letter typed and deleted
+  leaves every selected clip's words alone.
+- P23 [agent, #758] With several clips selected, a section's Reset and a row's Reset to default
+  show when any of them differs, and write only the clips that differ, each back to its own
+  default. A folded header's summary is the first clip's, or "mixed" where the first clip's words
+  would hide another clip's change.
+- P24 [agent, #772] The inspector holds what is stored: a clip whose picture is off (a detached
+  sound, a camera Switch by Speaker turned off) keeps its picture settings there, still editable.
+  The timeline's marks and Clip ▸ Motion, Look, Remove Background and Film in 3D speak only for a
+  picture that shows.
+- P25 [agent, #777] The nudge keys are whichever keys type `,` and `.` on the person's keyboard,
+  and ⇧ with the same key nudges ten frames whatever it then types. Where `.` needs ⇧ (French,
+  Belgian) that key nudges later; the separate `<` `>` key and the keypad never nudge.
 
 ## Accepted limits
 - L1 [agent, AI-14] A selection made by an agent or a menu item while the Assistant or Transcript
@@ -102,9 +122,10 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
 - Intent: who the window is laid out for, and the smallest window a person should be able to work
   in, are in no record. #652 (the inspector holds a few rows at 1280 × 720) and #662 (a 58 pt
   number field cuts "-480 px") both turn on it.
-- Keyboard layouts: no record says whether a single-letter key is the letter a key types or the
-  key's place. Only `editing/nudge-clips` hints at it ("On a US keyboard…"); #846 reports the
-  letter keys dead on Russian, Greek and Arabic layouts. Which is the rule?
+- Keyboard layouts: #777 decides the nudge keys alone (the P25 line: by what a key types) and
+  leaves the letter keys to #846, which reports them dead on Russian, Greek and Arabic layouts and
+  Set In needing İ on Turkish. No record says whether a letter key is the letter a key types or
+  the key's place. Which is the rule?
 - Not in a repo document: the session note of 2026-10-30 says the focus-averse typing of P18 and
   the full-width field of P15 were "owner's own requests" and the Full Keyboard Access carve-out
   the agent's call. K-4, G-48, SH-4 and SH-5 name "the owner" beside their date without saying

@@ -3,7 +3,8 @@
 Covers: Media import and the Media tab
 Decision records: `designs/spec/11-decisions/foundations.md` ("Media is referenced, not copied",
 "No left panel"); the deepening series, `deepening.md` (#63), `deepening-2.md` (#216),
-`deepening-5.md` (#497, #534) and `deepening-7.md` (#741, #832 (f) and (i)); `hdr-3.md` (#487);
+`deepening-5.md` (#497, #534), `deepening-7.md` (#741, #832 (f) and (i)) and `deepening-8.md`
+(#774, #776, #792); `hdr-3.md` (#487);
 `precision-2.md` (PR-6); `creator-jobs-14.md` (TX-45); spec §4.3c, §5.6, §6a, §6c and §7.7;
 `designs/adr/roadmap-02-ten-phases.md` (phase 8: the find band, "is this media used")
 
@@ -76,6 +77,13 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   it is read, with no undo step, and a clip already placed keeps its scale.
 - P22 [owner 2026-10-11, PR-6] A still deeper than 8 bits a component is drawn at 16-bit float, and
   an 8-bit still as before. Thumbnails stay 8-bit.
+- P23 [agent, #776] Add Media… never lists a Frame Job project. File ▸ Open…, the Dock and a drop on
+  the window do, and open it in a window of its own. Relink… and Locate… grey out no file, since a
+  missing file may be of a kind no panel names.
+- P24 [owner asked 2026-12-28, #774] A row's length in the Media tab is written in the project's Timecode, and is
+  drawn again when that setting changes.
+- P25 [agent, #792] Unused only's tooltip says "nest": "Show only files no clip uses. A file used
+  inside a nest counts as used."
 
 ## Accepted limits
 - L1 [agent, #63] A relink does not re-check the overlap rule: a shortened clip may hold a

@@ -4,7 +4,8 @@ Covers: Picture layout on the canvas
 Decision records: no series of its own. The rules are spec §4.1 (the Safe toggle), §4.2 (the
 canvas), §4.3b (Transform, Crop, Corner radius), §5.3 (placement), §5.4 and §6e (`set_video`'s
 ranges and refusals); `designs/spec/11-decisions/chrome-inspector-keys.md` (CI-9) and
-`chrome-inspector-keys-2.md` (K-5..K-7, CI-16); `deepening-5.md` (#524, #535, #536). CI-13, CI-17,
+`chrome-inspector-keys-2.md` (K-5..K-7, CI-16); `deepening-5.md` (#524, #535, #536);
+`deepening-8.md` (#781, for what it leaves to #845). CI-13, CI-17,
 CI-19, #529 and #530 (a gesture with an action or a camera layout on the clip) are Actions' and
 Camera layouts'; ST-15 (a clip filmed in 3D) is Film in 3D's. No ADR holds this feature;
 `designs/adr/roadmap-09-clip-inspector.md` has the canvas's edit target only.
@@ -95,7 +96,10 @@ it is for and how it must feel are in no record; see Open.
   clip's scale should be; P10's last sentence is the page's alone.
 - #845: K-7 has crop mode end "by the playhead" when its clip stops qualifying, and `canvas/crop`
   says it ends "if nothing selected is left on the canvas"; playback or a scrub off the clip
-  leaves it on. With Loop on, ending it there would drop the mode on every pass. Which is wanted?
+  leaves it on. #781 ends Zoom to Region and Place on Canvas however the playhead leaves, at the
+  first wrap under Loop, and leaves crop mode to #845 "because a loop over the clip being cropped
+  must not end it". So what is still undecided: should playback or a scrub off the clip end crop
+  mode, when a wrap must not?
 - #677: should a closed Transform's summary also name a blend other than Normal and an opacity
   under 100 %? P20 is the page's sentence, with no record behind it.
 - The crop of several clips at once (P20's last sentence) is a caution on `canvas/crop`, with no

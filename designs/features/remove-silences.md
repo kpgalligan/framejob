@@ -3,8 +3,9 @@
 Covers: Remove Silences
 Decision records: `designs/adr/roadmap-04-voice-silence.md` (rm4 ADR); spec §11 `silence.md` (five
 unnumbered bullets, cited ¶1–¶5, and S1-23), `deepening-5.md` (#427), `deepening-7.md` (#736, #746,
-#748), `audio-3.md` (AU-103), `audio-4.md` (AU-148), `cut-by-transcript.md` (TR-12); the ADRs
-`roadmap-02-ten-phases.md`, phase 3 (rm2 ADR) and `roadmap-05-transitions-motion.md` (rm5 ADR).
+#748), `audio-3.md` (AU-103), `audio-4.md` (AU-148), `cut-by-transcript.md` (TR-12),
+`deepening-8.md` (#774); the ADRs `roadmap-02-ten-phases.md`, phase 3 (rm2 ADR) and
+`roadmap-05-transitions-motion.md` (rm5 ADR).
 
 ## Intent
 Someone with a spoken recording (a screencast, a tutorial, a podcast, a talking-head take) takes
@@ -54,6 +55,8 @@ sections in a video, to be able to clip silent sections". What it must feel like
 - P16 [agent, rm4 ADR] `detect_silence` changes nothing and is not held to the sheet's ranges, only
   to a published ceiling. Its `voice_confidence` runs 0.1 to 0.9, default 0.5, which the sheet
   always uses; a value out of range, or given with `mode: "level"`, is refused by name.
+- P17 [owner asked 2026-12-28, #774] The sheet's count ("23 cuts · removes 00:00:04:12") and the
+  time in its judged-by-level note are written in the project's Timecode.
 
 ## Not wanted
 - N1 [measured, rm4 ADR] An adaptive ("Auto") threshold: it fixed the quiet microphone but cut

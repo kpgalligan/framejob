@@ -3,8 +3,8 @@
 Covers: Bundled graphic templates
 Decision records: `designs/spec/11-decisions/graphics-6.md` (G-44; G-45 (b), (c), (e)),
 `graphics.md` (G-16), `creator-jobs-11b.md` (VR-43, VR-44, VR-47), `creator-jobs-7.md`
-(CU-80..CU-82); `docs/manual-checks.md` (GR-13); `designs/adr/roadmap-10-graphics.md` (the first
-six, which are also the engine's test fixtures)
+(CU-80..CU-82), `deepening-8.md` (#732, #761); `docs/manual-checks.md` (GR-13);
+`designs/adr/roadmap-10-graphics.md` (the first six, which are also the engine's test fixtures)
 
 ## Intent
 Ready-made motion graphics a person inserts, fills in with their own text and colours, and may
@@ -29,9 +29,10 @@ see Open.
   seven at 120, eight at 150, End screen and News ticker at 300, Countdown at 330.
 - P6 [inferred] The project's copy is the person's (X4): it stays as it was when inserted, so a
   later version of Frame Job, or a fix to a template, reaches only inserts made after it.
-- P7 [agent, VR-44] The one exception: Make Vertical Version, in a copy, rewrites an unedited
-  older copy of one of the six with the current template, matched by its text and never its name,
-  and keeps the old text as the module's previous version. In place it only lists the module.
+- P7 [agent, #732] The one exception: Make Vertical Version, in a copy, rewrites an unedited older
+  copy of one of the six (VR-44), or of End screen or Donut chart, with the current template,
+  matched by its text and never its name, and keeps the old text as the module's previous
+  version. In place it only lists the module.
 - P8 [agent, VR-43] Every template sizes itself by the shorter side of the size it draws at, over
   1080, so a tall canvas does not draw it 1.78 times too large (G-44 (a) for the seventeen). A
   square canvas takes the landscape layout.
@@ -52,9 +53,10 @@ see Open.
 - P14 [agent, VR-43] The six keep their own look and are outside P9 to P11: they do not keep to
   the title-safe rectangle, and a left-aligned Lower third enters from beyond the frame's left
   edge.
-- P15 [measured, VR-47] With their default text at 1080 × 1920 the six's visible words sit at
-  least 24 pixels inside the frame, at the first, middle and last frame; moving them to the
-  shorter side left every landscape and square frame byte-identical.
+- P15 [measured, VR-47] With their default text at 1080 × 1920, and at 1080 × 1350 since #732, the
+  six's visible words sit at least 24 pixels inside the frame, at the first, middle and last
+  frame. Moving them to the shorter side left every landscape and square frame byte-identical;
+  Bar chart's have changed since (P26).
 - P16 [inferred] The six end their own way: Lower third fades over its last 15 frames, Title
   card's text over its last 18 leaving the gradient, and Bar chart, Callout, Counter and Kinetic
   type hold to the last frame. Title card also draws in Anton and Bebas Neue, Bar chart's labels
@@ -79,6 +81,13 @@ see Open.
   Keyboard keys exactly, and otherwise writes a new copy under a free name.
 - P24 [agent, GR-13] In all three canvas shapes a template's entrance and outro are smooth and
   its text is readable; that is what the person who plays all 23 is asked to confirm.
+- P25 [agent, #732] The seventeen keep to the title-safe rectangle at 1080 × 1350 (4:5) as well as
+  P9's three shapes, a pixel counting as outside only when it is wholly outside. End screen's
+  column and Donut chart's ring and legend shrink to the safe height in portrait, and at the
+  three older shapes every frame is byte for byte what it was.
+- P26 [agent, #761] Bar chart and Line chart scale to their data however small. Bar chart's
+  figures show as many decimals as the value with the most, up to three, share one size and hold
+  at their value once the bar first reaches its height; Line chart's callout shows up to three.
 
 ## Accepted limits
 - L1 [inferred] Fitting stops at a smallest size for each text, so text far longer than P9's can
@@ -92,6 +101,8 @@ see Open.
   Bar chart, Donut chart, Line chart or Kinetic type; both are changed in the module's code.
 - L4 [inferred] In the three charts an entry that is not a number is dropped, so later values
   pair with earlier labels, and Donut chart's whole-number shares may not add up to 100.
+- L5 [agent, #761] Bar chart's figures shrink together no further than a smallest size (8 units),
+  so a crowded chart's can still run into each other.
 
 ## Not wanted
 - N1 [owner asked 2026-10-29, G-44] A brand's artwork or a platform's own logo in a template:
@@ -122,6 +133,9 @@ see Open.
   its test and the page bound it (the long text of P9, and L1's smallest size).
 - Should the six be brought under the seventeen's rules (title-safe, an accent, a bare last
   frame)? VR-43 changed only their unit and left the rest as it was.
+- #731 changed the size `fitText` answers for letter-spaced text, which Countdown, Gauge, News
+  ticker and Subscribe button fit. A project's existing copy can so draw a long label at another
+  size after an update, though its text stays as inserted (P6); no record names the templates.
 - Whether a template's own parts may cover each other is decided nowhere beyond GR-13's "readable
   text": Gauge's needle crosses its label (#668) and Arrow highlight's label meets its box near
   an edge (#669).
