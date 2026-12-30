@@ -35,8 +35,10 @@ must feel are not recorded; see Open.
   `export` report the size written.
 - P7 [owner 2026-10-05, G-33] A size within a pixel of the canvas's shape fills the frame edge to
   edge instead of being padded, on every movie format, ProRes 4444 included.
-- P8 [owner 2026-10-05, G-33] The footnote names the codec as the core prints it for every row:
-  `H264`, `HEVC_ALPHA`, `PRORES422`.
+- P8 [owner 2026-12-29, #693] The footnote names the format readably, the same way on every row
+  ("HEVC 10-bit · MP4"), short enough for its slot (L6). Decided, not yet built: until #693 lands
+  it prints the core's codec id (`HEVC_10BIT`, `PRORES422`), the owner's answer of 2026-10-05
+  (G-33). The wording of each row's name is not the owner's.
 - P9 [inferred] Size rows are Document size, 4K, 1440p, 1080p and 720p, named by the short edge
   with the long edge following the canvas's shape; a row repeating earlier numbers is hidden.
   Custom… takes 16–8192 pixels each way. A movie may be scaled up; any other shape is letterboxed
@@ -115,6 +117,8 @@ must feel are not recorded; see Open.
 ## Accepted limits
 - L1 [agent, G-17] A read that never returns (a volume that stops answering) is not woken: the
   export never completes and the queue stalls behind it. "Revisit only if one is observed."
+  One was, on another cause: a clip that starts on an open-GOP file's leading picture (#714),
+  to be cured at import (the Media import brief's P26), not by a bound on the read.
 - L2 [measured, #337] With Keep pitch on, a read that ends short is made up with silence at the
   end, up to about 25 ms.
 - L3 [agent, #531] A crash or forced quit during the write leaves a hidden `.framejob-export-*`

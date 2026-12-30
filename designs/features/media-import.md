@@ -84,6 +84,21 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   drawn again when that setting changes.
 - P25 [agent, #792] Unused only's tooltip says "nest": "Show only files no clip uses. A file used
   inside a nest counts as used."
+- P26 [owner 2026-12-29, #714] An HEVC file with an open GOP whose keyframes are mislabelled
+  gets a rewrapped copy of Frame Job's own at import, as a WebM does, so a clip that starts on a
+  leading picture draws its picture, plays and exports. Decided, not yet built; the design is
+  `designs/open-gop-copy.md`, and no work starts until the owner says. Until it lands such a
+  clip's first frame is drawn empty and its movie export never finishes.
+- P27 [owner 2026-12-29, #714] A project that already holds such a file is left alone when it
+  opens; Relink… to the same file makes the copy. (Not yet built.)
+- P28 [owner 2026-12-29, #714] Footage on another disk is copied whole onto the boot disk, with
+  the progress window, Cancel and a refusal when there is no room. (Not yet built.)
+- P29 [owner 2026-12-29, #714] When the copy cannot be made, the import is refused in a sentence;
+  the file is not imported as it is. (Not yet built.)
+- P30 [owner 2026-12-29, #714] Nothing new is said at import beyond the existing tooltip. (Not
+  yet built.)
+- P31 [owner 2026-12-29, #714] An H.264 file with an open GOP joins under the same rule if the
+  design's spike shows it fails the same way. (Not yet built.)
 
 ## Accepted limits
 - L1 [agent, #63] A relink does not re-check the overlap rule: a shortened clip may hold a
