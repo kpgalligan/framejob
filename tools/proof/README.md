@@ -1959,9 +1959,9 @@ typecheck` reads nothing in `agent` since SA4). `fmt`,
 `tools/licenses` (the acknowledgements' generator and its vendored texts, spec
 §11 PUB-10; a `*.md` there does not count), `project.yml`, `VERSION`,
 `docs/graphics-api.md`, `docs/graphics-api.d.ts` and
-`tools/proof/dist_check.py`. A `*.md` counts only under `designs/spec/` and
-`docs/`, and as the root `README.md`, which the spelling scan reads (#556)
-(for `test`), and as `docs/graphics-api.md` (for `app`); `.secrets/`
+`tools/proof/dist_check.py`. A `*.md` counts only under `designs/spec/`,
+`designs/features/` and `docs/`, and as the root `README.md`, which the
+spelling scan reads (#556) (for `test`), and as `docs/graphics-api.md` (for `app`); `.secrets/`
 is never read. A step is skipped when its hash equals its last pass. The
 hash is taken before the step and again after it (the tree re-read and the
 fingerprint re-run), and the pass is stamped only when the two are equal;
@@ -1984,8 +1984,8 @@ give identical hashes and every step is stamped; M1–M8 one file of each
 input class moves exactly its steps' hashes (an app source, the bridging
 header folder, the C header, the helper; a crate's source and `Cargo.toml`;
 `project.yml`, `VERSION`, a shader, the graphics reference, dist_check, a
-proof, a spec file, `docs/manual-checks.md`, and the root `README.md`, which
-moves names and test (#556); `archive/` moves none, and `tools/proof/README.md`,
+proof, a spec file, a file in `designs/features/`, `docs/manual-checks.md`, and
+the root `README.md`, which moves names and test (#556); `archive/` moves none, and `tools/proof/README.md`,
 a `CLAUDE.md` and an ADR move names alone; `gate.py` and the `Makefile` move all;
 M8 `tools/codecs/build_codecs.py` moves names, typecheck, test and app, and
 `tools/licenses/acknowledgements.py` names, test and app); H2
@@ -31550,6 +31550,30 @@ python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M20
 A new menu file is picked up by its name (`AppDelegate+*Menu*.swift`); a new tool by its catalog
 file (`AgentCatalog*.swift`). The screenshots' own rule is `docs/site/scripts/import-screens.mjs`,
 which refuses a capture that shows a local path.
+
+## The feature map and its briefs (`feature_map_proof.py`)
+
+`designs/features/` against the tree, with no app, no build, no network and no node, so it runs in
+`make test`. The folder's `README.md` is the rule and this is its check. M1 `MAP.md` parses: its
+headings, its tiers, each entry's one-line lists. M2 every page in the site's `features.json`, M3
+every product tool and M4 every menu item is in exactly one entry, and no entry names one that does
+not exist (the tools and menu items are `docs_site_proof.py`'s own two readers). M5 every file in
+`designs/spec/11-decisions/` is named, its number dropped, by a `decisions:` line or under "Decision
+series with no feature", as a whole word: `audio-sync` does not name `audio`. B1 a brief's
+`Covers:` line names entries of the map, none covered twice. B2 its sections are the format's, in
+order, with Intent, Promises and Open there. B3 every promise, limit, "Not wanted" and "Deferred"
+line has its section's letter, a number used once and exactly one well-formed tag.
+
+```sh
+python3 tools/proof/feature_map_proof.py                     # the tree (make test); writes nothing
+python3 tools/proof/feature_map_proof.py --selftest          # CONTROL + 25 cases
+```
+
+The selftest works on copies in `tools/proof/work/feature_map/`, removed at the end; each case is one
+edit that must fail exactly its own row, in a message naming what was edited. The edits find their
+place by kind, so a change to the map or a brief does not break them. A new page, tool or menu item
+fails M2, M3 or M4 until it is in an entry. The proof does not check that an ID, issue or ADR a
+brief cites exists, or that every entry has a brief.
 
 ## What the Assistant asks and promises (`docs_bugs_c1_proof.py`)
 

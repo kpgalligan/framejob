@@ -72,6 +72,9 @@ codecs:
 # `mutant_anchors.py` (#554) reads every proof's mutant table without importing the proof
 # and counts each anchor in the file it names, exactly once; `--selftest` is the reader
 # over synthetic proofs in scratch trees. No app, no build.
+# `feature_map_proof.py` is designs/features against the tree: every docs page, product tool and
+# menu item in exactly one MAP.md entry, every §11 decision file named there, and each brief as
+# the folder's README.md has it; `--selftest` is the same over scratch copies. No app, no node.
 # `tools/demo-video/selftest.py` (road map "feature-videos" FV0, spec §11 FV-34) is the
 # feature-video pipeline's pure rows: no app, no ffmpeg, nothing outside a scratch folder.
 # `agent_test.py --selftest` (road map "swift-helper" SA1, spec §11 SA-12) is the suite's
@@ -110,6 +113,8 @@ test: rust codecs
 	python3 tools/proof/name_residue.py
 	python3 tools/proof/docs_site_proof.py --selftest
 	python3 tools/proof/docs_site_proof.py
+	python3 tools/proof/feature_map_proof.py --selftest
+	python3 tools/proof/feature_map_proof.py
 	python3 tools/proof/ai_docs_r2c_proof.py --only T1,T2,T3
 	python3 tools/proof/mutant_anchors.py --selftest
 	python3 tools/proof/mutant_anchors.py

@@ -1,0 +1,671 @@
+# Feature map (proposed, not yet approved by the owner)
+
+What Frame Job's features ARE, one level above the documentation site's listing: the unit a product
+decision belongs to. Each entry would get one brief in this folder (`speed-ramps.md`,
+`remove-silences.md` and `captions.md` are the samples). Names, boundaries and tiers are the owner's
+to change.
+
+How it was derived: the site's 354 pages, the app's menu items, the 126 agent tools and spec §11's
+decision series, clustered by what a person would name in a sentence and by how the decisions were
+made. Every page, menu item and tool is assigned to exactly one entry.
+
+Tiers: **headline** (a reason someone picks Frame Job; full brief, the owner's intent first),
+**standard** (a named feature; a shorter brief), **foundation** (behaviour every editor has, where
+the decisions are rules more than choices; one thin brief).
+
+`decisions:` names the §11 series or file and the ADR; a series shared by several entries (AU, CU,
+CO, the `deepening` issue series) is split entry by entry when the brief is written.
+
+## Principles (cross-cutting; each needs the owner's confirmation)
+
+Rules no single feature owns. A fix in any feature can break one, so they get their own record.
+
+- X1 **Refused, never repaired.** An edit that cannot be made is refused in a sentence naming what
+  is in the way; nothing is half-done or silently adjusted. [spec §5.5; owner 2026-11-12, #427]
+- X2 **One command, one undo step**, named after the command; an edit that changes nothing makes
+  no step. [spec §5.5]
+- X3 **Everything a person can do, an agent can do**, through a tool that mirrors the UI path; a
+  tool call never puts up a question. [spec §7.9; MC]
+- X4 **Results are ordinary project content.** Captions are text clips, a ramp is Speed actions,
+  Auto Zoom makes ordinary actions: whatever a command makes can be edited by hand after. [W, SR-1, CU]
+- X5 **Nothing leaves the Mac unless the person chose it**, with the price in front of them; the
+  Assistant cannot start a paid upload. [R6, AI]
+- X6 **AI features run on the person's own keys**; no account. Prepaid credits were raised and put
+  on hold. [owner 2026-11-01, CJ-3; the hold is in session notes only]
+- X7 **On the Mac first**, a cloud service only where the Mac cannot do the job. [R6, TR-1]
+- X8 **Media stays where it is** (by reference) until Consolidate; Frame Job itself never needs
+  ffmpeg. [foundations]
+- X9 **Everything lands on the project's frame grid.** [foundations, deepening]
+- X10 **A sheet follows an edit an agent makes under it.** [#832, asked for by the owner 2026-12-28]
+- X11 **Precision is kept unless there is a serious reason not to.** [session notes only]
+- X12 **Memory limits are a share of the Mac's memory**, never a fixed cap. [session notes; G-37, CX]
+- X13 **No telemetry**; a crash report is asked for each time. [session notes only]
+- X14 **Locked tracks are never changed**, and a command works on the timeline that is open (a nest
+  when one is open). [foundations, deepening]
+
+## Projects and media
+
+### Projects, saving and undo · foundation
+Start, open, save, revert and close a project; the Welcome window; the `.framejob` package; undo.
+- pages: projects/start-a-project, projects/welcome-window, projects/open-a-project, projects/save-and-revert, projects/document-tab, getting-started/undo-and-saving, reference/framejob-package
+- tools: new_project, open_project, save_project, close_project, undo, redo
+- menus: New Project, Open…, Save, Save As…, Revert to Saved, Close, Rename…, Undo, Redo
+- decisions: foundations, deepening; ADR roadmap-01, roadmap-02
+
+### New Project from Range · standard
+Turn a stretch of one project into a project of its own.
+- pages: projects/new-project-from-range
+- tools: new_project_from_range
+- menus: New Project from Range…
+- decisions: CJ (creator-jobs)
+
+### Canvas settings · foundation
+The project's size, frame rate, background and timecode.
+- pages: projects/canvas-size, projects/frame-rate, projects/background-and-timecode, canvas/the-canvas
+- tools: set_canvas
+- decisions: foundations, deepening
+
+### Media import and the Media tab · foundation
+Bring files in, see them, remove and relink them; still images as clips.
+- pages: projects/import-media, projects/media-tab, projects/remove-media, projects/relink-media, text-and-shapes/image-clips
+- tools: import_media, add_media, remove_media, relink_media
+- menus: Add Media…, Image…
+- decisions: foundations, deepening, precision-2 (deep stills)
+
+### WebM, Matroska and ffmpeg conversion · standard
+Read WebM and Matroska directly, and convert what macOS cannot read with the person's own ffmpeg.
+- pages: projects/webm-and-matroska, projects/ffmpeg-conversion
+- decisions: deepening (#233, #227), codec-export
+
+### Consolidate Media · standard
+Copy a project's media into its package so it can move to another Mac.
+- pages: projects/consolidate-media
+- tools: consolidate_media
+- menus: Consolidate Media…
+- decisions: deepening
+
+### On-device media analysis · standard
+What Frame Job works out about a file on the Mac (speech, shots, faces, sound events), kept per file.
+- pages: projects/media-analysis
+- tools: get_media_analysis
+- decisions: CJ-20 on (creator-jobs-1b), FC
+
+## Timeline and editing
+
+### Tracks · foundation
+Add, name, reorder, hide, lock and size tracks.
+- pages: timeline/tracks, timeline/manage-tracks, timeline/hide-and-lock-tracks, timeline/track-height
+- tools: add_track, remove_track, move_track, set_track, remove_empty_tracks
+- menus: New Track, Remove Track, Remove Empty Tracks, Lock Track, Hide Video, Timeline Track Height
+- decisions: foundations, chrome-inspector-keys
+
+### Timeline, playhead and selection · foundation
+Read clips on the timeline, move around it, zoom it, select, snap, and set the in/out range.
+- pages: timeline/reading-a-clip, timeline/ruler-and-playhead, timeline/move-the-playhead, timeline/zoom-and-scroll, timeline/selecting-clips, timeline/snapping, timeline/in-out-range, timeline/names-and-labels
+- tools: set_playhead, set_range, set_selection, set_clip
+- menus: Select All, Select All on Track, Select After Playhead, Snapping, Set In, Set Out, Clear Range, Fit Timeline, Zoom In, Zoom Out, Zoom to Fit, Label
+- decisions: foundations, chrome-inspector-keys
+
+### Playback and the preview · foundation
+Play, shuttle, loop and scrub; the preview, its quality and the separate Preview Window.
+- pages: timeline/playback, timeline/loop, timeline/preview, timeline/preview-quality, timeline/preview-window, audio/scrub-audio, canvas/zoom-and-pan
+- menus: Preview Quality, Preview Window, Preview
+- decisions: foundations, deepening, audio (scrub)
+
+### Markers · standard
+Mark moments on the timeline, jump between them, and carry them into an export as chapters.
+- pages: timeline/markers, export/chapters
+- tools: add_marker, set_marker, remove_marker
+- menus: Add Marker, Next Marker, Previous Marker
+- decisions: deepening
+
+### Core timeline edits · foundation
+Add, insert, overwrite, move, nudge, trim, slip, roll, split, delete, lift, close gaps and duplicate.
+- pages: editing/how-edits-work, editing/add-clips, editing/insert-and-overwrite, editing/move-clips, editing/nudge-clips, editing/trimming, editing/timing-section, editing/slip-and-roll, editing/splitting, editing/delete-clips, editing/close-gaps, editing/duplicate-clips, editing/enable-picture-and-sound, getting-started/refused-edits
+- tools: add_clip, insert_clip, overwrite_clip, move_clip, trim_start, trim_end, slip, roll, split, delete, ripple_delete, ripple_delete_range, lift_range, close_gap, insert_time, duplicate, set_enabled
+- menus: Insert at Playhead, Overwrite at Playhead, Split, Delete, Ripple Delete, Close Gap, Duplicate, Trim Start to Playhead, Trim End to Playhead
+- decisions: foundations, deepening; ADR roadmap-02, roadmap-07
+
+### Copy, paste and Paste Attributes · standard
+Copy clips between places and projects, and paste one clip's settings onto others.
+- pages: editing/copy-and-paste, editing/paste-attributes
+- tools: paste, paste_attributes
+- menus: Copy, Cut, Paste, Paste Attributes
+- decisions: deepening
+
+### Split at Shot Changes · standard
+Cut a clip wherever its picture changes shot.
+- pages: editing/split-at-shot-changes
+- tools: split_at_shots
+- menus: Split at Shot Changes
+- decisions: CJ (creator-jobs)
+
+### Nests · standard
+Fold clips into one clip with a timeline of its own, open it, and share or separate its copies.
+- pages: editing/nests, editing/inside-a-nest, editing/nest-copies, mcp/nests
+- tools: nest, unnest, set_scope
+- menus: Nest, Un-nest, Open Nest, Close Nest
+- decisions: foundations, deepening; ADR roadmap-02
+
+## Canvas and layers
+
+### Picture layout on the canvas · foundation
+Select, move, scale, rotate and crop a picture; opacity, corner radius, snapping and safe areas.
+- pages: canvas/select-on-canvas, canvas/move-scale-rotate, canvas/canvas-snapping, canvas/safe-areas, canvas/crop, canvas/picture-tab, canvas/transform, canvas/corner-radius
+- tools: set_video
+- menus: Safe Areas
+- decisions: foundations, deepening, chrome-inspector-keys
+
+### Blend modes · standard
+How a picture mixes with what is behind it.
+- pages: canvas/blend-modes
+- decisions: no series of its own found (mentions in mattes, creator-jobs-9b)
+
+### Backgrounds · standard
+Put a colour, a picture or a blurred copy behind a clip that does not fill the canvas.
+- pages: canvas/backgrounds
+- tools: add_background, add_blurred_background
+- menus: Add Background, Add Blurred Background, Solid Color
+- decisions: deepening
+
+### Matte tracks · standard
+A track that cuts the shape of the track behind it.
+- pages: canvas/matte-tracks, canvas/mattes-in-nests
+- menus: Matte
+- decisions: MT (mattes); ADR mattes
+
+### Film in 3D · headline
+Film any picture as a card in 3D space, with a camera that moves, depth of field, light and bloom.
+- pages: canvas/film-in-3d
+- tools: add_camera_action
+- menus: Film in 3D, Aim 3D Camera
+- decisions: ST (stage-3d); ADR stage-3d
+
+## Text and shapes
+
+### Text clips · standard
+Titles and labels: font, style, outline, backdrop, box, presets, reveals, and editing on the canvas.
+- pages: text-and-shapes/text-clips, text-and-shapes/text-style, text-and-shapes/edit-text-on-canvas, text-and-shapes/text-presets, text-and-shapes/text-outline-and-backdrop, text-and-shapes/text-box, text-and-shapes/text-reveal, text-and-shapes/fonts
+- tools: add_text_clip, set_text
+- decisions: foundations, deepening, chrome-inspector-keys; ADR roadmap-02
+
+### Shape clips · standard
+Rectangles, ellipses, lines and arrows, with fills, strokes and gradients.
+- pages: text-and-shapes/shape-clips, text-and-shapes/shape-settings, text-and-shapes/lines-and-arrows, text-and-shapes/gradients
+- tools: add_shape_clip, set_shape
+- decisions: deepening, precision
+
+## Effects
+
+### Chroma Key · standard
+Remove a green or blue screen.
+- pages: effects/chroma-key
+- decisions: deepening
+
+### Remove Background · headline
+Cut a person out of ordinary video with no green screen.
+- pages: effects/remove-background
+- tools: analyze_cutout
+- menus: Remove Background
+- decisions: CO (creator-jobs-3 … -5); #439
+
+### Text Behind Subject · standard
+Put a title behind the person in the shot.
+- pages: effects/text-behind-subject
+- tools: text_behind_subject
+- menus: Text Behind Subject
+- decisions: CO
+
+### Shadow and reflection · standard
+A drop shadow or a mirrored reflection under a picture.
+- pages: effects/shadow, effects/reflection
+- decisions: deepening
+
+### Filters · standard
+Blur, sharpen and the other picture filters.
+- pages: effects/filters
+- decisions: deepening; ADR effects-survey
+
+### Spotlight and Obscure · standard
+Draw the eye to a region, or blur or pixelate one.
+- pages: effects/spotlight, effects/obscure
+- decisions: deepening-6, deepening-7 (#827)
+
+### Hide While Silent · standard
+Show a picture only while its sound is speaking.
+- pages: effects/hide-while-silent
+- decisions: creator-jobs-8b
+
+## Motion
+
+### Actions · headline
+Animate almost any setting over a stretch of a clip, as a band on the clip's action lane.
+- pages: motion/actions, motion/what-can-animate, motion/add-an-action, motion/select-an-action, motion/edit-an-action, motion/change-an-action, motion/action-lane, motion/how-edits-move-actions
+- tools: add_action, set_action, set_action_end, remove_action
+- menus: Add Action
+- decisions: effects-motion, CI (chrome-inspector-keys); ADR roadmap-05, roadmap-09
+
+### Zoom to Region · standard
+Zoom the picture into a chosen region and back.
+- pages: motion/zoom-to-region
+- tools: add_zoom_action
+- menus: Zoom
+- decisions: no series of its own found (mentions in stage-3d, deepening-7)
+
+### Motion presets · standard
+Ready-made entrances, exits and moves.
+- pages: motion/motion-presets, motion/entrances-and-exits, motion/during-presets
+- menus: Motion
+- decisions: effects-motion, deepening
+
+### Motion blur · standard
+Blur that follows a picture's movement.
+- pages: motion/motion-blur
+- decisions: CU (creator-jobs-8, -9b)
+
+### Transitions · standard
+Dissolves, wipes and the other transitions between two clips.
+- pages: motion/transitions, motion/transition-styles, motion/add-a-transition, motion/transition-settings
+- tools: add_transition, set_transition, set_transition_duration, set_transition_style
+- menus: Transition
+- decisions: R5 (effects-motion); ADR roadmap-05
+
+## Speed
+
+### Clip speed · standard
+Play a clip faster or slower, fit it to a length, stretch it, and keep or drop its pitch.
+- pages: speed/overview, speed/change-speed, speed/fit-to-duration, speed/speed-section, speed/rate-stretch, speed/keep-pitch, speed/sound-at-high-speed
+- tools: set_speed, rate_stretch
+- menus: Speed…
+- decisions: deepening-2 (#190), SY-41
+
+### Speed ramps · headline
+A clip's rate changes over time while the clip keeps its place.
+- pages: speed/speed-ramps, speed/make-a-ramp, speed/build-a-ramp, speed/edit-a-ramped-clip, speed/ramp-audio, speed/captions-and-speed
+- tools: add_speed_ramp
+- menus: Speed Ramp…
+- decisions: SR (speed-ramps); ADR speed-ramps
+
+### Retime Range · standard
+Speed up or slow down one stretch of the timeline.
+- pages: speed/retime-range
+- tools: retime_range
+- menus: Retime Range…
+- decisions: CU-90
+
+### Reverse · standard
+Play a clip backwards.
+- pages: speed/reverse
+- tools: set_reversed
+- decisions: deepening, precision-2
+
+### Freeze frame · standard
+Hold one frame as a still.
+- pages: speed/freeze-frame
+- tools: freeze_frame
+- menus: Freeze Frame
+- decisions: deepening
+
+## Audio
+
+### Clip volume, fades and pan · foundation
+A clip's volume and volume line, fades, crossfades, pan, channels, and animating sound.
+- pages: audio/how-audio-works, audio/sound-tab, audio/volume, audio/volume-line, audio/animate-sound, audio/fades, audio/crossfades, audio/pan-and-mono, audio/channels
+- tools: set_audio
+- menus: Mute Audio
+- decisions: AU (audio); ADR audio
+
+### Normalize and loudness · headline
+Bring a clip or an export to a target loudness, and read loudness live.
+- pages: audio/normalize, audio/level-meter, audio/loudness-meter, export/loudness
+- tools: normalize_clip
+- menus: Normalize, Loudness Meter
+- decisions: AU; ADR audio
+
+### Enhance Voice · headline
+One command that makes a spoken recording sound finished.
+- pages: audio/enhance-voice
+- tools: enhance_voice
+- menus: Enhance Voice, Voice
+- decisions: AU; ADR audio
+
+### Voice Isolation and noise reduction · standard
+Separate a voice from the room and the noise behind it.
+- pages: audio/voice-isolation, audio/noise-reduction
+- decisions: AU-50 on
+
+### The clip's sound chain · standard
+Hum removal, gate, de-esser, EQ, leveler, compressor and limiter, in one fixed order.
+- pages: audio/hum-removal, audio/gate, audio/de-esser, audio/eq, audio/leveler, audio/compressor, audio/limiter
+- decisions: AU
+
+### Voice effects · standard
+Telephone, radio and the other voice treatments.
+- pages: audio/voice-effects
+- decisions: AU (#123)
+
+### Match Audio · standard
+Make one clip sound like another.
+- pages: audio/match-audio
+- tools: match_audio
+- menus: Match Audio…
+- decisions: AU-128
+
+### Ducking · standard
+Lower music under speech, by level or by the speech itself.
+- pages: audio/ducking, audio/duck-by-speech
+- tools: set_media_speech
+- decisions: AU-110 on (audio-4)
+
+### Detached audio and J- and L-cuts · standard
+Separate a clip's sound from its picture, rejoin them, and let one lead the other across a cut.
+- pages: audio/detach-and-attach, audio/j-and-l-cuts
+- tools: detach_audio, attach_audio
+- menus: Detach Audio, Attach Audio
+- decisions: AU
+
+### Track mixing and stems · standard
+Mute, solo, volume, pan, compressor and limiter per track, and tracks exported as separate files.
+- pages: audio/mute-and-solo, audio/track-volume-and-pan, audio/track-dynamics, export/stems
+- menus: Solo, Mix…
+- decisions: AU
+
+### Synchronize Audio · headline
+Line up separately recorded sound and cameras by what they heard.
+- pages: audio/synchronize-audio, audio/weak-sync-matches
+- tools: sync_audio
+- menus: Synchronize Audio
+- decisions: SY (audio-sync); ADR audio-sync
+
+## Clean-up and transcript
+
+### Clean-up cuts · foundation
+How a command that removes many stretches at once cuts, ripples and is undone.
+- pages: cleanup/how-cleanup-cuts-work
+- tools: ripple_delete_ranges
+- decisions: TR-12, deepening (#427, #601)
+
+### Remove Silences · headline
+Take the dead air out of a spoken recording in one pass.
+- pages: cleanup/remove-silences, cleanup/voice-or-level
+- tools: detect_silence
+- menus: Remove Silences…
+- decisions: silence; ADR roadmap-04
+
+### Remove Filler Words · headline
+Cut the ums and uhs, and with the Assistant the false starts.
+- pages: cleanup/remove-filler-words, cleanup/filler-transcripts, cleanup/false-starts
+- tools: detect_fillers, transcribe_for_fillers
+- menus: Remove Filler Words…
+- decisions: TR (cut-by-transcript); ADR cut-by-transcript
+
+### Edit by transcript · headline
+Read a recording as text, find in it, and cut by deleting words or shortening pauses.
+- pages: captions/transcript-tab, captions/transcript-words, captions/follow-the-transcript, captions/find-in-the-transcript, captions/delete-words, captions/shorten-pauses, captions/transcript-keys
+- tools: get_transcript, get_timeline_transcript
+- menus: Transcript, Find…
+- decisions: TX (creator-jobs)
+
+## Captions
+
+### Generate Captions and subtitles · headline
+Turn speech into captions on the Mac, as ordinary text clips burned into the picture.
+- pages: captions/how-captions-work, captions/generate-captions, captions/what-can-be-transcribed, captions/on-device-transcription, captions/subtitles, captions/edit-captions
+- tools: transcribe
+- menus: Generate Captions…
+- decisions: deepening, W; ADR roadmap-02, roadmap-08
+
+### Cloud transcription with AssemblyAI · headline
+Better words, speakers and fillers from a cloud service on the person's own key.
+- pages: captions/assemblyai-transcription, captions/assemblyai-privacy, captions/assemblyai-key
+- decisions: R6 (cloud-captions); ADR roadmap-06
+
+### Word captions · headline
+Large word-by-word captions for shorts, in five styles, re-laid for a new canvas.
+- pages: captions/word-caption-styles, captions/word-caption-looks, captions/restyle-captions, captions/re-lay-captions
+- tools: relay_captions
+- menus: Re-lay Captions for This Canvas
+- decisions: W (word-captions), VR-45; ADR roadmap-08
+
+### Import and export captions · standard
+Read and write SubRip and WebVTT files.
+- pages: captions/import-captions, captions/export-captions
+- tools: import_captions, export_captions
+- menus: Import Captions…, Export Captions…
+- decisions: foundations, deepening
+
+## Colour
+
+### Grading · headline
+Light, colour, wheels and curves on a clip, animated, copied, and compared with the ungraded picture.
+- pages: color/color-tab, color/light, color/color-section, color/wheels, color/curves, color/hue-curves, color/animate-a-grade, color/copy-a-grade, color/show-ungraded
+- menus: Show Ungraded
+- decisions: GR (grading … grading-4); ADR grading, grading-2, grading-4
+
+### Looks and LUTs · standard
+Built-in looks and the person's own `.cube` files.
+- pages: color/looks, color/luts
+- menus: Look
+- decisions: GR
+
+### Adjustment clips · standard
+A clip that grades everything under it.
+- pages: color/adjustment-clips
+- tools: add_adjustment_clip
+- menus: Adjustment Clip
+- decisions: GR
+
+### Qualifiers · standard
+Grade only a chosen colour range, picked from the canvas.
+- pages: color/qualifiers, color/pick-from-canvas, color/show-selection
+- menus: Show Selection
+- decisions: GR-10 on (grading-2, grading-4)
+
+### Scopes · standard
+Waveform, parade, vectorscope and histogram, in SDR and HDR.
+- pages: color/scopes, color/waveform-and-parade, color/vectorscope, color/histogram, hdr/hdr-scopes
+- menus: Scopes
+- decisions: GR-10, GR-24, HD
+
+## HDR and colour management
+
+### Source colour and camera log · standard
+Read each file's colour honestly: HDR sources, camera log, and log from the person's own LUT.
+- pages: hdr/how-sources-are-read, hdr/camera-log, hdr/log-luts, hdr/hdr10-peak
+- tools: set_media_color
+- decisions: GR-15 on (grading-3), HD; ADR grading-3, hdr
+
+### HDR projects · headline
+Edit and deliver in HDR (HLG, HDR10) with an SDR version, and choose how layers blend.
+- pages: hdr/dynamic-range, hdr/show-sdr-version, hdr/blending, hdr/export-hdr
+- menus: Show SDR Version
+- decisions: HD (hdr); ADR hdr
+
+### Precision and bit depth · foundation
+The picture is worked at 16-bit float and delivered at 10 bits where the format allows.
+- pages: hdr/precision, export/bit-depth
+- decisions: PR (precision); ADR precision, precision-2
+
+## Graphics
+
+### Motion graphics · headline
+Animated graphics as clips: insert one, set its properties, animate them, manage them in a project.
+- pages: graphics/what-is-a-graphic, graphics/insert-a-graphic, graphics/graphic-tab, graphics/properties, graphics/size-and-timing, graphics/animate-properties, graphics/copy-properties, graphics/manage-graphics, graphics/video-inside-a-graphic, graphics/graphics-in-exports, graphics/vertical-graphics, graphics/playback-and-memory
+- tools: add_graphic_clip, insert_graphic, set_graphic, list_graphics, delete_graphic, rename_graphic, restore_graphic, render_graphic
+- menus: Graphic…, Paste Graphic Properties
+- decisions: G (graphics); ADR roadmap-10
+
+### Bundled graphic templates · standard
+The graphics that ship in the app.
+- pages: graphics/templates
+- decisions: G-44
+
+### Share a graphic · standard
+Send a graphic to someone as a file or a link.
+- pages: graphics/share-a-graphic
+- tools: export_graphic, import_graphic
+- decisions: G-46, G-47, G-49
+
+### Graphic modules · headline
+Write a graphic in JavaScript, by hand or with an agent, with its own fonts and pictures.
+- pages: graphics/edit-a-module, graphics/write-a-module, graphics/module-api, graphics/fonts-and-pictures, graphics/agents-and-graphics
+- tools: write_graphic, get_graphic, graphic_reference, import_graphic_font, import_graphic_asset
+- menus: Graphics Reference, Add Font to Graphics…, Add Image to Graphics…
+- decisions: G; ADR roadmap-10
+
+## Framing and multicam
+
+### Follow Subject · headline
+Keep a person in frame as they move, and see who Frame Job found in the picture.
+- pages: framing/what-is-found, framing/show-subjects, framing/follow-subject, framing/reframe-clip
+- tools: reframe_clip
+- menus: Follow Subject…, Show Subjects
+- decisions: VR (creator-jobs)
+
+### Make Vertical Version · headline
+Make a vertical cut of a project, reframed on the speaker, with captions and graphics re-laid.
+- pages: framing/make-vertical-version, framing/vertical-what-changes, framing/follow-speaker
+- tools: make_vertical_version
+- menus: Make Vertical Version…
+- decisions: VR (creator-jobs-10 … -13)
+
+### Camera layouts · standard
+Arrange a camera and a screen side by side, stacked or picture in picture, and switch between them.
+- pages: framing/camera-layouts, framing/layout-section
+- tools: switch_layout
+- menus: Camera Layout
+- decisions: CO (creator-jobs-8b, -12)
+
+### Switch by Speaker · headline
+Cut between cameras by who is talking.
+- pages: multicam/set-up, multicam/switch-by-speaker, multicam/switch-settings, multicam/one-microphone
+- tools: switch_by_speaker
+- menus: Switch by Speaker…
+- decisions: SW (creator-jobs)
+
+### Switch Angle · standard
+Change which camera shows for a stretch, by hand.
+- pages: multicam/switch-angle, multicam/copy-pieces
+- tools: switch_angle, copy_pieces
+- menus: Switch Angle, No Covering Angle
+- decisions: SW
+
+## Recording
+
+### Screen recording · headline
+Record a display or a window with system sound and a microphone, and land it on the timeline.
+- pages: recording/recorder-panel, recording/record-a-display, recording/record-a-window, recording/voice-overs, recording/system-audio-and-microphone, recording/pause-and-stop, recording/menu-bar-item, recording/where-it-lands, recording/when-it-lands, recording/files-and-formats, recording/permissions, recording/when-a-recording-stops, mcp/record-screen
+- tools: record_screen
+- menus: New Recording…, Pause Recording
+- decisions: recording; ADR roadmap-03
+
+### Camera recording · standard
+Record a camera alone or beside the screen.
+- pages: recording/record-a-camera, recording/camera-beside-the-screen
+- decisions: CAM (camera-recording); ADR camera-recording
+
+### The recorded cursor · standard
+The cursor is recorded as data, so it can be restyled, smoothed or hidden after.
+- pages: recording/cursor, recording/cursor-settings, recording/cursor-files
+- tools: set_media_cursor, get_cursor_events
+- decisions: CU-1 on (recording, creator-jobs-2)
+
+### Auto Zoom · headline
+Zoom into where the clicks happened.
+- pages: recording/auto-zoom
+- tools: auto_zoom
+- menus: Auto Zoom…
+- decisions: CU (CU-76, CU-140)
+
+### Shortcut overlays · standard
+Show the keys that were pressed.
+- pages: recording/record-shortcuts, recording/shortcut-overlays
+- tools: add_shortcut_overlays
+- menus: Add Shortcut Overlays
+- decisions: CU
+
+### Speed Up Typing · standard
+Fast-forward through the typing in a screen recording.
+- pages: recording/speed-up-typing
+- tools: speed_up_typing
+- menus: Speed Up Typing…
+- decisions: CU-93 (creator-jobs-7b)
+
+## Export
+
+### Export · headline
+Deliver a movie or a sound file: format, size, rate, quality, range, presets, progress and report.
+- pages: export/export-sheet, export/formats, export/h264-and-hevc, export/prores, export/audio-only, export/size, export/frame-rate, export/quality, export/range, export/burn-in-timecode, export/presets, export/progress-and-report, export/what-an-export-includes
+- menus: Export…
+- decisions: foundations, deepening, AU (the master); ADR roadmap-02
+
+### AV1 and VP9 export · standard
+The open codecs, in MP4 and WebM.
+- pages: export/av1-and-vp9, export/encoder-speed
+- decisions: CX (codec-export); ADR codec-export
+
+### Transparent and animated exports · standard
+Movies with transparency, animated GIF and PNG.
+- pages: export/transparency, export/gif-and-apng
+- decisions: deepening, CX-16 on, precision
+
+### The Export Queue · standard
+Exports run in a queue while editing goes on; an agent starts one and asks after it.
+- pages: export/export-queue, mcp/export
+- tools: export, export_status, cancel_export
+- menus: Export Queue
+- decisions: deepening-4 (#326)
+
+### Save Frame · standard
+Save the frame under the playhead as a picture.
+- pages: export/save-frame
+- menus: Save Frame…
+- decisions: deepening, precision
+
+## Assistant and agents
+
+### The Assistant · headline
+Ask for an edit in words, inside the editor, on the person's own Anthropic key.
+- pages: assistant/set-up, assistant/chat, assistant/conversation, assistant/what-it-can-do, assistant/what-it-will-not-do, assistant/stop-a-turn, assistant/context-and-compaction, assistant/privacy, getting-started/ai-and-your-keys
+- menus: Assistant
+- decisions: AI (assistant), SA (swift-helper), CJ-3; ADR roadmap-12, swift-helper
+
+### Assistant cost and spend · standard
+What a conversation costs, shown as it is spent.
+- pages: assistant/cost
+- decisions: P (pricing); ADR roadmap-13
+
+### Agent access · headline
+Any agent can drive Frame Job: read the project, make every edit, and check the picture.
+- pages: mcp/overview, mcp/connect-a-client, mcp/helper-and-socket, mcp/tool-calls, mcp/units-and-ids, mcp/patches, mcp/what-a-call-answers, mcp/typical-session, mcp/get-project, mcp/render-frame, mcp/tools
+- tools: get_project, render_frame
+- decisions: MC (agent-connection), deepening (the gate, the op table); ADR roadmap-07, roadmap-14
+
+## The app
+
+### The editor window, inspector and keys · foundation
+The window's layout, the inspector and its fields, the menus, keys and typing.
+- pages: getting-started/editor-window, getting-started/inspector, getting-started/inspector-fields, getting-started/keys-and-typing
+- menus: File, Edit, Insert, Clip, Track, Mark, View, Window, Help, Frame Job, Hide Inspector, None, Clear Menu, Minimize, Bring All to Front, Hide Frame Job, Hide Others, Show All, Quit Frame Job, About Frame Job, Settings…, Frame Job Help
+- decisions: SH, CI, K (chrome-inspector-keys); ADR roadmap-09
+
+### Install and updates · foundation
+What Frame Job needs, how it is installed, and how it updates itself.
+- pages: getting-started/requirements-and-install, getting-started/updates
+- menus: Check for Updates…
+- decisions: PUB (publishing)
+
+### Contribute · standard
+A voluntary contribution, asked for rarely.
+- pages: reference/contribute
+- decisions: TIP (tips)
+
+## Reference pages (not features)
+
+Pages that list or teach across features; they follow the features and carry no decisions of their own.
+- pages: getting-started/first-edit, getting-started/core-concepts, mcp/tools-set-video, mcp/tools-clip-properties, mcp/tools-animation, mcp/tools-tracks-and-markers, mcp/tools-set-audio, mcp/tools-clean-up, mcp/tools-captions, mcp/tools-analysis, mcp/tools-framing, mcp/tools-multicam, mcp/tools-graphics, mcp/tools-graphic-files, reference/menus, reference/clip-menu, reference/keyboard-shortcuts, reference/gestures, reference/context-menus, reference/settings, reference/remembered-choices, reference/file-locations, reference/file-formats, reference/limits, reference/troubleshooting, reference/glossary, reference/open-source
+
+## Decision series with no feature
+
+Not product features, so no brief: `dev-tools` (V), `rename` (NM), `feature-videos` (FV), and the
+build side of `swift-helper` and `publishing`.
