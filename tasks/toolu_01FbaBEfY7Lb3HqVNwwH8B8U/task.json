@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01FbaBEfY7Lb3HqVNwwH8B8U",
+  "agent_id": "adb62d16021eeeae7",
+  "subagent_type": "general-purpose",
+  "task_description": "Compile owner questions",
+  "token_usage": {
+    "input_tokens": 44,
+    "cache_creation_tokens": 145287,
+    "cache_read_tokens": 2582398,
+    "output_tokens": 19257,
+    "api_call_count": 22
+  },
+  "started_at": "2026-12-30T13:12:04.401841-05:00",
+  "completed_at": "2026-12-30T13:16:37.875321-05:00"
+}

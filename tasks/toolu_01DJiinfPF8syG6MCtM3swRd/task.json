@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01DJiinfPF8syG6MCtM3swRd",
+  "agent_id": "a3d6a46d7712ca7d0",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Follow Subject",
+  "files": [
+    "designs/features/follow-subject.md"
+  ],
+  "token_usage": {
+    "input_tokens": 80,
+    "cache_creation_tokens": 219702,
+    "cache_read_tokens": 6013287,
+    "output_tokens": 45535,
+    "api_call_count": 40
+  },
+  "started_at": "2026-12-30T12:47:50.523274-05:00",
+  "completed_at": "2026-12-30T12:56:12.128612-05:00"
+}

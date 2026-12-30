@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_019F6nwSX86kWQfMhscsJsg2",
+  "agent_id": "aa795a071bfb9d6d2",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Enhance Voice",
+  "files": [
+    "designs/features/enhance-voice.md"
+  ],
+  "token_usage": {
+    "input_tokens": 60,
+    "cache_creation_tokens": 177225,
+    "cache_read_tokens": 3766270,
+    "output_tokens": 27650,
+    "api_call_count": 30
+  },
+  "started_at": "2026-12-30T12:47:50.541829-05:00",
+  "completed_at": "2026-12-30T12:53:30.99566-05:00"
+}

@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01NTtFtYqrdGRyyxzw7pH7Bu",
+  "agent_id": "affc32a85f3f64479",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Shortcut overlays",
+  "files": [
+    "designs/features/shortcut-overlays.md"
+  ],
+  "token_usage": {
+    "input_tokens": 84,
+    "cache_creation_tokens": 192730,
+    "cache_read_tokens": 5990737,
+    "output_tokens": 38251,
+    "api_call_count": 41
+  },
+  "started_at": "2026-12-30T12:56:17.414221-05:00",
+  "completed_at": "2026-12-30T13:03:41.528839-05:00"
+}

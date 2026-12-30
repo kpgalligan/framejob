@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01FNGdcqXEo9bnonKqvoL4pF",
+  "agent_id": "a7c5ba4e9cf24a346",
+  "subagent_type": "general-purpose",
+  "task_description": "Verify tags, briefs group D",
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 164960,
+    "cache_read_tokens": 2759391,
+    "output_tokens": 41179,
+    "api_call_count": 21
+  },
+  "started_at": "2026-12-30T13:04:32.435898-05:00",
+  "completed_at": "2026-12-30T13:11:24.319517-05:00"
+}

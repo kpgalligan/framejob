@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01DAWA9DHqnrctyLi9TQQTZa",
+  "agent_id": "ab893c63b53dffe6b",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Switch by Speaker",
+  "files": [
+    "designs/features/switch-by-speaker.md"
+  ],
+  "token_usage": {
+    "input_tokens": 76,
+    "cache_creation_tokens": 188506,
+    "cache_read_tokens": 5350533,
+    "output_tokens": 35839,
+    "api_call_count": 38
+  },
+  "started_at": "2026-12-30T12:55:23.257986-05:00",
+  "completed_at": "2026-12-30T13:02:22.579994-05:00"
+}

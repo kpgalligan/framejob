@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_012wiiY8yyXt1ddX7i7uwaQC",
+  "agent_id": "a9e1b020c70b1b121",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: The recorded cursor",
+  "files": [
+    "designs/features/recorded-cursor.md"
+  ],
+  "token_usage": {
+    "input_tokens": 102,
+    "cache_creation_tokens": 214425,
+    "cache_read_tokens": 7598912,
+    "output_tokens": 40993,
+    "api_call_count": 51
+  },
+  "started_at": "2026-12-30T12:55:23.25696-05:00",
+  "completed_at": "2026-12-30T13:04:05.869738-05:00"
+}
