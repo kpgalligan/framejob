@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01M8Hhb1sRuku12wyqZ2kmbn",
+  "agent_id": "a63645fdee56bf733",
+  "subagent_type": "general-purpose",
+  "task_description": "Apply map corrections, standard",
+  "token_usage": {
+    "input_tokens": 36,
+    "cache_creation_tokens": 145415,
+    "cache_read_tokens": 2163401,
+    "output_tokens": 21221,
+    "api_call_count": 18
+  },
+  "started_at": "2026-12-30T13:33:52.476782-05:00",
+  "completed_at": "2026-12-30T13:37:44.366435-05:00"
+}

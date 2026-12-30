@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_018P4XDsBiggHyo4JspZmGLq",
+  "agent_id": "a15a377d408c73ec0",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: The Export Queue",
+  "files": [
+    "designs/features/export-queue.md"
+  ],
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 252612,
+    "cache_read_tokens": 6271762,
+    "output_tokens": 34202,
+    "api_call_count": 42
+  },
+  "started_at": "2026-12-30T13:22:28.787042-05:00",
+  "completed_at": "2026-12-30T13:29:24.637421-05:00"
+}

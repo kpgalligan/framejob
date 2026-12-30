@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01JXxnvq6LS7x1Dx2jbjowxJ",
+  "agent_id": "ac4aa471a8dc93325",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: AV1 and VP9 export",
+  "files": [
+    "designs/features/av1-and-vp9-export.md"
+  ],
+  "token_usage": {
+    "input_tokens": 60,
+    "cache_creation_tokens": 242422,
+    "cache_read_tokens": 4871130,
+    "output_tokens": 51734,
+    "api_call_count": 30
+  },
+  "started_at": "2026-12-30T13:22:28.756795-05:00",
+  "completed_at": "2026-12-30T13:31:17.265022-05:00"
+}

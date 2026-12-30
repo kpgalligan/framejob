@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01KAE7nmdAtm9GmxipbSWJWh",
+  "agent_id": "a60b21107ba7c9220",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Grading",
+  "files": [
+    "designs/features/grading.md"
+  ],
+  "token_usage": {
+    "input_tokens": 102,
+    "cache_creation_tokens": 259889,
+    "cache_read_tokens": 9336858,
+    "output_tokens": 58739,
+    "api_call_count": 50
+  },
+  "started_at": "2026-12-30T13:22:55.23728-05:00",
+  "completed_at": "2026-12-30T13:33:38.742037-05:00"
+}

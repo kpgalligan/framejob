@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_011eZTSA3Si37dZzNdCTHGvQ",
+  "agent_id": "a6970a3346357c4b6",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Nests",
+  "files": [
+    "designs/features/nests.md"
+  ],
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 217076,
+    "cache_read_tokens": 6239164,
+    "output_tokens": 42039,
+    "api_call_count": 43
+  },
+  "started_at": "2026-12-30T13:22:28.737818-05:00",
+  "completed_at": "2026-12-30T13:30:26.13818-05:00"
+}

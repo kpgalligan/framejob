@@ -1,0 +1,67 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01MB456T11FD7EG3RJYQQG5MDT",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 24,
+  "files_touched": [
+    "designs/features/MAP.md",
+    "designs/features/av1-and-vp9-export.md",
+    "designs/features/backgrounds.md",
+    "designs/features/clip-speed.md",
+    "designs/features/export-queue.md",
+    "designs/features/freeze-frame.md",
+    "designs/features/grading.md",
+    "designs/features/hdr-projects.md",
+    "designs/features/media-analysis.md",
+    "designs/features/nests.md",
+    "designs/features/qualifiers.md",
+    "designs/features/reverse.md",
+    "designs/features/save-frame.md",
+    "designs/features/shape-clips.md",
+    "designs/features/source-colour-and-camera-log.md",
+    "designs/features/split-at-shot-changes.md",
+    "designs/features/spotlight-and-obscure.md",
+    "designs/features/text-clips.md",
+    "designs/features/transparent-and-animated-exports.md",
+    "designs/features/webm-matroska-ffmpeg.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 112,
+    "cache_creation_tokens": 78812,
+    "cache_read_tokens": 16990050,
+    "output_tokens": 29570,
+    "api_call_count": 51,
+    "subagent_tokens": {
+      "input_tokens": 1972,
+      "cache_creation_tokens": 5782752,
+      "cache_read_tokens": 148026885,
+      "output_tokens": 1074545,
+      "api_call_count": 977
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 767,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 767,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

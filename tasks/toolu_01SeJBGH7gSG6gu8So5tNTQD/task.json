@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01SeJBGH7gSG6gu8So5tNTQD",
+  "agent_id": "a14fdf7b27530cda7",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Save Frame",
+  "files": [
+    "designs/features/save-frame.md"
+  ],
+  "token_usage": {
+    "input_tokens": 62,
+    "cache_creation_tokens": 198502,
+    "cache_read_tokens": 4707272,
+    "output_tokens": 41221,
+    "api_call_count": 31
+  },
+  "started_at": "2026-12-30T13:22:55.234726-05:00",
+  "completed_at": "2026-12-30T13:30:15.20649-05:00"
+}

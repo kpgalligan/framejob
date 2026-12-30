@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01XgjopUBFkJLus1LDrR91x5",
+  "agent_id": "adafc5a0df2bae26d",
+  "subagent_type": "general-purpose",
+  "task_description": "Fix dangling VP9 alpha pointers",
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 142875,
+    "cache_read_tokens": 1550927,
+    "output_tokens": 22879,
+    "api_call_count": 13
+  },
+  "started_at": "2026-12-30T13:37:54.058414-05:00",
+  "completed_at": "2026-12-30T13:41:46.542627-05:00"
+}

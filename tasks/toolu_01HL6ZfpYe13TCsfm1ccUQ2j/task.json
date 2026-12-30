@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01HL6ZfpYe13TCsfm1ccUQ2j",
+  "agent_id": "a64ec9d4935615fdc",
+  "subagent_type": "general-purpose",
+  "task_description": "Verify tags, standard group B",
+  "token_usage": {
+    "input_tokens": 64,
+    "cache_creation_tokens": 163108,
+    "cache_read_tokens": 4063644,
+    "output_tokens": 29885,
+    "api_call_count": 32
+  },
+  "started_at": "2026-12-30T13:30:25.848027-05:00",
+  "completed_at": "2026-12-30T13:36:07.081354-05:00"
+}

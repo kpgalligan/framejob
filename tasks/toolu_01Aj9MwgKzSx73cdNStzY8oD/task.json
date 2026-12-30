@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01Aj9MwgKzSx73cdNStzY8oD",
+  "agent_id": "a4741ece101ae5f98",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Source colour, camera log",
+  "files": [
+    "designs/features/source-colour-and-camera-log.md"
+  ],
+  "token_usage": {
+    "input_tokens": 76,
+    "cache_creation_tokens": 246878,
+    "cache_read_tokens": 6351899,
+    "output_tokens": 49468,
+    "api_call_count": 38
+  },
+  "started_at": "2026-12-30T13:22:55.234779-05:00",
+  "completed_at": "2026-12-30T13:31:38.445867-05:00"
+}
