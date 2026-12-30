@@ -1,0 +1,23 @@
+Create a video explaining the features of Frame Job. It should cover on the major features and definitely include screen recording, motion graphics, masking, and AI control. Use the framejob mcp and the feature-video skill with Boppa Llewyn theme. To get the actual Frame Job window, you can either build locally, or use the Frame Job instance installed.
+
+---
+
+You can also use ~/Downloads/IMG_0593.MOV, which is colorful
+
+---
+
+<task-notification>
+<task-id>b6ubfqgqj</task-id>
+<tool-use-id>toolu_018Y3cGTUBzJBbcJ3LnpYn7Q</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-kevingalligan-devel-framejob/682aadd3-c63e-472e-9fca-bdd68cb70aaa/tasks/b6ubfqgqj.output</output-file>
+<status>completed</status>
+<summary>Background command "Keep the filming rig running in the background" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Draft a title and description with timestamps for youtube
+
+---
+
+Also create a thumbnail image
