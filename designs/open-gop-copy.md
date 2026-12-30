@@ -10,7 +10,9 @@ on this design's five questions, each as recommended:
 
 - Q1 A project that already holds such a file is left alone; Relink… to the same file makes the copy.
 - Q2 Footage on another disk is copied whole onto the boot disk, with the progress window, Cancel
-  and a refusal when there is no room. It does not wait for #226.
+  and a refusal when there is no room. It does not wait for #226. (The owner, 2026-12-30, #226:
+  the Rewrapped folder stays shared and can be changed in Settings, so "the boot disk" here and
+  below reads "the Rewrapped folder, on the boot disk unless changed".)
 - Q3 When the copy cannot be made, the import is refused in a sentence.
 - Q4 Nothing new is said at import beyond the existing tooltip.
 - Q5 An H.264 file with an open GOP joins under the same rule if the spike shows it fails the same way.

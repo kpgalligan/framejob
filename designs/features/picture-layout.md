@@ -50,7 +50,7 @@ it is for and how it must feel are in no record; see Open.
 - P10 [inferred] A handle scales the front-most selected clip only, between 1 % and 1000 %, with
   the opposite handle pinned, or the centre with ⌥. A video, image, freeze frame, graphic or nest
   keeps its proportions on every handle. On a cropped clip the pinned point is on the uncropped
-  picture, so the cropped edge opposite can shift.
+  picture, so the cropped edge opposite can shift (until P23 is built).
 - P11 [agent, K-5] With the canvas focused and a selected clip showing at the playhead, an arrow
   key nudges it 1 px and ⇧-arrow 10 px. Otherwise the arrows stay the transport's, and during a
   canvas drag they do nothing.
@@ -83,6 +83,11 @@ it is for and how it must feel are in no record; see Open.
 - P21 [agent, CI-13] With an action selected, the handles, the nudge and these fields write that
   action's end, not the clip; the rules, and the refusal past a finished action (CI-19), are in
   `actions.md`. A clip filmed in 3D at the playhead has no handles and refuses a drag (ST-15).
+- P22 [owner 2026-12-30, #845] Crop mode ends when play or a scrub takes the playhead off the clip
+  with no loop, and stays on across a loop's wrap over the clip being cropped; the crop page says
+  both. (Accepted as recommended; not yet built.)
+- P23 [owner 2026-12-30, #664] On a cropped clip a handle's scale is pinned at the cropped corner a
+  person sees, so the first move does not jump. (Accepted as recommended; not yet built.)
 
 ## Open
 - Intent: who the feature is for and how it must feel are in no record. Best reading: a creator
@@ -91,15 +96,6 @@ it is for and how it must feel are in no record; see Open.
 - Contradiction: spec §4.2 says the eight handles' "corners keep aspect, ⇧ frees it; edges scale
   one axis" of every clip; `canvas/move-scale-rotate` and `canvas/transform` ("No stretching") say
   that is true of a shape only, and a picture keeps its proportions on every handle (P10).
-- #664: a corner handle on a cropped clip is drawn on the cropped corner but measured from the
-  uncropped one, so the first move jumps. No record says where the pinned point of a cropped
-  clip's scale should be; P10's last sentence is the page's alone.
-- #845: K-7 has crop mode end "by the playhead" when its clip stops qualifying, and `canvas/crop`
-  says it ends "if nothing selected is left on the canvas"; playback or a scrub off the clip
-  leaves it on. #781 ends Zoom to Region and Place on Canvas however the playhead leaves, at the
-  first wrap under Loop, and leaves crop mode to #845 "because a loop over the clip being cropped
-  must not end it". So what is still undecided: should playback or a scrub off the clip end crop
-  mode, when a wrap must not?
 - #677: should a closed Transform's summary also name a blend other than Normal and an opacity
   under 100 %? P20 is the page's sentence, with no record behind it.
 - The crop of several clips at once (P20's last sentence) is a caution on `canvas/crop`, with no

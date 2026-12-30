@@ -130,6 +130,9 @@ footage it is for is in no repo document; see Open.
 - P37 [agent, #758] With several clips selected, a 3D section's Reset shows when any of them
   differs from its default and writes only the clips that differ. 3D Look's Reset writes only
   the filmed ones.
+- P38 [owner 2026-12-30, #651] Aim 3D Camera's hint is the small pill above the canvas. The page,
+  which puts a note across the top of the picture, is what changes. (Accepted as recommended; the
+  page is not yet changed.)
 
 ## Accepted limits
 - L1 [agent, ST-10] A 4K project at Preview Quality Full previews a strongly blurred card below
@@ -143,6 +146,9 @@ footage it is for is in no repo document; see Open.
 - L4 [agent, stage-3d] A matte's edge inside a doubled or other-shaped card is resampled.
 - L5 [agent, ST-12] Unless the project blends in linear light, a camera-blurred card's edge is not
   the exact mean of its sixteen sharp frames, as a flat layer's blurred edge is not.
+- L6 [owner 2026-12-30, #650] The stage light's sheen keeps its default strength, the look the
+  owner judged, though it cannot be seen at the defaults on a bright photo; the page is to say
+  where it shows. (Accepted as recommended; the page's sentence is not yet written.)
 
 ## Not wanted
 - N1 [owner 2026-12-04, ST-1] A 3D track kind, or a 3D scene: after the look spike the owner chose
@@ -158,14 +164,16 @@ footage it is for is in no repo document; see Open.
 
 ## Deferred
 - D1 [agent, stage-3d] The reference's subpixel "display pixels" mask and cursor macro look: a
-  later round, not built (#643).
+  later round, not built (#643). Not wanted now (the owner, 2026-12-30).
 - D2 [agent, stage-3d] More than one card in a level, a floor, and shadows cast by the card: a
-  later round (#644). Today one card per level, and several tracks are one card by nesting.
+  later round (#644). Today one card per level, and several tracks are one card by nesting. Not
+  wanted now (the owner, 2026-12-30).
 - D3 [agent, stage-3d] A card seen from behind, an orbit past ±85°: a later round (#645). Today the
-  card has no back.
-- D4 [agent, stage-3d] Blend modes on a nest clip filmed in 3D: a later round (#646).
+  card has no back. Not wanted now (the owner, 2026-12-30).
+- D4 [agent, stage-3d] Blend modes on a nest clip filmed in 3D: a later round (#646). Not
+  wanted now (the owner, 2026-12-30).
 - D5 [agent, stage-3d] A preview that draws fewer lens samples while playing and the full count
-  when paused: a later round (#647). Today it is L1.
+  when paused: a later round (#647). Today it is L1. Not wanted now (the owner, 2026-12-30).
 
 ## Open
 - Intent: a session note of 2026-12-04 says the owner "wants a creator-style 3D shot of screen
@@ -180,11 +188,6 @@ footage it is for is in no repo document; see Open.
   moments, ⇧, ⌥-click, the Smooth curve, 1 second) were never put to the owner.
 - ST-6 words the card's fixed size as "the owner's recommendation"; the archived list has it as a
   recommendation the owner accepted, which is how the fixed-size line reads it.
-- The sheen's strength: ST-13 as amended at ST6 re-derived the sheen from the spike because the
-  entry's own formula drew about 7/255. #650 reports no visible sheen at the defaults on a bright
-  photo. Nobody has decided how visible the default light must be, or on what picture.
-- Page against app: `canvas/film-in-3d` says "A note across the top of the picture says the mode
-  is on"; #651 found a small pill above the canvas. No record sets the hint's place or size.
 - Page against record: the page ends the aim mode when the playhead or the selection leaves the
   clip; ST-15 (f) names the playhead only.
 - §11's index row for ST-15 still says the box is "the level's outline" and Zoom to Region is

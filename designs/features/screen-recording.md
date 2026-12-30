@@ -73,6 +73,16 @@ The files
 - P14 [agent, recording.md "The file lives in"] Every recording is written to `~/Movies/Frame Job
   Recordings/`, named by the date and time it began (` (2)` on a collision), and never inside the
   project package. Consolidate Media carries it in like any other file.
+- P54 [owner 2026-12-30, #226] A person can change the folder recordings go into, in Settings;
+  until then it is `~/Movies/Frame Job Recordings/`. Today only an agent can name another folder,
+  one call at a time (P48). (Not yet built.)
+- P55 [owner 2026-12-30, #226] Changing the folder moves nothing: recordings already made stay
+  where they are, and only new ones go to the new folder. (Not yet built.)
+- P56 [owner 2026-12-30, #226] When the chosen folder cannot be reached, a recording is refused in
+  a sentence naming the folder, before anything is recorded. Frame Job never falls back to the
+  default folder on its own. (Not yet built.)
+- P57 [owner 2026-12-30, #690] An HDR picture on screen is tone-mapped to SDR in the recording.
+  (Not yet built: today it is recorded blown out to white.)
 - P15 [agent, roadmap-03 ADR] A screen movie is a QuickTime `.mov`, HEVC where the Mac offers it,
   else H.264. Nominal (points) records the point size and Best (pixels) every pixel; an odd
   dimension is rounded up to even.
@@ -198,6 +208,9 @@ An agent
   pause, and its answer lists each stretch and counts the pauses.
 - P51 [agent, AI-7] The Assistant cannot call `record_screen`: recording stays with a person at
   the Record button, or an agent connected from outside.
+- P58 [owner 2026-12-30, #745] When a microphone stops on its own during a screen recording and its
+  file is whole, the shortened voice lands, with a note saying it stopped early. (Accepted as
+  recommended; not yet built.)
 
 ## Accepted limits
 - L1 [agent, recording.md "A press of Record asks"] Frame Job never forgets that it has asked for
@@ -232,6 +245,8 @@ An agent
   other processing of what was captured.
 - N8 [agent, AU-68] Enhance Voice or any other clean-up as part of the landing itself: it would
   hold the files, the note and the answer behind analysis that can fail.
+- N9 [owner 2026-12-30, #690] HDR screen recording. HDR is wanted for video in general (what is
+  imported, edited and exported), not from the recorder.
 
 ## Deferred
 - D1 [agent, CJ-4] A global shortcut to stop a recording from another application. Road map 3 left
@@ -250,15 +265,11 @@ An agent
   that R2 (2026-09-12) moved the controls there "at the user's request".
 - Two pages disagree about a microphone that stops on its own during a screen recording.
   `recording/system-audio-and-microphone` says that stretch's microphone file is not added;
-  `recording/when-a-recording-stops` says it is added when it reads. No record chooses, and #745
-  reports that today such a file can land shortened with no note at all, against P21.
+  `recording/when-a-recording-stops` says it is added when it reads. P58 chooses the second;
+  today such a file can land shortened with no note at all, against P21 (#745).
 - `recording/system-audio-and-microphone` says the microphone's alignment is "exact to half a
   frame". No record measures that; `recording.md` promises only the measured offset of P20, and
   #370 gives a reason to doubt it by more than a frame.
-- An HDR picture on screen: no record says what its recording should look like. The ADR leaves HDR
-  out of the recorder (8-bit) and N1 turns 10-bit down, while #690 measures an HDR preview recorded
-  as blown-out white. 2026-10-14, not in a repo document: the owner expects people to want full
-  HDR and wants HDR gaps kept open as enhancements, never closed as not wanted. Which governs?
 - The ADR and the tool's page differ on `record_screen`'s order. The ADR says the caller's own
   mistakes come first, then the permissions; `mcp/record-screen` (and `recording.md`'s voice-over
   bullet) check a `project` that names nothing open after Microphone and Input Monitoring.

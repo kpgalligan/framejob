@@ -113,6 +113,10 @@ must feel are not recorded; see Open.
   project it adds that Dynamic Range is not stored.
 - P38 [owner asked 2026-12-28, #774] The readout's movie length is written in the project's Timecode; an audio-only
   file's length is always in milliseconds.
+- P39 [owner 2026-12-30, #649] The export sheet reaches every control and its buttons in a window
+  whose content is 1280 × 720 pt (X15): without scrolling where it can be made to fit, by
+  scrolling where it cannot. (Not yet built: the sheet is 807 pt tall and its buttons sit below
+  such a window.)
 
 ## Accepted limits
 - L1 [agent, G-17] A read that never returns (a volume that stops answering) is not woken: the
@@ -151,8 +155,8 @@ must feel are not recorded; see Open.
   `export/quality` and `export/h264-and-hevc` give a rule (0.14 and 0.07 bits per pixel per frame).
 - G-33 (a) says the HEVC with Alpha row and the missing-encoder sentence were "accepted as
   recommended on 2026-10-04" without saying by whom, so they are tagged agent here.
-- The sheet's size on screen has no record: nothing says it must fit a short window, or that its
-  rows stay put when a line is added (#649, #698).
+- Nothing says the sheet's rows stay put when a line is added (#698). How the sheet is made to
+  fit P39 (rare rows collapsed, or the options scrolled) is left to the fix.
 - The frame rate and the presets have no agent equivalent (X3); no record says that was decided.
   `export/frame-rate` also warns that a remembered fixed rate follows into every document.
 - The pages say there is no MP3, no XML, EDL or AAF, no upload step, no smart rendering, no

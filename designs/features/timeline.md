@@ -94,6 +94,12 @@ around must feel is not recorded; see Open.
 - P24 [agent, #769] A selection a command sets after its own edit (Switch Angle, Switch by
   Speaker) is drawn as soon as the edit lands: the window never shows nothing selected, or too
   few, after it.
+- P25 [owner 2026-12-30, #696] The In–Out range is easy to see: a stronger band on the ruler and
+  marked edges. It is not drawn over the clips, which would hide them. (Accepted as recommended;
+  not yet built.)
+- P26 [owner 2026-12-30, #450] A faster timeline draw must look the same: it may not show fewer
+  thumbnails when zoomed out. (Accepted as recommended. The speed work itself stays parked behind
+  the features.)
 
 ## Accepted limits
 - L1 [agent, spec §7.7] A filmstrip covers the first 600 seconds of a file. Later in a longer file
@@ -127,8 +133,6 @@ around must feel is not recorded; see Open.
 - Spec §4.4 is behind the pages: it names three readers of the range where
   `timeline/in-out-range` lists nine, leaves the timeline's start and end out of the snap targets,
   and writes the selection block's line `Track V1 · video` where the page has `Track 2 · video`.
-- How visible the range must be is undecided (#696): the record says only "shaded on the ruler and
-  lanes", and today the lanes' shading sits behind the clips.
 - No line promises how fast the timeline draws (#450). The owner's 2026-10-22 "features before
   performance" parks such work; that statement is in a session note, not in a repo document.
 - K-4 reads "(the owner, 2026-10-30)". That the owner asked and an agent chose the behaviour, the

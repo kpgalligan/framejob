@@ -73,6 +73,11 @@ footage, is in no record; see Open.
   past both of the loop's ends, and J pressed past a loop's end does not jump to its start.
 - P21 [agent, #772] Clip ▸ Motion ▸ Preview is on only when a selected clip shows a picture, and
   previews the first one that does: a sound, or a clip whose picture is off, is passed over.
+- P22 [owner 2026-12-30, #707] A play that reaches the timeline's end holds its last frame; the
+  preview does not go to the empty canvas. (Accepted as recommended; not yet built.)
+- P23 [owner 2026-12-30, #660] Every rebuild holds the picture: L3's blanks are not accepted as
+  final. The work begins by measuring them, since #660's are unmeasured. (Accepted as recommended;
+  not yet built.)
 
 ## Accepted limits
 - L1 [owner 2026-11-07, #544] With sound on the timeline the preview waits before it moves: about
@@ -101,10 +106,11 @@ footage, is in no record; see Open.
 
 ## Deferred
 - D1 [owner 2026-11-07, #544] Finding the rest of L1's hold, "as its own piece of work": #544, in
-  the "Frame Job — Performance" project.
+  the "Frame Job — Performance" project. Still parked until the features are done (the owner,
+  2026-12-30).
 - D2 [agent, AU-100] An exact audio preview through `AVAudioEngine`: it means rewriting the
   transport (the player's sound, the meter's feed, scrub audio, picture-to-sound sync), so it is a
-  road-map candidate, #391.
+  road-map candidate, #391. Still a candidate, not to be built now (the owner, 2026-12-30).
 - D3 [owner 2026-10-22, session note features-before-performance] Performance work on the preview
   waits until existing features are complete; its issues stay open in the Performance project.
 
@@ -115,15 +121,10 @@ footage, is in no record; see Open.
   smoothness?
 - The owner's "finish existing features before performance" (2026-10-22), which D3 rests on, is
   not in a repo document.
-- The end of the timeline: spec §7.6 says the end tick composes the empty canvas, #654 (e) says a
-  transport that played to the end "may still show its last frame", and `timeline/playback` says
-  only that the playhead stays there. #707 saw black. Should a play that reaches the end hold the
-  last frame? PB-18 (#523) expects a closing title to stay under the playhead.
 - `timeline/playback` and `timeline/loop` say nothing of L1's hold, and PB-15 expects no black
   flash at a wrap. The 0.10 s line #544 is "done" at is an agent's figure: is it the target?
-- `timeline/preview-quality` says the preview "redraws straight away"; #660 suspects a blank
-  there and at L3's landings, unmeasured. Does the owner accept L3, or should every rebuild hold
-  the picture?
+- Spec §7.6 says the end tick composes the empty canvas, against P22; the fix records the change
+  in §11. `timeline/preview-quality` says the preview "redraws straight away", against L3.
 - No record says what the preview shows parked on an open-GOP file's leading picture (#715);
   #685 fixed `render_frame` and Save Frame only.
 - Loop's rules in P5 and what P15 remembers have no decision record; they are the docs pages'.

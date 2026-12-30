@@ -50,7 +50,8 @@ recorded; see Open.
   category's graphics and a looping preview. This Project comes first when the project holds a
   module, then the bundled categories by name; graphics go by title, and two of one title in This
   Project read "<title> — <module name>". `list_graphics` answers the same order.
-- P11 [inferred] The sheet opens on the first category's first graphic every time. Its preview
+- P11 [inferred] The sheet opens on the first category's first graphic every time (until P67 is
+  built). Its preview
   plays the graphic's default properties at the project's canvas shape and frame rate.
 - P12 [agent, G-45] Insert places one clip as one undo step, "Insert Graphic". A bundled template
   is first copied into the project under a free name (`lower-third`, then `lower-third-2`), never
@@ -67,7 +68,7 @@ recorded; see Open.
   compile: <first diagnostic> (line N)" shows in the sheet's message line, the sheet staying open,
   or in an alert after From File…; a copy already written stays in the project (G-16).
 - P17 [inferred] On the timeline a graphic clip is teal, with a `{}` mark and no thumbnails, and
-  reads "Graphic" until it is given a name, whatever module draws it.
+  reads "Graphic" until it is given a name, whatever module draws it (until P66 is built).
 - P62 [owner asked 2026-12-28, #760] A graphic that cannot be placed is refused before anything is
   written, so no template copy is left: a length or size out of range (P14), a module with no size
   of its own on a canvas, or in an open nest, over 8192 a side (the sentence says which), and a
@@ -216,6 +217,11 @@ recorded; see Open.
   60 seconds. Any key, click, drag, scroll or gesture, any edit and any play, pause or seek stops
   the pass and starts the wait again; moving the pointer, another app and an agent's read-only
   call do not. It never runs while a window plays.
+- P66 [owner 2026-12-30, #656] A graphic clip with no name of its own reads its template's name on
+  the timeline, in place of "Graphic" (P17). (Accepted as recommended; not yet built.)
+- P67 [owner 2026-12-30, #671] The Insert Graphic sheet reopens on the category last used, for as
+  long as Frame Job stays open; a new launch starts on the first category (P11). (Accepted as
+  recommended; not yet built.)
 
 ## Accepted limits
 - L1 [owner 2026-10-07, G-34] One action has one span and one curve for everything it animates,
@@ -251,13 +257,18 @@ recorded; see Open.
   would need the module's schema sent with the edit.
 - N7 [measured, roadmap-10-graphics] Drawing a frame in place to save its copies: they are 0.3 %
   of a heavy frame's time, under the 3 % rule written before the run.
+- N8 [owner 2026-12-30, #655] Moving the playhead after an insert to a frame where the graphic is
+  drawn, or making a template draw on its first frame: a graphic's first frame need not draw
+  anything where that makes no sense, and the playhead stays on the frame the clip landed at.
 
 ## Deferred
 - D1 [owner 2026-10-07, #251] Video as an input a graphic can draw, blurred, warped or recoloured
   by the graphic: iceboxed, not dropped. It waits on the matte (P9) proving short of a picture the
-  owner wants.
+  owner wants. Still iced (the owner, 2026-12-30).
 - D2 [owner 2026-10-22, #328] Faster drawing of a heavy scene (L3): kept open in the "Frame Job —
-  Performance" project. It waits on existing features being finished.
+  Performance" project. It waits on existing features being finished. Still parked (the owner,
+  2026-12-30); whether a faster renderer may ever differ by a pixel is to be decided before
+  anyone starts, and is not.
 
 ## Open
 - Intent: how using a graphic must feel is in no record. Best reading: someone who wants titles
@@ -280,9 +291,7 @@ recorded; see Open.
 - No record was found for seven lines the pages state: the sheet's opening row and its preview
   (P11), the insert's refusal of a bad length or size (P14), the "Graphic" strip name (P17), Fit
   to Canvas (P28), Duplicate as New Graphic… (P46), what an agent can do that the controls cannot
-  (P47) and Save Frame's card (P56). #671 and #656 ask to change P11 and P17.
-- After an insert the playhead sits on the clip's first frame, where most templates have drawn
-  nothing yet (#655). Nothing says where it should be.
+  (P47) and Save Frame's card (P56).
 - G-34 (l)'s inspector answers (the "at end" tag, the stale row of an action's end, the band's
   label, the ◆N counts) are the owner's, "all as recommended"; the brief leaves them to the
   record. Should any be a promise here?

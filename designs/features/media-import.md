@@ -91,14 +91,33 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   clip's first frame is drawn empty and its movie export never finishes.
 - P27 [owner 2026-12-29, #714] A project that already holds such a file is left alone when it
   opens; Relink… to the same file makes the copy. (Not yet built.)
-- P28 [owner 2026-12-29, #714] Footage on another disk is copied whole onto the boot disk, with
-  the progress window, Cancel and a refusal when there is no room. (Not yet built.)
+- P28 [owner 2026-12-29, #714] Footage on another disk is copied whole into the Rewrapped folder,
+  with the progress window, Cancel and a refusal when there is no room. The folder is on the boot
+  disk unless the person has changed it (P33; the owner, 2026-12-30, #226). (Not yet built.)
 - P29 [owner 2026-12-29, #714] When the copy cannot be made, the import is refused in a sentence;
   the file is not imported as it is. (Not yet built.)
 - P30 [owner 2026-12-29, #714] Nothing new is said at import beyond the existing tooltip. (Not
   yet built.)
 - P31 [owner 2026-12-29, #714] An H.264 file with an open GOP joins under the same rule if the
   design's spike shows it fails the same way. (Not yet built.)
+- P32 [owner 2026-12-30, #226] The copies Frame Job makes of files it cannot read as they are (a
+  WebM, a Matroska file, some AV1, the ffmpeg fallback's, and P26's when built) live in one folder
+  shared by every project, `~/Library/Application Support/Frame Job/Rewrapped/` until changed.
+  An untitled project can import such a file, and two projects that use one file share one copy.
+  Consolidate Media carries the copy into the package, never the original it was made from.
+- P33 [owner 2026-12-30, #226] A person can change the folder those copies go into, in Settings.
+  (Not yet built.)
+- P34 [owner 2026-12-30, #226] Settings shows that folder's size, with Reveal and Clear. (Not yet
+  built.)
+- P35 [owner 2026-12-30, #226] A copy that is gone is made again from its original when the
+  project opens, the ffmpeg fallback's included, so Clear loses nothing whose original is still
+  there. (Built for WebM, Matroska and AV1 copies; not yet for the ffmpeg fallback's.)
+- P36 [owner 2026-12-30, #226] Changing the folder moves nothing: the copies already made stay
+  where they are, and the projects that use them still find them. Only new copies go to the new
+  folder. (Not yet built.)
+- P37 [owner 2026-12-30, #226] When the chosen folder cannot be reached, a drive that is unplugged
+  for one, an import that needs a copy is refused in a sentence naming the folder. Frame Job never
+  falls back to the default folder on its own. (Not yet built.)
 
 ## Accepted limits
 - L1 [agent, #63] A relink does not re-check the overlap rule: a shortened clip may hold a
@@ -118,13 +137,15 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   Open…, a window or Dock drop, Add Background, `relink_media` or `open_project`: listed as out,
   with no reason recorded beyond the panel choosing no folder.
 
+- N4 [owner 2026-12-30, #226] Frame Job's own copies kept inside the project package: a project
+  would have to be saved before such an import, and each project would pay for its own copy. The
+  package's `cache/`, `media/` and `graphics/` stay as they are.
+
 ## Deferred
 - D1 [owner 2026-09-30, #112] A left-hand media browser with bins. "No left panel" stands until
   real users' libraries, not only the owner's, show that search, sort and Unused only are not
-  enough; tags, colour labels or a larger Media tab are to be weighed then.
-- D2 [owner asked 2026-10-02, #226] One storage model for referenced originals, the copies Frame
-  Job makes, the caches and Consolidate. It waits for the owner to pick it up, and is discussed
-  before it is designed.
+  enough; tags, colour labels or a larger Media tab are to be weighed then. Still iced until the
+  owner is editing real work in Frame Job (2026-12-30).
 
 ## Open
 - Intent: who the feature is for and how it must feel are in no record. Best reading: a creator

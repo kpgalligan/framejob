@@ -60,6 +60,9 @@ Rules no single feature owns. A fix in any feature can break one, so they get th
 - X14 **An edit never moves, cuts or removes anything on a locked track**; selecting a clip there
   or renaming it is allowed. A command works on the timeline that is open (a nest when one is
   open). [foundations, deepening; wording confirmed by the owner 2026-12-29]
+- X15 **The smallest window Frame Job must work in is 1280 × 720 pt.** Every sheet is checked at
+  that size and reaches all its controls and buttons there. A sheet that must scroll to fit may;
+  one that fits without scrolling is better. [owner 2026-12-30, #652, #649; the check is #851]
 
 ## Projects and media
 

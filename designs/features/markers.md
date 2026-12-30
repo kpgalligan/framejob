@@ -89,6 +89,11 @@ and how it must feel are in no record; see Open.
 - P30 [owner asked 2026-10-30, G-48] The Document tab's marker name field takes the row's whole
   width at any inspector width, never under 120 points; a longer name scrolls inside it.
 - P31 [agent, FV-50] That field is read to VoiceOver as "Marker name".
+- P32 [owner 2026-12-30, #701] A marker's name shows on the timeline: beside its flag where there
+  is room, in a tooltip otherwise. (Accepted as recommended; not yet built.)
+- P33 [owner 2026-12-30, #717] A marker's flag is an accessibility element, so VoiceOver reaches
+  it. The track header switches, decided with it, belong to Tracks, which has no brief yet.
+  (Accepted as recommended; not yet built.)
 
 ## Not wanted
 - N1 [agent, spec §6a] Markers of a nest's own: the timeline's markers are project time and
@@ -108,8 +113,6 @@ and how it must feel are in no record; see Open.
   (P16, P17), so after Remove Silences a marker no longer sits on the moment it marked. The only
   reason given is a code comment in `core/src/edit_time.rs` (a moved marker could land on a held
   frame); no decision record has it, and `timeline/markers` does not mention it. Is it wanted?
-- A marker's name is shown nowhere on the timeline once its field closes (#701), and no record
-  says the ruler was meant to show only the flag.
 - Chapter naming, lengths and the whole range rule (P26 to P29) are on `export/chapters` only; no
   record decides them. One to confirm: with no chapter marker on the first frame the file opens in
   no chapter, which some players and upload sites do not accept. Should the first chapter be

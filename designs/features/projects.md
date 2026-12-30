@@ -76,6 +76,9 @@ record; see Open.
 - P20 [inferred] Each project keeps its last 32 undo steps and a new edit clears what could be
   redone. The Edit menu names the step, and `undo` and `redo` answer its name and are refused when
   there is none.
+- P21 [owner 2026-12-30, #425] An unsaved project that is restored at the next launch comes back
+  with its media. (Accepted as recommended; not yet built: #425 is a case where the media is
+  missing.)
 
 ## Accepted limits
 - L1 [agent, #178] A cache file written while a save is in flight can be lost for the session:
@@ -107,8 +110,8 @@ record; see Open.
 - What an unsaved project is owed is undecided, and the pages and records disagree.
   `projects/start-a-project` says it "exists only in its window until you save it" and
   `projects/save-and-revert` that it "has no package to write to"; #743 (c), G-14 and #831 (b)
-  have macOS autosaving an untitled project elsewhere and restoring it at the next launch. Is a
-  restored draft a promise? #425 is a hole in it.
+  have macOS autosaving an untitled project elsewhere and restoring it at the next launch.
+  P21 makes the restored draft's media a promise; the two pages still say otherwise.
 - Spec §5.2a says the file reader "opens what a newer build wrote (§5.6)"; W-12,
   `projects/open-a-project` and the reader itself refuse a newer format version (the newer-build
   line under Promises). The spec sentence is the stale one.

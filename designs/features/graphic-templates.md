@@ -39,7 +39,8 @@ see Open.
 - P9 [owner asked 2026-10-29, G-44] The seventeen keep everything they draw, at every frame,
   inside the 90 % title-safe rectangle at 1920 × 1080, 1080 × 1920 and 1080 × 1080: with their
   defaults, with every combination of their pop-up choices, and with long text (about 40
-  characters for a title or label, about 120 for a quote, ticker or subtitle).
+  characters for a title or label, about 120 for a quote, ticker or subtitle). Arrow highlight
+  is the one exception (P20).
 - P10 [owner asked 2026-10-29, G-44] Their entrances are a spring, a wipe or a fade, never a move
   in from outside the frame. Long text is fitted or wrapped to stay inside.
 - P11 [owner asked 2026-10-29, G-44] Each of the seventeen has an `accent` colour property and
@@ -71,8 +72,10 @@ see Open.
 - P19 [inferred] Counter reaches its number about 70 % of the way through the clip, Progress bar
   its value about 60 %, and Subscribe button's first click lands at 40 %. Countdown and News
   ticker run in real seconds whatever the clip's length or the frame rate.
-- P20 [inferred] Arrow highlight keeps its box, arrow and label inside the title-safe rectangle,
-  so a spot near the edge is moved in; its `x` and `y` still run 0 to 1.
+- P20 [owner 2026-12-30, #670] Arrow highlight may leave the title-safe rectangle: its box follows
+  `x` and `y` to the frame's edge, since pointing at a toolbar or an inspector at the edge of a
+  screen recording is its job. (Not yet built: today the box is held inside title-safe, a spot
+  near the edge is moved in, and the slider keeps moving after the box has stopped.)
 - P21 [agent, CU-80] Keyboard keys presses its keys in turn, the last at frame 10n + 9 for n keys,
   and exits over the clip's last 15 frames, so n keys need 10n + 25 frames. Add Shortcut Overlays
   sizes its clips by that number and sets `keys`, `label`, `position` and `theme`.
@@ -88,6 +91,8 @@ see Open.
 - P26 [agent, #761] Bar chart and Line chart scale to their data however small. Bar chart's
   figures show as many decimals as the value with the most, up to three, share one size and hold
   at their value once the bar first reaches its height; Line chart's callout shows up to three.
+- P27 [owner 2026-12-30, #657] A template's property rows show capitalised labels ("Subtitle", "Box
+  Width"), not the module's keys. (Accepted as recommended; not yet built.)
 
 ## Accepted limits
 - L1 [inferred] Fitting stops at a smallest size for each text, so text far longer than P9's can
@@ -124,8 +129,6 @@ see Open.
   Overlays name a template by its stem and its properties by their keys. Existing copies are safe
   (P6), but may an update rename a template or a property, or change a default or a look, for new
   inserts?
-- Property labels have no decision: the rows show the module's keys, and only Lower third's Title
-  is capitalised (#657).
 - `docs/manual-checks.md` GR-13 expects nothing past the title-safe rectangle for all 23, but the
   six do not keep to it by design (VR-43, `graphics/templates`), so the check as written fails
   six templates. No record says a person has run it.
@@ -139,5 +142,3 @@ see Open.
 - Whether a template's own parts may cover each other is decided nowhere beyond GR-13's "readable
   text": Gauge's needle crosses its label (#668) and Arrow highlight's label meets its box near
   an edge (#669).
-- Arrow highlight held inside title-safe (P9, P20) cannot reach a toolbar or inspector at the
-  edge of a screen recording, which is what a screencast points at (#670).

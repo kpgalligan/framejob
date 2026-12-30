@@ -141,6 +141,7 @@ Open.
 ## Deferred
 - D1 [agent, effects-survey ADR] A wipe measured in the pair's union box, so clips of different
   sizes meet at one edge (ends L1): left for later with nothing it waits on, #110, iceboxed.
+  Stays iced (the owner, 2026-12-30).
 
 ## Open
 - Intent: who the feature is for is recorded (people cutting screencasts and takes); how a

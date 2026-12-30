@@ -116,6 +116,12 @@ Export loudness (File ▸ Export…, `export`, `export_status`):
   (broadcast) and Custom…, any target from −70 to 0 LUFS to one decimal, on every format with
   sound. The choice is remembered with the last export and stored in a preset; `export` takes it as
   `loudness_lufs` and ignores it on `gif` and `apng`.
+- P34 [owner 2026-12-30, #586] After pause and continue the Loudness Meter does not count the
+  frames around the pause as silence (L6 is today's reading). (Accepted as recommended; not yet
+  built.)
+- P35 [owner 2026-12-30, #587] After a seek the Loudness Meter does not count a track whose first
+  audio is handed over later as silence until then (L7 is today's reading). (Accepted as
+  recommended; not yet built.)
 
 ## Accepted limits
 - L1 [measured, AU-12] A clip measured without a render that plays at another speed, or is ramped,

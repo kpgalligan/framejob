@@ -44,8 +44,18 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
 - P7 [owner date not recorded, roadmap-09-clip-inspector] The Clip tab is sub-tabs under a block
   pinned above its scrolling sections: the selection header, the action lane, the sub-tab strip.
 - P8 [agent, CI-5] The sub-tabs are only those the selection can use (Text, Shape, Graphic,
-  Picture, Color, Sound), absent and never greyed, with Clip always last. A new selection starts on
-  its first sub-tab; one picked by hand stays until the selection changes.
+  Picture, Color, Sound), absent and never greyed, with Clip always last.
+- P26 [owner 2026-12-30, #689] A new selection keeps the sub-tab that was open when it has one of
+  that name, so grading clips in turn stays on Color; otherwise it starts on its first sub-tab.
+  (Not yet built: today every new selection starts on its first sub-tab, CI-5.)
+- P27 [owner 2026-12-30, #652] The smallest window a person must be able to work in is one whose
+  content is 1280 × 720 pt (X15). Every sheet is checked at that size (#851). The window can
+  still be made smaller, down to P3's 900 × 620 pt; nothing is promised below 1280 × 720.
+- P28 [owner 2026-12-30, #846] On a keyboard layout that types no Latin letters (Russian, Greek,
+  Arabic), a single-letter key is the Latin letter macOS uses for ⌘ shortcuts on that layout, and
+  Turkish has a rule of its own so Set In works on the key marked I. On every other layout a key
+  is the letter it types. (Not yet built: today the letter keys do nothing on those layouts, and
+  on Turkish Set In needs İ.)
 - P9 [agent, CI-9] Reset shows on a section's header only while the section differs from its
   default. A row whose selected clips disagree shows a "mixed" badge and stays live (CI-15). A
   section's fold is the inspector's one animation, and Reduce Motion turns it off.
@@ -101,6 +111,8 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
 - P25 [agent, #777] The nudge keys are whichever keys type `,` and `.` on the person's keyboard,
   and ⇧ with the same key nudges ten frames whatever it then types. Where `.` needs ⇧ (French,
   Belgian) that key nudges later; the separate `<` `>` key and the keypad never nudge.
+- P29 [owner 2026-12-30, #631] The inspector's tab strip and Settings' tab strip can be reached by
+  the keyboard and by VoiceOver. (Accepted as recommended; not yet built.)
 
 ## Accepted limits
 - L1 [agent, AI-14] A selection made by an agent or a menu item while the Assistant or Transcript
@@ -118,14 +130,21 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
 - N3 [agent, CI-10] The handoff's "rule plus what to do" wording for a refusal, and a timer on the
   strip: the sentence is the core's own.
 
+## Deferred
+- D1 [owner 2026-12-30, #852] Key sets for common keyboard layouts other than QWERTY, each placing
+  the single-letter keys where they make sense on that layout, Colemak first (the owner types in
+  it), and a way for a person to make a key set of their own and save it on their Mac. The keys
+  are placed for QWERTY; a set per layout is wanted over one general rule, which would be odd on
+  some layout. Not to be done now.
+
 ## Open
-- Intent: who the window is laid out for, and the smallest window a person should be able to work
-  in, are in no record. #652 (the inspector holds a few rows at 1280 × 720) and #662 (a 58 pt
-  number field cuts "-480 px") both turn on it.
-- Keyboard layouts: #777 decides the nudge keys alone (the P25 line: by what a key types) and
-  leaves the letter keys to #846, which reports them dead on Russian, Greek and Arabic layouts and
-  Set In needing İ on Turkish. No record says whether a letter key is the letter a key types or
-  the key's place. Which is the rule?
+- Intent: who the window is laid out for is in no record.
+- At 1280 × 720 the inspector holds few rows (#652: 3D Camera's 14 and 3D Look's 10 do not fit).
+  It scrolls, so it meets P27 as the owner worded it for sheets; whether it should be roomier
+  (denser rows, a shorter default timeline, a section that keeps its controls together) is not
+  decided. #662 (a 58 pt number field cuts "-480 px") is a separate fit question.
+- Keyboard layouts: P28's Turkish rule is not worded (which of `ı`, `i` and `İ` count as I, and
+  whether ⇧ and Caps Lock are ignored there as P17 says); the fix for #846 settles it.
 - Not in a repo document: the session note of 2026-10-30 says the focus-averse typing of P18 and
   the full-width field of P15 were "owner's own requests" and the Full Keyboard Access carve-out
   the agent's call. K-4, G-48, SH-4 and SH-5 name "the owner" beside their date without saying
@@ -135,8 +154,7 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
   [Frame Job] work well than that you follow strict design specifications that don't make sense".
   SH-2 records only "the user's call".
 - #631 cites spec §11 SET-1 and Settings as three tabs (General, AI, MCP); neither is in this
-  tree, and spec §9 still describes five panes. It also says the inspector's tab strip takes no
-  keyboard focus and is no VoiceOver element, which no record here accepts or refuses.
+  tree, and spec §9 still describes five panes.
 - K-1 came from #35, which reads as the owner's own words, but no record says the owner asked.
 - Spec §3 gives the timeline's ceiling as 60 % of the window; `getting-started/editor-window` says
   60 % of the height under the toolbar. Spec §3's toolbar list also lacks Contribute.
