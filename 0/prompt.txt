@@ -1,0 +1,534 @@
+Yes
+
+---
+
+<agent-message from="aac155c4cddc57e68">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/film-in-3d.md`; `feature_map_proof.py`: 0 problems. Nothing else changed.
+  
+  **Tags:** owner 13, owner asked 2, agent 32, measured 1, inferred 2.
+  
+  **Owner lines** (§11 = `designs/spec/11-decisions/stage-3d.md`; ADR = `designs/adr/stage-3d.md`; arch = `archive/stage-3d.md`):
+  - P1, N1: §11:13 "3D on a clip, by the owner (2026-12-04)"; :16 "chose this over a 3D track"
+  - P2: §11:59 "(the owner's rule)"
+  - P4, P5, N2: §11:25 "(the owner's acceptance of the recommendation)"
+  - P10: §11:17–18 "PARAMETERS … not one fixed choice (the owner)"
+  - P12: §11:65 "(owner's recommendation accepted)"
+  - P13: §11:147 "(the owner's recommendation)"; arch:42
+  - P18: §11:409–410 "The light (the owner's acceptance)"
+  - P8, P16, P29: ADR:34 "accepted the camera and light recommendations"; arch:35–44 "Accepted recommendations … drawing a region on the canvas … carrying camera motion blur … transparent around the card". These three are weaker: §11's preamble (:9–11) calls ST-12 and ST-15 the road map's answers. Flagged under Open.
+  - Owner asked: P25 `deepening-7.md`:406–407, P26 :401–402, "Asked for by the owner, 2026-12-28".
+  
+  **MAP line:** `- decisions: ST (stage-3d), deepening (#735, #752); ADR stage-3d`
+  
+  **Issues:**
+  - #643–#647: each **changes a promise** (adds a capability; Deferred D1–D5, agent-listed "later rounds"). Does the owner want any of them, and in what order?
+  - #650: **changes a promise** (P19, the light's defaults and strength; 100% is the spike's light). Should the default light be strengthened so a sheen shows on a bright photo, departing from the spike you judged, or stay with the page saying where it shows?
+  - #651: **brief is silent** (no record places the aim hint). Should the hint become a prominent note over the picture, or should the page be reworded to describe the small pill?
+  
+  **Disagreements:**
+  - Page says the aim hint is "a note across the top of the picture"; the app draws a small pill above the canvas (#651).
+  - Page ends aim mode when the playhead or the selection leaves the clip; ST-15 (f) names the playhead only.
+  - §11's README index row for ST-15 still says the box is "the level's outline" and Zoom to Region is "disabled"; the entry as amended at ST7 says otherwise.
+  
+  **Also under Open:** the intent "screen recordings" is in a session note only; S3D-1…S3D-10 have no record of being run; the default lens, f-number and light values were never put to the owner; the aim clamps an off-card target where X1 would refuse it.
+</agent-message>
+
+---
+
+<agent-message from="af87b6412cce385c0">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/export.md`. `feature_map_proof.py`: 0 problems. Nothing else changed.
+  
+  **Tags (45 lines):** agent 14 · inferred 12 · measured 8 · owner 6 · owner asked 5.
+  
+  **Owner lines**
+  - P6, P7, P8, N2 — `designs/spec/11-decisions/graphics-4.md:59`: "The owner's four answers of 2026-10-05: a miss of under a pixel is FILLED … an odd size is NEVER refused … ProRes 4444 is filled too; and the sheet's footnote keeps the core's codec".
+  - P15 — `precision.md:7`: "PR-1..PR-5 were recorded in PR0 … from the owner's seven answers of 2026-10-09 ("As recommended")".
+  - P27 — `deepening-5.md:191`: "(the owner, 2026-11-06, "Write aside, swap")".
+  
+  **Owner asked lines**
+  - P3 — `deepening-6.md:455`: "(Owner, 2026-12-22, the same batch.)"; `:401` defines it: "the approved export batch; the clauses are the implementer's".
+  - P10 — `deepening-7.md:64`: "(Asked for by the owner, 2026-12-22."
+  - P24 — `deepening-7.md:173`: "(Asked for by the owner, 2026-12-25."
+  - P25 — `deepening-7.md:323`: "(Asked for by the owner, 2026-12-28."
+  - P29 — `deepening-7.md:440`: "(Asked for by the owner, 2026-12-28."
+  
+  **Corrected MAP line**
+  `- decisions: deepening (#337, #378, #470, #477, #531, #727, #746, #755, #756, #832), graphics (G-8, G-17, G-33), precision (PR-3), audio (AU-27, AU-42); ADR roadmap-01, roadmap-02`
+  (`foundations` holds no export entry.)
+  
+  **Open issues**
+  - #649 — brief is silent. Should the export sheet fit a 720 pt window by scrolling its controls, by collapsing rarely changed rows, or stay 807 pt?
+  - #693 — changes a promise (P8, owner 2026-10-05). Should the footnote read the format's name ("HEVC 10-bit · MP4") in place of the core's codec id you kept in G-33?
+  - #698 — brief is silent. Should the rows stay put when AV1 or VP9 adds the estimate line, by always reserving that line or by growing the sheet only at its foot?
+  - #714 — changes a promise (L1, G-17's accepted stall, "revisit only if one is observed"). Now that one is observed, should the cure be a rewrapped copy made at import, or a bounded read that fails the export in a sentence?
+  
+  **Disagreements**
+  - Spec §7.8 says an absent video rate means "the encoder decides"; `export/quality` and `export/h264-and-hevc` give 0.14 and 0.07 bits per pixel per frame (the code agrees with the pages, `ExporterWriter+Settings.swift:439`).
+  - `adr/roadmap-02-ten-phases.md` still says the gain has no limiter, WAV and AIFF are 16-bit only, a hot mix stays clipped and the queue has no agent mirror; AU-27, AU-29 and #326 replaced each.
+  - `export/progress-and-report` states the refused quit as fact; #477 leaves ⌘Q unmeasured (SE-44 provisional).
+  - G-33 (a) says choices 12–17 were "accepted as recommended" without naming who, so P31 is tagged agent.
+  - No record at all for the size rows, frame-rate rows, Quality tiers or the remembered choice (all `inferred`).
+</agent-message>
+
+---
+
+<agent-message from="a8582b9f5cd9f087c">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/normalize-and-loudness.md` (nothing else touched, nothing committed). `python3 tools/proof/feature_map_proof.py`: 0 problems.
+  
+  **Lines per tag (48):** agent 28, measured 9, owner 7, owner asked 1, inferred 3.
+  
+  **Owner lines, attribution (all in `designs/spec/11-decisions/`):**
+  - P1 (AU-4): `audio.md:82` "(owner, 2026-10-30, choices 2 and 3)".
+  - P7 and N1 (AU-64): `audio-2.md:199-200` "rewritten 2026-10-31 by the owner's answer"; `audio-2.md:206` "The owner chose this over modelling the gate, knowing a press takes seconds".
+  - P9 (AU-165): `audio-5.md:159` "The owner's decision on #402: one more render whenever an action's end sets a limiter".
+  - P11 (AU-167): `audio-5.md:233` "The owner's decision (2026-11-13, the issue's option 1)".
+  - P12 (AU-168): `audio-5.md:282-283` "The owner's decision (2026-11-12, the issue's option 2)".
+  - P13 (AU-169): `audio-5.md:339-340` "The owner's decision (2026-11-12, the issue's last comment): design where the app says it".
+  - P27, owner asked (#834, AU-170): `audio-5.md:417` "(Asked for by the owner, with the meter's approximate reading."
+  
+  **Corrected MAP line:**
+  `- decisions: AU (audio: AU-4, AU-10..AU-17, AU-24, AU-25, AU-27, AU-28; audio-2: AU-64, AU-65; audio-3: AU-70..AU-78; audio-4: AU-154, AU-159; audio-5: AU-160 on, bar AU-162 and AU-166); ADR audio, roadmap-02`
+  
+  **Open issues:**
+  - #389: conforms (P25: pause and continue never resets, a seek resets once).
+  - #586: changes a promise (L6). Should the Loudness Meter count the sound around a pause, or keep reading about 0.13–0.15 s per pause as silence?
+  - #587: changes a promise (L7). After a seek, should the meter wait for every track's first audio, or keep counting the later track as silence for 512–4,609 frames (0.0000 LU on the fixture)?
+  - #606: conforms (P10: a second press changes nothing); finding it needs a long soak, which waits on the owner's say.
+  - #697: brief is silent. The Export sheet's Custom field would read "−14" instead of "-14"; use the minus sign as everywhere else, or leave it?
+  
+  **Page and record that disagree:**
+  - AU-148 and the ADR's "Known limits" say Normalize's reading is of the dry media; AU-64 (a), `audio/normalize` and the app (`ProcessedLoudness.swift:91`) render Loudness mode through a voice effect.
+  - The ADR lists the meter's Bluetooth resets (#389) as a known limit; `audio/loudness-meter` does not mention them.
+  - No §11 decision backs the level meter's figures or the Export sheet's Loudness choices (spec §7.8c only), so P17, P20 and P33 are `inferred`.
+  - One session-note statement (the intent, 2026-11-01) is listed under Open as not in a repo document.
+</agent-message>
+
+---
+
+<agent-message from="a73091ba69543a64b">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/transitions.md` (nothing else changed, not committed). `python3 tools/proof/feature_map_proof.py`: 0 problems.
+  
+  **Tags (40 lines):** agent 29 · owner 7 · owner asked 1 · inferred 3 · measured 0.
+  
+  **Owner lines** (files under `designs/spec/11-decisions/`):
+  - P9, N1 — `effects-motion.md:31` "Amended 2026-09-16, by the user: when there is no handle, OFFER to shift"; `:37` "the user chose 'everything after', over 'the rest of this track' and 'just the clip'".
+  - P20, N2 — `deepening-5.md:377-378` "(Owner, 2026-11-12: refuse, in a sentence naming the clips and lengths… a batch cut refused whole"; `:414-415` "the transition is not shortened or removed (the issue's other two options)".
+  - P21, N3 — `deepening-6.md:12` "(Owner, 2026-11-13: option 1 of the issue, with option 2's refusal kept behind it"; `:40` "the everyday refusal the owner turned down".
+  - P24 — `mattes.md:129` "(#252; owner, 2026-10-08; …)"; `:150` "which the owner accepted".
+  - P22 (owner asked) — `deepening-7.md:380` "(Asked for by the owner, 2026-12-28."
+  
+  **Corrected MAP line:**
+  `- decisions: R5-1..R5-3 (effects-motion), the overlap rule (foundations), #88, #175, D7-2 (deepening), #427 (deepening-5), #601 (deepening-6), #768 (deepening-7), AU-115 (audio-4), MT-8 (mattes), GR-6 (grading); ADR roadmap-05, roadmap-01, effects-survey`
+  
+  **Open issues:**
+  - #110 — **changes a promise** (L1, D1, both agent-tagged). Should a wipe between different-size clips be measured in the pair's union box now, or stay iceboxed?
+  - #674 — **conforms** (P15 names the row "Crossfade Shape"), provided the label's wording is kept.
+  - #675 — **brief is silent**. When neither clip has sound, should Crossfade Audio and Crossfade Shape be dimmed, carry a note, or stay as they are?
+  - #676 — **brief is silent** on menu order. Should the menu and the Kind pop-up list the four wipes together, or keep today's order (Wipe, Slide, Zoom, then the three later wipes)? The issue is marked unverified.
+  
+  **Page and record disagreements:** no direct contradiction found. Gaps listed under Open:
+  - Page-only behaviour: the Duration row's 0.02–10 s range, and an overlap set to None getting a Cross Dissolve back on the next edit of that track.
+  - A zero-frame length closes the overlap from the Duration row but is an error from `set_transition_duration`.
+  - A too-long request lands shorter from the menu and `add_transition` (R5-3) but is refused by Duration (#175).
+  - The roadmap-05 ADR says person checks remain under #54, which is closed; TRN-1, MAT-3 and SE-26 are still in `docs/manual-checks.md` with no record they were run.
+  - "Overlap is a transition" and the half rule carry no owner attribution.
+  - The session notes hold nothing from the owner on transitions.
+</agent-message>
+
+---
+
+<agent-message from="a167b19434e5919fb">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/actions.md` (nothing else touched, not committed). `feature_map_proof.py`: 0 problems.
+  
+  **Lines per tag (49):** agent 33 · owner 11 · owner asked 1 · inferred 4 · measured 0.
+  
+  **Owner lines and their attributing sentences**
+  - P8: `designs/spec/11-decisions/graphics-6.md:192`, "the owner's answer, 2026-10-22: "OKLab always"".
+  - P9: session note `oklab-all-then-92-2026-10-22.md:9`, ""Yes, all colours"". Not in a repo document (G-43 names no owner); listed under Open.
+  - P10: `graphics-5.md:14–16`, "the owner's seven answers, each "as recommended", are (b)…". The date is the entry's (2026-10-07), not stated as the answers' own.
+  - P16: `deepening-5.md:243`, "the owner, 2026-11-06, #524's "Refuse and skip", which 2026-11-07's answer to #536 extends to an action's end".
+  - P19, P20: `designs/adr/roadmap-09-clip-inspector.md:25`, "The product owner chose the handoff's direction 1b (a pinned lane plus sub-tabs), mint… and 1g: fields show the END value". No date.
+  - P26: `chrome-inspector-keys-2.md:204`, "(#469, the owner 2026-11-05, "Refuse and explain")".
+  - P27: `deepening-6.md:378`, "(Owner, 2026-12-22, the same batch; (b) is the implementer's…". (b) is P28, tagged agent.
+  - P29, N2: `roadmap-09-clip-inspector.md:145` and `:236`, "#102 (the owner, 2026-09-30): two unbuilt handoff items built, six struck".
+  - N1: `audio-3.md:109`, "(owner, 2026-10-30, … option (a))"; `:120`, "Keyframes (option (b), lifting §2) were declined".
+  - P5 (owner asked): `deepening-7.md:129–130`, "Asked for by the owner, 2026-12-22".
+  
+  **Corrected MAP line**
+  `- decisions: CI (chrome-inspector-keys), effects-motion (R5-4), deepening (#535, #723, #740), graphics (G-34, G-40..G-43), audio (AU-80, AU-85..AU-88), stage-3d (ST-9), speed-ramps (SR-10, SR-22); spec §2, §5.4, §6c; ADR roadmap-09, roadmap-07, roadmap-05`
+  
+  **Open issues**
+  - #653: **changes a promise** (P6, inferred from `motion/add-an-action`). After Add Action, should the playhead go to the new action's end, as a band click does, or stay at its start?
+  - #672: conforms (P34's hatch, P35's placeholder).
+  - #673: conforms (P35: the lane draws the playhead).
+  - #684: conforms (P34's short names; L2 accepts truncation only at the 280 pt minimum, and the issue is at the 304 pt default).
+  
+  **Disagreements**
+  - `motion/edit-an-action` gives the coral "now …" tag to any row with no slider; spec §4.3a gives it to field-only rows, and #102 struck it for ○, colour and pop-up rows.
+  - `motion/change-an-action` says a typed Length under half a frame shows an error alert, not a refusal at the inspector's foot; no record decides it.
+  - Record against record: CI-3 says `set_action_end` still takes ducking and Keep pitch from an agent, and AU-85 says they are not animated, so such an end appears to be stored and inert. §5.4 refuses `video.motion` to avoid exactly that. I did not test it in the app.
+  
+  Lines found only in spec §2, §5.4, §6b or §6c are tagged `[agent, spec §…]`; README.md names only §11 and ADRs for that tag.
+</agent-message>
+
+---
+
+<agent-message from="afd34aa5e97a2587b">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/graphic-templates.md` (129 lines). `feature_map_proof.py` reports 0 problems. Nothing else changed, nothing committed.
+  
+  **Lines per tag (31):** owner 1 · owner asked 9 · measured 1 · agent 9 · inferred 11.
+  
+  **Attribution**
+  - `owner`, P2 (the four kinds): `/Users/kevingalligan/.claude-personal/projects/-Users-kevingalligan-devel-framejob/memory/graphics-templates-2026-10-29.md:11`, "The owner picked all four categories offered". Session note only; listed under Open.
+  - `owner asked`, P1, P9–P13, N1, N2: `designs/spec/11-decisions/graphics-6.md:338`, "(owner, 2026-10-29: "I want to create some more default graphics"".
+  - `owner asked`, P3: `designs/spec/11-decisions/graphics-6.md:381`, "(owner, 2026-10-29: a graphic browser in place of the Insert ▸ Graphic submenu".
+  
+  **Corrected MAP line**
+  `- decisions: G-44, G-45 (graphics-6), G-16 (graphics), VR-43, VR-44, VR-47 (creator-jobs-11b), CU-80..CU-82 (creator-jobs-7); ADR roadmap-10`
+  
+  **Open issues**
+  - **#657, changes a promise** (P17, inferred from the page): should every template's rows show capitalised labels ("Subtitle", "Box Width") instead of the module's keys, with the keys staying what an agent sends?
+  - **#668, conforms** (P24, GR-13's "readable text"), provided the fix keeps Gauge's properties, defaults and title-safe layout. It reaches new inserts only (P6).
+  - **#669, brief is silent:** when Arrow highlight's spot is near an edge, should the label move out along the arrow, sit on the side away from the box, or stay at the tail as now?
+  - **#670, changes a promise** (P9, P20): may Arrow highlight's box leave the title-safe area to reach the frame's edge, making it the one exception among the seventeen, or does it stay held?
+  
+  **Page and record disagreements**
+  - `docs/manual-checks.md` GR-13 expects all 23 inside title-safe. VR-43 and `graphics/templates` say the six originals don't keep to it by design, so the check as written fails six templates.
+  - G-44 (b) says everything stays inside title-safe, with no bound. Its own test bounds long text (about 40 and 120 characters), and the page admits longer text "can still run over" past a smallest size.
+  - G-44 (d) gives IBM Plex Mono to ticking digits only. The page also lists Donut chart's legend shares, which the code confirms. Minor, so not in the brief.
+  
+  **Also under Open**
+  - No record says what may change between versions for new inserts (stems, property keys, defaults, look).
+  - The intent is not recorded.
+  - Two orchestrator calls sit in session notes only: the square canvas, and Quote card's "The Editor" default.
+  - Whether the six should come under the seventeen's rules is undecided.
+</agent-message>
+
+---
+
+<agent-message from="a0e34db42dfa4b5e2">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/markers.md`. `python3 tools/proof/feature_map_proof.py`: 0 problems. Nothing else changed, nothing committed.
+  
+  **Lines per tag** (31 P, 3 N; no L or D): agent 20 · inferred 12 · measured 1 · owner asked 1 · owner 0.
+  
+  **Owner lines**
+  - P30 `[owner asked 2026-10-30, G-48]` — `designs/spec/11-decisions/graphics-7.md:189-190`: "An inspector's one-line string field takes the row's width; amends G-34 (l)'s O1 and O8** (the owner, 2026-10-30)". It attributes without saying "decided", so I tagged it `owner asked`, not `owner`.
+  - No other owner attribution exists for markers or chapters, in the records or the session notes.
+  
+  **Corrected MAP line**
+  `- decisions: deepening, codec-export, creator-jobs, graphics, feature-videos; ADR roadmap-01, roadmap-02, remaining-closed`
+  (Most marker rules sit in spec §4.3c, §4.4, §5.2b, §5.6, §6a–§6c and §9 with no §11 ID; markers have no decision series of their own.)
+  
+  **Open issues**
+  - #701 — **brief is silent.** Should a marker's name show on the ruler: a label beside the flag where there is room, only on hover, or stay in the Document tab alone?
+  - #702 — **brief is silent.** On a marked whole second, should the time label move, the flag move, or the label hide under the flag? Moving the flag also moves the demo driver's `marker` target (FV-48).
+  - #717 — **brief is silent** (P31 covers only the name field's "Marker name" label). Should each flag be a VoiceOver element with press and rename actions, read-only by name and time, or left to the Document tab's list? Its track-header half belongs to another entry.
+  
+  **Disagreements and gaps**
+  - No page contradicts a record. Chapter naming, lengths and the range rule (P26–P29) are on `export/chapters` only.
+  - `timeline/markers` never says ripple deletes and Close Gap leave markers in place while Insert Time and Retime Range move them (spec §6b, CU-90); the only reason is a code comment in `core/src/edit_time.rs`.
+  - D7-3 drops a colliding marker silently on a frame-rate change; CU-90 refuses the same collision because "a silent drop is not fixable", and X1 says nothing is silently adjusted.
+  - Records disagree on how many ops a nest refuses: spec §6a twelve, spec §4.4 nine, `roadmap-02-ten-phases` seven; the three marker ops are in each.
+  - Also under Open for the owner: only an agent can set a marker's colour (X3 reversed), and time before the first chapter marker belongs to no chapter.
+</agent-message>
+
+---
+
+<agent-message from="ab9ebb585a6a4f762">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/media-import.md`. `feature_map_proof.py`: 0 problems. Nothing else changed.
+  
+  **Tags:** agent 18, owner 5, owner asked 4, inferred 3, measured 0.
+  
+  **Owner lines**
+  - P5, N2 `[owner 2026-10-02, #216]`: `designs/spec/11-decisions/deepening-2.md:182` "(issue batch B72; the owner, 2026-10-02)"; N2 at `:201` "VP8 is out of scope (the owner, 2026-10-02)".
+  - P18 `[owner 2026-11-12, TX-45]`: `creator-jobs-14.md:13` "The owner decided all three on 2026-11-12".
+  - P22 `[owner 2026-10-11, PR-6]`: `precision-2.md:12` "(owner, 2026-10-11, choice 1a)".
+  - D1 `[owner 2026-09-30, #112]`: issue #112's last comment, "Iced by the owner, 2026-09-30" (no repo file says it).
+  
+  **Owner asked lines**
+  - P12, P15 `[owner asked 2026-12-28, #832]`: `deepening-7.md:323` "Asked for by the owner, 2026-12-28".
+  - P21 `[owner asked 2026-12-22, #741]`: `deepening-7.md:105-106` "Asked for by the owner, 2026-12-22".
+  - D2 `[owner asked 2026-10-02, #226]`: issue #226's body, "The owner asked (2026-10-02 …) for a redesign" (no repo file).
+  
+  **Corrected MAP line**
+  `- decisions: foundations, deepening (#63, #216, #497, #534, #741, #832), hdr (#487), precision-2 (PR-6), creator-jobs (TX-45); ADR roadmap-02`
+  
+  **Open issues**
+  - #131: conforms (P8: a project opens with slates and Relink). Not reproduced; waits on the owner's PB-8 retry.
+  - #112: changes a promise (D1). Has real use shown search, sort and Unused only failing, so that "No left panel" should be lifted?
+  - #226: changes a promise (D2, and principle X8). Should Frame Job's own copies move into the package, and is that redesign wanted now?
+  - #451: brief is silent. A person would see a filmstrip finish without a reopen. Should the brief promise that thumbnails and waveforms complete in the background after import (spec §7.7), so the fix conforms?
+  
+  **Page against record**
+  - No page contradicts a record.
+  - The owner's #131 report contradicts P8 as experienced.
+  - Page-only behaviour: the three import error sentences and the 30 seconds, Locate…'s same-folder search, the Trash rule, and the five-second and 8,192 px figures (records mention these two only in passing).
+  - No page or record says what a person sees at the 1,025th media file.
+  
+  **For the map**
+  - The entry's menu item "Image…" is Clip ▸ Add Background ▸ Image…, whose page and tool are in the backgrounds entry.
+  - #216 is shared with the WebM entry.
+  - The brief's Open section asks whether N2 is final, since issue #216 calls the refusal "for now".
+</agent-message>
+
+---
+
+<agent-message from="a10e3569a9aec994f">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/editor-window.md` (20 P, 3 L, 3 N). `feature_map_proof.py`: 0 problems, none naming this file.
+  
+  **Tags:** agent 13 · owner asked 6 · owner 4 · inferred 3 · measured 0.
+  
+  **Owner lines**
+  - P5 `[owner 2026-09-23, SH-2]`: `chrome-inspector-keys.md:20`, "the user's call: the handoff is a guideline".
+  - P7 `[owner date not recorded, roadmap-09-clip-inspector]`: `designs/adr/roadmap-09-clip-inspector.md:25`, "The product owner chose the handoff's direction 1b (a pinned lane plus sub-tabs)".
+  - P10 and N2 `[owner 2026-09-30, #102]`: same ADR `:236`, "#102's items were decided by the owner on 2026-09-30" (hover at `:145`, struck items `:238-246`).
+  
+  **Owner asked lines**
+  - P1: `designs/design_handoff_chrome/README.md:10`, "The three problems the user named"; `:275`, "the user actually asked for".
+  - P12: `deepening-7.md:64`, "Asked for by the owner, 2026-12-22".
+  - P13: `deepening-7.md:208-209`, "Asked for by the owner, 2026-12-25".
+  - P15: `graphics-7.md:190`, "(the owner, 2026-10-30)".
+  - P18: `chrome-inspector-keys-2.md:60`, "(the owner, 2026-10-30)".
+  - L3: `chrome-inspector-keys-2.md:255`, "(issue batch B71, the owner, 2026-10-02)".
+  
+  The last three are bare parentheticals, tagged down to `owner asked`. The session note `ux-updates-2026-10-30.md` says "owner's own requests; the Full Keyboard Access carve-out was my call". SH-4 (`:235`, same form) sits untagged inside P4. All of this is listed under Open.
+  
+  **Corrected MAP line**
+  `- decisions: spec §3, §9; SH, K-1, K-4..K-6, CI-5, CI-7, CI-9, CI-10, CI-15 (chrome-inspector-keys); AI-14 (assistant); TX-20 (creator-jobs); G-48 (graphics); #746, #749 (deepening); ADR roadmap-09; handoffs chrome, sharp`
+  
+  **Issues**
+  - #631: brief is silent. Should the inspector's and Settings' tab strips be reachable by keyboard and VoiceOver, or is the gap accepted?
+  - #652: brief is silent, and one option changes P2. At 1280 × 720, should the inspector gain room by denser rows, a shorter default timeline (P2's 300 pt), or sections that keep their controls together?
+  - #662: conforms to P14 (a field at rest shows value and unit), provided the fix keeps CI-7's 76 pt label.
+  - #846: brief is silent. No record says how letter keys are matched. Should they follow the key's position on layouts that type no Latin letters, or stay matched to the letter typed?
+  
+  **Disagreements and gaps**
+  - Spec §3 gives the timeline's ceiling as 60 % of the window; `getting-started/editor-window` says 60 % of the height under the toolbar. Spec §3's toolbar list also lacks Contribute.
+  - #631 cites §11 SET-1 and commit a2a997e2 (Settings as three tabs); neither is in this tree, and spec §9 still says five panes.
+  - #777's fix (closed today) is not in this tree either, so no layout rule is recorded anywhere.
+  - K-1 stems from #35, which reads as the owner's words, but no record says the owner asked; it is tagged agent.
+</agent-message>
+
+---
+
+<agent-message from="a97a4d6ca557c2f43">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/picture-layout.md` (21 promise lines; no L, N or D lines). `python3 tools/proof/feature_map_proof.py`: 0 problems. Nothing else changed, nothing committed.
+  
+  **Lines per tag:** agent 10 · inferred 8 · owner 3 · owner asked 0 · measured 0.
+  
+  **Owner lines** (all in `designs/spec/11-decisions/`):
+  - P6 `[owner 2026-11-06, #524]`: `deepening-5.md:51`, "(the owner, 2026-11-06, "Refuse and skip")". Its #535 clause: `deepening-5.md:243`, "(the owner, 2026-11-06, #524's "Refuse and skip", which 2026-11-07's answer to #536 extends to an action's end)".
+  - P7 `[owner 2026-11-07, #536]`: `deepening-5.md:260`, "(the owner, 2026-11-07, "Refuse and skip, as #524")"; the nest half at `deepening-5.md:269`, "(the owner, 2026-11-07, round 3: "Refuse corner radius and chroma key; keep the crop"".
+  - P17 `[owner 2026-11-05, K-7]`: `chrome-inspector-keys-2.md:125`, "the owner kept it (#475, 2026-11-05, 'Keep it')".
+  
+  **Corrected MAP line:**
+  `- decisions: no series of its own (spec §4.1, §4.2, §4.3b, §5.3, §5.4, §6e); chrome-inspector-keys (CI-9, CI-16, K-5..K-7); deepening (#524, #535, #536); nothing in foundations; no ADR`
+  
+  **Open issues:**
+  - **#664 — conforms**, if the fix only removes the first-move jump and keeps the pinned point where P10 (inferred, the page) puts it, on the uncropped picture. Moving the pin to the cropped corner would change P10. Owner question: on a cropped clip, should the pinned point of a handle scale be the uncropped picture's opposite corner (today's page) or the cropped one the person sees?
+  - **#677 — changes a promise** (P20, inferred): should a closed Transform's summary also name a blend other than Normal and an opacity under 100 %, e.g. "100% · Overlay · 60%"?
+  - **#845 — brief is silent** on the Loop case. P16 (agent, K-7) says crop mode ends "by the playhead", so ending it on playback or a scrub conforms. Owner question: should crop mode end when the playhead leaves the clip even with Loop on (dropping it every pass), or stay on, with the page's sentence changed?
+  
+  **Page and record that disagree:**
+  - Spec §4.2 says of every clip "corners keep aspect, ⇧ frees it; edges scale one axis". `canvas/move-scale-rotate` and `canvas/transform` say that holds for shapes only, and pictures keep their proportions on every handle.
+  - K-7 ("ends … by the playhead") and `canvas/crop` ("ends if nothing selected is left on the canvas") both disagree with the behaviour #845 reports (read from code there, not run).
+  
+  No session note covers this feature. Also listed under Open: the multi-clip Crop field writing all four of the first clip's amounts has no acceptance record, and the inspector's stops versus the agent's wider ranges are in no decision.
+</agent-message>
+
+---
+
+<agent-message from="ac9188d5e864500e0">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/playback-and-preview.md` (31 tagged lines; `feature_map_proof.py`: 0 problems).
+  
+  **Tags:** agent 18 · inferred 5 · owner 5 · measured 2 · owner asked 1.
+  
+  **Owner / owner-asked attributions**
+  - L1, D1 `[owner 2026-11-07, #544]`: issue #544 body, line 1: "The owner chose on 2026-11-07 to keep the preview's start and seek hold for now and to look further as its own piece of work."
+  - N4 `[owner date not recorded, #544]`: #544 body, line 29: "the owner chose not to ship it on its own".
+  - L2 `[owner 2026-10-30, AU-100]`: `designs/spec/11-decisions/audio-3.md:335`: "(owner, 2026-10-30, answer 1 (b))".
+  - D3 `[owner 2026-10-22, session note features-before-performance]`: `memory/features-before-performance.md:8`: "much more concerned with completeing existing features". Session note only; listed under Open.
+  - P11 `[owner asked 2026-12-26, AU-171]`: `audio-5.md:469`: "(Asked for by the owner."
+  
+  **Corrected MAP line**
+  `- decisions: chrome-inspector-keys (K-1), deepening (#335, #654), audio (AU-100, AU-130..AU-136, AU-153, AU-171), creator-jobs (SW-6), spec §4.1 §7.6 §9, adr app-file-history`
+  (`foundations` holds only the player-layer choice, no promise.)
+  
+  **Open issues**
+  - #391: changes a promise (L2, D2). Build the exact audio preview now (a transport rewrite), or does AU-100's approximate preview stand?
+  - #543: conforms (L1's no-sound figure, P4), once reproduced on an idle Mac.
+  - #544: changes a promise (D1, L1). Take the hold out of the Performance park now, and is under 0.10 s the target?
+  - #660: changes a promise (L3, an agent line); its Preview Quality half conforms to P12. Should every rebuild hold the picture, or do L3's blanks stay accepted?
+  - #661: conforms (P7, P9).
+  - #707: brief is silent. When play reaches the end, should the canvas hold the last frame or show the empty canvas, as a seek to the end does?
+  - #715: conforms (P9), if the measurement shows a wrong frame.
+  - #716: conforms; its paths belong to other entries (thumbnails, analysis, Reverse), and scrub audio reads sound only.
+  
+  **Pages and records that disagree**
+  - `timeline/playback` and `timeline/loop` omit L1's hold; `docs/manual-checks.md` PB-15 expects no black flash at a wrap.
+  - The end of the timeline: spec §7.6 says the end tick composes the empty canvas, #654 (e) says a play to the end "may still show its last frame", the page says only that the playhead stays.
+  - `timeline/preview-quality` says "redraws straight away"; #660 suspects a blank (unmeasured).
+  - Spec §9 names only L stepping to ×2 and ×4; the page says J does too.
+  - Loop's detailed rules (P5) and what is remembered (P15) are on the pages only.
+</agent-message>
+
+---
+
+<agent-message from="a8a65dbd0ab743643">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/screen-recording.md`. `feature_map_proof.py`: 0 problems. Nothing else changed.
+  
+  **Lines per tag (66):** agent 41, inferred 11, measured 7, owner 5, owner asked 2.
+  
+  **Owner / owner asked lines** (paths under `designs/`)
+  - P9 `[owner 2026-11-01, CJ-4]`: `spec/11-decisions/creator-jobs.md:54`, "may ask for Input Monitoring, opt-in (owner, 2026-11-01".
+  - P22 `[owner asked date not recorded, roadmap-03 ADR]`: `adr/roadmap-03-screen-recording.md:10`, "moved the recording's controls into the menu bar at the user's request".
+  - P38, P39 `[owner 2026-10-02, #99]`: `spec/11-decisions/recording.md:217`, "(#99, owner-approved 2026-10-02)", and `:233-234`, "The panel STAYS UP during a voice-over (the owner's choice)". Issue #99's comment adds "the owner's choices of 2026-10-02 (panel stays up during a voice-over; new back Microphone track)". P38's Source-row door rests on "owner-approved" for the whole bullet.
+  - P42 `[owner 2026-11-01, CU-102]`: `spec/11-decisions/creator-jobs-10.md:241-243`, "The owner's answer (2026-11-01) sets the defaults", and `:321`, "reads on, on and off (the owner)".
+  - P44 `[owner asked 2026-12-05, CU-140]`: `spec/11-decisions/creator-jobs-14.md:150`, "The owner's ask: Zoom in on clicks zooms too far".
+  - N1 `[owner 2026-10-11, PR-8]`: `spec/11-decisions/precision-2.md:99`, "10-bit screen recording are not wanted (owner, 2026-10-11".
+  
+  **Corrected MAP line**
+  `- decisions: recording, creator-jobs (CJ-1, CJ-4, CU-62, CU-100..CU-102, CU-140, #458, #546), audio (AU-68, AU-69), precision (PR-8), assistant (AI-7); ADR roadmap-03`
+  
+  **Open issues**
+  - #370: conforms (P20: the microphone is placed by the measured offset).
+  - #690: brief is silent. Should a recording of an HDR picture on screen be tone-mapped to SDR, carry a warning, or stay as it is and be documented? N1 keeps recordings 8-bit.
+  - #745: the missing note conforms (P21). The brief is silent on the rest: when a microphone stops on its own during a screen recording and its file is whole, does the shortened voice land with a note, or stay on disk as in a camera recording?
+  
+  **Pages and records that disagree**
+  - `recording/system-audio-and-microphone` says a stopped microphone's file is not added; `recording/when-a-recording-stops` says it is added when it reads. No record chooses.
+  - `recording/system-audio-and-microphone` says alignment is "exact to half a frame"; no record measures that, and #370 doubts it.
+  - The ADR says `record_screen` refuses the caller's mistakes before any permission; `mcp/record-screen` and `recording.md` check `project` after Microphone and Input Monitoring.
+  - The ADR's "panel orders out for every source" and its rejected camera recording and callouts predate #99, CAM-5, CAM-1 and CJ-1.
+  - CJ-4 says the global stop shortcut was filed as a candidate; I found no issue for it.
+  - Record Into, the countdown, the 20 s limits, one recording at a time and 1 to 600 s have no decision record.
+  - The owner's 2026-10-14 HDR note is in session notes only; it is listed under Open.
+</agent-message>
+
+---
+
+<agent-message from="a979849368a8622c5">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/timeline.md` (21 P, 2 L, 3 N). `feature_map_proof.py`: 0 problems.
+  
+  **Lines per tag:** agent 16 · inferred 6 · owner 1 · owner asked 3 · measured 0.
+  
+  **Owner and owner-asked lines**
+  - P3 `[owner 2026-09-23, SH-2]`: `designs/spec/11-decisions/chrome-inspector-keys.md:20`, "the user's call: the handoff is a guideline, and a working Frame Job wins".
+  - P1 `[owner asked date not recorded, chrome handoff]`: `designs/design_handoff_chrome/README.md:10`, "The three problems the user named, in their words: … clip appearance in the timeline needs work". Undated; the file entered git on 2026-09-06.
+  - P8 `[owner asked 2026-10-30, K-4]`: `designs/spec/11-decisions/chrome-inspector-keys-2.md:60`, "(the owner, 2026-10-30)". I tagged it "asked" because only the session note `ux-updates-2026-10-30.md:17` says "owner's own requests; the Full Keyboard Access carve-out was my call"; this is listed under Open.
+  - P18 `[owner asked 2026-12-28, #770]`: `designs/spec/11-decisions/deepening-7.md:457`, "Asked for by the owner, 2026-12-28".
+  
+  **Corrected MAP line**
+  `- decisions: chrome-inspector-keys (SH-2, K-4), deepening (#770), spec §4.4, §4.1, §5.2, §6e, §7.7, §7.9e; ADR roadmap-02; handoffs chrome, sharp`
+  `foundations.md` holds no timeline entry; most of the record is spec §4.4, not §11.
+  
+  **Open issues**
+  - #450: brief is silent, since no line promises draw speed. May a fix change what a clip draws when zoomed out (fewer thumbnails or marks), or must it only be faster with P1, P2 and P4 untouched?
+  - #686: conforms (P4, one thumbnail for each second).
+  - #696: brief is silent; P16 says only "shaded on the ruler and the lanes". Should the range's shading draw over the clips, or stay behind them with a stronger ruler band and marked in and out edges?
+  - #703: conforms (P11, the slider and buttons zoom about the middle). P11 is `inferred`, from the page alone.
+  
+  **Pages and records that disagree**
+  - `MAP.md` lists View ▸ Zoom In, Zoom Out and Zoom to Fit in this entry. `timeline/zoom-and-scroll` and spec §9 say they zoom the preview, which is "Playback and the preview".
+  - X14 says locked tracks are never changed. `timeline/names-and-labels` lets a clip on a locked track be renamed, and `timeline/selecting-clips` lets Select All take it. No record holds the carve-out.
+  - Spec §4.4 is behind the pages:
+    - it names three readers of the range where the page lists nine;
+    - it leaves the timeline's start and end out of the snap targets;
+    - it writes `Track V1 · video` where the page has `Track 2 · video`.
+  - These exist only on pages: the zoom range (0.35 to 4,000 pt a second, opening at 42), zoom not saved, the 8 pt snap reach, snapping on by default, and `set_range` refusing a crossing that Set In and Set Out repair.
+  - No record says anyone accepted L1 (the 600-second filmstrip) or L2 (Fit Timeline's one-hour reach).
+</agent-message>
+
+---
+
+<agent-message from="ab11a548dca133b40">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/projects.md` (136 lines, 20 promises). `feature_map_proof.py`: 0 problems.
+  
+  **Lines per tag (27):** owner 4 · owner asked 0 · measured 0 · agent 15 · inferred 8.
+  
+  **Owner lines**
+  - P10 (Duplicate carries its footage; a moved package keeps its media): `designs/spec/11-decisions/deepening-6.md:254`, "(Owner, 2026-12-22: File ▸ Duplicate copies the footage into the new project…". This is a parenthetical, not a "decided" sentence; downgrade it if that is too weak.
+  - P17 and N1 (`close_project` never writes and refuses unsaved changes without `discard`; `open_project` closes nothing): issue #40, comment 2, "Decided by the owner, 2026-09-30: option A, a `close_project` tool". No repo file says it, since §11 #40 does not name the owner. Listed under Open.
+  - L5 (no repair for files made before a fix): `/Users/kevingalligan/.claude-personal/projects/-Users-kevingalligan-devel-framejob/memory/no-real-use-yet.md:11`, "The owner said on 2026-10-09: … we don't generally need to worry about old files". Listed under Open as not in a repo document.
+  
+  #178's "(…; the owner, 2026-10-01)" was left as `agent` (L1), because no sentence says the owner accepted the limits.
+  
+  **Corrected MAP line**
+  `- decisions: deepening (#40, #178, #231, #234, #736, #743), word-captions (W-12), spec §1 §3 §5.5 §5.6; no ADR`
+  
+  **Open issues**
+  - #237: conforms. It is a measurement only and moves no line.
+  - #570: conforms. It removes L2, an `agent` line, and only the package's cache changes.
+  - #425: brief is silent. Should an unsaved project restored after a quit be promised back with its media (re-anchor at open, or carry the media into the autosave)? The practice project itself is not on main or in the map.
+  - #695: changes a promise (P5, spec §3). Should the subtitle keep its "edited" beside macOS's "— Edited", or drop it and let macOS say it?
+  
+  **Pages and records that disagree**
+  - **Unsaved projects:** `projects/start-a-project` and `projects/save-and-revert` say an unsaved project exists only in its window. #743 (c), G-14 and #831 (b) have macOS autosaving and restoring it.
+  - **Newer formats:** spec §5.2a says the file reader "opens what a newer build wrote". W-12, `projects/open-a-project` and `core/src/format.rs` refuse a newer format.
+  - **Menu items:** MAP and spec §9 list Save As… and Revert to Saved. The pages describe Duplicate and Revert To ▸.
+  - **Unrecorded page claims:** 32 undo steps, a save dropping stray files in a package, and agent saves replacing a file without asking have no record.
+</agent-message>
+
+---
+
+<agent-message from="a8d64a7f603bc74f9">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Wrote `/Users/kevingalligan/devel/framejob/designs/features/motion-graphics.md` (276 lines; 61 P, 7 L, 7 N, 2 D). `feature_map_proof.py`: 0 problems.
+  
+  **Tags:** agent 40 · owner 24 · owner asked 4 · inferred 7 · measured 2.
+  
+  **Owner lines** (files in `designs/spec/11-decisions/` unless noted)
+  - P8: `deepening-5.md:51` "the owner, 2026-11-06, "Refuse and skip""
+  - P9: `mattes.md:53` "owner, 2026-10-07, choice 6"
+  - P22: `graphics-2.md:115` "owner decision 3" (terse; the decision's content is unrecorded)
+  - P29, P30, P32, L1, L2: `graphics-5.md:14-15` "the owner's seven answers, each "as recommended""
+  - P39: `graphics-5.md:68` "the owner's answer, 2026-10-07"
+  - P31, N1: `graphics-6.md:192` "the owner's answer, 2026-10-22: "OKLab always""
+  - P35, P37, P40: `graphics-3.md:199` "each accepted as recommended (2026-10-05)" (choices 1–7 at :221, :229, :249, :260, :266, :270)
+  - P38: `graphics-3.md:207` "answered (c) by the owner on 2026-10-04"
+  - P45: `graphics-3.md:55` "the owner's choice, 2026-10-04"
+  - N3: `designs/adr/roadmap-10-graphics.md:691` "the owner chose one wording"
+  - P52: `creator-jobs-11b.md:20` "The owner's answer of 2026-11-01 for VR4 (3)"
+  - P54: `precision-3.md:12-13` "owner, 2026-10-27, #375: "Both, raster first""
+  - P59: `graphics-6.md:25` "The owner's choice (2026-10-21): limits relative to the Mac"
+  - N2: `graphics-5.md:372` "The owner's choice (2026-10-21)… no fixed limit at all"
+  - P60: `graphics-6.md:69-70, 95-96` "On, after 5 s"; "Keep going"
+  - D1: issue #251 "The owner chose… to keep this half open, iceboxed"; `designs/adr/mattes.md:22`
+  - D2: session note `features-before-performance.md:8` "keep 328 open… performance enhancement project" (not in a repo document; listed under Open)
+  
+  **Owner asked**
+  - P1: `designs/adr/roadmap-10-graphics.md:34` "The user asked for something like Remotion"
+  - P10: `graphics-6.md:381` "owner, 2026-10-29: a graphic browser"
+  - P23: `graphics-7.md:190` "(the owner, 2026-10-30)"
+  - P55: `precision-3.md:129` "owner, 2026-11-10: "begin all""
+  
+  **MAP line**
+  `- decisions: G (graphics … graphics-7, less G-44, G-46, G-47, G-49 and the engine's), VR-42, VR-44 (creator-jobs-11b), PR-13, PR-15 (precision-3), MT-4 (mattes), deepening-5 (#524), deepening-7 (#740); ADR roadmap-10`
+  
+  **Issues**
+  - #251 changes a promise (D1): has the matte fallen short of a picture you want, so video inside a graphic leaves the icebox?
+  - #328 changes a promise (D2; P2 if pixels change): is heavy-scene speed still parked behind features, and may a faster renderer ever differ by a pixel?
+  - #655 brief is silent: after Insert, should the playhead stay on the clip's often-empty first frame, move to a drawn frame, or should templates draw on frame 0?
+  - #656 changes a promise (P17, inferred): should a new clip be named after its template or module instead of "Graphic"?
+  - #671 changes a promise (P11, inferred): should the sheet reopen on the category and graphic last used?
+  
+  **Disagreements**
+  - G-16 (b) cuts a From File… name at 63; `graphics/insert-a-graphic` (and the code) says 60.
+  - `graphics/properties` holds an out-of-range number to the range; `set_graphic` refuses it (G-4) — X1 undecided for the field.
+  - `graphics/vertical-graphics` omits that a nest's graphics are untouched (VR-42 (c)).
+  - The ADR is stale: "G6 deferred", #72's items, "warnings dropped", "no LRU cap".
+</agent-message>

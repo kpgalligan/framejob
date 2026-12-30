@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01Wxu7UsbQNHjKVGGDTmPorK",
+  "agent_id": "a8d64a7f603bc74f9",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Motion graphics",
+  "files": [
+    "designs/features/motion-graphics.md"
+  ],
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 256728,
+    "cache_read_tokens": 7224651,
+    "output_tokens": 62958,
+    "api_call_count": 43
+  },
+  "started_at": "2026-12-29T19:49:27.733601-05:00",
+  "completed_at": "2026-12-29T20:00:25.266882-05:00"
+}

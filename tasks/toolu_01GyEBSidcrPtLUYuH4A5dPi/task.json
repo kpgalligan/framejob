@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01GyEBSidcrPtLUYuH4A5dPi",
+  "agent_id": "af87b6412cce385c0",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Export",
+  "files": [
+    "designs/features/export.md"
+  ],
+  "token_usage": {
+    "input_tokens": 68,
+    "cache_creation_tokens": 217043,
+    "cache_read_tokens": 5013727,
+    "output_tokens": 29169,
+    "api_call_count": 34
+  },
+  "started_at": "2026-12-29T19:43:09.697684-05:00",
+  "completed_at": "2026-12-29T19:48:49.851865-05:00"
+}

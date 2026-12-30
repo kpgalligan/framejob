@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_017rcmrE81f9CUHJXpeNeuhR",
+  "agent_id": "a8582b9f5cd9f087c",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Normalize and loudness",
+  "files": [
+    "designs/features/normalize-and-loudness.md"
+  ],
+  "token_usage": {
+    "input_tokens": 60,
+    "cache_creation_tokens": 205330,
+    "cache_read_tokens": 4422429,
+    "output_tokens": 29550,
+    "api_call_count": 30
+  },
+  "started_at": "2026-12-29T19:43:09.695413-05:00",
+  "completed_at": "2026-12-29T19:48:50.597754-05:00"
+}
