@@ -96,7 +96,7 @@ Bring files in, see them, remove and relink them; still images as clips.
 ### WebM, Matroska and ffmpeg conversion · standard
 Read WebM and Matroska directly, and convert what macOS cannot read with the person's own ffmpeg.
 - pages: projects/webm-and-matroska, projects/ffmpeg-conversion
-- decisions: deepening (#233, #227), codec-export
+- decisions: foundations, deepening (#216-R, #228-P, #228-V, #228-O, #232, #235, #231, #233, #227, #497), agent-connection (MC-5), hdr (HD-18, HD-19), codec-export (CX-16, CX-17); ADR codec-export
 
 ### Consolidate Media · standard
 Copy a project's media into its package so it can move to another Mac.
@@ -109,7 +109,7 @@ Copy a project's media into its package so it can move to another Mac.
 What Frame Job works out about a file on the Mac (speech, shots, faces, sound events), kept per file.
 - pages: projects/media-analysis
 - tools: get_media_analysis
-- decisions: CJ-20 on (creator-jobs-1b), FC
+- decisions: CJ (CJ-20..CJ-28, CJ-30..CJ-35: creator-jobs-1b, creator-jobs-2, creator-jobs-4b; CJ-3), FC (FC-30..FC-34, creator-jobs-7), VR-11, VR-14, VR-15 (creator-jobs-7), CO-4, CO-6, CO-14 (creator-jobs-3, creator-jobs-3b), silence (S1-23), AU-10 (audio), SY-11, SY-17 (audio-sync-2), deepening (#367, #736), #435 (creator-jobs-1b); #700; road map creator-jobs CJ2a, CJ2b, CJ3, FC3
 
 ## Timeline and editing
 
@@ -159,14 +159,14 @@ Cut a clip wherever its picture changes shot.
 - pages: editing/split-at-shot-changes
 - tools: split_at_shots
 - menus: Split at Shot Changes
-- decisions: CJ (creator-jobs)
+- decisions: creator-jobs (CJ-28, CJ-29 in creator-jobs-2; CJ-24, the detector, in creator-jobs-1b), deepening (#427, #791); spec §7.9j
 
 ### Nests · standard
 Fold clips into one clip with a timeline of its own, open it, and share or separate its copies.
 - pages: editing/nests, editing/inside-a-nest, editing/nest-copies, mcp/nests
 - tools: nest, unnest, set_scope
 - menus: Nest, Un-nest, Open Nest, Close Nest
-- decisions: foundations, deepening; ADR roadmap-02
+- decisions: no series of its own (spec §4.4, §5.2, §5.3, §6a, §6b, §7.9, §9); deepening (#536, #739, #791, #841); audio (AU-91, AU-102, AU-104, AU-150, AU-155); grading (GR-6); mattes (MT-5); ADR roadmap-01, roadmap-02, roadmap-05, remaining-closed
 
 ## Canvas and layers
 
@@ -187,7 +187,7 @@ Put a colour, a picture or a blurred copy behind a clip that does not fill the c
 - pages: canvas/backgrounds
 - tools: add_background, add_blurred_background
 - menus: Add Background, Add Blurred Background, Solid Color, Image…
-- decisions: deepening
+- decisions: spec §6b (add_background, add_blurred_background), §9, §5.3; deepening (D4-4), deepening-6 (#825), deepening-7 (#827, #735); CO-20 (creator-jobs-3b), CO-52 (creator-jobs-5), CU-113 (creator-jobs-8), CO-92 (creator-jobs-8b), VR-25 (creator-jobs-9), AU-96 (audio-3), #487 (hdr-3); ADR roadmap-02, core-file-history; #705
 
 ### Matte tracks · standard
 A track that cuts the shape of the track behind it.
@@ -208,13 +208,13 @@ Film any picture as a card in 3D space, with a camera that moves, depth of field
 Titles and labels: font, style, outline, backdrop, box, presets, reveals, and editing on the canvas.
 - pages: text-and-shapes/text-clips, text-and-shapes/text-style, text-and-shapes/edit-text-on-canvas, text-and-shapes/text-presets, text-and-shapes/text-outline-and-backdrop, text-and-shapes/text-box, text-and-shapes/text-reveal, text-and-shapes/fonts
 - tools: add_text_clip, set_text
-- decisions: foundations, deepening, chrome-inspector-keys; ADR roadmap-02
+- decisions: foundations, chrome-inspector-keys (CI-5), chrome-inspector-keys-2 (K-2, K-3, CI-19), word-captions (W-5), creator-jobs-11 (VR-41), deepening-8 (#779), graphics (G-16), stage-3d (ST-15); spec §4.2, §4.3d, §5.2b, §6b, §6e, §7.3; ADR roadmap-02, roadmap-08
 
 ### Shape clips · standard
 Rectangles, ellipses, lines and arrows, with fills, strokes and gradients.
 - pages: text-and-shapes/shape-clips, text-and-shapes/shape-settings, text-and-shapes/lines-and-arrows, text-and-shapes/gradients
 - tools: add_shape_clip, set_shape
-- decisions: deepening, precision
+- decisions: foundations ("Text and shapes are described, not rasterized"), chrome-inspector-keys (CI-9, CI-13, CI-16, CI-18, CI-19), precision-3 (PR-16; PR-17 withdrawn by PR-19), precision-4 (PR-21), deepening-7 (#740, #778); spec §4.2, §4.3d, §4.4, §5.2b, §5.3, §6b, §6e; ADR roadmap-02 (phase 6), milestones-record
 
 ## Effects
 
@@ -250,7 +250,7 @@ Blur, sharpen and the other picture filters.
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.
 - pages: effects/spotlight, effects/obscure
-- decisions: deepening-6, deepening-7 (#827)
+- decisions: no series of its own (spec §4.2, §4.3b, §5.2, §5.3, §5.4, §6e); chrome-inspector-keys-2 (CI-16); deepening-6 (#724, #725); deepening-7 (#827); deepening-8 (#781); #712 (owner 2026-12-30); ADR roadmap-02, milestones-record
 
 ### Hide While Silent · standard
 Show a picture only while its sound is speaking.
@@ -298,7 +298,7 @@ Play a clip faster or slower, fit it to a length, stretch it, and keep or drop i
 - pages: speed/overview, speed/change-speed, speed/fit-to-duration, speed/speed-section, speed/rate-stretch, speed/keep-pitch, speed/sound-at-high-speed
 - tools: set_speed, rate_stretch
 - menus: Speed…
-- decisions: deepening-2 (#190), SY-41
+- decisions: deepening (D4-3, D4-6), deepening-2 (#190, #211, #212), deepening-7 (#722, #746, #832), deepening-8 (#774), SY-26, SY-37, SY-39, SY-41, SR-19, SR-21, SR-28, AU-94, CI-3; ADR roadmap-07
 
 ### Speed ramps · headline
 A clip's rate changes over time while the clip keeps its place.
@@ -318,14 +318,14 @@ Speed up or slow down one stretch of the timeline.
 Play a clip backwards.
 - pages: speed/reverse
 - tools: set_reversed
-- decisions: deepening, precision-2
+- decisions: precision-2 (PR-7, PR-10), deepening (D4-6, #726, #734, #841, #743 (f)), grading-3 (GR-16), grading-3b (GR-22, GR-23), audio (AU-94), creator-jobs (CJ-51), speed-ramps (SR-12), foundations ("Speed and pitch"); spec §4.3b, §5.2a, §5.6, §6, §7.8; ADR roadmap-01, roadmap-07, precision-2
 
 ### Freeze frame · standard
 Hold one frame as a still.
 - pages: speed/freeze-frame
 - tools: freeze_frame
 - menus: Freeze Frame
-- decisions: deepening
+- decisions: "Freeze frame keeps sync" (foundations), SR-18 (speed-ramps-2), CU-30, CU-32 (creator-jobs-2), AU-55 (audio-2), #427 (deepening-5), #739, #740, #768 (deepening-7); spec §6b; ADR roadmap-05, roadmap-07; #710
 
 ## Audio
 
@@ -453,7 +453,7 @@ Read and write SubRip and WebVTT files.
 Light, colour, wheels and curves on a clip, animated, copied, and compared with the ungraded picture.
 - pages: color/color-tab, color/light, color/color-section, color/wheels, color/curves, color/hue-curves, color/animate-a-grade, color/copy-a-grade, color/show-ungraded
 - menus: Show Ungraded
-- decisions: GR (grading … grading-4); ADR grading, grading-2, grading-4
+- decisions: GR-1..GR-4 (grading), GR-11, GR-12, GR-14 (grading-2), GR-24, GR-25, GR-27, GR-30, GR-32..GR-34 (grading-4), CI-5, CI-6 (chrome-inspector-keys), HD-2 (hdr), FV-49 (feature-videos-3), #722 (deepening-7), #272, #689; ADR grading, grading-2, grading-4
 
 ### Looks and LUTs · standard
 Built-in looks and the person's own `.cube` files.
@@ -472,7 +472,7 @@ A clip that grades everything under it.
 Grade only a chosen colour range, picked from the canvas.
 - pages: color/qualifiers, color/pick-from-canvas, color/show-selection
 - menus: Show Selection
-- decisions: GR-10 on (grading-2, grading-4)
+- decisions: GR-13, GR-24, GR-28, GR-35, GR-36, GR-38 (grading-2, grading-4), HD-2, HD-13 (hdr, hdr-2), deepening (#730, #781); ADR grading-2, grading-4
 
 ### Scopes · standard
 Waveform, parade, vectorscope and histogram, in SDR and HDR.
@@ -486,13 +486,13 @@ Waveform, parade, vectorscope and histogram, in SDR and HDR.
 Read each file's colour honestly: HDR sources, camera log, and log from the person's own LUT.
 - pages: hdr/how-sources-are-read, hdr/camera-log, hdr/log-luts, hdr/hdr10-peak
 - tools: set_media_color
-- decisions: GR-15 on (grading-3), HD; ADR grading-3, hdr
+- decisions: GR-15, GR-16 (grading-3), GR-21..GR-23 (grading-3b), GR-37 (grading-4), HD-6, HD-10, HD-12 (hdr), HD-13 (b)..(e), HD-17 (hdr-2), HD-18..HD-22, #487 (hdr-3), #763 (deepening-8); ADR grading-3, hdr
 
 ### HDR projects · standard
 Edit and deliver in HDR (HLG, HDR10) with an SDR version, and choose how layers blend.
 - pages: hdr/dynamic-range, hdr/show-sdr-version, hdr/blending, hdr/export-hdr
 - menus: Show SDR Version
-- decisions: HD (hdr); ADR hdr
+- decisions: hdr (HD-1..HD-5, HD-7, HD-9), hdr-2 (HD-13, HD-14, HD-16), hdr-3 (HD-19, HD-20, HD-22), grading-3b (GR-18..GR-20), codec-export (CX-14, CX-15), codec-export-2 (CX-16, CX-17); ADR hdr
 
 ### Precision and bit depth · foundation
 The picture is worked at 16-bit float and delivered at 10 bits where the format allows.
@@ -618,25 +618,25 @@ Deliver a movie or a sound file: format, size, rate, quality, range, presets, pr
 ### AV1 and VP9 export · standard
 The open codecs, in MP4 and WebM.
 - pages: export/av1-and-vp9, export/encoder-speed
-- decisions: CX (codec-export); ADR codec-export
+- decisions: codec-export (CX-1..CX-16; CX-18 (9) and C6b, the estimate; CX-17 with Transparent and animated exports, CX-18 (1)..(8) with The Export Queue, the HDR rows of CX-14..CX-16 with HDR projects, CX-16 (10) with WebM, Matroska and ffmpeg conversion), deepening-4 (#378); ADR codec-export
 
 ### Transparent and animated exports · standard
 Movies with transparency, animated GIF and PNG.
 - pages: export/transparency, export/gif-and-apng
-- decisions: deepening, CX-16 on, precision
+- decisions: graphics (G-33 the HEVC with Alpha row and the shape test, G-35), codec-export (CX-17), precision (PR-4, PR-8, PR-9, PR-11), hdr (HD-18 (e)), deepening (#470, #486, #504, #754); spec §7.8, §7.8b, §7.8c; ADR roadmap-01, roadmap-02 (phase 7), codec-export (#383)
 
 ### The Export Queue · standard
 Exports run in a queue while editing goes on; an agent starts one and asks after it.
 - pages: export/export-queue, mcp/export
 - tools: export, export_status, cancel_export
 - menus: Export Queue
-- decisions: deepening-4 (#326)
+- decisions: deepening (#326, #395, #470, #531, #726), CX-18 (codec-export), TIP-4 (tips), G-13, G-17, G-24 (graphics); ADR roadmap-02, codec-export, app-file-history; spec §7.9l, §9; #500
 
 ### Save Frame · standard
 Save the frame under the playhead as a picture.
 - pages: export/save-frame
 - menus: Save Frame…
-- decisions: deepening, precision
+- decisions: precision (PR-4, PR-7, PR-9, PR-11, PR-12, PR-14, PR-20, PR-21), hdr (HD-2, HD-14), grading (GR-4, GR-13), deepening (#685, #841), deepening-8 (#734); spec §7.3b, §9; ADR roadmap-02, app-file-history; #681
 
 ## Assistant and agents
 
