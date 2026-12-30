@@ -1,7 +1,7 @@
 //! The host functions the standard library is built on (road map 10 §5c),
 //! installed as globals before `stdlib.js` runs: `__measureText`,
 //! `__assetNames`, `__warn` and `__namedColour`. What crosses back to
-//! JavaScript is JSON text; `stdlib.js` parses it.
+//! JavaScript is JSON text; `text.js` parses it.
 
 use std::cell::RefCell;
 use std::rc::Rc;

@@ -39,6 +39,7 @@ pub const SVG_BYTES: usize = 8 << 20;
 pub const ENGINES_PER_THREAD: usize = 16;
 
 const STDLIB: &str = include_str!("stdlib.js");
+const TEXT: &str = include_str!("text.js");
 const NOISE: &str = include_str!("noise.js");
 const PATH: &str = include_str!("path.js");
 
@@ -100,6 +101,7 @@ impl Engine {
             host::install(&ctx, library, warnings.clone())?;
             for (name, script) in [
                 ("stdlib.js", STDLIB),
+                ("text.js", TEXT),
                 ("noise.js", NOISE),
                 ("path.js", PATH),
                 ("sandbox", SANDBOX),

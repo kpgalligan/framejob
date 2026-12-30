@@ -5,7 +5,7 @@
 //!
 //! The library is empty, so `asset("x")` at the top level names no asset
 //! the folder holds; the message's head is the engine's own sentence
-//! (`graphic/src/stdlib.js`'s `asset`), read off the parsed answer, and the
+//! (`graphic/src/text.js`'s `asset`), read off the parsed answer, and the
 //! key order is read off the TEXT.
 
 mod common;

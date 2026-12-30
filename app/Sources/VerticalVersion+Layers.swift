@@ -3,7 +3,7 @@ import Foundation
 
 /// Make Vertical's graphics (spec §11 VR-42, VR-44; road map "creator-jobs" VR4b): a graphic the
 /// old canvas's size re-sized to the new one in step (4) (`graphicOps`), and a project's own
-/// copies of road map 10's six templates surveyed by revision (`templateSurvey`), rewritten with
+/// copies of the eight templates of the table surveyed by revision (`templateSurvey`), rewritten with
 /// the bundled text only in a copy (`updateTemplates`, `ProjectDocument+VerticalCopy.swift`) and
 /// listed otherwise, with the answer's `graphics` and the summary's graphic lines. The table is
 /// `GraphicTemplates+Revisions.swift`'s. Names no `rc_*`.

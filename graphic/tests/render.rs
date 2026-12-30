@@ -173,3 +173,48 @@ fn a_load_that_fails_inside_svg_names_the_frame() {
     );
     assert_eq!(d.frame, Some(9));
 }
+
+/// `textLines` keeps the height of a line with nothing to draw (spec §11
+/// #759): the foot of each capital, read back from the pixels.
+#[test]
+fn a_blank_line_keeps_its_height() {
+    for space in ["default", "preserve"] {
+        for (lines, want) in [
+            (r#"["A","C","B"]"#, vec![200, 300, 400]),
+            (r#"["A","","B"]"#, vec![200, 400]),
+            (r#"["A"," "," ","B"]"#, vec![200, 500]),
+            (r#"["","","B",""]"#, vec![400]),
+        ] {
+            let source = common::case(
+                "",
+                &format!(
+                    "return svg(ctx, textLines({lines}, {{ x: 50, y: 200, lineHeight: 100, \
+                     fill: \"#fff\", font: {{ family: \"Montserrat\", size: 60, xmlSpace: \"{space}\" }} }}));"
+                ),
+            );
+            let (width, height) = (200u32, 600u32);
+            let ctx = common::ctx(0, 30.0, 30, width, height);
+            let (svg, _) = graphic::svg(
+                &compile(&source),
+                0,
+                &serde_json::json!({}),
+                &ctx,
+                BUDGET_MS,
+            )
+            .unwrap_or_else(|d| panic!("{lines}: {}", d.message));
+            let (drawn, _) = common::render(&shared(), &svg, width, height);
+            let inked = |y: usize| {
+                (0..width as usize)
+                    .any(|x| common::pixel(&drawn, width as usize * 4, x, y)[3] > 128)
+            };
+            let feet: Vec<usize> = (1..height as usize)
+                .filter(|&y| inked(y - 1) && !inked(y))
+                .collect();
+            assert!(
+                feet.len() == want.len()
+                    && feet.iter().zip(&want).all(|(a, b)| a.abs_diff(*b) <= 2),
+                "{space} {lines}: feet at {feet:?}, not {want:?}"
+            );
+        }
+    }
+}

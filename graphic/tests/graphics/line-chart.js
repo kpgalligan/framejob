@@ -37,8 +37,8 @@ export function render(frame, props, ctx) {
   const plotTop = top + titleSize + 110 * u;
   const base = top + blockH - 64 * u;
   const lo = Math.min(0, ...values);
-  const hi = Math.max(lo + 1, ...values);
-  const span = Math.max(1e-9, hi - lo);
+  const highest = Math.max(...values);
+  const span = highest > lo ? highest - lo : 1;
   const labelFont = { family: "Montserrat", size: 28 * u, weight: 800 };
   const inset = Math.max(24 * u, ...labels.slice(0, n).map((l) => measureText(l, labelFont).width / 2 + 4 * u));
   const points = values.map((v, i) => ({
@@ -108,7 +108,9 @@ export function render(frame, props, ctx) {
     const last = points[n - 1];
     const at = (n > 1 ? reachFrame(1) : 14) + 4;
     const s = spring({ frame: frame - at, fps: ctx.fps, stiffness: 180, damping: 12 });
-    const text = formatNumber(values[n - 1], { decimals: Number.isInteger(values[n - 1]) ? 0 : 1 });
+    // As many decimals as the value has, up to 3.
+    const decimals = Math.min(3, (String(values[n - 1]).split(".")[1] || "").length);
+    const text = formatNumber(values[n - 1], { decimals });
     const font = { family: "Montserrat", size: 34 * u, weight: 800 };
     const w = measureText(text, font).width + 36 * u;
     const h = 54 * u;

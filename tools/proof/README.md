@@ -35176,3 +35176,44 @@ Recorded 2026-12-29: `several_clips_proof.py` 36/36, `drags_and_keys_proof.py` 2
 (U1, which varies), `track_menu_probe.py` 19/25, `matte_chrome_probe.py` 9/10 and `e1_chrome.py` 18/22 (all
 #839: titles and rows added in October). The eighty mutants CAUGHT, four of them older ones re-aimed. `make
 gate` PASS.
+
+## Graphics — the docs audit's fourth and last batch (`graphic_layout_proof.py`, and G6 of `vr4b_proof.py`; twenty mutants; spec §11 #731, #759, #732, #761)
+
+`graphic_layout_proof.py` runs `graphic/`'s own tests by name for what the engine and the templates draw,
+and drives an app of its own for the issues' own steps. Its docstring lists the rows.
+
+- **A clone of the engine rebuilds its tests.** A test binary has its tree's path compiled in, and cargo does
+  not rebuild one that was cloned with its `target/`: the first eight template mutants survived because the
+  clone's tests read this tree's templates. `clone()` touches the test sources.
+- **A2 is #732's own path**: a landscape project with the End screen and Donut chart shipped before the change,
+  made 4:5 in a copy and in place. In place the shipped End screen still reads as the issue has it, title at
+  y −74.8 and the circle's centre at 1292, which is the row's control.
+- **`vertical_templates.rs`'s `UNDO`** puts back what Bar chart's text changed, so G2 still compares its
+  pixels with the text first shipped. A later edit of Bar chart needs its row there and in the table.
+- `vr4b_proof.py`'s G6 reads eight stems' history, End screen's and Donut chart's from their first commit.
+
+```sh
+python3 tools/proof/graphic_layout_proof.py [--only F1,A2] [--mutant fit-unmeasured]
+python3 tools/proof/graphic_layout_proof.py --only F1,B1,E1,E2,C1,C2,V1   # no app
+```
+
+| Mutants of `graphic_layout_proof.py` | Rows |
+|---|---|
+| `fit-unmeasured`, `max-taken-to-fit`, `bounds-as-text`, `unit-added-up` | F1 |
+| `blank-height-lost`, `spaces-draw` | F1, B1 |
+| `column-by-width`, `legend-has-no-room` | E1, E2; E1 |
+| `no-room-to-spring`, `ring-without-a-share` | C2 |
+| `bars-scale-from-one`, `no-range-divides`, `figures-whole`, `figure-dips`, `figures-one-size`, `arrival-at-one-rate` | C1 |
+| `line-scale-from-one`, `callout-one-decimal` | C1 |
+
+`vr4b_proof.py`'s new one is `old-end-screen-forgotten` (G6); `unit-line-left` (G1) was run again. `fitText`'s
+halving after eight guesses has no mutant: no fit tried, 2,800 random ones among them, has needed it.
+
+Recorded 2026-12-29 on Release: `graphic_layout_proof.py` 10/10, `vr4b_proof.py` 7/7,
+`graphic_browser_proof.py` 22/22, `graphics_inspector_proof.py` 100/100, `graphic_prop_action_proof.py` 20/20,
+`graphics_path_proof.py` 6/6, `graphic_import_proof.py` 17/17, `paste_graphic_proof.py` 8/8,
+`graphics_files_proof.py` 10/10, `graphics_store_proof.py` 9/9, `graphic_memory_proof.py` 13/13,
+`tool_text_proof.py` 11/11. All but the first three were run before End screen's circle was given 24 units to
+spring in, not 20, and touch no template's layout. Red without the change too: `graphics_proof.py` 47/51,
+`graphics_menu_proof.py` 42/44 and `graphics_store_probe.py` 40/45 (all #833). The twenty mutants CAUGHT.
+`make gate` PASS.

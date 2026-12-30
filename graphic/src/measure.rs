@@ -174,7 +174,7 @@ const GENERIC_FAMILIES: [&str; 5] = ["serif", "sans-serif", "cursive", "fantasy"
 
 /// A generic keyword is written bare, so it is the keyword (G-6); any other
 /// family is quoted, so a digit-led word (`Source Sans 3`) parses — as
-/// `stdlib.js`'s `textLines` writes it.
+/// `text.js`'s `textLines` writes it.
 fn family_value(family: &str) -> String {
     if GENERIC_FAMILIES.contains(&family) {
         family.to_string()

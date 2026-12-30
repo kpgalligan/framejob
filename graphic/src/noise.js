@@ -1,7 +1,7 @@
 // Simplex noise for the graphics standard library — road map 10 §5c.
 // Written from scratch after the published simplex construction (skewed
 // simplex grid, gradient table, radial falloff). Evaluated as a SCRIPT after
-// `stdlib.js`, so `noise2D` and `noise3D` are globals. Each answers a value
+// `stdlib.js` and `text.js`, so `noise2D` and `noise3D` are globals. Each answers a value
 // in [-1, 1] that depends only on its arguments.
 
 const __noise = (() => {

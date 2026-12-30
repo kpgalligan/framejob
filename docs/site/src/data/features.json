@@ -13444,7 +13444,7 @@
     {
      "id": "graphics-vertical-older-copies",
      "name": "Older template copies are updated",
-     "summary": "Older copies of six templates are recognised, and rewritten with the current template in the copy that Make a copy opens.",
+     "summary": "Older copies of eight templates are recognised, and rewritten with the current template in the copy that Make a copy opens.",
      "page": "graphics/vertical-graphics",
      "anchor": "older-template-copies",
      "where": "File ▸ Make Vertical Version… ▸ Make a copy"

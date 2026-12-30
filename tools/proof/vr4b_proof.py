@@ -30,8 +30,8 @@ Rows:
   G5  G3's answer: `updated` empty; intro and callout listed with the in-place reason,
       lower-third with the height reason; copy X's module bytes unchanged.
   G6  (no app) `GraphicTemplates+Revisions.swift`'s rows per stem == the SHA-256 of `git show
-      c:<path>` for c in b0091535 and `git rev-list b0091535..HEAD -- <path>`, and of the working
-      file; and `vertical_templates`' trap, `revision_table_holds_every_current_template`, passes.
+      c:<path>` for c in b0091535 (04eea46f for end-screen and donut-chart) and `git rev-list
+      c..HEAD -- <path>`, and of the working file; and `vertical_templates`' trap, `revision_table_holds_every_current_template`, passes.
   Z0  `grep "Frame Job: "` in the instance's log prints nothing.
 
 Mutants (spec §11 VR-47), `--mutant NAME`: an app mutant edits the tree's `app/Sources`, runs
@@ -66,8 +66,10 @@ SEC = 600_000
 GRAPHICS = ROOT / "graphic/tests/graphics"
 TABLE = ROOT / "app/Sources/GraphicTemplates+Revisions.swift"
 STEMS = ["bar-chart", "callout", "counter", "kinetic-type", "lower-third", "title-card"]
+ALSO = ["donut-chart", "end-screen"]  # first bundled at LATER, their first commit (spec §11 #732)
 FIRST = "601f4ee3"
 BUNDLED = "b0091535"
+LATER = "04eea46f"
 META = "b71e20b5"
 CARGO_ROWS = {"G1": "portrait_text_inside_the_frame", "G2": "landscape_and_square_unchanged"}
 TRAP = "revision_table_holds_every_current_template"
@@ -94,6 +96,10 @@ MUTANTS = {
         ("graphic/tests/graphics/bar-chart.js",
          "  const u = Math.min(ctx.width, ctx.height) / 1080;\n",
          "  const u = ctx.height / 1080;\n")]),
+    "old-end-screen-forgotten": (["G6"], "graphic", [
+        ("app/Sources/GraphicTemplates+Revisions.swift",
+         "        \"3bac3b252991f5c886d01f37372370db3d268824511bb8598e53eec39c5fe268\": \"end-screen\",\n",
+         "")]),
     "matched-by-name": (["G4"], "app", [
         ("app/Sources/VerticalVersion+Layers.swift",
          "            if let stem = GraphicTemplates.shippedRevisions[module.revision] {\n",
@@ -184,15 +190,16 @@ def offline_rows():
         return
     rows = table_rows()
     wrong = []
-    for stem in STEMS:
+    for stem in STEMS + ALSO:
         path = f"graphic/tests/graphics/{stem}.js"
-        later = subprocess.run(["git", "rev-list", f"{BUNDLED}..HEAD", "--", path], cwd=ROOT,
+        first = LATER if stem in ALSO else BUNDLED
+        later = subprocess.run(["git", "rev-list", f"{first}..HEAD", "--", path], cwd=ROOT,
                                capture_output=True, text=True, check=True).stdout.split()
-        want = {sha(git_show(c, path)) for c in [BUNDLED] + later}
+        want = {sha(git_show(c, path)) for c in [first] + later}
         want.add(sha((ROOT / path).read_bytes()))
         if rows.get(stem, set()) != want:
             wrong.append(f"{stem}: table {len(rows.get(stem, ()))} rows, history {len(want)}")
-    stray = sorted(set(rows) - set(STEMS))
+    stray = sorted(set(rows) - set(STEMS + ALSO))
     check("G6", not wrong and not stray and answered[TRAP] is True,
           f"{sum(len(v) for v in rows.values())} rows over {len(rows)} stems; mismatched "
           f"{wrong or 'none'}; stray stems {stray or 'none'}; the trap {answered[TRAP]}")

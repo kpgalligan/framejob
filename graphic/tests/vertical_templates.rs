@@ -1,10 +1,10 @@
 //! Road map 10's six templates on a tall canvas (spec §11 VR-43, VR-47): each
 //! measures by `Math.min(ctx.width, ctx.height) / 1080`, so at 1080 × 1920
-//! every visible text lies inside the frame inset by 24 px (G1), and at
+//! and 1080 × 1350 every visible text lies inside the frame inset by 24 px (G1), and at
 //! 1920 × 1080 and 1080 × 1080 it draws byte for byte what the shipped text
 //! drew (G2). The trap holds `GraphicTemplates+Revisions.swift`'s table to the
-//! tree: a later edit of one of the six fails here until its new digest is
-//! added (VR-44 (a)).
+//! tree: a later edit of one of the six, or of `end-screen` or `donut-chart`
+//! (#732), fails here until its new digest is added (VR-44 (a)).
 
 mod common;
 
@@ -53,6 +53,49 @@ const SHIPPED: [(&str, &str); 6] = [
         "23b83131b69d090f47d4f446e3fa31ffa858e10e26907f8b31790defec717b7e",
     ),
 ];
+
+/// What a template's text changed since VR-43 beside its unit line, as `(stem,
+/// now, then)`: undone, the text is the shipped one (spec §11 #761).
+const UNDO: &[(&str, &str, &str)] = &[
+    (
+        "bar-chart",
+        r#"  const highest = Math.max(...values);
+  const top = highest > 0 ? highest : 1;
+"#,
+        r#"  const top = Math.max(1, ...values);
+"#,
+    ),
+    (
+        "bar-chart",
+        r#"  // One number of decimals for every figure, the most any value has up to 3, and one size, at
+  // which the widest fits its slot.
+  const places = Math.min(3, Math.max(0, ...values.map((v) => (String(v).split(".")[1] || "").length)));
+  const figure = (v) => places ? v.toFixed(places) : `${Math.round(v)}`;
+  const figureSize = Math.min(34 * u, ...values.map((v) =>
+    fitText(figure(v), slot * 0.95, { family: "IBM Plex Mono" }, { min: 8 * u, max: 34 * u })));
+  // The frames a bar takes to first reach its height: from there its figure holds.
+  let arrival = 1;
+  while (arrival < 3 * ctx.fps && spring({ frame: arrival, fps: ctx.fps, damping: 13 }) < 1) arrival++;
+"#,
+        r#""#,
+    ),
+    (
+        "bar-chart",
+        r#"    const shown = figure(frame - 10 - i * 8 >= arrival ? v : v * Math.min(1, Math.max(0, grow)));
+"#,
+        r#"    const shown = Math.round(v * Math.min(1, Math.max(0, grow)));
+"#,
+    ),
+    (
+        "bar-chart",
+        r#"font-size="${figureSize}" fill"#,
+        r#"font-size="${34 * u}" fill"#,
+    ),
+];
+
+/// The templates outside the six whose older copies Make Vertical updates
+/// too (spec §11 #732 (c)).
+const ALSO_REVISED: [&str; 2] = ["end-screen", "donut-chart"];
 
 fn compile(name: &str, source: &str) -> Module {
     Module::compile(shared(), name, source, BUDGET_MS)
@@ -115,7 +158,12 @@ fn texts(group: &usvg::Group, opacity: f32, out: &mut Vec<usvg::Rect>) {
 
 #[test]
 fn portrait_text_inside_the_frame() {
-    let (width, height) = (1080u32, 1920u32);
+    for height in [1920, 1350] {
+        portrait_text(1080, height);
+    }
+}
+
+fn portrait_text(width: u32, height: u32) {
     let (w, h) = (width as f32, height as f32);
     let options = usvg::Options {
         fontdb: fonts(),
@@ -144,7 +192,7 @@ fn portrait_text_inside_the_frame() {
                     || b.bottom() > h - INSET
                 {
                     failures.push(format!(
-                        "{name} frame {frame}: text [{:.1}, {:.1}] × [{:.1}, {:.1}] outside [{INSET}, {}] × [{INSET}, {}]",
+                        "{name} {width}x{height} frame {frame}: text [{:.1}, {:.1}] × [{:.1}, {:.1}] outside [{INSET}, {}] × [{INSET}, {}]",
                         b.left(),
                         b.right(),
                         b.top(),
@@ -170,11 +218,19 @@ fn landscape_and_square_unchanged() {
             1,
             "{name}: the unit line by the short side, once"
         );
-        let shipped = current.replace(NEW_UNIT, OLD_UNIT);
+        let mut shipped = current.replace(NEW_UNIT, OLD_UNIT);
+        for (_, now, then) in UNDO.iter().filter(|(stem, ..)| *stem == name) {
+            assert_eq!(
+                shipped.matches(now).count(),
+                1,
+                "{name}: UNDO's {now:?}, once"
+            );
+            shipped = shipped.replace(now, then);
+        }
         assert_eq!(
             common::sha256(shipped.as_bytes()),
             digest,
-            "{name}: the new text with the unit line put back is not the shipped text"
+            "{name}: the new text with the unit line and UNDO put back is not the shipped text"
         );
         let new = compile(name, &current);
         let old = compile(name, &shipped);
@@ -215,7 +271,7 @@ fn revision_table_holds_every_current_template() {
     let rows = table();
     assert!(!rows.is_empty(), "no row read from {REVISIONS}");
     let mut failures = Vec::new();
-    for name in FIXTURES {
+    for name in FIXTURES.into_iter().chain(ALSO_REVISED) {
         let digest = common::sha256(common::fixture(name).as_bytes());
         if !rows
             .iter()

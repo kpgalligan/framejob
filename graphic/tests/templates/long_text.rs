@@ -183,7 +183,7 @@ fn string_keys(module: &Module) -> Vec<String> {
 /// Every template drawn with long text: all of its `string` properties long
 /// at once under every combination of its `enum` options (an option can be
 /// what shows a string, as social-popup's `comment` shows `text`), and each
-/// alone with the rest at their defaults; at all three sizes, frames 0,
+/// alone with the rest at their defaults; at every size, frames 0,
 /// D/4, the hold D/2 and the last D − 1, held to `check()`'s rule.
 #[test]
 fn long_text_draws_cleanly_inside_title_safe() {
@@ -242,7 +242,7 @@ fn tspans(svg: &str) -> Vec<String> {
 /// chapter-card's kicker breaks only between words: a one-word kicker wider
 /// than its room at full size ("INTRODUCTION" in portrait and square) is
 /// shrunk onto ONE line rather than split mid-word, and the default and the
-/// long row's lines hold the kicker's own words; at all three sizes, the
+/// long row's lines hold the kicker's own words; at every size, the
 /// one-word kickers also held to `check()` at frames 0, D/4, D/2 and D − 1.
 #[test]
 fn chapter_card_kicker_breaks_only_between_words() {

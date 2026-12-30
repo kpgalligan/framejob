@@ -87,9 +87,11 @@ The crate's record is road map 10 §10.4.
   `GRAPHIC_<X>` (`core/tests/graphic_ffi.rs` pins each pair;
   `tests/reference.rs` pins the numbers the reference states, and its
   typings' key cap).
-- `stdlib.js`, `noise.js`, `path.js` — §5c's standard library, evaluated
-  as SCRIPTS (globals) in that order before the sandbox; each under 400
-  lines. `path.js` is G-31's path helpers (`getLength`,
+- `stdlib.js`, `text.js`, `noise.js`, `path.js` — §5c's standard library,
+  evaluated as SCRIPTS (globals) in that order before the sandbox; each under
+  400 lines. `text.js` is the text helpers (`measureText` to `asset`):
+  `fitText` measures the size it answers (spec §11 #731), and `textLines`
+  carries the height of a line with nothing to draw to the next (#759). `path.js` is G-31's path helpers (`getLength`,
   `getPointAtLength`, `evolvePath`): pure JavaScript, a curve measured as
   64 chords, a draw-on dashed by the longest subpath, the last paths
   memoised per engine (at most 32, at most 50,000 chords and characters) —
@@ -146,16 +148,17 @@ The crate's record is road map 10 §10.4.
   row in its `TABLE`. Every one
   except `common::FIXTURES` is held to spec §11 G-44 by
   `tests/templates.rs`: inside title-safe at every frame at 1920×1080,
-  1080×1920 and 1080×1080, with defaults, every combination of `enum` options
+  1080×1920, 1080×1080 and 1080×1350, with defaults, every combination of `enum` options
   and every `string` long (`tests/templates/long_text.rs` must name each), a
   card's background static, the last frame bare, no warning, no `NaN`.
   The six `common::FIXTURES` measure by
   `Math.min(ctx.width, ctx.height) / 1080` (spec §11 VR-43);
   `tests/vertical_templates.rs` holds them inside a 1080×1920 frame inset
-  by 24 px, byte-identical to their shipped text at 1920×1080 and
-  1080×1080, and holds `app/Sources/GraphicTemplates+Revisions.swift`'s
-  table to their current text — an edit of one of the six adds its digest
-  there.
+  by 24 px, and a 1080×1350 one, byte-identical to their shipped text at
+  1920×1080 and 1080×1080 (`bar-chart` by undoing #761's edits, its `UNDO`
+  rows), and holds `app/Sources/GraphicTemplates+Revisions.swift`'s table to
+  the current text of the six, `end-screen` and `donut-chart` (spec §11
+  #732) — an edit of one of the eight adds its digest there.
 
 ## Dependencies, and why each
 

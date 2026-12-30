@@ -63,9 +63,12 @@ export function render(frame, props, ctx) {
     ];
     circle = { cx: W / 2, cy: rowTop + boxH + labelH + circleGap + circleD / 2 };
   } else {
-    boxW = W * 0.8;
+    // Held to the safe height too: on a frame shorter than 9:16 the spaces and the circle shrink
+    // together. 24u spare above and below holds the circle's overshoot.
+    const room = safeH - 48 * u - titleSize - 60 * u - 3 * labelH - gap;
+    boxW = Math.max(0, Math.min(W * 0.8, (Math.max(room / 2.62, (room - 260 * u) / 2) * 16) / 9));
     boxH = (boxW * 9) / 16;
-    circleD = 260 * u;
+    circleD = Math.min(260 * u, boxH * 0.62);
     const blockH = titleSize + 60 * u + 2 * (boxH + labelH) + gap + circleD + labelH;
     const top = safeY + (safeH - blockH) / 2;
     titleY = top + titleSize * 0.8;

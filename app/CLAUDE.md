@@ -1245,12 +1245,12 @@ detail there.
   each end's named x and y by the axis ratios, scale untouched), entry `resized`. `+Layers`
   also holds VR-44: `templateSurvey` (drawn modules matched by revision against
   `GraphicTemplates+Revisions.swift`'s `shippedRevisions`, every bundled text of the six
-  road-map-10 templates; `measuresByHeight`), `templateReport`, `updateTemplates` (the copy
+  road-map-10 templates, End screen and Donut chart (#732); `measuresByHeight`), `templateReport`, `updateTemplates` (the copy
   only, `GraphicStore.write` then one `rescan()`), `graphicsFields`, `graphicsCounts`,
   `graphicsLines`; `verticalCopy` answers the template report and `make_vertical_version`'s
   answer always has `graphics {resized, updated, listed}`; the sheet surveys once at
   `viewDidAppear`. `graphic/tests/vertical_templates.rs`' trap fails `make test` until a new
-  text of one of the six is a row. Since VR6b (spec §11 VR-64): `follows` (Speaker before
+  text of one of the eight is a row. Since VR6b (spec §11 VR-64): `follows` (Speaker before
   Center), `analyses` (`follows || speaker`, every following-kind test of the plan and the
   tool), `remembered` (the sheet's opening Follow and Where Empty, a stored `speaker` kept) and
   `VerticalSettings.mics` / `micFaces`; `+Speaker` (names no `rc_*`) the microphone tracks

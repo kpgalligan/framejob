@@ -47,9 +47,15 @@ export function render(frame, props, ctx) {
   const pad = 60 * u;
   const innerW = safeW - 2 * pad;
   const titleSize = fitText(props.title, innerW, { family: "Montserrat", weight: 900 }, { min: 12 * u, max: 64 * u });
-  const rowH = Math.min(78 * u, (landscape ? safeH - 300 * u : 560 * u) / Math.max(1, n));
-  const legendH = rowH * n;
   const thick = 64 * u;
+  // A portrait column shares what the title leaves: the ring gives way to the legend, but never
+  // below 0.55 of it, and the rows take the rest.
+  const room = safeH - 2 * pad - titleSize - 170 * u;
+  const rows = Math.min(78 * u * n, 560 * u);
+  const columnR = Math.min(innerW * 0.3, (Math.max(room - rows, room * 0.55) - thick) / 2);
+  const rowH = Math.min(78 * u, (landscape ? safeH - 300 * u
+    : Math.min(560 * u, room - 2 * columnR - thick)) / Math.max(1, n));
+  const legendH = rowH * n;
   let legendW = Math.min(620 * u, innerW);
   let R;
   let cx;
@@ -70,7 +76,7 @@ export function render(frame, props, ctx) {
     legendX = cx + R + thick / 2 + gapL;
     legendY = cy - legendH / 2;
   } else {
-    R = innerW * 0.3;
+    R = columnR;
     const blockH = titleSize + 80 * u + 2 * R + thick + 90 * u + legendH;
     blockTop = safeY + Math.max(pad, (safeH - blockH) / 2);
     cx = ctx.width / 2;

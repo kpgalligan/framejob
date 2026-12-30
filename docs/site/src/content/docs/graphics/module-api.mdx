@@ -233,7 +233,7 @@ const lines = wrapText("A title long enough to need two lines", 600,
   { family: "Source Sans 3", size: 64, weight: 700 });
 ```
 
-Line breaks in the text count as spaces, so split on them first if you want to keep them.
+Line breaks in the text count as spaces, so split on them first if you want to keep them. An empty line wraps to no lines at all, so put `""` back in its place to keep the gap.
 
 ### `fitText()`
 
@@ -263,7 +263,7 @@ const body = textLines(wrapText("Two short lines of text", 400, font),
 | `fill` | The text colour. | Not written |
 | `font` | The same `font` object as `measureText`. | |
 
-It does the fiddly parts for you. It quotes the family, leaving a generic such as `sans-serif` bare as it has to be. It escapes each line, so don't pass lines through `escapeXml` first. It also writes `font-style`, `letter-spacing` and `xml:space` to match the font `wrapText` broke the lines with, so what's drawn is what was measured.
+It does the fiddly parts for you. It quotes the family, leaving a generic such as `sans-serif` bare as it has to be. It escapes each line, so don't pass lines through `escapeXml` first. An empty line keeps its height. It also writes `font-style`, `letter-spacing` and `xml:space` to match the font `wrapText` broke the lines with, so what's drawn is what was measured.
 
 ## Prepare values
 

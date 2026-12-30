@@ -270,3 +270,46 @@ rule (2026-12-28).
   loop over the clip being cropped must not end it. Proof: `drags_and_keys_proof.py` R1 to R4.
 - **#783 — A word clicked in the transcript is the word lit.** Recorded with TX-22, as its
   amendment, in [`creator-jobs-3.md`](creator-jobs-3.md). Proof: `transcript_tab_proof.py`.
+- **#731 — `fitText` measures the size it answers.** (Recorded before the code, 2026-12-29, with
+  the three below: the docs audit's Graphics batch.) It scaled one width measured at size 100, but
+  a width is not in proportion to the size: `letterSpacing` is so many pixels at every size, and a
+  face with an optical-size axis (Source Serif 4) narrows as it grows, so that one was wrong with
+  no spacing too. It now closes in on the largest whole size whose measured width is at most
+  `maxWidth`, from the old answer and then from the line through the last two widths, by halves
+  once eight guesses have not closed it, which no fit tried has needed: three or four measures as a rule, each memoised. `max`
+  itself, whole or not, is still the answer when it fits, `min` when nothing does, `max` for a text
+  that measures zero. A graphic in a project that fits a spaced text or one in Source Serif 4
+  draws it at another size from now on.
+- **#759 — A line with nothing to draw keeps its height in `textLines`.** (Recorded before the
+  code, 2026-12-29.) usvg keeps a tspan's `dy` on its characters, so an empty line lost its own,
+  and so did the second of two lines of one space, which the default `xml:space` collapses. Such a
+  line, empty or whitespace alone, is written with `dy="0"` and its height is added to the next line
+  that draws; still one `<tspan>` per line. A `lineHeight` that is not a number (`"1.5em"`,
+  outside the typings) cannot be added up and is written on each line as before.
+- **#732 — End screen and Donut chart are held to the safe height in portrait, and 1080 × 1350 is a
+  shape the templates are tested at.** (Recorded before the code, 2026-12-29. Amends G-44 (b) and
+  (g), VR-44, VR-47.)
+  (a) End screen's column: the two spaces and the circle, with 24 units spare above and below for
+  its overshoot, shrink together, the circle at most 0.62
+  of a space's height, as in landscape. Donut chart's: the ring gives way to the legend, but not
+  below 0.55 of what the title leaves, and the rows take the rest. At 1080 × 1920, 1920 × 1080 and
+  1080 × 1080 every frame is byte for byte what it was.
+  (b) `templates.rs` holds the seventeen at 1080 × 1350 too, and `vertical_templates.rs` the six's
+  text. Its "outside title-safe" is a pixel WHOLLY outside: 95 % of 1350 is half a pixel, which
+  News ticker's band ends on. The three older shapes have whole edges.
+  (c) **A project's older copy of either is brought up to date by Make Vertical**, as VR-44's six
+  are, because that command is how a landscape end screen gets to 4:5: their two earlier texts and
+  the new one join `shippedRevisions`, and the trap holds the table to those two as well. The
+  other fifteen are still never rewritten.
+- **#761 — The Bar chart's and Line chart's scale is 1 only when there is no range**, not whenever
+  the data is below 1. (Recorded before the code, 2026-12-29. Amends VR-43 and VR-47's G2: Bar
+  chart's text differs by more than its unit line, and its frames are the shipped ones for whole
+  values that fit, but for (b)'s dip.)
+  (a) A figure shows decimals: in Bar chart as many as the value with the most has, for every bar,
+  up to three; in Line chart's callout as many as the last value has, up to three. Whole values are
+  drawn without any.
+  (b) So Bar chart's figures share one size, the largest from 8 to 34 units at which the widest final
+  figure fits its bar's slot (at 8 a crowded chart's may still run together), and a figure stays at its value once its bar has first reached its
+  height, where it used to dip with the spring.
+  (c) A project's older Bar chart is a shipped revision that is no longer the current one, so Make
+  Vertical updates it in a copy and lists it in place.

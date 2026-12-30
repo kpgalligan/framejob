@@ -339,7 +339,7 @@ Bars growing one after another on a dark card, each with its figure above it and
 | **title** | The line at the top. It isn't fitted, so keep it short. | Sessions per day |
 | **color** | The bars. | `#2d7ff9` |
 
-The tallest bar sets the scale, and the figures are rounded to whole numbers. The card's colour isn't a property.
+The tallest bar sets the scale, however small its value. Every figure shows as many decimals as the value with the most, up to three, and they all shrink together, down to a smallest size, when the widest would run into the ones beside it. Bars go up from 0, so a value below 0 draws none. The card's colour isn't a property.
 
 ### Countdown
 
@@ -412,7 +412,7 @@ A line drawn on through its points on a dark card, a dot popping at each one, wi
 | **area** | Shades the area under the line. | On |
 | **accent** | The line, the dots' outlines, the shading and the pill. | `#2d7ff9` |
 
-The scale runs from 0, or from the lowest value if that's negative, up to the highest. A single value draws one dot and no line. The card's colour isn't a property.
+The scale runs from 0, or from the lowest value if that's negative, up to the highest. The pill shows up to three decimals. A single value draws one dot and no line. The card's colour isn't a property.
 
 ### Progress bar
 
@@ -430,9 +430,9 @@ A labelled bar on a dark plate, filling to a percentage with the figure counting
 
 Templates size themselves by the shorter side of the size they draw at, which is the canvas's unless you change it, so nothing grows too large on a tall project.
 
-Seventeen of them are laid out for all three shapes. Everything they draw stays inside the title-safe area, the frame less 5 % on every side, at 1920 × 1080, 1080 × 1920 and 1080 × 1080. Their entrances are a spring, a wipe or a fade, and never a move in from outside the frame. Long text is fitted or wrapped to stay inside, down to a smallest size for each text, so a paragraph typed where a title belongs can still run over.
+Seventeen of them are laid out for landscape, portrait and square. Everything they draw stays inside the title-safe area, the frame less 5 % on every side, at 1920 × 1080, 1080 × 1920, 1080 × 1350 and 1080 × 1080. Their entrances are a spring, a wipe or a fade, and never a move in from outside the frame. Long text is fitted or wrapped to stay inside, down to a smallest size for each text, so a paragraph typed where a title belongs can still run over.
 
-The other six are Bar chart, Callout, Counter, Kinetic type, Lower third and Title card. They don't keep to the title-safe area, and a left-aligned Lower third enters from beyond the frame's left edge. Once settled, with their default text, their words sit at least 24 pixels inside a 1080 × 1920 frame. Only Title card fits its title and Kinetic type wraps its text, so check your own words on a tall canvas. [Safe areas](/canvas/safe-areas/) shows the title-safe guide in the preview.
+The other six are Bar chart, Callout, Counter, Kinetic type, Lower third and Title card. They don't keep to the title-safe area, and a left-aligned Lower third enters from beyond the frame's left edge. Once settled, with their default text, their words sit at least 24 pixels inside a 1080 × 1920 or 1080 × 1350 frame. Only Title card fits its title and Kinetic type wraps its text, so check your own words on a tall canvas. [Safe areas](/canvas/safe-areas/) shows the title-safe guide in the preview.
 
 A square canvas takes the landscape layout.
 

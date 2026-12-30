@@ -1,9 +1,10 @@
 import Foundation
 
-/// Every text of road map 10's six templates the app has bundled (spec §11 VR-44 (a); road map
-/// "creator-jobs" VR4b), so Make Vertical knows a project's own copy of an old one by its
+/// Every text the app has bundled of road map 10's six templates (spec §11 VR-44 (a); road map
+/// "creator-jobs" VR4b), and of End screen and Donut chart, whose older ones run off a 4:5 frame
+/// (#732 (c)), so Make Vertical knows a project's own copy of an old one by its
 /// revision, never by its name. `graphic/tests/vertical_templates.rs`'s trap reads the rows
-/// below and fails `make test` until the current text of each of the six is one of them, and
+/// below and fails `make test` until the current text of each of the eight is one of them, and
 /// `tools/proof/vr4b_proof.py`'s G6 holds them to the history of the files. Pure; names no
 /// `rc_*`.
 extension GraphicTemplates {
@@ -12,9 +13,10 @@ extension GraphicTemplates {
         "bar-chart", "callout", "counter", "kinetic-type", "lower-third", "title-card",
     ]
 
-    /// SHA-256 (lowercase hex, `GraphicStore.hex`) of every text of the six the app has
-    /// bundled → its stem: each file at 601f4ee3 (unchanged through b0091535, the first
-    /// bundling), at b71e20b5 (spec §11 G-45's `meta`) and VR-43's text.
+    /// SHA-256 (lowercase hex, `GraphicStore.hex`) of every text of the eight the app has
+    /// bundled → its stem: each of the six at 601f4ee3 (unchanged through b0091535, the first
+    /// bundling), the other two at 04eea46f (their first), all at b71e20b5 (spec §11 G-45's
+    /// `meta`), then each later text.
     static let shippedRevisions: [String: String] = [
         // 601f4ee3 … b0091535
         "ce72c9a4795ac2b3a068bf4cc5b3a4c89c76f76c4eb3ed24974450fb3d6242bd": "bar-chart",
@@ -37,6 +39,15 @@ extension GraphicTemplates {
         "a98b1733ed222200d3bc66df5bc417ac2ea2fcbaafbd41929906985329d16105": "kinetic-type",
         "4655013213f000518e9cb5357936823d709b96f04a14e22e2c48e1289bef6226": "lower-third",
         "51e35eccbd36fb6200d240480f04ba0d3390c9edc63b31e5fef09c41392a2503": "title-card",
+        // 04eea46f, b71e20b5 and #732's text
+        "6692b6d75fdd37a60eff37ea6bcd94d50f74ccc55b5f4ad5b171d0dc4970e392": "end-screen",
+        "3bac3b252991f5c886d01f37372370db3d268824511bb8598e53eec39c5fe268": "end-screen",
+        "d382eab11a668c000d7ef3ee2b3773c8e79e1397f887558073a5907afa6db3c1": "end-screen",
+        "bc2171b74ffa8fb3e3222b15b227a855a85da558411f1a657e4785d5ee1b853e": "donut-chart",
+        "7ae0e12b0fa5c65305033d786cfaf6b015982dde0c7a6ca2630c6e2942ba26bd": "donut-chart",
+        "a18215f2c50edd611d759bbb01b508ee0694fe290c1c14f6a3e082923adceb2f": "donut-chart",
+        // #761
+        "c5fc49a6e90c2ab2a49bebbe2447c3b30b2c3ff6bfa2cfa0429212d304d5e909": "bar-chart",
     ]
 
     private static let byHeight = try? NSRegularExpression(pattern: #"ctx\.height\s*/\s*1080\b"#)
