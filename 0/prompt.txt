@@ -1,0 +1,65 @@
+1. OK
+2. Yes, user should be able to change color
+3. Agree
+
+---
+
+Yes, push
+
+---
+
+Narrow the triage rule. For the questions, I skimmed through then. The recommendations look reasonable. Are there any questions you think I should focus on?
+
+---
+
+Let's compact. Draft a compact statement.
+
+---
+
+Let's discuss 226. What are the locations we need to decide on?
+
+---
+
+"Inside the project package" has "Mostly no". What needs to be decided there?
+
+---
+
+I think your recommendations are fine. However, I think both '~/Movies/Frame Job Recordings/' and '~/Library/Application Support/Frame Job/Rewrapped/' should be able to be changed. '~/Movies/Frame Job Recordings/' says '(or the folder set in Settings)', but I don't see that in settings.
+
+---
+
+1. Agree
+2. Agree. Refuse and explain.
+
+---
+
+We still have other questions to resolve.
+1. The smallest window Frame Job must work in (#652, #649). Let's make 1280x720 the smallest supported window. All sheets need to be tested for that size. It is acceptible if a sheet needs to scroll to fit, but ideally it would not.
+2. Letter keys on other keyboard layouts (#846). Can we just have a set of supported keyboards, and let the user create a custom keyboard layout if their keyboard isn't supported? I think trying to generalize will always be weird for some layouts so lets just have a set of supported keyboards and layouts. I use Colemak, so that definitely should exist (if it's different).
+4. HDR on screen in a screen recording (#690). Tone map is fine. I don't think we'll want HDR *recording*. Just HDR video support in general.
+5. The inspector jumping back to the first sub-tab (#689). Your recommendation
+6. Two that change how bundled templates look (#655, #670). For 655, do nothing. The empty first frame is fine. I understand why that may be confusing to a user, but the first frame of a graphic shouldn't *need* to draw anything if it doesn't make sense to do so, and I don't want to jumpt to the middle of the graphic sequence. For 670, arrow highlight may leave the title-safe area.
+
+---
+
+1. if the keys are placed specifically for QWERTY and their position makes sense in that context, it would be nice to have the same for alternative layouts. I am *definitely* in the minority. I don't know anybody else that types in Colemak or any other alternative layout, but I would like to be able to have a Colemak-specific layout. So, I think a proposed change would add alternative layouts for common keyboard layouts, and a way to create a custom one locally and save it. These do not need to be done now.
+2. Candidate for later.
+
+---
+
+> what happens meanwhile on Russian, Greek and Arabic keyboards, where the letter keys do nothing today, and on Turkish, where Set In needs the İ key. I recommend the small fix now: on those layouts, use the Latin letter macOS already uses for ⌘ shortcuts, with one rule for the Turkish I.
+OK
+
+> Window hard minimum: it stays at 900 × 620
+OK 
+
+> Inspector at 1280 × 720 (#652): open as an improvement, with no decision on how.
+OK
+
+> Preview's start hold (#544): stays parked unless you say otherwise.
+OK
+
+---
+
+> should I record the remaining answers as accepted as recommended in the briefs and on their issues, and should I then run the gate, commit and push both commits to main?
+Yes and yes
