@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_012YT47jneUffPX8MDbbg4ox",
+  "agent_id": "a3339d8f04c2ca812",
+  "subagent_type": "lc-designer",
+  "task_description": "litecode final design",
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 52680,
+    "cache_read_tokens": 89127,
+    "output_tokens": 1883,
+    "api_call_count": 3
+  },
+  "started_at": "2026-12-29T18:20:20.845468-05:00",
+  "completed_at": "2026-12-29T18:20:37.526492-05:00"
+}

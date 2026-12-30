@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01A4SAsbsbKRVHkuXGg9v4LS",
+  "agent_id": "a71f4b5554c158a92",
+  "subagent_type": "general-purpose",
+  "task_description": "Draft captions feature brief",
+  "files": [
+    "designs/features/captions.md"
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 210901,
+    "cache_read_tokens": 3087395,
+    "output_tokens": 38223,
+    "api_call_count": 21
+  },
+  "started_at": "2026-12-28T19:23:11.606289-05:00",
+  "completed_at": "2026-12-28T19:29:48.559894-05:00"
+}
