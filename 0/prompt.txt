@@ -1,0 +1,11 @@
+1. OK
+2. Yes, user should be able to change color
+3. Agree
+
+---
+
+Yes, push
+
+---
+
+Narrow the triage rule. For the questions, I skimmed through then. The recommendations look reasonable. Are there any questions you think I should focus on?
