@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01LRxBouxghPXHp2Wsuc159N",
+  "agent_id": "a2930818809e69c87",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review site-address",
+  "token_usage": {
+    "input_tokens": 10,
+    "cache_creation_tokens": 147079,
+    "cache_read_tokens": 446291,
+    "output_tokens": 3527,
+    "api_call_count": 5
+  },
+  "started_at": "2026-12-31T00:11:26.149169-05:00",
+  "completed_at": "2026-12-31T00:11:58.038592-05:00"
+}

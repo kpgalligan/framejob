@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01W3QubsCf3zzR1rGPxMTAMu",
+  "agent_id": "abdb21d67faef3ee0",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary site-address",
+  "token_usage": {
+    "input_tokens": 38,
+    "cache_creation_tokens": 124372,
+    "cache_read_tokens": 1551290,
+    "output_tokens": 24235,
+    "api_call_count": 19
+  },
+  "started_at": "2026-12-31T00:01:55.147661-05:00",
+  "completed_at": "2026-12-31T00:06:34.063258-05:00"
+}

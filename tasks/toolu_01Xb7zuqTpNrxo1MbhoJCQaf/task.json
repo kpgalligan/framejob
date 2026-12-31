@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Xb7zuqTpNrxo1MbhoJCQaf",
+  "agent_id": "a0789a24b480bea1c",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage site-address",
+  "token_usage": {
+    "input_tokens": 10,
+    "cache_creation_tokens": 52076,
+    "cache_read_tokens": 182898,
+    "output_tokens": 1198,
+    "api_call_count": 5
+  },
+  "started_at": "2026-12-30T23:58:44.355448-05:00",
+  "completed_at": "2026-12-30T23:58:55.209023-05:00"
+}

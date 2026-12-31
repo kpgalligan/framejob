@@ -1,0 +1,118 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01MB5935QDNNT7KTQKBWWW81WT",
+  "session_id": "fa4c9f98-d3b1-49a2-a178-333768fa2eba",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T05:27:52.289551Z",
+  "branch": "main",
+  "checkpoints_count": 8,
+  "save_step_count": 3,
+  "files_touched": [
+    "CLAUDE.md",
+    "README.md",
+    "app/CLAUDE.md",
+    "app/Sources/AppDelegate+Menus.swift",
+    "app/Sources/HelpSite.swift",
+    "app/Sources/UIMenuTable.swift",
+    "designs/features/MAP.md",
+    "designs/features/editor-window.md",
+    "designs/spec/09-keys-and-menus.md",
+    "designs/spec/11-decisions/README.md",
+    "designs/spec/11-decisions/publishing.md",
+    "designs/spec/README.md",
+    "docs/manual-checks.md",
+    "docs/site/CLAUDE.md",
+    "docs/site/README.md",
+    "docs/site/astro.config.mjs",
+    "docs/site/src/content/docs/reference/menus.mdx",
+    "docs/site/src/data/features.json",
+    "tools/proof/README.md",
+    "tools/proof/capture_spike/inventory.json",
+    "tools/proof/docs_site_proof.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "4b0980c5643b",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 23097,
+    "cache_read_tokens": 5274681,
+    "output_tokens": 8290,
+    "api_call_count": 22,
+    "subagent_tokens": {
+      "input_tokens": 104,
+      "cache_creation_tokens": 674125,
+      "cache_read_tokens": 4068240,
+      "output_tokens": 68710,
+      "api_call_count": 52
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 1082,
+    "cache_creation_tokens": 2038172,
+    "cache_read_tokens": 129579435,
+    "output_tokens": 434972,
+    "api_call_count": 473,
+    "subagent_tokens": {
+      "input_tokens": 5388,
+      "cache_creation_tokens": 17362358,
+      "cache_read_tokens": 397702536,
+      "output_tokens": 3066230,
+      "api_call_count": 2671
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 884,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 884,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_0165XfAKVunTbWxFT7cZ9MzK",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "litecode"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "5f8289f372e3",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 549,
+        "end": 550,
+        "entry_ids": [
+          "51914650-a81e-453e-bf8a-1b34413952db"
+        ],
+        "tool_use_id": "toolu_0165XfAKVunTbWxFT7cZ9MzK"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_0165XfAKVunTbWxFT7cZ9MzK"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: litecode",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 149
+  }
+}
