@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01E6axQJhxmWg4mNWFDiJuJM",
+  "agent_id": "a3047e0e2fe0c3dfb",
+  "subagent_type": "general-purpose",
+  "task_description": "Record round-3 owner answers",
+  "token_usage": {
+    "input_tokens": 162,
+    "cache_creation_tokens": 448406,
+    "cache_read_tokens": 23994762,
+    "output_tokens": 132375,
+    "api_call_count": 81
+  },
+  "started_at": "2026-12-30T22:05:43.139866-05:00",
+  "completed_at": "2026-12-30T22:30:08.580611-05:00"
+}
