@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_0178vtH89Rfa7dLVsYcE7GKE",
+  "agent_id": "a1558d6635a8fa394",
+  "subagent_type": "general-purpose",
+  "task_description": "Record owner answers, round 2",
+  "token_usage": {
+    "input_tokens": 110,
+    "cache_creation_tokens": 334578,
+    "cache_read_tokens": 12114187,
+    "output_tokens": 58248,
+    "api_call_count": 54
+  },
+  "started_at": "2026-12-30T20:24:14.009601-05:00",
+  "completed_at": "2026-12-30T20:35:39.480219-05:00"
+}
