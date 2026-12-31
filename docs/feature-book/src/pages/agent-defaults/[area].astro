@@ -1,0 +1,61 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Filter from '../../components/Filter.astro';
+import LineList from '../../components/LineList.astro';
+import {
+  AGENT_KINDS,
+  AGENT_LEAD,
+  agentAreaHref,
+  agentGroups,
+  areas,
+  blockCount,
+  KIND_LABELS,
+  TIER_LABELS,
+  type Area,
+} from '../../book';
+
+export function getStaticPaths() {
+  return areas.map((area, at) => ({
+    params: { area: area.slug },
+    props: { area, previous: areas[at - 1], next: areas[at + 1] },
+  }));
+}
+
+interface Props {
+  area: Area;
+  previous?: Area;
+  next?: Area;
+}
+
+const { area, previous, next } = Astro.props;
+const groups = agentGroups(area);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: area.name,
+    eyebrow: 'Agent defaults',
+    description: `${blockCount(groups)} lines whose behaviour the owner did not choose.`,
+    pagefind: false,
+  }}
+  headings={groups.map(({ brief }) => ({ depth: 2, slug: brief.slug, text: brief.title }))}
+>
+  <p>{AGENT_LEAD}</p>
+  <Filter
+    by="tier"
+    label="Tier"
+    options={Object.entries(TIER_LABELS).map(([value, label]) => ({ value, label }))}
+  />
+  <Filter
+    by="kind"
+    label="Tag"
+    options={AGENT_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }))}
+  />
+  <p class="fb-none" hidden>No line here matches both.</p>
+  <LineList groups={groups} />
+  <nav class="fb-areas" aria-label="Areas">
+    {previous && <a href={agentAreaHref(previous)}>← {previous.name}</a>}
+    <a href="/agent-defaults/">All areas</a>
+    {next && <a href={agentAreaHref(next)}>{next.name} →</a>}
+  </nav>
+</StarlightPage>

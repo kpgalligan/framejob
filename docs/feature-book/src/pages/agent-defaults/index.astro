@@ -1,0 +1,57 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import {
+  AGENT_KINDS,
+  AGENT_LEAD,
+  agentAreaHref,
+  agentGroups,
+  areas,
+  KIND_LABELS,
+  kindCounts,
+} from '../../book';
+
+const rows = areas.map((area) => {
+  const counts = kindCounts(agentGroups(area));
+  return { area, counts: AGENT_KINDS.map((kind) => counts[kind]) };
+});
+const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);
+const totals = AGENT_KINDS.map((_, at) => sum(rows.map((row) => row.counts[at])));
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Agent defaults',
+    eyebrow: 'Lists',
+    description: `${sum(totals)} lines whose behaviour the owner did not choose, a page per area.`,
+    pagefind: false,
+  }}
+>
+  <p>{AGENT_LEAD}</p>
+  <table class="fb-table">
+    <thead>
+      <tr>
+        <th>Area</th>
+        {AGENT_KINDS.map((kind) => <th>{KIND_LABELS[kind]}</th>)}
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map(({ area, counts }) => (
+          <tr>
+            <td><a href={agentAreaHref(area)}>{area.name}</a></td>
+            {counts.map((count) => <td>{count}</td>)}
+            <td>{sum(counts)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>All areas</td>
+        {totals.map((count) => <td>{count}</td>)}
+        <td>{sum(totals)}</td>
+      </tr>
+    </tfoot>
+  </table>
+</StarlightPage>

@@ -1,0 +1,29 @@
+---
+/* A line's text as the data cut it. Every piece is an escaping expression, so a brace, an angle
+   bracket or an ampersand in a brief reaches the page as itself. Written without a line break
+   between pieces, because each would show as a space. */
+import { decisionHref, issueHref, principleHref, type Segment } from '../book';
+
+interface Props {
+  segments: Segment[];
+}
+
+const { segments } = Astro.props;
+---
+
+{segments.map((segment) => {
+  if (segment.t === 'ref') {
+    if (segment.principle) return <a href={principleHref(segment.principle)}>{segment.v}</a>;
+    if (segment.issue === undefined) return <a href={decisionHref(segment.file!)}>{segment.v}</a>;
+    if (!segment.file) return <a href={issueHref(segment.issue)}>{segment.v}</a>;
+    return <Fragment><a href={issueHref(segment.issue)}>{segment.v}</a>{' '}<a class="fb-file" href={decisionHref(segment.file)} title={`${segment.v} in ${segment.file}`}>§11</a></Fragment>;
+  }
+  if (segment.t === 'code') {
+    if (segment.strong) return <strong><code>{segment.v}</code></strong>;
+    if (segment.em) return <em><code>{segment.v}</code></em>;
+    return <code>{segment.v}</code>;
+  }
+  if (segment.strong) return <strong>{segment.v}</strong>;
+  if (segment.em) return <em>{segment.v}</em>;
+  return <Fragment>{segment.v}</Fragment>;
+})}

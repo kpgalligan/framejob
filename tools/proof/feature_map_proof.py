@@ -62,7 +62,7 @@ TIERS = ("headline", "standard", "foundation")
 REFERENCE = "Reference pages (not features)"
 NO_FEATURE = "Decision series with no feature"
 
-ENTRY = re.compile(r"^### (\S(?:.*\S)?) · (?:%s)$" % "|".join(TIERS))
+ENTRY = re.compile(r"^### (\S(?:.*\S)?) · (%s)$" % "|".join(TIERS))
 ITEM_LINE = re.compile(r"^- (pages|tools|menus|decisions):(?: (.*))?$")
 # A decision file's base name as a whole word, and the number a series' later files end in.
 TOKEN = re.compile(r"(?<![A-Za-z0-9-])[a-z0-9]+(?:-[a-z0-9]+)*(?![A-Za-z0-9-])")
@@ -73,6 +73,9 @@ NUMBERED = re.compile(r"^- ([PLND])(\d+)\b")
 DATE = r"(?:\d{4}-\d{2}-\d{2}|date not recorded)"
 REST = r"[^\]]*[^\]\s][^\]]*"
 TAG = re.compile(rf"\[(?:owner(?: asked)? {DATE}, {REST}|(?:measured|agent), {REST}|inferred)\]")
+# The map's cross-cutting principles: the section, by its heading's first word, and an item of it.
+PRINCIPLES = "Principles"
+PRINCIPLE = re.compile(r"^- (X\d+) (.*)$")
 # What reads as a tag, well formed or not, and is not a link: an item may hold only one.
 TAG_LIKE = re.compile(r"\[(?:owner|measured|agent|inferred)\b[^\]]*\](?!\()")
 
@@ -81,7 +84,10 @@ class Map:
     """MAP.md as read: `entries` is a list, so that a repeated name keeps both."""
 
     def __init__(self):
-        self.entries = []      # {"name", "line", "pages", "tools", "menus"}
+        # {"name", "line", "tier", "area", "summary", "decisions", "pages", "tools", "menus"}
+        self.entries = []
+        self.areas = []        # each `## ` heading that holds an entry, in file order
+        self.principles = []   # {"id", "line", "text"}
         self.reference = []    # the reference section's pages
         self.decisions = set()  # base names of decision files, from both places that name them
 
@@ -115,6 +121,7 @@ def parse_map(text: str) -> tuple[Map, list[tuple[str, str]]]:
     sections = collections.Counter()
     reference_lines = 0
     section, entry, listed = None, None, set()
+    area, principle = None, None
 
     def fault(number, message):
         problems.append(("M1", f"{MAP}:{number}: {message}"))
@@ -122,6 +129,7 @@ def parse_map(text: str) -> tuple[Map, list[tuple[str, str]]]:
     for number, line in enumerate(text.splitlines(), 1):
         if line.startswith("## "):
             section, entry = line[3:], None
+            area, principle = section, None
             sections[section] += 1
             continue
         if line.startswith("### "):
@@ -134,8 +142,12 @@ def parse_map(text: str) -> tuple[Map, list[tuple[str, str]]]:
                 if other["name"] == name:
                     fault(number, f"the entry \"{name}\" is already at line {other['line']}")
                     break
-            entry = {"name": name, "line": number, "pages": [], "tools": [], "menus": []}
+            entry = {"name": name, "line": number, "tier": match[2] if match else None,
+                     "area": area, "summary": "", "decisions": "",
+                     "pages": [], "tools": [], "menus": []}
             found.entries.append(entry)
+            if area is not None and area not in found.areas:
+                found.areas.append(area)
             section, listed = None, set()
             continue
         match = ITEM_LINE.match(line)
@@ -148,6 +160,7 @@ def parse_map(text: str) -> tuple[Map, list[tuple[str, str]]]:
                 if not value.strip():
                     fault(number, f"\"{entry['name']}\" has an empty \"- {kind}:\" line")
                 elif kind == "decisions":
+                    entry["decisions"] = value.strip()
                     found.decisions |= base_names(value)
                 else:
                     items, clean = split_items(value)
@@ -161,6 +174,17 @@ def parse_map(text: str) -> tuple[Map, list[tuple[str, str]]]:
             elif line.strip() and listed:
                 fault(number, f"\"{entry['name']}\" has \"{line}\" after its list began; a list is "
                               "one line")
+            elif line.strip():
+                entry["summary"] = f"{entry['summary']} {line.strip()}".lstrip()
+        elif section is not None and section.startswith(PRINCIPLES):
+            item = PRINCIPLE.match(line)
+            if item:
+                principle = {"id": item[1], "line": number, "text": item[2].strip()}
+                found.principles.append(principle)
+            elif principle is not None and line.startswith(" ") and line.strip():
+                principle["text"] += " " + line.strip()
+            else:
+                principle = None
         elif section == REFERENCE and match and match[1] == "pages":
             reference_lines += 1
             items, clean = split_items(match[2] or "")

@@ -1,0 +1,30 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import LineList from '../components/LineList.astro';
+import { meta, ownerDates } from '../book';
+
+const dates = ownerDates().map(({ date, groups }) => ({
+  id: date ? `date-${date}` : 'date-not-recorded',
+  title: date ?? 'Date not recorded',
+  groups,
+}));
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "The owner's decisions",
+    eyebrow: 'Lists',
+    description: `${meta.counts.owner} lines a source says the owner decided, chose or accepted, newest first.`,
+    pagefind: false,
+  }}
+  headings={dates.map(({ id, title }) => ({ depth: 2, slug: id, text: title }))}
+>
+  {
+    dates.map(({ id, title, groups }) => (
+      <Fragment>
+        <h2 id={id}>{title}</h2>
+        <LineList groups={groups} level={3} />
+      </Fragment>
+    ))
+  }
+</StarlightPage>

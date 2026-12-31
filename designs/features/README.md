@@ -98,3 +98,21 @@ issue number, a spec section (`spec §5.4`) or an ADR's name.
 - A new page, tool or menu item is added to its entry in `MAP.md` in the same change.
 - A new feature gets its `MAP.md` entry and a brief with the owner's intent before its code.
 - Changing an entry's name, tier or boundary, or a principle, is the owner's decision.
+
+## The feature book
+
+`docs/feature-book/` is a local site that shows this folder to a person making product decisions: the
+map by area, a page per brief with each line's tag as a badge, the principles, and lists of the open
+questions, the agent defaults, what is deferred or not wanted, and the owner's decisions by date.
+`make feature-book` builds and serves it.
+
+The owner asked for the book and on 2026-12-31 accepted the shape proposed to them:
+
+- It is a generated view. `MAP.md` and the briefs stay the one source, nothing in the book is written
+  by hand, and a change here shows at the next build.
+- It is local only for now. Whether to publish it is undecided, to be settled after the owner has used
+  it.
+- It is read-only: a line changes here, by this file's rules.
+- A `#n` links to the issue on GitHub; the book shows no live issue status.
+
+The book counts `owner asked` lines apart from `owner` lines, as the tag table above has them.

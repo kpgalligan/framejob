@@ -2012,6 +2012,17 @@ person can settle in a moment; correct the page if it reads otherwise.
 - **Source:** `docs/site/src/content/docs/projects/background-and-timecode.mdx`.
 - **Last run:**
 
+## The feature book
+
+What `docs/feature-book/` shows that its built-site check cannot see: how the pages look and
+whether the filter buttons hide what they say.
+
+**FB-1 — The feature book opens, filters and searches**
+- **Do:** 1. In Terminal, in the repository, run `make feature-book` and wait for the browser to open `http://localhost:4331`. 2. On the home page, press Headline, then All. 3. Open Speed ramps from the map. 4. Open Agent defaults, pick Audio, and press each kind button in turn. 5. Type "varispeed" in the search box. 6. Switch the look between light and dark. 7. Press Ctrl-C in Terminal.
+- **Expect:** the home page lists nineteen areas, and Headline leaves only headline features. The Speed ramps page shows each line with a coloured badge saying who decided it, and its issue and decision links open GitHub. On the Audio page each kind button leaves only lines of that kind. Search answers with feature pages. Both looks are readable, with no overlapping or cut-off text.
+- **Source:** `designs/features/README.md`, "The feature book".
+- **Last run:**
+
 ## Published build
 
 After a push to `publish` has made a release (`docs/developing.md`,

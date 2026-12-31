@@ -1,0 +1,19 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import LineList from '../components/LineList.astro';
+import { blockCount, sectionGroups } from '../book';
+
+const groups = sectionGroups('not-wanted');
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Not wanted',
+    eyebrow: 'Lists',
+    description: `${blockCount(groups)} options considered and turned down, by feature.`,
+    pagefind: false,
+  }}
+  headings={groups.map(({ brief }) => ({ depth: 2, slug: brief.slug, text: brief.title }))}
+>
+  <LineList groups={groups} />
+</StarlightPage>

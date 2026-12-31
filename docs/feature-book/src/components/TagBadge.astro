@@ -1,0 +1,12 @@
+---
+/* Who a line rests on, as a badge. */
+import { KIND_LABELS, type Kind } from '../book';
+
+interface Props {
+  kind: Kind;
+}
+
+const { kind } = Astro.props;
+---
+
+<span class={`fb-tag fb-tag-${kind}`}>{KIND_LABELS[kind]}</span>

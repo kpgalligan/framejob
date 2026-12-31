@@ -1,0 +1,17 @@
+# the data, written by tools/proof/feature_book_data.py before every build
+src/data/book.json
+
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+
+# macOS-specific files
+.DS_Store

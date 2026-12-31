@@ -1,0 +1,20 @@
+{
+  "name": "frame-job-feature-book",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "python3 ../../tools/proof/feature_book_data.py && ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "python3 ../../tools/proof/feature_book_data.py && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.42.9",
+    "astro": "^7.3.6",
+    "sharp": "^0.35.3"
+  }
+}

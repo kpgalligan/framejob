@@ -31580,6 +31580,37 @@ place by kind, so a change to the map or a brief does not break them. A new page
 fails M2, M3 or M4 until it is in an entry. The proof does not check that an ID, issue or ADR a
 brief cites exists, or that every entry has a brief.
 
+## The feature book's data (`feature_book_data.py`)
+
+`make feature-book` builds `docs/feature-book/`, a local site that shows the map and the briefs to
+whoever makes product decisions. This script is its one reader of `designs/features/`: it writes
+`docs/feature-book/src/data/book.json`, and the site only draws that. No app, no network and no node,
+so its checks run in `make test`; the site itself is built by no test.
+
+```sh
+python3 tools/proof/feature_book_data.py [--out PATH]        # write the data; prints the counts
+python3 tools/proof/feature_book_data.py --check             # the tree (make test); writes nothing
+python3 tools/proof/feature_book_data.py --selftest          # CONTROLs + T1..T16 (make test)
+python3 tools/proof/feature_book_data.py --built docs/feature-book/dist   # make feature-book-build
+```
+
+M1-M5 and B1-B3 are `feature_map_proof.py`'s own, passed on. K2 every entry has a summary and a tier,
+K3 no principle's id is there twice, K4 every numbered line's tag splits into its kind, date and rest,
+K5 the documentation site's address is found, K6 the "Every decision" table has an ID row. S1 every
+path into `docs/site/` in the book's config and source exists, S2 the source holds no `set:html` but a
+copied wordmark's one line. Under `--built`: H1 the pages are exactly the data's, H2 every inside link
+names a file and an id in it, H3 the search index is there, H4 nothing is loaded from another host, H5
+every outside link goes to the repository or the documentation site.
+
+Under `--check` every row fails. A writing run stops, writing nothing, only on a problem that means the
+tree cannot be read (M1, B1-B3, K2-K6); M2-M5, the map against the live pages, tools, menu items and
+decision files, only warn there, so a map one menu item behind still makes a book. `owner asked` lines
+are counted apart from `owner` lines, as `designs/features/README.md` has them.
+
+The selftest works on copies in `tools/proof/work/feature_book/`, removed at the end, and finds each
+edit's place by kind; its CONTROL also holds the totals to a second count made without the reader. It
+does not check that an issue or an ADR exists, how a page looks, or that the filters work.
+
 ## What the Assistant asks and promises (`docs_bugs_c1_proof.py`)
 
 Docs bugs batch c1 (#461, #462, #494, #483, #484, #510, spec §11 AI-21). Real turns in the built app

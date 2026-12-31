@@ -1,0 +1,43 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Segments from '../components/Segments.astro';
+import { briefOf, featureHref, principles, type Principle } from '../book';
+
+/** A principle's own short name: the words it opens with in bold. */
+const nameOf = ({ id, text }: Principle) => {
+  const [first] = text;
+  return first?.t === 'text' && first.strong ? `${id} ${first.v}` : id;
+};
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Principles',
+    eyebrow: 'Feature book',
+    description: 'The rules no single feature owns, and the features whose lines cite each.',
+  }}
+  headings={principles.map((principle) => ({
+    depth: 2,
+    slug: principle.anchor,
+    text: nameOf(principle),
+  }))}
+>
+  {
+    principles.map((principle) => (
+      <section>
+        <h2 id={principle.anchor}>{principle.id}</h2>
+        <p><Segments segments={principle.text} /></p>
+        {principle.cited_by.length > 0 ? (
+          <p class="fb-cited fb-many">
+            <b>Cited by</b>
+            {principle.cited_by.map((slug) => (
+              <a href={featureHref(slug)}>{briefOf(slug).title}</a>
+            ))}
+          </p>
+        ) : (
+          <p class="fb-cited">No feature's brief cites it.</p>
+        )}
+      </section>
+    ))
+  }
+</StarlightPage>

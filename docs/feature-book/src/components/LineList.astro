@@ -1,0 +1,28 @@
+---
+/* A list page's lines, grouped by feature: the heading links to the feature's page, each line to its
+   own anchor there. */
+import BriefLine from './BriefLine.astro';
+import { featureHref, homeOf, type Group } from '../book';
+
+interface Props {
+  groups: Group[];
+  /** 3 under another heading, where the features repeat and so take no id. */
+  level?: 2 | 3;
+}
+
+const { groups, level = 2 } = Astro.props;
+const Heading = `h${level}` as const;
+---
+
+{
+  groups.map(({ brief, blocks }) => (
+    <section class="fb-group" data-tier={homeOf(brief).tier}>
+      <Heading id={level === 2 ? brief.slug : undefined}>
+        <a href={featureHref(brief.slug)}>{brief.title}</a>
+      </Heading>
+      {blocks.map((block) => (
+        <BriefLine block={block} slug={brief.slug} />
+      ))}
+    </section>
+  ))
+}

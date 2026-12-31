@@ -1,0 +1,67 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import BriefLine from '../../components/BriefLine.astro';
+import EntryFacts from '../../components/EntryFacts.astro';
+import Segments from '../../components/Segments.astro';
+import { areaHref, briefs, entryOf, homeOf, TIER_LABELS, type Brief } from '../../book';
+
+export function getStaticPaths() {
+  return briefs.map((brief) => ({ params: { slug: brief.slug }, props: { brief } }));
+}
+
+interface Props {
+  brief: Brief;
+}
+
+const { brief } = Astro.props;
+const covered = brief.covers.map(entryOf);
+const { counts } = brief;
+---
+
+<StarlightPage
+  frontmatter={{ title: brief.title, eyebrow: homeOf(brief).area }}
+  headings={[
+    ...brief.sections.map(({ id, name }) => ({ depth: 2, slug: id, text: name })),
+    { depth: 2, slug: 'facts', text: 'Feature facts' },
+  ]}
+>
+  {
+    covered.map((entry) => (
+      <p class="fb-place">
+        <span class="fb-tier">{TIER_LABELS[entry.tier]}</span>{' '}
+        {covered.length > 1 && <span>{entry.name}</span>}{' '}
+        <a href={areaHref(entry.area)}>{entry.area}</a>
+      </p>
+    ))
+  }
+  <p class="fb-counts">
+    <span><b>{counts.owner}</b> owner</span>{' '}
+    <span><b>{counts.owner_asked}</b> owner asked</span>{' '}
+    <span><b>{counts.agent}</b> agent</span>{' '}
+    <span><b>{counts.measured}</b> measured</span>{' '}
+    <span><b>{counts.open}</b> open</span>
+  </p>
+  {
+    brief.records.length > 0 && (
+      <p class="fb-records">
+        <b>Decision records:</b> <Segments segments={brief.records} />
+      </p>
+    )
+  }
+  {
+    brief.sections.map((section) => (
+      <Fragment>
+        <h2 id={section.id}>{section.name}</h2>
+        {section.blocks.map((block) =>
+          block.kind === 'text' ? (
+            <p><Segments segments={block.text} /></p>
+          ) : (
+            <BriefLine block={block} />
+          ),
+        )}
+      </Fragment>
+    ))
+  }
+  <h2 id="facts">Feature facts</h2>
+  {covered.map((entry) => <EntryFacts entry={entry} named={covered.length > 1} />)}
+</StarlightPage>

@@ -18,7 +18,8 @@ DEBUG_APP_PATH := $(BUILD_DIR)/Build/Products/Debug/Frame Job Debug.app
 unexport RC_ASSEMBLYAI_KEY
 unexport ANTHROPIC_API_KEY
 
-.PHONY: all app app-debug dist rust codecs test agent-test lint fmt typecheck project run clean prices gate
+.PHONY: all app app-debug dist rust codecs test agent-test lint fmt typecheck project run clean prices gate \
+	feature-book feature-book-build
 
 all: app
 
@@ -75,6 +76,10 @@ codecs:
 # `feature_map_proof.py` is designs/features against the tree: every docs page, product tool and
 # menu item in exactly one MAP.md entry, every §11 decision file named there, and each brief as
 # the folder's README.md has it; `--selftest` is the same over scratch copies. No app, no node.
+# `feature_book_data.py` is the feature book's data step (docs/feature-book, `make feature-book`):
+# the map, the briefs, the principles and the decision index read into the book's data, over scratch
+# copies (`--selftest`), then the tree (`--check`), writing nothing. No app, no node; the site itself
+# is built only by `make feature-book`.
 # `tools/demo-video/selftest.py` (road map "feature-videos" FV0, spec §11 FV-34) is the
 # feature-video pipeline's pure rows: no app, no ffmpeg, nothing outside a scratch folder.
 # `agent_test.py --selftest` (road map "swift-helper" SA1, spec §11 SA-12) is the suite's
@@ -115,6 +120,8 @@ test: rust codecs
 	python3 tools/proof/docs_site_proof.py
 	python3 tools/proof/feature_map_proof.py --selftest
 	python3 tools/proof/feature_map_proof.py
+	python3 tools/proof/feature_book_data.py --selftest
+	python3 tools/proof/feature_book_data.py --check
 	python3 tools/proof/ai_docs_r2c_proof.py --only T1,T2,T3
 	python3 tools/proof/mutant_anchors.py --selftest
 	python3 tools/proof/mutant_anchors.py
@@ -226,6 +233,21 @@ typecheck: codecs
 # must be only `dollars` and the bundled table's `as_of` (spec §11 SA-13).
 prices:
 	python3 agent/prices/update.py
+
+# The feature book (docs/feature-book, its README.md): a local, read-only site generated from
+# designs/features. NETWORK on the first install. pnpm where it runs, else corepack's, asked only
+# when one of these two targets runs. `feature-book-build` writes the data, builds the site and
+# checks the built pages; `feature-book` then serves it at http://localhost:4331 until Ctrl-C.
+# Neither is part of `make test` or `make gate`.
+PNPM = $(shell if pnpm --version >/dev/null 2>&1; then echo pnpm; else echo "corepack pnpm"; fi)
+
+feature-book-build:
+	cd docs/feature-book && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 $(PNPM) install --frozen-lockfile --prefer-offline
+	cd docs/feature-book && $(PNPM) build
+	python3 tools/proof/feature_book_data.py --built docs/feature-book/dist
+
+feature-book: feature-book-build
+	cd docs/feature-book && $(PNPM) preview --open
 
 run: app
 	open "$(APP_PATH)"

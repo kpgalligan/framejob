@@ -1,0 +1,42 @@
+---
+/* One numbered line, or one open question, of a brief. On its own feature's page it is the anchor
+   other pages link to; on a list page (`slug` given) it links there. */
+import Segments from './Segments.astro';
+import TagBadge from './TagBadge.astro';
+import { blockHref, type ListedBlock } from '../book';
+
+interface Props {
+  block: ListedBlock;
+  /** The feature the line is from, on a page that is not that feature's. */
+  slug?: string;
+}
+
+const { block, slug } = Astro.props;
+const href = slug ? blockHref(slug, block.anchor) : `#${block.anchor}`;
+const label = block.kind === 'line' ? block.id : `Q${block.anchor.replace('open-', '')}`;
+---
+
+<div
+  class="fb-line"
+  id={slug ? undefined : block.anchor}
+  data-kind={block.kind === 'line' ? block.tag.kind : undefined}
+>
+  <a class="fb-number" href={href}>{label}</a>
+  <div class="fb-line-body">
+    {
+      block.kind === 'line' && (
+        <p class="fb-line-tag">
+          {/* The spaces keep the words apart for the search index; the row's own gap is CSS. */}
+          <TagBadge kind={block.tag.kind} />{' '}
+          {block.tag.kind.startsWith('owner') && (
+            <span class="fb-date">{block.tag.date ?? 'date not recorded'}</span>
+          )}{' '}
+          {block.tag.rest.length > 0 && (
+            <span class="fb-rest"><Segments segments={block.tag.rest} /></span>
+          )}
+        </p>
+      )
+    }
+    <p class="fb-line-text"><Segments segments={block.text} /></p>
+  </div>
+</div>

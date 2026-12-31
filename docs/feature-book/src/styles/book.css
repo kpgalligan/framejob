@@ -1,0 +1,247 @@
+/* The feature book's own blocks, drawn with the --bl-* tokens of docs/site/src/styles/tokens.css
+   only. Loaded after boppa-llewyn.css, and unlayered like it. */
+
+/* The filters hide with the attribute alone; a block here sets a `display`, which would beat it. */
+.sl-markdown-content [hidden] {
+  display: none !important;
+}
+
+/* ---- Pills: a tier, a tag's kind ---- */
+
+.fb-tier,
+.fb-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  font-family: var(--bl-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  border-radius: var(--bl-radius-pill);
+}
+
+.fb-tier {
+  color: var(--bl-ink-subtle);
+  box-shadow: inset 0 0 0 1px var(--bl-line-strong);
+}
+
+.fb-tag-owner {
+  color: var(--bl-on-accent);
+  background-color: var(--bl-accent);
+}
+
+.fb-tag-owner-asked {
+  color: var(--bl-accent-ink);
+  background-color: var(--bl-accent-soft);
+}
+
+.fb-tag-measured {
+  color: var(--bl-ink);
+  background-color: var(--bl-surface-sunken);
+}
+
+.fb-tag-agent {
+  color: var(--bl-caution);
+  background-color: var(--bl-caution-soft);
+}
+
+.fb-tag-inferred {
+  color: var(--bl-danger);
+  background-color: var(--bl-danger-soft);
+}
+
+/* ---- One line of a brief ---- */
+
+.sl-markdown-content .fb-line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  margin-top: 0;
+  padding: var(--bl-space-3) 0;
+  border-top: 1px solid var(--bl-line);
+}
+
+.sl-markdown-content .fb-line > *,
+.sl-markdown-content .fb-line-body > * {
+  margin: 0;
+}
+
+.sl-markdown-content .fb-line-body > * + * {
+  margin-top: var(--bl-space-1);
+}
+
+.fb-line:target {
+  background-color: var(--bl-accent-soft);
+}
+
+.fb-number {
+  font-family: var(--bl-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.fb-line-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--bl-space-2);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--bl-ink-subtle);
+}
+
+.fb-line-tag > * {
+  margin: 0;
+}
+
+.fb-date {
+  font-family: var(--bl-font-mono);
+  font-size: 0.75rem;
+}
+
+.fb-file {
+  font-size: 0.75em;
+}
+
+/* ---- The map ---- */
+
+.sl-markdown-content .fb-entry {
+  margin-top: 0;
+  padding: var(--bl-space-3) 0;
+  border-top: 1px solid var(--bl-line);
+}
+
+.sl-markdown-content .fb-entry > * {
+  margin: 0;
+}
+
+.fb-entry-head,
+.fb-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--bl-space-2);
+}
+
+.sl-markdown-content :is(.fb-entry-head, .fb-place, .fb-counts, .fb-many) > * {
+  margin: 0;
+}
+
+.fb-entry-name {
+  font-weight: 600;
+}
+
+.fb-entry-summary {
+  color: var(--bl-ink-muted);
+}
+
+.fb-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-4);
+  font-size: 0.8125rem;
+  color: var(--bl-ink-subtle);
+}
+
+.fb-counts b {
+  font-weight: 600;
+  color: var(--bl-ink);
+}
+
+/* ---- The filters ---- */
+
+.fb-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bl-space-2);
+}
+
+.sl-markdown-content .fb-filter > * {
+  margin: 0;
+}
+
+.fb-filter-label {
+  min-width: 2.75rem;
+  font-size: 0.8125rem;
+  color: var(--bl-ink-subtle);
+}
+
+.fb-filter button {
+  padding: 3px 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  color: var(--bl-ink-muted);
+  background-color: transparent;
+  border: 1px solid var(--bl-line-strong);
+  border-radius: var(--bl-radius-pill);
+  cursor: pointer;
+}
+
+.fb-filter button:hover {
+  color: var(--bl-ink);
+  background-color: var(--bl-surface-sunken);
+}
+
+.fb-filter button[aria-pressed='true'] {
+  color: var(--bl-accent-ink);
+  background-color: var(--bl-accent-soft);
+  border-color: var(--bl-accent);
+}
+
+/* ---- Facts, records and citations ---- */
+
+.fb-records,
+.fb-cited {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: var(--bl-ink-muted);
+}
+
+.fb-many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-3);
+}
+
+.fb-facts {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--bl-space-2) var(--bl-space-4);
+  font-size: 0.9375rem;
+}
+
+.sl-markdown-content .fb-facts > * {
+  margin: 0;
+}
+
+.fb-facts dt {
+  font-weight: 400;
+  color: var(--bl-ink-subtle);
+}
+
+/* ---- Agent defaults ---- */
+
+.sl-markdown-content .fb-table :is(th, td):not(:first-child) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.fb-table tfoot td {
+  font-weight: 600;
+}
+
+.fb-areas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--bl-space-2) var(--bl-space-4);
+}
+
+.sl-markdown-content .fb-areas {
+  margin-top: var(--bl-space-12);
+}
+
+.sl-markdown-content .fb-areas > * {
+  margin: 0;
+}

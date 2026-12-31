@@ -1,0 +1,66 @@
+---
+/* What the map says of one entry: its tier and area, its docs pages, menu items and tools, and the
+   decision series behind it. */
+import Segments from './Segments.astro';
+import { areaHref, docsHref, TIER_LABELS, type Entry } from '../book';
+
+interface Props {
+  entry: Entry;
+  /** The entry's name as a heading, when the brief covers more than one. */
+  named: boolean;
+}
+
+const { entry, named } = Astro.props;
+---
+
+{named && <h3>{entry.name}</h3>}
+<dl class="fb-facts">
+  <dt>Tier</dt>
+  <dd>{TIER_LABELS[entry.tier]}</dd>
+  <dt>Area</dt>
+  <dd><a href={areaHref(entry.area)}>{entry.area}</a></dd>
+  {
+    entry.pages.length > 0 && (
+      <Fragment>
+        <dt>Docs pages</dt>
+        <dd class="fb-many">
+          {entry.pages.map((page) => (
+            <Fragment><a href={docsHref(page)}>{page}</a>{' '}</Fragment>
+          ))}
+        </dd>
+      </Fragment>
+    )
+  }
+  {
+    entry.menus.length > 0 && (
+      <Fragment>
+        <dt>Menu items</dt>
+        <dd class="fb-many">
+          {entry.menus.map((menu) => (
+            <Fragment><span>{menu}</span>{' '}</Fragment>
+          ))}
+        </dd>
+      </Fragment>
+    )
+  }
+  {
+    entry.tools.length > 0 && (
+      <Fragment>
+        <dt>Agent tools</dt>
+        <dd class="fb-many">
+          {entry.tools.map((tool) => (
+            <Fragment><code>{tool}</code>{' '}</Fragment>
+          ))}
+        </dd>
+      </Fragment>
+    )
+  }
+  {
+    entry.decisions.length > 0 && (
+      <Fragment>
+        <dt>Decisions</dt>
+        <dd><Segments segments={entry.decisions} /></dd>
+      </Fragment>
+    )
+  }
+</dl>

@@ -1,0 +1,65 @@
+---
+/* A row of buttons that hides what does not match. Two rows on one page work together: a line is
+   shown when its kind matches, a feature when its tier matches and it still has a line. Nothing is
+   stored or sent. */
+interface Props {
+  by: 'tier' | 'kind';
+  label: string;
+  options: { value: string; label: string }[];
+}
+
+const { by, label, options } = Astro.props;
+const all = [{ value: '', label: 'All' }, ...options];
+---
+
+<div class="fb-filter" role="group" aria-label={label}>
+  <span class="fb-filter-label" aria-hidden="true">{label}</span>
+  {
+    all.map((option) => (
+      <button
+        type="button"
+        aria-pressed={option.value === '' ? 'true' : 'false'}
+        {...{ [`data-${by}`]: option.value }}
+      >
+        {option.label}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+  const buttons = all('.fb-filter button');
+  const chosen = { tier: '', kind: '' };
+
+  const apply = () => {
+    for (const line of all('[data-kind]:not(button)')) {
+      line.hidden = chosen.kind !== '' && line.dataset.kind !== chosen.kind;
+    }
+    for (const item of all('[data-tier]:not(button)')) {
+      const lines = [...item.querySelectorAll<HTMLElement>('[data-kind]')];
+      item.hidden =
+        (chosen.tier !== '' && item.dataset.tier !== chosen.tier) ||
+        (lines.length > 0 && lines.every((line) => line.hidden));
+    }
+    for (const area of all('[data-area]')) {
+      area.hidden = !area.querySelector('[data-tier]:not([hidden])');
+    }
+    for (const note of all('.fb-none')) {
+      note.hidden = all('[data-tier]:not(button)').some((item) => !item.hidden);
+    }
+  };
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const by = button.dataset.tier === undefined ? 'kind' : 'tier';
+      chosen[by] = button.dataset[by] ?? '';
+      for (const other of buttons) {
+        if (other.dataset[by] !== undefined) {
+          other.setAttribute('aria-pressed', String(other === button));
+        }
+      }
+      apply();
+    });
+  }
+</script>

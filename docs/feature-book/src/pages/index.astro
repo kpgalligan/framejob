@@ -1,0 +1,62 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Filter from '../components/Filter.astro';
+import Segments from '../components/Segments.astro';
+import { areas, briefOf, entryOf, featureHref, meta, TIER_LABELS } from '../book';
+
+const { counts } = meta;
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'The feature map',
+    eyebrow: 'Feature book',
+    description: `${counts.entries} features in ${counts.areas} areas, each with what it promises and who decided it.`,
+    pagefind: false,
+  }}
+  headings={areas.map((area) => ({ depth: 2, slug: area.slug, text: area.name }))}
+>
+  <p>
+    The numbers beside a feature count its lines: decided by the owner, asked for by the owner with
+    the behaviour chosen for them, an agent's default (or inferred from a docs page), and questions
+    still open.
+  </p>
+  <Filter
+    by="tier"
+    label="Tier"
+    options={Object.entries(TIER_LABELS).map(([value, label]) => ({ value, label }))}
+  />
+  {
+    areas.map((area) => (
+      <section data-area>
+        <h2 id={area.slug}>{area.name}</h2>
+        {area.entries.map(entryOf).map((entry) => {
+          const brief = entry.brief ? briefOf(entry.brief) : undefined;
+          return (
+            <div class="fb-entry" data-tier={entry.tier}>
+              <p class="fb-entry-head">
+                {brief ? (
+                  <a class="fb-entry-name" href={featureHref(brief.slug)}>
+                    {entry.name}
+                  </a>
+                ) : (
+                  <span class="fb-entry-name">{entry.name}</span>
+                )}
+                <span class="fb-tier">{TIER_LABELS[entry.tier]}</span>
+              </p>
+              <p class="fb-entry-summary"><Segments segments={entry.summary} /></p>
+              {brief && (
+                <p class="fb-counts">
+                  <span><b>{brief.counts.owner}</b> owner</span>{' '}
+                  <span><b>{brief.counts.owner_asked}</b> owner asked</span>{' '}
+                  <span><b>{brief.counts.agent}</b> agent</span>{' '}
+                  <span><b>{brief.counts.open}</b> open</span>
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </section>
+    ))
+  }
+</StarlightPage>

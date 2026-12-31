@@ -1,0 +1,19 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import LineList from '../components/LineList.astro';
+import { blockCount, openGroups } from '../book';
+
+const groups = openGroups();
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Open questions',
+    eyebrow: 'Lists',
+    description: `${blockCount(groups)} questions nobody has decided, by feature.`,
+    pagefind: false,
+  }}
+  headings={groups.map(({ brief }) => ({ depth: 2, slug: brief.slug, text: brief.title }))}
+>
+  <LineList groups={groups} />
+</StarlightPage>
