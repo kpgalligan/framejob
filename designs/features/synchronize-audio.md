@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/audio-sync.md` (SY-1..SY-10), `audi
 (SY-11..SY-22), `audio-sync-2b.md` (SY-28..SY-30; its SY-23..SY-27 are the export's offsets),
 `audio-sync-3.md` (SY-31..SY-34; its SY-35..SY-42 are the export's residue and Keep pitch),
 `speed-ramps-2.md` (SR-20), `speed-ramps-3.md` (SR-28), `deepening-7.md` (#737, #738);
-`designs/adr/audio-sync.md` (rounds 1 to 3 and the clean-up)
+`designs/adr/audio-sync.md` (rounds 1 to 3 and the clean-up); issue #853 (the owner's answer of
+2026-12-30 on its sheets)
 
 ## Intent
 Someone who records sound apart from the camera (the owner's own plan, 2026-10-15: "a separate
@@ -139,6 +140,9 @@ several cameras are part of the intent, and how it must feel, are not recorded; 
   three windows refit clearly; two other fits were measured and neither was taken (#304, open).
 - L5 [agent, SY-4] One clip per track: the pieces of a split clip, or a camera's several files on
   one track, cannot go in together, so the command is run before cutting, or a group at a time.
+- L6 [owner 2026-12-30, #853] The Synchronizing Audio sheet and the Weak match sheet refuse when
+  the project changed under them (P33), where X10 has a sheet follow the edit. Accepted as a limit
+  for now; only a new sheet is held to X10.
 
 ## Not wanted
 - N1 [owner 2026-10-15, SY-8] A fixed 2 ms cap on the drift's uncertainty: it left a 29.6 ms drift,
@@ -161,10 +165,6 @@ several cameras are part of the intent, and how it must feel, are not recorded; 
   part of it? The page's "A camera in several files" is a workaround, not a workflow.
 - Only an agent can name the anchor (P3); the page says a recorder that runs on through several
   camera files "can't be held still from the menu". By X3 that is a gap in the UI. Wanted?
-- Both sheets refuse after ANY change of the project (P33), an unrelated edit included. #748's
-  record lets the weak match keep that refusal; #832 (X10) then has a sheet that "asked about one
-  state" check only what it was measured from, so "an edit elsewhere never throws the work away",
-  and does not list this command. Does Synchronize Audio keep refusing?
 - Speech-only matching (P12) was the owner's choice on a measurement SY-28 later found to be a
   false pair (two takes); SY-30 kept it on other evidence, with no owner named. Does it stand as
   the owner's?

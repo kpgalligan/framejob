@@ -118,7 +118,8 @@ recorded; see Open.
   conversation, and each such edit is an ordinary undo step.
 - P37 [owner 2026-09-30, TR-5] On the person's ask it may choose words to cut by their meaning, a
   false start. It reads the words through `get_transcript`, says what it will cut, then makes
-  ordinary undoable cuts.
+  ordinary undoable cuts. It does not propose and wait (the owner, 2026-12-30, #853;
+  `remove-filler-words.md` P30).
 - P54 [agent, TR-5] `get_transcript` never uses the network.
 - P38 [inferred] It checks its work by rendering a frame of the timeline as an export draws it,
   and is told to look before and after a visual edit and to keep the image small. Those frames go
@@ -196,8 +197,9 @@ recorded; see Open.
 - L14 [agent, #326] The Assistant cannot wait between asks of `export_status`; it learns how an
   export ended only when it asks again.
 - L15 [agent, AI-2] One lane serves every caller, so a long call from one holds the others' calls.
-- L16 [agent, TR-5] Its choice of a false start can be wrong; the person sees the proposal first,
-  and undo takes back the cut.
+- L16 [agent, TR-5] Its choice of a false start can be wrong; it cuts on its best guess without
+  waiting and says which words it cut (the owner, 2026-12-30, #853; `remove-filler-words.md`
+  P30), and undo takes back the cut.
 - L17 [agent, AI-15] The block of P17 is the state at send time; after its own edits the Assistant
   reads the project again.
 

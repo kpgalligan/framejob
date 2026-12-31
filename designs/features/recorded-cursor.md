@@ -7,8 +7,9 @@ Decision records: `designs/spec/11-decisions/creator-jobs.md` (CJ-1, CU-1, CU-2,
 CU-117), `creator-jobs-6.md` (CU-40..CU-43, CU-50..CU-55), `creator-jobs-8.md` (CU-110, CU-114,
 CU-115), `recording.md` (its first two bullets, "Amended by CU-1" and "Amended by CU-2"),
 `deepening-8.md` (#763, #767, #775); the road map `designs/creator-jobs.md` ("The owner's answers
-(2026-11-01)", Batch 4, and "The owner's run (2026-11-02)"); `designs/creator-survey.md` (bet 2).
-No ADR yet: the road map is still open.
+(2026-11-01)", Batch 4, and "The owner's run (2026-11-02)"); `designs/creator-survey.md` (bet 2);
+issues #441, #853, #857, #858 and #859 (the owner's answers of 2026-12-30). No ADR yet: the road
+map is still open.
 
 ## Intent
 Someone who records their screen with Frame Job does not have to decide, while recording, how the
@@ -19,8 +20,9 @@ shortcut overlays and Speed Up Typing have something to read (`designs/creator-s
 CU-1). It is for MAP.md's person, who publishes video, is not an editor and wants the tool to do
 the editing work; the survey names screencasts, tutorials, courses and product demos. The owner
 took the bet with "Add all: 1-6" and lifted the old non-goal of pointer effects (2026-11-01,
-CJ-1). How it must feel is in the survey's words only ("brings Frame Job level on polish" with
-the screen recorders that already do this); see Open.
+CJ-1), and confirmed it as a headline feature (2026-12-30, #853). How it must feel is in the
+survey's words only ("brings Frame Job level on polish" with the screen recorders that already do
+this); see Open.
 
 ## Promises
 Recording the pointer
@@ -69,11 +71,15 @@ The cursor file
   each stretch's `cursor_path` or its `cursor_problem`. No half-written file is left (CU-15).
 - P14 [agent, CU-34] Every way a movie comes in (Add Media…, a drop, opening it, `import_media`)
   attaches the file of the same name beside it, only when it reads as a cursor file and was made
-  for a movie of exactly this size. Otherwise the movie imports without it, with no message; an
-  import is never refused for its cursor file.
+  for a movie of exactly this size. Otherwise the movie imports without it, with no message
+  (until P45 is built); an import is never refused for its cursor file.
+- P45 [owner 2026-12-30, #857] A cursor file beside a movie that cannot be attached at import is
+  said, not passed over without a message (X1; accepted as recommended). (Not yet built.)
 - P15 [agent, CU-38] A relink takes the cursor file beside the new movie. With none there, the
   media keeps the file it had while that file exists and the new movie is the same size;
-  otherwise it has no cursor file afterwards.
+  otherwise it has no cursor file afterwards, and nothing says so (until P46 is built).
+- P46 [owner 2026-12-30, #858] A relink that leaves a media without the cursor file it had says
+  so (X1; accepted as recommended). (Not yet built.)
 - P16 [agent, CU-51] Consolidate Media copies each cursor file into the package beside its movie.
   A missing one is left alone and counted ("1 cursor file was missing and left alone."), and a
   failed copy leaves the media pointing at the original. A moved package finds its copy again
@@ -114,7 +120,10 @@ How the pointer is drawn
 - P26 [agent, CU-37] A cursor file that is missing or cannot be read draws no pointer and fails
   nothing. A finished export counts it ("1 cursor warning", with each one listed in the tooltip,
   CU-38), `export_status` lists it under `cursor_warnings`, and `render_frame` says "The cursor of
-  media M is not drawn: …". The preview says nothing.
+  media M is not drawn: …". The preview says nothing (until P47 is built).
+- P47 [owner 2026-12-30, #859] A missing cursor file is said to the person editing: the preview
+  drawing no pointer is not left without a message (X1; accepted as recommended). (Not yet
+  built.)
 - P27 [agent, CU-117] With the clip's Motion Blur above 0, a moving pointer is streaked along its
   path across the shutter, even on a clip that stands still. A pointer at rest and the click rings
   stay sharp, and a clip that motion blur draws sharp keeps its pointer sharp.
@@ -174,7 +183,7 @@ Reading the file
 - L1 [measured, CU-6] The arrow stands for every recorded pointer: an I-beam or a hand on screen
   is drawn as the arrow, and Style's two choices draw the same thing. The spike never matched the
   I-beam or the hand by their images, and its shape fallback passed 7 of 10 trials where the rule
-  needed 9 (#441).
+  needed 9 (#441). The arrow stands until D1 lands (the owner, 2026-12-30, #441).
 - L2 [measured, CU-6] The file does not record where macOS hid the pointer, so the arrow is drawn
   through such a stretch.
 - L3 [owner 2026-11-03, CU-6] The pointer's place in a window chosen through the window picker
@@ -211,8 +220,9 @@ Reading the file
   AGPL-3.0, and none of the others is carried over either.
 
 ## Deferred
-- D1 [measured, CU-6] Recording the pointer's real shape (I-beam, hand, resize arrows). It waits
-  on a capture that passes the spike's rule; a new attempt would start with the I-beam (#441).
+- D1 [owner 2026-12-30, #441] Recording the pointer's real shape is to be tried again; the I-beam
+  was the weak one in the first attempt (L1). (Not yet built.) No work starts until the owner
+  says.
 
 ## Open
 - Intent: no record holds the owner's words on who polishes a pointer and how it must feel. Best
@@ -222,10 +232,9 @@ Reading the file
 - A session note of 2026-11-01 (`creator-jobs-2026-11-01.md`, not in a repo document) says the
   owner wants Frame Job to do "the jobs that send them to Descript, Screen Studio, OpusClip and
   AutoPod", on the Mac and with no credits. Should that stand as this feature's intent?
-- Silence against X1. An import says nothing when the file beside a movie is damaged or made for
-  another size (P14), a relink can leave a media with no cursor file without a word (P15), and
-  the preview says nothing when a file is missing (P26). Each was recorded by an agent. Is silence
-  right there, or should the person be told?
+- The three silences the owner had fixed under X1 (the lines on #857, #858 and #859) do not say
+  where the person is told: an alert, the inspector's foot, the Media tab, the tool's answer.
+  Each fix chooses, and adds its line.
 - Style offers As recorded and Arrow, and both draw the arrow (L1). Should the row stay while no
   recording stores a pointer's picture?
 - `recording.md`'s "Amended by CU-1" says the cursor's "path and images" are recorded. CU-11 and

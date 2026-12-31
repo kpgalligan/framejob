@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs.md` (CJ-4, CU-1, CU-3,
 `creator-jobs-6.md` (CU-60..CU-63), `creator-jobs-7.md` (CU-80..CU-85), `creator-jobs-7b.md`
 (CU-91 (2b)), `creator-jobs-10.md` (CU-100..CU-102), `deepening-7.md` (#744), `deepening-8.md`
 (#760 (c)); no ADR yet: the road map `designs/creator-jobs.md` is open, and its "CU6's record" and
-"CU8's record" hold what was built, measured and reviewed
+"CU8's record" hold what was built, measured and reviewed; issues #844 and #856 (the owner's
+answers of 2026-12-30)
 
 ## Intent
 Someone who publishes screen tutorials and is not an editor (MAP.md, "Who Frame Job is for") shows
@@ -104,6 +105,10 @@ Adding the overlays
   clip, one whose media has no cursor file, a cursor file that is missing or cannot be read, and a
   clip that plays reversed ("…Add Shortcut Overlays places only clips that play forward", CU-5).
   The tool also refuses a `duration` outside 0.5–10 and a `to` that is not after `from`.
+- P36 [owner 2026-12-30, #844] Add Shortcut Overlays refuses a clip whose picture is switched
+  off, such as a screen recording's detached sound: the menu item is dimmed, as #772 dims its
+  commands, and `add_shortcut_overlays` refuses in a sentence (how it appears was accepted as
+  recommended). (Not yet built.)
 - P28 [agent, CU-84] The cursor files are read off the main thread, with the menu item dimmed
   meanwhile. If the project changed, or a nest was opened or left, before the read came back,
   nothing is added and the sentence says to choose the command again.
@@ -120,7 +125,11 @@ When a recording lands, and beside Speed Up Typing
   refused in a sentence naming which, before any permission is read. Its default and its place
   in the order of steps are the Screen recording brief's (P41, P42).
 - P32 [agent, CU-101] On landing the step uses what the menu command uses (bottom, dark, 1.5 s), as
-  its own undo step "Add Shortcut Overlays". With nothing to place it says nothing.
+  its own undo step "Add Shortcut Overlays". With nothing to place it says nothing, and it says
+  nothing of a shortcut left out (until P37 is built).
+- P37 [owner 2026-12-30, #856] When overlays are added as a recording lands, shortcuts left out
+  for coming too close are said, as the menu command and the tool say how many (X1; accepted as
+  recommended). (Not yet built.)
 - P33 [agent, CU-91] Speed Up Typing keeps each shortcut's overlay at normal speed, and finds the
   overlays by the track's exact name, "Shortcuts": only what is drawn there counts, not footage or
   an adjustment clip (#744). With no overlay it keeps 1.5 s after the press.
@@ -155,10 +164,8 @@ When a recording lands, and beside Speed Up Typing
   has no record of CU12, and CU8's record still owes real data (the owner's sample S-ST3, a
   recording with Record shortcuts on). JOB-23 and JOB-24 in `docs/manual-checks.md` have no
   recorded run either.
-- A shortcut left out when Show shortcuts runs on landing is not said anywhere: the panel's step
-  applies the overlays and reports only a refusal (CU-101 (h)), while the menu and the tool say
-  the count (P20). Principle X1 says nothing is dropped silently. Should the inspector's foot say
-  it?
+- Where a shortcut left out on landing is said (#856) is not decided: the panel's step reports
+  only a refusal today (CU-101 (h)). The panel's note or the inspector's foot?
 - Running the command twice stacks a second set of overlays (P22). Auto Zoom has a Replace
   choice; this command has none, and N5 is why it cannot find its own clips. Is the duplicate
   wanted, or should a second run replace or be refused?
@@ -172,11 +179,8 @@ When a recording lands, and beside Speed Up Typing
   CU-60, not run: on a layout where ⌘ changes the letter (Dvorak – QWERTY ⌘) or a non-Latin layout
   (Russian), the overlay would show a different letter from the shortcut macOS performed. #846
   settled the editor's own keys on a non-Latin layout as "the Latin letter macOS uses for ⌘
-  shortcuts on that layout"; no record says which letter an overlay should show.
-- The menu command is offered through the same test as Auto Zoom (a media clip whose media has a
-  cursor file). #844's fix, decided by the owner on 2026-12-30 for Auto Zoom, Camera Layout and
-  Follow Subject, changes that test; the decision does not name this command. Should it too refuse
-  a clip whose picture is switched off, such as a recording's detached sound?
+  shortcuts on that layout"; no record says which letter an overlay should show. Put to the owner
+  on 2026-12-30 and not answered.
 - `recording/shortcut-overlays` says the command needs every selected clip to be "a movie with a
   cursor file"; CU-84 says a media clip whose media has one, which a detached sound half also is.
 - The numbers a person meets were all chosen by an agent and put to nobody: 1.5 s, the 0.5 s a

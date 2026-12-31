@@ -4,7 +4,8 @@ Covers: Graphic modules
 Decision records: `designs/spec/11-decisions/`: `graphics.md` (G-2, G-3, G-5, G-6, G-11..G-15,
 G-19 (c)), `graphics-2.md` (G-20..G-25, G-29), `graphics-3.md` (G-31), `graphics-6.md` (G-45),
 `assistant.md` (AI-21), `precision-3.md` (PR-15), `deepening-7.md` (#831), `deepening-8.md` (#731,
-#759); `designs/adr/roadmap-10-graphics.md`, `designs/adr/svg-motion-plan.md` (the owner's proposal)
+#759); `designs/adr/roadmap-10-graphics.md`, `designs/adr/svg-motion-plan.md` (the owner's proposal);
+issue #39 (the owner's answer of 2026-12-30)
 
 ## Intent
 The person Frame Job is for publishes video, is not an editor, and has AI do the parts an editor
@@ -220,8 +221,8 @@ see Open.
 - N4 [agent, G-11] TypeScript, or any build step: agents write plain JavaScript as reliably, and a
   transpiler would be a second large dependency whose only output is the same JavaScript.
 - N5 [agent, G-2] The Mac's own JavaScript engine with a platform rasterizer: text must be
-  measured by the renderer that draws it, and that engine's time limit is not public. #39 keeps
-  the question.
+  measured by the renderer that draws it, and that engine's time limit is not public. The owner
+  kept the bundled engine (N10).
 - N6 [agent, G-3] A module's text in the undo history: the file is edited by things that are not
   Frame Job, so kept versions answer for it instead (G-29).
 - N7 [agent, G-2] Code carried in from Remotion or from any copyleft library.
@@ -229,6 +230,8 @@ see Open.
   it with no warning.
 - N9 [agent, svg-motion-plan] The plan's "Copy component context for LLM" as a clipboard action:
   it became `graphic_reference`, `get_graphic`, `render_graphic` and `API.md` in the folder.
+- N10 [owner 2026-12-30, #39] Switching to the Mac's own JavaScript engine: the bundled engine is
+  kept, and #39 stays iced (accepted as recommended).
 
 ## Open
 - Intent: MAP.md says the person has AI write the graphic, and no record says what that must be
@@ -242,10 +245,6 @@ see Open.
   that must keep drawing, yet #731 changed the size `fitText` answers (P29), and a renderer
   upgrade can move pixels (the engine's pinned frames exist to catch one). May a helper's answer
   change for existing projects, and must a helper's name and arguments stay?
-- #39 (labelled `icebox`, and with no `ai-drafted` label, so the owner's own) asks to try the
-  Mac's own JavaScript engine, mainly for `Intl` (L2). The ADR says a switch must first answer G-2
-  and G-5: the time limit, and the same pixels on every Mac and macOS version (P10, N5). Nobody
-  has decided between them.
 - The lines tagged `owner asked … svg-motion-plan` (P1, P10, P26, P32, P35 and N3) come from the
   proposal the owner drafted, which the record calls "adopted as written". The record does not
   say the owner decided each one; should they read as the owner's decisions?

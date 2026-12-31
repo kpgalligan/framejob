@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs.md` (VR-1..VR-3), `cre
 (VR-30..VR-37), `creator-jobs-11.md` (VR-39; VR-40 (f) and VR-45 (d), (e) for its captions),
 `creator-jobs-11b.md` (VR-42, VR-44 for its graphics; VR-50..VR-52), `creator-jobs-12.md` (VR-53,
 VR-54, VR-60..VR-62), `creator-jobs-13.md` (VR-64..VR-66, #459, #460), `deepening-5.md` (#527,
-#536), `deepening-6.md` (#743), `deepening-7.md` (#746), `assistant.md` (AI-7 as VR-36 amends it).
+#536), `deepening-6.md` (#743), `deepening-7.md` (#746), `assistant.md` (AI-7 as VR-36 amends it);
+issues #853 and #855 (the owner's answers of 2026-12-30).
 No ADR: road map "creator-jobs" (`designs/creator-jobs.md`) is still open.
 
 ## Intent
@@ -80,8 +81,11 @@ result must be before it is posted is not recorded; see Open.
   project's older copies of bundled templates.
 - P17 [owner 2026-11-01, VR-40] Word caption tracks are paged again for the new canvas from the
   words their pages already hold, never from the transcript, so every typed correction is kept.
+- P50 [owner 2026-12-30, #855] A locked caption track is left alone: its pages are not replaced,
+  and the result says so (X14). (Not yet built.)
 - P18 [agent, VR-40] A re-laid caption track keeps its name, its place in the stack and its hidden
-  or locked state. One that cannot be re-laid (a matte track, a page with no word timings such as
+  or locked state (until P50 is built a locked track's pages are replaced and the new track is
+  locked again). One that cannot be re-laid (a matte track, a page with no word timings such as
   Subtitles, a style Frame Job does not make, more than one style, pages that would not fit) is
   kept as placed and named with its reason (`captions.md`, its P13).
 
@@ -193,6 +197,8 @@ result must be before it is posted is not recorded; see Open.
   control was measured, and the real two-shot sample (S-PC3) is owed.
 - L6 [inferred] A re-laid caption page is drawn fresh from its style, so a colour or position
   changed on a page by hand goes (`framing/vertical-what-changes`).
+- L7 [owner 2026-12-30, #853] The sheet refuses when the project changed under it (P36), where X10
+  has a sheet follow the edit. Accepted as a limit for now; only a new sheet is held to X10.
 
 ## Not wanted
 - N1 [owner 2026-11-01, VR-31] A copy that opens with the vertical step as its first state, with
@@ -226,11 +232,8 @@ result must be before it is posted is not recorded; see Open.
   recorded. Is that the bar?
 - Not in a repo document: a session note of 2026-11-01 gives the owner's reason for the creator
   jobs, to do the jobs that send creators to other tools, on the Mac and with no credits.
-- Principle X10 has a sheet follow an edit made under it. This sheet refuses instead (the
-  changed-project line under Analysis, VR-39 (f)), and #832, which moved Follow Subject's sheet
-  and ten others, does not name it. Should it follow, or is refusing right for a step this large?
-- Locked tracks: no record says what the step does to a clip on a locked track. VR-40 (e) replaces
-  a locked caption track's pages and locks the new track again. Is that within principle X14?
+- Locked tracks: the owner's answer (the line on #855) is for a locked caption track. No record
+  says what the step does to any other clip on a locked track, and it was not checked.
 - `framing/vertical-what-changes` says a clip with its video turned off is left alone; VR-33 names
   only sound-only and adjustment clips. The line has no record.
 - Defaults nobody was asked about: Shape opening on 9:16, Make a copy ticked, this sheet's Zoom at

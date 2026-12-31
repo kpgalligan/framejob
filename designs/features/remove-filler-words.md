@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/cut-by-transcript.md` (TR-1..TR-10;
 TR-14 are `get_transcript`'s, in Edit by transcript, and TR-12 is Clean-up cuts'), `creator-jobs.md`
 (CJ-3, TX-70), `creator-jobs-2.md` (CJ-10, CJ-12), `creator-jobs-4.md` (TX-33), `assistant.md`
 (AI-6, AI-7), `deepening-7.md` (#748), `deepening-8.md` (#774, #788, #789, #790);
-`designs/adr/cut-by-transcript.md` (the ADR, closed at TR-14).
+`designs/adr/cut-by-transcript.md` (the ADR, closed at TR-14); issue #853 (the owner's answer of
+2026-12-30 on a false start).
 
 ## Intent
 Someone who publishes video and is not an editor, and wants the tool to do the editing work
@@ -118,13 +119,15 @@ recorded; see Open.
   made on this Mac are not filtered.
 - P29 [agent, TR-2] A transcript made for filler removal also serves Generate Captions with no
   second upload, while the language, speaker labels and vocabulary asked for are the same.
-- P30 [owner 2026-09-30, TR-5] A false start goes to the Assistant: when the person asks, it reads
-  the clip's words and their times, proposes which to cut, and makes ordinary undoable cuts.
+- P30 [owner 2026-12-30, #853] A false start goes to the Assistant: when the person asks, it reads
+  the clip's words and their times, makes its best guess, cuts, and says which words it cut. It
+  does not propose and wait, and the cuts are ordinary and undoable. This replaces the owner's
+  wording of 2026-09-30, TR-5 ("the assistant proposes"); the app already does it.
 - P31 [agent, TX-33] The Assistant says which words it will cut and cuts them in one step, "Ripple
   Delete", over the range the Transcript tab cuts when the same words are deleted by hand. Reading
   the words never uploads audio and needs no AssemblyAI key (TR-5).
-- P32 [inferred] The Assistant does not wait for a go-ahead between naming the words and cutting
-  them; ⌘Z is the remedy for a wrong choice.
+- P32 [owner 2026-12-30, #853] The Assistant does not wait for a go-ahead before it cuts (P30);
+  the cuts are undoable.
 
 ## Accepted limits
 - L1 [agent, TR-8] A real "ah" or "er", or the letter "M" said aloud, is cut as a filler and
@@ -161,13 +164,11 @@ recorded; see Open.
   risk a word, and has no "keep this one"), which recordings matter most, or what it must feel
   like. The paragraph above is a reading of #92 and the pages. Owner to supply.
 - TR-3 was amended by TX-70 (confirmed by the owner, CJ0a's question 7, 2026-11-01): a false start
-  that repeats words is found by a review pass and offered struck for review. No review pass, no
-  `review_transcript` tool and no Fillers box (CJ-12) is in the tree, and `cleanup/false-starts`
-  says there is no command for a false start. Is the review pass still wanted, and whose entry is
-  it (this one or Edit by transcript)?
-- The owner's words for a false start were "the assistant proposes and makes ordinary undoable
-  cuts" (#92). The page, and P32, have it name the words and cut in the same turn with no wait.
-  Is naming the words enough of a proposal, or should it wait for a yes?
+  that repeats words is found by a review pass and offered struck for review. It is not built (no
+  review pass, no `review_transcript` tool, no Fillers box of CJ-12), and `cleanup/false-starts`
+  says there is no command for a false start. The owner, 2026-12-30 (#854): it is still wanted,
+  and it strikes for review; it does not cut. The line is Edit by transcript's
+  (`edit-by-transcript.md` D2).
 - A clip that cannot be heard is read, cut and listed for a paid upload (P14), while Remove
   Silences leaves it out. No record decides this; the page is its only source.
 - The filler list (P6) was built from AssemblyAI's pages for other models and one live run. Nobody

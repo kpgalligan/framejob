@@ -7,7 +7,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-3.md` (CO-1..CO-9), `c
 (CO-105..CO-109), `creator-jobs-14.md` (CO-44..CO-46), `creator-jobs-13.md` (#438),
 `chrome-inspector-keys-2.md` (#540), `deepening-6.md` (#726), `deepening-7.md` (#831),
 `deepening-8.md` (#772); the open road map `designs/creator-jobs.md` (CO0 to CO4 and CO10, and
-"The owner's answers (2026-11-01)", Batch 6); `designs/adr/effects-survey.md` (E9, D5)
+"The owner's answers (2026-11-01)", Batch 6); `designs/adr/effects-survey.md` (E9, D5); issue
+#432 (the owner's answer of 2026-12-30)
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) records themselves
@@ -106,7 +107,7 @@ and how it must feel, are not recorded; see Open.
 
 ## Accepted limits
 - L1 [measured, CO-4] The masks take about 62 MB for a minute of 1080p video, stored losslessly, so
-  an hour of camera is a few gigabytes in the package. Measured as a risk with no rule; #432.
+  an hour of camera is a few gigabytes in the package. The owner accepted the size (L6).
 - L2 [measured, CO-43] Where the person and the background are alike (a dark shirt on a dark wall)
   the outline is less exact: the grey guide scored 0.0613 there against 0.0546 overall. All of it
   was measured on one person, one shoot and one camera.
@@ -116,6 +117,8 @@ and how it must feel, are not recorded; see Open.
   figures (the E9 spike).
 - L5 [agent, #726] A cut-out clip whose media is relinked while an export waits has its masks made
   again, and an edit during that write can take them away.
+- L6 [owner 2026-12-30, #432] The stored masks stay exact, and their size (L1) is accepted for now
+  (accepted as recommended).
 
 ## Not wanted
 - N1 [owner 2026-11-01, CO-30] A keyboard shortcut for Clip ▸ Remove Background (taken as
@@ -154,14 +157,10 @@ and how it must feel, are not recorded; see Open.
   `render_frame`, and `analyze_cutout`'s 60 s.
 - A person who walks out of shot leaves an empty picture, not the whole frame (CO-5). Is that what
   the owner wants, or should those frames draw whole?
-- Mask size: is a few gigabytes for an hour of camera acceptable, and if not, may a smaller store
-  lose a little at the edge (#432)?
 - Speed when Frame Job is not the front app is promised nowhere; #838 measured about 0.8× realtime
   there against the line on 1.23×.
 - `effects/remove-background` says the section's Reset is hidden while an action is selected;
   CO-30 (b) says Reset writes the clip itself and shows ⊘ inside an action. Which is the rule?
-- #124 is still open as a candidate although CO-1 built it; its shape (10 masks a second, PNG
-  files, Feather alone) is superseded by CO-4, CO-11 and CO-20.
 - MAP boundaries: `get_media_analysis {kind: masks}` and the mask store sit under On-device media
   analysis, the recorder's box under Screen recording, and Background Keep exists for Text Behind
   Subject. This brief points at them and holds none of their rules.

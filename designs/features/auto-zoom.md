@@ -77,9 +77,10 @@ Refusals
   0.1 %, is refused: "…is placed smaller than the canvas; a zoom would fill the canvas. Nest it
   (Clip ▸ Nest) and run Auto Zoom inside the nest." A screen scaled up and moved is planned, and
   inside an open nest the canvas is the nest's.
-- P18 [owner 2026-12-30, #844] Auto Zoom refuses, in a sentence, a clip whose picture is switched
-  off, such as a detached sound, as #772 does for the marks and menu commands (X1); accepted as
-  recommended. (Not yet built.)
+- P18 [owner 2026-12-30, #844] Auto Zoom refuses a clip whose picture is switched off, such as a
+  detached sound, as #772 does for the marks and menu commands (X1): the menu item is dimmed, as
+  #772 dims its commands, and `auto_zoom` refuses in a sentence (accepted as recommended). (Not
+  yet built.)
 
 The sheet
 - P19 [agent, CU-76] Clip ▸ Auto Zoom… has no key. It is on when at least one clip is selected,
@@ -162,10 +163,6 @@ The agent's tool, and a recording that lands
 - The owner found 200% too far for the recorder's Zoom in on clicks (CU-140) and got a menu there.
   The sheet's Zoom and `auto_zoom`'s `zoom` still start at 2×, as does that menu. Should any of
   the three start lower?
-- The comment on #844 says "refuse in a sentence" and does not say where: the menu item dimmed, as
-  #772's commands are, or the sheet's sentence with Zoom dimmed, and whether `auto_zoom` refuses
-  too. Today "has no picture" covers only a clip with no picture at all. Best reading: the menu
-  item dims, and the tool and the sheet refuse by name.
 - The sheet reads "Arrive: 0.6 s before the click" and `auto_zoom`'s description says "a zoom-in
   arriving lead seconds before it". CU-70 and `recording/auto-zoom` have the zoom in start that
   long before the click and finish on it. The label and the description read as arriving early.

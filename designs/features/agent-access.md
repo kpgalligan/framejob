@@ -6,7 +6,8 @@ Decision records: `designs/spec/11-decisions/`: `agent-connection.md` (MC-1..MC-
 `assistant.md` (AI-2, AI-3, AI-10, AI-12), `precision-4.md` (PR-22, PR-24, PR-25; PR-23 taken out),
 `creator-jobs-1b.md` (CJ-25), `creator-jobs-3.md` (CO-6), `grading.md` (GR-4, GR-5), `grading-2.md`
 (GR-10), `graphics-6.md` (G-38), `cloud-captions.md` (R6-12); spec §5.1, §5.5, §7.9;
-`designs/adr/roadmap-14-agent-socket.md`, `designs/adr/roadmap-07-deepening.md`
+`designs/adr/roadmap-14-agent-socket.md`, `designs/adr/roadmap-07-deepening.md`; issue #598 (the
+owner's answer of 2026-12-30)
 
 ## Intent
 The person Frame Job is for publishes video, is not an editor and wants the tool to do the editing
@@ -243,6 +244,9 @@ recorded; see Open.
 - L10 [measured, PR-22] A frame's image can pass the model API's limits and is sent anyway: the
   8-bit image of a 3840 × 2160 frame of noisy footage read 6,782,656 bytes of base64, past Amazon
   Bedrock's 5 MB. `max_width` is the way under.
+- L11 [owner 2026-12-30, #598] How many open projects an agent's calls stay prompt at is left
+  unstated; #598's slow calls are to be measured again on a quiet Mac first (accepted as
+  recommended).
 
 ## Not wanted
 - N1 [owner 2026-10-01, archive/roadmap-14.md (MC-1)] A TCP listener, or a switch for agent
@@ -298,8 +302,9 @@ recorded; see Open.
 - `mcp/helper-and-socket` adds a `0600` socket and the refusal of a symlinked folder; MC-2
   records only the folder's mode and owner. The helper's 8 MiB limits, `RC_MCP_LAUNCH_WAIT`, the
   three protocol revisions and the socket's HTTP replies have no decision record either.
-- No line says how many open or closed documents an instance must carry before calls slow or
-  stop (#598, #642); `tools/proof/README.md` only tells a proof to relaunch between sessions.
+- The number of open projects is left unstated by the owner (L11, #598). No line says how many
+  closed documents an instance may have carried before calls stop (#642); `tools/proof/README.md`
+  only tells a proof to relaunch between sessions.
 - The Assistant sizing its own frames apart from the tool is the owner's "I don't want to design
   that right now" (2026-11-13, #620); it belongs to The Assistant's brief, and the lines on the
   image's size here stand either way.

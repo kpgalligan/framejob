@@ -4,7 +4,8 @@ Covers: Speed Up Typing
 Decision records: `designs/spec/11-decisions/creator-jobs-7b.md` (CU-91..CU-94), `creator-jobs-2.md`
 (CU-25, what a typing stretch is), `creator-jobs-4.md` (CU-90, Retime Range, which makes the edit),
 `creator-jobs.md` (CU-5), `deepening-7.md` (#736, #744, #746, #832), `deepening-8.md` (#791);
-`designs/creator-jobs.md` (the road map, still open: CU9b's plan and record; no ADR yet)
+`designs/creator-jobs.md` (the road map, still open: CU9b's plan and record; no ADR yet); issue
+#844 (the owner's answer of 2026-12-30)
 
 ## Intent
 Frame Job is for someone who publishes video, is not an editor, and wants the tool to do the
@@ -60,6 +61,10 @@ What it does to the timeline
 - P15 [agent, CU-92] A chosen clip is refused when it is not a media clip, has no cursor file, or
   plays reversed: "Clip … plays reversed; Speed Up Typing speeds only clips that play forward."
   A cursor file that is missing or cannot be read is refused by name.
+- P31 [owner 2026-12-30, #844] Speed Up Typing refuses a clip whose picture is switched off, such
+  as a screen recording's detached sound: the menu item is dimmed, as #772 dims its commands, and
+  `speed_up_typing` refuses in a sentence (how it appears was accepted as recommended). (Not yet
+  built.)
 
 Speech detection
 - P16 [agent, CU-93] The speech comes from detection on the Mac; nothing is sent anywhere and no
@@ -130,9 +135,5 @@ An agent
   says whether `speed_up_typing` re-times captions as the sheet does.
 - `recording/speed-up-typing` does not say what #744 settled (P6), nor that an overlay starting up
   to 0.5 s after its press still counts as that press's overlay (CU-91).
-- #844 (Auto Zoom on a clip whose picture is switched off; decided by the owner 2026-12-30 for
-  Auto Zoom, Camera Layout and Follow Subject) does not name Speed Up Typing, which is offered by
-  the same test as Auto Zoom (P20). Its fix should leave this command's offer alone unless the
-  owner says the same refusal applies here.
 - MAP.md's `decisions:` line names CU-93 only; the records are CU-91..CU-94 with CU-25 and CU-90,
   and #736, #744, #746, #791 and #832.

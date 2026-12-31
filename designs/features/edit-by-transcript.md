@@ -215,7 +215,8 @@ For an agent
   an agent. (Not yet built.)
 - D2 [owner 2026-11-01, TX-70] A review pass that strikes long pauses, fillers, restarts, retakes
   and repeats for the person to keep or remove in one step, cutting nothing until they do (TX6,
-  TX7). (Not yet built.) It waits on CP1 and on D1's phases.
+  TX7). (Not yet built.) It waits on CP1 and on D1's phases. Still wanted, and it strikes for
+  review and never cuts (the owner, 2026-12-30, #854).
 - D3 [owner 2026-11-12, TX-46] Moving on-device word ends by the evidence that moved the starts
   (#442). (Not yet built.) It waits on the ends' error measured on real speech (S-TH1, S-RT1).
 
@@ -232,7 +233,8 @@ For an agent
   their spike passes) are in the road map's "Questions asked at phase time" and in session notes as
   answered on 2026-11-01, but not in §11: those phases have not begun.
 - Real speech: every acceptance number here is from a synthetic voice. On S-TH1 the cut spike
-  only recorded 373 edges, 18.50% in non-speech; its real-speech verdict (S-RT1) is owed, and no
+  only recorded 373 edges, 18.50% in non-speech; its real-speech verdict (S-RT1) is owed (#436 was
+  closed into it on 2026-12-30: the synthetic fixture reads 0 of 20 since starts were moved), and no
   record says JOB-10, JOB-11 or JOB-67 has been run. Do word cuts sound right to the owner?
 - `captions/follow-the-transcript` says only the person's scroll makes the text wait three
   seconds; TX-22 as amended at CP1 says a press or a drag does too.

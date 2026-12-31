@@ -4,7 +4,8 @@ Covers: Enhance Voice
 Decision records: `designs/spec/11-decisions/audio-2.md` (AU-60..AU-65, AU-67; AU-68 and AU-69 for
 the command run when a recording lands; AU-55 as amended by #387), `audio-4.md` (AU-150's
 "solve pre-track", AU-159), `audio-5.md` (AU-162, AU-167, AU-168, AU-169),
-`chrome-inspector-keys.md` (CI-10 as AU-169 amends it); `designs/adr/audio.md`. The stages it sets
+`chrome-inspector-keys.md` (CI-10 as AU-169 amends it); `designs/adr/audio.md`; issue #853 (the
+owner's answer of 2026-12-30 on its sheet). The stages it sets
 (AU-20..AU-57, AU-66) belong to Clip sound tools, Normalize's own rules (AU-4, AU-10..AU-17, AU-24)
 to Normalize and loudness, and the recorder's box to Screen recording.
 
@@ -135,6 +136,9 @@ What does not count, and where else it runs:
   follow a landing's Enhance included.
 - L4 [agent, adr/audio] The rules were proved on one real recording, the owner's; every other case
   (sibilance, an off-microphone speaker, hum, a room) was a synthetic fixture with a known answer.
+- L5 [owner 2026-12-30, #853] The Measuring Sound sheet throws its measurement away when the
+  project changed under it (P19), where X10 has a sheet follow the edit. Accepted as a limit for
+  now; only a new sheet is held to X10.
 
 ## Not wanted
 - N1 [owner 2026-10-31, AU-64] Working the volume out from a model of each stage in place of a
@@ -161,9 +165,6 @@ What does not count, and where else it runs:
   real recording (L4). Does the owner accept them, and is a single press with no strength right?
 - Enhance Voice never touches hum removal, though the Clip sound tools include it. No record says
   whether leaving a mains hum to the person was considered.
-- X10 has a sheet follow an edit made under it; the Measuring Sound sheet instead throws its
-  measurement away and asks for the command again (AU-60), and #832's list did not include it. Is
-  that the accepted answer for a sheet that measures for seconds?
 - The second press changing nothing rests on the same measurement every time (AU-61, AU-64 (i)).
   #613 saw one clip answer −29.118 and −27.885 LUFS on two instances, once, and #606 one render
   differ on a cold instance under load; neither is explained.

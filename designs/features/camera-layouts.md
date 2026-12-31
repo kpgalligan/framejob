@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-8.md` (CO-60..CO-67),
 `creator-jobs-8b.md` (CO-70..CO-73, and CO9's opening paragraph for the owner's answer CO-95
 indexes); `chrome-inspector-keys-2.md` (CI-17, #529, #530; CI-19 is Actions'); `deepening-5.md`
 (#524, #535, #536); `deepening-7.md` (#827); `deepening-8.md` (#772, for what it leaves to #844);
-`stage-3d.md` (ST-9, the `smooth` curve); issue #844. No ADR: the road map
+`stage-3d.md` (ST-9, the `smooth` curve); issues #844, #708, #853 and #861 (the owner's answers
+of 2026-12-30). No ADR: the road map
 `designs/creator-jobs.md` is open and holds CO6's and CO7's records and the owner's answers of
 2026-11-01; its brief is `designs/creator-survey.md` (bet 6). The recorder's Layout pop-up and
 `record_screen`'s `camera_layout` (CO-80..CO-84, `creator-jobs-10b.md`) are Camera recording's; a
@@ -22,7 +23,8 @@ only in combination: a layout is ordinary actions any agent can write, inside a 
 (`designs/creator-survey.md`, bet 6). The owner's two answers shape it: a switch takes half
 a second, eased, and a nest is offered, never made behind the person's back (CO6, 2026-11-01).
 JOB-64's bar is that each switch "reads as a deliberate cut in the edit rather than a jump or a
-slow drift". What makes it a reason to pick Frame Job is not recorded; see Open.
+slow drift". The owner confirmed it as a headline feature (2026-12-30, #853). What makes it a
+reason to pick Frame Job is not recorded; see Open.
 
 ## Promises
 
@@ -62,9 +64,10 @@ slow drift". What makes it a reason to pick Frame Job is not recorded; see Open.
   recording's. A camera with none refuses, "clip N has no picture to lay out"; one not under the
   switch's time, "clip N does not play at <timecode>"; a named screen not behind the camera, "the
   screen (clip S) must be on a track behind the camera's (clip C)".
-- P10 [owner 2026-12-30, #844] Camera Layout refuses, in a sentence, a clip whose picture is
-  switched off, such as the sound half Detach Audio makes or a camera Switch by Speaker turned
-  off, as #772 has the marks and menu commands do (X1; accepted as recommended). (Not yet built.)
+- P10 [owner 2026-12-30, #844] Camera Layout refuses a clip whose picture is switched off, such as
+  the sound half Detach Audio makes or a camera Switch by Speaker turned off, as #772 has the
+  marks and menu commands do (X1): the menu items are dimmed, as #772 dims its commands, and
+  `switch_layout` refuses in a sentence (accepted as recommended). (Not yet built.)
 - P11 [agent, #524] A shape or graphic clip is refused, before anything is written, where the
   layout would crop it or round its corners, as the camera, the screen or a later clip the layout
   reaches: "clip N is a graphic clip and cannot take a camera layout's crop or corner radius". On
@@ -112,16 +115,22 @@ slow drift". What makes it a reason to pick Frame Job is not recorded; see Open.
 *The Layout section*
 - P23 [agent, CO-71] The Picture sub-tab has a Layout section for one selected video clip with a
   picture, shut until opened: Layout (Corner by default), Shape (Square), Corner (Bottom Right),
-  Duration (0.5 s; 0.01 to 10 s; quick picks 0.25, 0.5, 1 and 2) and Switch at Playhead. Shape and
-  Corner are greyed for any layout but Corner.
+  Duration (0.5 s; 0.01 to 10 s, that floor until P41 is built; quick picks 0.25, 0.5, 1 and 2)
+  and Switch at Playhead. Shape and Corner are greyed for any layout but Corner.
 - P24 [agent, CO-71] Switch at Playhead does what the menu does, with this clip as the camera and
   the section's Duration. Pressed with the playhead off the clip it changes nothing and the foot
   of the inspector says the clip does not play there.
 - P25 [agent, CO-71] The section's choices belong to the window: they are not saved, are not undo
   steps and have no Reset. Its header sums up what it would switch to ("Circle, Bottom Right",
-  "Side by Side"), not what the clip holds.
+  "Side by Side"), not what the clip holds (on a clip never laid out, until P40 is built).
+- P40 [owner 2026-12-30, #708] On a clip that has never had a camera layout, the shut Layout
+  section's header shows nothing (accepted as recommended). (Not yet built.)
 - P26 [inferred] A Duration typed outside the range goes to the nearest end of it. A length that
-  rounds to under one frame, 0.01 s on a 30 fps project, shows an error and makes no switch.
+  rounds to under one frame, 0.01 s on a 30 fps project, shows an error and makes no switch
+  (until P41 is built).
+- P41 [owner 2026-12-30, #861] The Duration field stops at its limit: it does not accept a length
+  that always fails, as 0.01 s does on a 30 fps project (X1; accepted as recommended). (Not yet
+  built.)
 
 *The crop on the person*
 - P27 [agent, CO-70] Circle, Side by Side and Stacked centre the camera's crop on the person when
@@ -177,26 +186,25 @@ slow drift". What makes it a reason to pick Frame Job is not recorded; see Open.
   fight a person's own switches.
 
 ## Open
-- Intent: no record says what makes camera layouts a reason to pick Frame Job, when the survey
-  itself calls them catch-up. Best reading: a screencaster gets the layouts other tools have, as
-  ordinary actions on a real timeline that an agent can write and a person can retime. Is that
-  right, and is "deliberate at 0.5 s" (JOB-64) the whole of how it must feel?
-- #844's answer names Camera Layout but not how it refuses. Is a picture-off clip refused as the
-  screen too, when a person selected it or an agent named it? Are the menu items dimmed, as #772
-  dims its commands, or left live to beep with the sentence? And is a picture-off clip on the
-  "Camera" track refused, or passed over as a screen nobody named already is (the P8 line)?
-- #708 asks that the Layout section's shut header stop reading "Square, Bottom Right" on a clip
-  that was never laid out. CO-71 made the header the section's own choice (the P25 line). Should it
-  read the clip's state, read nothing, or stay?
+- Intent: the owner has it a headline feature (2026-12-30, #853), and no record says what makes
+  camera layouts a reason to pick Frame Job, when the survey itself calls them catch-up. Best
+  reading: a screencaster gets the layouts other tools have, as ordinary actions on a real
+  timeline that an agent can write and a person can retime. Is that right, and is "deliberate at
+  0.5 s" (JOB-64) the whole of how it must feel?
+- #844's answers (2026-12-30) leave two points open. Is a picture-off clip refused as the screen
+  too, when a person selected it or an agent named it? And is a picture-off clip on the "Camera"
+  track refused, or passed over as a screen nobody named already is (the P8 line)?
+- #708's answer covers a clip that has never had a camera layout. What the shut header reads on a
+  clip that has one is not said; today it is the section's own choice (the P25 line).
 - The layouts have fixed sizes and places (`framing/camera-layouts`), with no control for the
   corner picture's size, the margins or the two-thirds split; to differ, a person moves the camera
   by hand. No record says a control was considered. Is one wanted?
 - Duration, the curve, `through` and a chosen crop point reach an agent and not the menu; Duration
   alone reaches the section, which an image, a still or a nest clip does not get. Under X3 these
   are gaps in the UI. Are any wanted there?
-- The Duration field accepts 0.01 s, and at 30 fps that always ends in an error (the P26 line, from
-  `framing/layout-section` only; CO-64 records a non-positive duration as an error, CO-71 the
-  range). X1 has a field stop at its limit. Should the field's floor be one frame?
+- The Duration field's new floor is not worded (#861): one frame of the project's rate is the
+  reading, and whether `switch_layout`'s `duration`, refused only when it is not positive
+  (CO-64), refuses a length under a frame is not said.
 - CO6's review left one nit owed and no issue was found for it: Stacked sizes every later camera
   clip's box from the screen under the switch, so a later screen clip of another shape leaves its
   camera overlapping it or short of it. Accept as a limit, or fix?

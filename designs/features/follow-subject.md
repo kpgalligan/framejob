@@ -7,7 +7,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs.md` (CJ-1, CJ-2, VR-1,
 (VR-27), `creator-jobs-10.md` (VR-29), `creator-jobs-11b.md` (VR-50, VR-51), `creator-jobs-12.md`
 (VR-53, VR-60..VR-63), `deepening-7.md` (#735, #746, #832), `deepening-8.md` (#772), `stage-3d.md`
 (ST-3, ST-15); no ADR: the road map `designs/creator-jobs.md` is open and holds the phases' records
-(VR1, VR2a, VR2b, VR5, VR5b, VR6a) and the owner's answers of 2026-11-01 (Batch 7); issue #844
+(VR1, VR2a, VR2b, VR5, VR5b, VR6a) and the owner's answers of 2026-11-01 (Batch 7); issues #844
+and #860 (the owner's answers of 2026-12-30)
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) has a recording
@@ -116,12 +117,15 @@ more choices than the sheet. How the framing must feel is written only by an age
 - P34 [agent, VR-51] A screen recording with its cursor file is never followed by faces and never
   analysed for them. The sheet lists it, "… so it follows the cursor, not faces; frame it with
   cursor, center, fit or keep", and of those offers only Center.
-- P35 [owner 2026-12-30, #844] Follow Subject refuses, in a sentence, a clip whose picture is
-  switched off, such as the sound half Detach Audio makes or a camera Switch by Speaker turned
-  off, as #772 has the marks and menu commands do (X1; accepted as recommended). (Not yet built.)
+- P35 [owner 2026-12-30, #844] Follow Subject refuses a clip whose picture is switched off, such
+  as the sound half Detach Audio makes or a camera Switch by Speaker turned off, as #772 has the
+  marks and menu commands do (X1): the menu item is dimmed, as #772 dims its commands, and the
+  agent's tool refuses in a sentence (accepted as recommended). (Not yet built.)
 - P36 [inferred] When an analysis ran first there is no sheet left to list a clip that cannot be
-  framed: the clips that can be are framed and the rest stay as they were with no message. If
-  none can be, Frame Job beeps and shows the lines at the foot of the inspector.
+  framed: the clips that can be are framed and the rest stay as they were with no message (until
+  P49 is built). If none can be, Frame Job beeps and shows the lines at the foot of the inspector.
+- P49 [owner 2026-12-30, #860] After an analysis has run, a clip Follow Subject cannot frame is
+  not left without a message (X1; accepted as recommended). (Not yet built.)
 - P37 [agent, VR-26] `reframe_clip` frames one clip as one undo step, "Reframe Clip"; a framing
   that changes nothing makes no step. `follow` is `subject`, `face`, `person`, `salient`,
   `cursor`, `speaker`, `center`, `fit`, `layout` or `keep`; `zoom` is 1–4 times fill (default 1)
@@ -215,11 +219,11 @@ more choices than the sheet. How the framing must feel is written only by an age
   is JOB-31's wording, an agent's. Is that the bar?
 - No record says the owner has run JOB-31 (the feel, and whether L1's 8.45 moves a minute is busy)
   or JOB-32 (a real two-shot). Every proof scored canned faces.
-- #844's answer names Follow Subject. It does not say whether `reframe_clip` refuses such a clip
-  for every kind, `keep` and `layout` included, or whether the sheet lists the clip with its
-  sentence or leaves it out unlisted, as it does a still. Which?
-- After an analysis ran, a clip that cannot be framed is left with no message (the P36 line, from
-  the page only). X1 says nothing is dropped silently. Should the inspector's foot name it?
+- #844's answers (2026-12-30) do not say whether the sheet lists a picture-off clip with its
+  sentence or leaves it out unlisted, as it does a still, nor whether `reframe_clip` refuses such
+  a clip for every kind, `keep` and `layout` included. Which?
+- Where a clip that could not be framed after an analysis is named (#860) is not decided; the
+  inspector's foot already shows the lines when nothing could be framed.
 - Is the second Backgrounds track and copy on a second run (the L7 line) accepted, or a defect?
   Only the page says it happens.
 - The sheet offers less than `reframe_clip`: no cursor, speaker, whole picture, rescale or
