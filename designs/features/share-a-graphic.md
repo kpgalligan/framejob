@@ -4,7 +4,8 @@ Covers: Share a graphic
 Decision records: `designs/spec/11-decisions/graphics-7.md` (G-46 the package and Export…, G-47
 opening one, G-49 the link); `assistant.md` (AI-7, AI-21: which of the two tools asks first); spec
 §7.9c (`export_graphic`, `import_graphic`), §9 (the sheet's Export… and From File…); issues #384
-and #385 (both closed); `docs/manual-checks.md` GR-15, GR-16, GR-18
+and #385 (both closed; #385 holds the owner's answer of 2026-12-31 on a progress window); #879
+(the owner's answers of 2026-12-31); `docs/manual-checks.md` GR-15, GR-16, GR-18
 
 ## Intent
 A person who has a graphic, a bundled template or a module written for them, gives it to someone
@@ -158,10 +159,16 @@ An agent
   GR-18, and GR-15 and GR-16 are the same for the file.
 
 ## Not wanted
-- N1 [agent, G-49] An agent tool that fetches a graphic from a web address: it would let an agent
-  make requests from the person's Mac to an address of its choosing. `import_graphic` with a path
-  stays the agent's door, so a link is the one thing here a person can do and an agent cannot
-  (X3).
+- N1 [owner 2026-12-31, G-49, #879] An agent tool that fetches a graphic from a web address: an
+  exception to X3, confirmed. "The only one I'm less sure of is the web link, but if the user is
+  calling the MCP, their agent can make the request and pass the graphic to Frame Job."
+- N2 [agent, G-49] The record's reason (G-49 (k)): such a tool would let an agent make requests
+  from the person's Mac to an address of its choosing. `import_graphic` with a path stays the
+  agent's door.
+
+## Deferred
+- D1 [owner 2026-12-31, #385] A progress window with Cancel for a shared graphic's download:
+  decided "After manual test", once the owner has run manual check GR-18.
 
 ## Open
 - Intent: who shares graphics, with whom, and what this is the start of (a gallery, a site of
@@ -171,12 +178,10 @@ An agent
 - Not in a repo document: the owner's "the start of how we can share reusable graphics" and the
   ask for Export "at the far left" are in the session note `graphic-browser-2026-10-29` only.
   G-46's heading says "(owner, 2026-10-29; phase 2 of 2 of the graphic browser)" with no words of
-  the owner's, so the line taken from it (P1) carries the button and the file alone. Did the
-  owner also decide what a package holds (P2), or is that the agent's?
-- The link has no agent tool (N1), by an agent's reasoning in G-49 (k). X3 says everything a
-  person can do an agent can do. Is this exception the owner's?
-- #385's closing comment asks the owner whether a progress window or a Cancel for the download is
-  wanted (P39), "after GR-18". No answer is recorded.
+  the owner's, so the line taken from it (P1) carries the button and the file alone. What a
+  package holds (P2 to P4) is the agent's, left as such by the owner on 2026-12-31 (#879).
+- A progress window or a Cancel for the download (P39) waits on the owner's run of GR-18 (the D1
+  line); no run is recorded.
 - The limit that an export can leave out a font or picture (L1) was accepted by an agent, and
   the page tells the person to make it the property's default and export again. Should Export say
   so itself when a Text or Asset property exists?
@@ -187,4 +192,5 @@ An agent
   hold under that spelling.
 - The page says a package holds at most 65,535 files; G-46 records only the size limit (P12).
 - G-49's "begin all" (the owner, 2026-11-10) started the work on #385; the link's rules (P34 to
-  P41) are the agent's and were not put to the owner.
+  P41) are the agent's and were not put to the owner, who left them as agents' defaults on
+  2026-12-31 (#879).

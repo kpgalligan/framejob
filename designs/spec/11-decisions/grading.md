@@ -167,7 +167,7 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
 - **GR-6 — Adjustment clips: a clip kind with no picture that grades everything drawn behind it
   in its container, by its opacity; inert on a matte track; refused in a nest, in any transition,
   and with a neighbourhood filter or a blend.** The owner's twelve choices of 2026-10-10, each as
-  recommended; GR4a builds the core, the compositor, the MCP tool and the timeline, GR4b the menu
+  recommended (the list as it was put: `archive/grading-owner-choices.md`, copied in on 2026-12-31, #879); GR4a builds the core, the compositor, the MCP tool and the timeline, GR4b the menu
   item and the inspector ([b] below).
   - **The kind.** `Source::Adjustment`, written `{"kind":"adjustment"}`, with no media, size or
     window. It is added by the op **`add_adjustment_clip {track, at, duration?}`** (an absent
@@ -254,7 +254,7 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
   are the identity.
 - **GR-7 — Looks: `video.look {kind, amount}`, eight built-ins defined in the core as data,
   baked on the GPU into a 33³ `rgba16Float` lattice and mixed at step 4d.** The owner's thirteen
-  choices of 2026-10-10, each as recommended, the eighth look Black & White (not Night); GR5a
+  choices of 2026-10-10, each as recommended, the eighth look Black & White (not Night) (the list as it was put, and GR5b's four points: `archive/grading-owner-choices.md`, copied in on 2026-12-31, #879); GR5a
   builds the model, the picture and the MCP mirror, GR5b the gallery, the Look section and the
   menu ([b] below).
   - **The eight** (choice 1), a closed `LookKind` in this order, which is the gallery's and the
@@ -262,8 +262,8 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
     Orange), `vivid` (Vivid), `faded` (Faded), `vintage` (Vintage), `dramatic` (Dramatic),
     `black_white` (Black & White). Each is built from Color's four keys, Light's nine (GR-2's
     strengths) and a **split tone** — a shadow hue and a highlight hue in degrees, each with an
-    amount 0…1 — with every unlisted value 0. Generic names and Frame Job's own first numbers, tuned
-    by the owner by eye at GR7:
+    amount 0…1 — with every unlisted value 0. Generic names and Frame Job's own first numbers, to be tuned
+    by the owner by eye at GR7 (corrected 2026-12-31, #879: no tuning is recorded; the owner's words at the verdict were "T1 and T3 look good to me. I'll get feedback later from others and we can adjust"):
     | kind | in plain words | blocks |
     |---|---|---|
     | `warm` | golden, sunny | temperature 0.35, tint 0.05, vibrance 0.10; highlights split 40° 0.25 |
@@ -329,7 +329,7 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
     "Look".
   - **[b] The four points choices 6–9 left open**, accepted by the owner "As described" on
     2026-10-10 (GR5b): (1) **with an action selected**, a tile, None, Reset and Clip ▸ Look ▸
-    change the clip's OWN look (its base props), as Motion's section and menu do; only the
+    change the clip's OWN look (its base props), as Motion's section and menu do (corrected 2026-12-31, the owner, #879: Reset is not among them; with an action selected the app hides Reset and shows Clear when the action animates the Amount, as other sections do, and the app's way stands); only the
     Amount row writes the action's end — in an end, `look: null` only stops animating the look
     (`core/src/patch.rs`), so it could not remove one. (2) **A thumbnail renders the click's own
     op**, `set_video {look: {kind}}`: each clip keeps its amount, 1 if it has none — for one
@@ -362,7 +362,7 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
   channel curves, the hue curves (both step 4c.2), the look, the point filters.
 - **GR-8 — `.cube` LUTs: a LUT is MEDIA of kind `lut`, parsed by the core, applied as
   `video.look {kind: "lut", media, amount}` at step 4d to the layer's encoded values.** The
-  owner's eleven choices (GR6, 2026-10-10, "all as recommended"); [b] marks what GR6b builds.
+  owner's eleven choices (GR6, 2026-10-10, "all as recommended"; the list as it was put: `archive/grading-owner-choices.md`, copied in on 2026-12-31, #879); [b] marks what GR6b builds.
   - **Importing** (choice 1): File ▸ Add Media… lists `.cube`, and a Finder drop on the Media tab
     imports one, both through `MediaImporter.probe` (`import_media` mirrors them). A drop on the
     Dock or the window opens documents, as before. [b] An "Import LUT…" button under the Look

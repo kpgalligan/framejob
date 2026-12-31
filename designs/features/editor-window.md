@@ -9,6 +9,9 @@ and `chrome-inspector-keys-2.md` (K-1, K-4, K-5, K-6, SH-3..SH-5); `assistant.md
 `designs/adr/roadmap-09-clip-inspector.md`; the handoff READMEs `designs/design_handoff_chrome/`
 and `designs/design_handoff_sharp/`, normative for metrics and radii. The rest of the CI series is
 the Actions brief's; K-2, K-3, K-7, CI-16..CI-19 and #529..#540 belong to the canvas and text.
+The page `getting-started/refused-edits` (its one decision is the P11 line) and the Window menu's
+Zoom, the standard window command, joined this entry on 2026-12-31: the owner's boundary
+decision, #879.
 
 ## Intent
 One window per project, laid out so the canvas gets the width: what applies to the whole project

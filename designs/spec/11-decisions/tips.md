@@ -38,11 +38,11 @@ code, which keeps it.
   (`makeSheetView`, `makeButtonRow`) so it reads as one of them, Escape on "Not Now" and Return on
   "Contribute". It is left out of the Window menu: a two-button dialog is not a place to come
   back to, and both buttons reopen it. There is no menu item for it, and no MCP mirror, because
-  showing it is not an edit (spec §7.9).
+  showing it is not an edit (spec §7.9). (No agent tool opens it: confirmed by the owner 2026-12-31, #879, as an exception to principle X3.)
 - **TIP-3 — The automatic ask is due by usage first and the calendar after: never while the
   toggle is off; first once at least 5 exports are counted AND at least 30 × 24 hours have passed
   since the first counted export; after an ask, only in a December, and a December is skipped
-  whole when its 1 December 00:00 is less than six calendar months after the last ask.** The rule
+  whole when its 1 December 00:00 is less than six calendar months after the last ask.** (The schedule, first after 5 exports and 30 days, then only in December, a December skipped within six months of the last ask: confirmed by the owner 2026-12-31, #879.) The rule
   is one pure function, `TipsSchedule.isDue(_:now:calendar:)`, over the stored state, the moment
   and a calendar. "30 days of use" counts from the first counted export and not from the first
   launch: a launch is also what every proof makes, and a copy that was opened and never exported
@@ -123,7 +123,10 @@ code, which keeps it.
   by default) and a "Contribute…" button.
   Unticking stops the automatic ask and removes the button from every open editor at once; the
   pane's own button is never hidden or disabled and shows the dialog whatever the toggle says. It
-  is a person's setting: no tool reads or writes it (R6-12, MC-7).
+  is a person's setting: no tool reads or writes it (R6-12, MC-7). (Confirmed by the owner 2026-12-31, #879, as an exception to principle X3.)
+  **Amended 2026-12-31 (the owner, #882):** "Let's remove the toolbar button. Leave a contribute
+  button in settings." The toolbar's Contribute button is to go and Settings keeps its
+  Contribute… button; the text above is what the app does until then.
 - **TIP-7 — The feature has one `-RCDev` switch, `-RCDevTipsSuite <name>`, and no dev tool; its
   proof is a probe and, for what only the running app can show, four instances over MCP
   (amended 2026-11-14 with TIP-4: this read "no `-RCDev` switch", and the mutants were twelve).**

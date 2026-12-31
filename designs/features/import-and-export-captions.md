@@ -7,7 +7,8 @@ report's over-two-lines sentence), `assistant.md` (AI-7 and AI-21, the Assistant
 by `assistant.md`); spec §4.3c, §7.9e; `designs/adr/`: `roadmap-02-ten-phases.md` (the cue rules,
 the round trip), `app-file-history.md` ("Captions"), `milestones-record.md`,
 `roadmap-08-word-captions.md` (the not-built list). No entry of `foundations.md` names this
-feature. R6 and W (captions made from speech, a word caption page) are Captions'.
+feature. R6 and W (captions made from speech, a word caption page) are Captions'. Issue #864
+holds the owner's answer of 2026-12-31 on a WebM or Matroska file's subtitles.
 
 ## Intent
 Someone whose captions are already written brings the file onto the timeline, where each caption
@@ -127,6 +128,11 @@ Export:
 - N2 [agent, #765] Refusing the whole file when a named track turns some cues away: the rest is
   what was asked for.
 
+## Deferred
+- D1 [owner 2026-12-31, #864] When a WebM or Matroska file's subtitles are imported, they become
+  ordinary caption clips. (A leaning, accepted, for #864's design; it waits on that design,
+  `webm-matroska-ffmpeg.md` D2.)
+
 ## Open
 - Intent: is this the feel? A caption file from anywhere comes in without a fight, whatever is
   left out is named by its line, and a track goes out to a file that comes back on the same frames.
@@ -150,8 +156,8 @@ Export:
 - On no page and in no record: what `import_captions` answers for a `track` that is locked or
   hidden (X14), and that `export_captions` writes over a file already at its path (AI-21 has the
   Assistant's question say so).
-- #864 (the owner, 2026-12-30) asks how a WebM or Matroska file's subtitles might be imported.
-  Whether they become caption clips by this reader's rules is undecided
-  (`webm-matroska-ffmpeg.md` D2).
+- #864's design has not been written. The D1 line is the leaning it starts from; which of this
+  reader's rules (the snapping, the markup removed, the report) apply to a file's own subtitles
+  is for that design.
 - #719 is tooling: a feature video cannot show the Import Captions… or Export Captions… panel
   until the demo driver answers each ahead. It changes no line here.

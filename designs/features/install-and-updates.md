@@ -5,7 +5,7 @@ Decision records: `designs/spec/11-decisions/publishing.md` (PUB-1..PUB-9, PUB-1
 are the build's notices and caches and hold no line here; PUB-14, the Help item, is
 `editor-window.md` P30), `word-captions.md` (W-8, the macOS 26 minimum), spec §1 (where Frame Job
 runs), spec §9 (the Frame Job menu); no ADR. `docs/manual-checks.md` REL-1..REL-4 are the owner's
-checks of a published build.
+checks of a published build. Issues #879, #895 and #896 hold the owner's answers of 2026-12-31.
 
 ## Intent
 Frame Job is for someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29).
@@ -53,6 +53,11 @@ installing or updating must feel like, or how much a person may be asked; see Op
   replace the app; with nothing newer it says so. The item is greyed while a check runs. A person
   may tick Sparkle's "Automatically download and install updates" in the prompt or the update
   window.
+- P25 [owner 2026-12-31, #879] The updater offers automatic installs (the box in P15), and the
+  record's "no automatic install" is corrected. (Accepted as recommended.)
+- P26 [owner 2026-12-31, #895] The requirements page names 16 GB (X12). (Accepted as
+  recommended. Not yet built: `getting-started/requirements-and-install` names no memory
+  figure.)
 - P16 [agent, PUB-9] An update is always the whole app, never a delta, and release notes are only a
   link to the release's page on GitHub.
 - P17 [agent, PUB-9] Settings has no control for automatic checks.
@@ -62,6 +67,8 @@ installing or updating must feel like, or how much a person may be asked; see Op
 - P19 [agent, PUB-8] Every update is signed with an EdDSA key the owner generated and no agent has
   seen, over the stapled DMG that is served; a publish with no key fails at its first step, so
   nothing ships unsigned.
+- P24 [owner 2026-12-31, PUB-8, #879] The owner made the update-signing key, and the repository
+  is public (PUB-6). ("Confirmed": both were stated as facts in the record.)
 - P20 [inferred] A copy will not install an update whose signature does not match the key built
   into it.
 - P21 [inferred] Only the published copy contacts GitHub about updates: for the feed when a person
@@ -91,19 +98,19 @@ installing or updating must feel like, or how much a person may be asked; see Op
   outside collaborator's fork pull request waits for the owner's approval before its workflows
   run.
 
+## Deferred
+- D1 [owner 2026-12-31, #896] A Settings box for automatic update checks: a small candidate.
+  (Accepted as put: "I'd add one, as a small candidate". Until then P18's Terminal command is
+  the way.)
+
 ## Open
 - Intent: what installing and updating must feel like for someone who is not an editor is in no
   record. Best reading from the pages: nothing to set up, and never an install the person did not
   ask for. For the owner to confirm or replace.
 - Sparkle's defaults (P14, P16, P17) were adopted whole with no attribution to the owner. The one
   a person meets oddly: turning automatic checks off takes a Terminal command (P18), since PUB-9
-  left `SUEnableAutomaticChecks` unset "because no Settings toggle exists". Is a Settings control
-  wanted, or is the second-launch question enough?
-- PUB-9's row in the decisions index reads "no automatic install", while `getting-started/updates`
-  and the updater's own comment have Sparkle's box let a person turn automatic installs on (P15).
-  The entry itself says only that `SUAutomaticallyUpdate` is not set.
-- `getting-started/requirements-and-install` names no memory figure, while X12 says a Mac with
-  less than 16 GB is not a target. Should the page say so?
+  left `SUEnableAutomaticChecks` unset "because no Settings toggle exists". A Settings control is
+  now a candidate (the D1 line).
 - That an update with a wrong signature is refused (P20) is on `getting-started/updates` only;
   PUB-8 records that nothing ships unsigned, not what an installed copy does with a bad one.
 - What a person sees on an Intel Mac or an older macOS has no record; the page says only that it
@@ -111,8 +118,5 @@ installing or updating must feel like, or how much a person may be asked; see Op
 - Not in a repo document: the session note `open-source-byo-keys` has the owner, 2026-11-13,
   wanting a Mac App Store build eventually (a paid app, its price buying the convenience of the
   store's updates) and, 2026-11-14, a pay-what-you-want download page with a small free link.
-  Today's page links the DMG directly and P3 says free. Whether either is still wanted is the
-  owner's to say; the download page borders `contribute.md`.
-- Not in a repo document: the session note `sparkle-2026-10-27` lists as the owner's choices that
-  they generate the EdDSA key themselves and that the repository is public. PUB-8 and PUB-6 state
-  both as facts without calling them decisions, so P19 is tagged `agent`.
+  Today's page links the DMG directly and P3 says free. On 2026-12-31 the owner said both are
+  wanted: `contribute.md` D1 and D2 (#883, #884).

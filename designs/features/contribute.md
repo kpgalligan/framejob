@@ -6,7 +6,7 @@ opening paragraph, which holds the owner's words of 2026-11-14). The decisions w
 road map, so there is no ADR. TIP-6 leans on `chrome-inspector-keys.md` (CI-4) and
 `cloud-captions.md` (R6-12), TIP-8 on `agent-connection.md` (MC-6). The person checks are
 `docs/manual-checks.md` CH-7 to CH-10. The code, the defaults keys and the IDs keep the name
-"Tips" (TIP-9).
+"Tips" (TIP-9). Issues #879, #882, #883 and #884 hold the owner's answers of 2026-12-31.
 
 ## Intent
 Frame Job is free and open source and made by one developer; a contribution is money a person
@@ -25,7 +25,10 @@ repo document; see Open.
 
 - P1 [owner asked 2026-11-14, tips.md] Frame Job has a dialog that asks for a contribution.
 - P2 [owner asked 2026-11-14, tips.md] The editor has a green button for it, to the right of
-  Export….
+  Export…. (To be removed: P33.)
+- P33 [owner 2026-12-31, #882] The toolbar's Contribute button goes, and Settings keeps a
+  Contribute button. ("Let's remove the toolbar button. Leave a contribute button in settings."
+  Not yet built: the P13, P18 and P20 lines describe the button until then.)
 - P3 [owner asked 2026-11-14, tips.md] Frame Job also asks by itself, on a schedule set first by
   use and then by the calendar.
 - P4 [owner asked 2026-11-14, tips.md] A section of Settings turns the automatic ask and the
@@ -64,9 +67,10 @@ repo document; see Open.
 - P15 [agent, TIP-2] Return presses Contribute and Escape presses Not Now.
 - P16 [inferred] Contribute opens the page and closes the window; Not Now and the window's close
   button close it.
-- P17 [agent, TIP-2] No agent tool opens the window, and none reads or changes the Settings box
-  (TIP-6): showing it is not an edit, and the box is a person's setting. This is the feature's
-  own exception to X3.
+- P17 [owner 2026-12-31, TIP-2, #879] No agent tool opens the Contribute window, and none reads or
+  changes the Contribute setting (TIP-6). ("Confirm": exceptions to X3, named in the principle.)
+- P34 [agent, TIP-2] The reasons recorded: showing the window is not an edit, and the box is a
+  person's setting.
 
 *The button and Settings*
 
@@ -85,12 +89,15 @@ repo document; see Open.
 
 *When Frame Job asks*
 
-- P22 [agent, TIP-3] The first ask is due once at least 5 exports are counted and at least 30 × 24
-  hours have passed since the first counted export. It is elapsed time, not thirty days of use,
-  and it runs from the first export, not the first launch.
-- P23 [agent, TIP-3] After an ask, the next is due only in a December, and a December is skipped
-  whole when its 1 December is less than six calendar months after the last ask: an ask after the
-  start of 1 June skips that year's December, one at or before it does not.
+- P22 [owner 2026-12-31, TIP-3, #879] The first ask comes after 5 exports and 30 days. ("Confirm".)
+- P35 [agent, TIP-3] That is at least 5 exports counted and at least 30 × 24 hours since the first
+  counted export. It is elapsed time, not thirty days of use, and it runs from the first export,
+  not the first launch.
+- P23 [owner 2026-12-31, TIP-3, #879] Later asks come only in December, and a December is skipped
+  when it falls within six months of the last ask. ("Confirm".)
+- P36 [agent, TIP-3] A December is skipped whole when its 1 December is less than six calendar
+  months after the last ask: an ask after the start of 1 June skips that year's December, one at
+  or before it does not.
 - P24 [agent, TIP-3] December is the Gregorian month in the Mac's time zone, whatever calendar the
   Mac shows. A clock set back before the last ask or the first export makes nothing due.
 - P25 [agent, TIP-5] Two things count as having been asked: the automatic ask being shown, and a
@@ -132,7 +139,6 @@ repo document; see Open.
   starts again.
 - L6 [agent, TIP-8] A person who runs their everyday copy with `RC_AGENT_SOCKET` set is never
   counted or asked.
-- L7 [agent, TIP-1] Until the owner's page exists, Contribute opens a missing page.
 - L8 [agent, TIP-9] The page's first address, `/frame-job/tips/`, has no redirect.
 
 ## Not wanted
@@ -148,23 +154,29 @@ repo document; see Open.
   or counting from the first launch (a copy opened and never exported from has not been used).
 - N6 [agent, TIP-1] A payment taken in the app, or any record of who contributed.
 
+## Deferred
+- D1 [owner 2026-12-31, #883] A paid Mac App Store build with no reminder: wanted, "much more
+  work and a separate effort". ("both are wanted. The mac app store is much more work and a
+  separate effort. The "pay what you want" link could be done today quickly.") It waits on
+  that effort being taken up.
+- D2 [owner 2026-12-31, #884] A pay-what-you-want download page with a small free link: wanted,
+  and small ("could be done today quickly"). It waits on the owner saying when.
+
 ## Open
 - Intent: no repo document says what contributions are meant to pay for, or what would count as
   the reminder working. Best reading: modest support for one developer's time, asked for without
   getting in the way. Is that right?
-- The owner called the toolbar button an experiment that may be removed (`tips.md`). No record
-  says what would decide it, or when it is looked at again.
-- Not in a repo document: session notes of 2026-11-13 and 2026-11-14 say the owner wanted the
-  in-app ask "only after the user has used it for some time and around December", and agreed to
-  "first ask after about 30 days and a handful of exports, then every December, skipping a
-  December within six months of the last ask". `tips.md` attributes only "a usage-then-calendar
-  schedule", so the numbers of P22 and P23 are tagged agent here. The same notes hold the download
-  page's own ask and a Mac App Store build with no reminder; neither is in a record or built.
+- The owner called the toolbar button an experiment that may be removed (`tips.md`), and on
+  2026-12-31 had it removed (P33). For #882's fix, not decided: the Settings box's new words,
+  now that it has no button to show or hide.
+- The schedule's numbers were confirmed by the owner on 2026-12-31 (P22, P23); their edges stay
+  an agent's (P24, P35, P36). The download page's own ask and a Mac App Store build with no
+  reminder, which were only in session notes of 2026-11-13 and 2026-11-14, are the D1 and D2
+  lines.
 - TIP-9 says "the app's own strings stay as the owner gave them" without saying which strings the
   owner wrote; the wording of P14, P18 and P19 is tagged agent.
-- The window never being opened by an agent and the box never being read by one (P17) are agents'
-  decisions (TIP-2, TIP-6). X3 was confirmed by the owner with no exception named for them.
-- No record says the owner's contribution page has been made (L7).
+- The contribution page exists (it answered on 2026-12-31), so the line that said Contribute
+  opens a missing page, L7, is gone and its number retired.
 - Stale record: TIP-9 accepts the missing redirect because "the site [has] no public address
   yet"; the documentation site has one now. TIP-6 measures the toolbar at a 900 pt window, and X15
   sets the smallest window at 1280 × 720 pt.

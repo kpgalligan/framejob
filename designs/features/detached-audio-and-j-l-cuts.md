@@ -4,7 +4,8 @@ Covers: Detached audio and J- and L-cuts
 Decision records: spec §11 `audio-3.md` (AU-90..AU-97, road map "audio" AP9), `audio-4.md` (AU-157,
 #468), `audio-5.md` (AU-166, #589), `deepening.md` (#88), `deepening-6.md` (#601 (b)),
 `speed-ramps-2.md` (SR-19 (e)); spec §5.2a (`linked`, format 28), §6a (linked pairs), §6b;
-`designs/adr/audio.md` ("Split edits", and its pointer to AP9's record in `archive/audio.md`)
+`designs/adr/audio.md` ("Split edits", and its pointer to AP9's record in `archive/audio.md`);
+issues #880, #892 and #879 (the owner's answers of 2026-12-31)
 
 ## Intent
 A person, or an agent driving Frame Job, puts a clip's sound on a clip of its own so that it can be
@@ -29,7 +30,12 @@ record; see Open.
   asked in that order. The last is what an already detached clip answers.
 - P5 [agent, #88] With several clips selected, those that can be detached are, in one undo step,
   and the rest are skipped. A reason shows only when none could be: this is the one path in the
-  app where a refusal's sentence is dropped (X1; see Open).
+  app where a refusal's sentence is dropped (X1; until P31 is built).
+- P31 [owner 2026-12-31, #892] Detach Audio over several clips names the ones it could not
+  detach. (Accepted as recommended. Not yet built.)
+- P30 [owner 2026-12-31, #880] Detached sound landing on a locked track is refused (X14;
+  `tracks.md` P25). (Accepted as recommended. Not yet built: today the sound lands on the track
+  below whatever its lock.)
 - P6 [inferred] Where the sound would land on other clips, the overlap rule decides
   (`transitions.md` P2): an overlap with one clip of up to half the shorter becomes a Cross
   Dissolve, and anything past that, or over an adjustment clip, refuses the detach. The sound
@@ -69,7 +75,9 @@ record; see Open.
 - P18 [agent, AU-96] Whatever edit leaves half a pair behind (a half deleted, overwritten, nested
   without the other, its track removed) clears the other half's link. Copies made together arrive
   as a pair, and a copy whose partner was not copied has no link. (Copy and Paste are
-  `copy-paste-and-paste-attributes.md` P3, a removed track `tracks.md` P11.)
+  `copy-paste-and-paste-attributes.md` P3, a removed track `tracks.md` P11. That Copy brings a
+  picture's sound even from a locked track is the owner's of 2026-12-31,
+  `copy-paste-and-paste-attributes.md` P36.)
 - P19 [agent, AU-90] A link is mutual and sits inside one timeline or one nest. A file holding a
   one-sided link is refused on open: "clip A is linked to clip B, which is not linked back".
 - P20 [owner 2026-11-12, AU-166] When an overwrite replaces the piece of a sound that a picture on
@@ -139,14 +147,13 @@ record; see Open.
   reader, for an agent working on their behalf, or kept for the occasional editor?
 - Attach Audio's standing: AU-90's heading names it inside the sentence it attributes to the
   owner, but the question put to the owner (AP9: the linked pair, or one clip with an overhanging
-  sound) did not ask about it. Its lines here are tagged `agent`. Did the owner decide it?
-- A page and a record disagree: `audio/detach-and-attach` says Copy brings a picture's sound "even
-  from a locked track"; AU-91 says a partner on a locked track is not copied. Which is the rule?
-- Locks: no page or record says whether Detach Audio may act on a clip on a locked track, or land
-  its sound on a locked track below (X14; `tracks.md` P18 refuses Insert there and allows
-  Overwrite). Attach Audio removing a sound from a locked track is equally unrecorded.
-- The dropped sentence in the mixed-selection line (P5) sits against X1's "nothing is ever dropped
-  silently": the clips skipped say nothing. Should the foot of the inspector name them?
+  sound) did not ask about it. Its lines here are tagged `agent`, and the owner left them as
+  agents' defaults on 2026-12-31 (#879).
+- Locks: landing a detached sound on a locked track is refused (P30). No page or record says
+  whether Detach Audio may act on a picture on a locked track, or Attach Audio remove a sound
+  from one; X14's words cover both, and #880 leaves them to its fix.
+- For #892's fix, not decided: the sentence that names the clips skipped (P31), and where it
+  shows.
 - Unlinking (L2): does the owner want a command that breaks a link and keeps both halves? Today
   it takes a copy, a paste and a delete.
 - Where the sound lands (P6): when the track below is in the way the detach is refused and the

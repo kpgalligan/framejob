@@ -8,7 +8,8 @@ a nest), §5.2 (`nests`), §5.3 (how a nest draws), §6a (the `scope` key), §6b
 `grading.md` (GR-6), `mattes.md` (MT-5, whose lines `matte-tracks.md` holds, P28 to P34). ADRs
 `roadmap-01-m1-m3` (the nest, M3), `roadmap-02-ten-phases` (phase 9, inside the nest),
 `roadmap-05-transitions-motion` (a nest's handles), `remaining-closed` (§1); issues #876 and #877
-(the owner's answers of 2026-12-30; the answer on #680, the blend note, is `blend-modes.md` P20)
+(the owner's answers of 2026-12-30, and of 2026-12-31 on #877; the answer on #680, the blend note,
+is `blend-modes.md` P20)
 
 ## Intent
 No source holds an intent for nests in the owner's words. What the records support: a nest, which
@@ -148,6 +149,11 @@ MAP.md names, and how it must feel, are under Open.
 - P47 [owner 2026-12-30, #877] Controls that do nothing on a nest clip (its filters, colour
   controls, shadow, reflection, spotlight and hidden regions) are refused with a sentence, as a
   corner radius is (#536), and the pages say so (accepted as recommended). (Not yet built.)
+- P48 [owner 2026-12-31, #877] The inspector hides those sections on a nest clip, as it hides
+  Corner Radius and Chroma Key. (Accepted as recommended. Not yet built. The rest of that
+  answer is with its features: the sound controls refused too, `clip-sound-tools.md` P57; a
+  blend mode at an action's end refused, `blend-modes.md` P28; Paste Attributes telling the
+  person what it left out, `copy-paste-and-paste-attributes.md` P35.)
 
 ## Accepted limits
 - L1 [agent, spec §5.3] A nest clip's opacity fades each layer inside separately, so overlapping
@@ -205,9 +211,8 @@ MAP.md names, and how it must feel, are under Open.
   `mcp/tools-copy-and-nest` says the one nest clip "changes nothing" and an empty list is an error.
 - The entry's four pages do not say that a nest clip's opacity fades each layer separately or that
   its filters, colour, shadow and other effects do nothing (L1, L2); the owner's answer has the
-  pages say so (the P47 line, #877). Whether the inspector hides those sections on a nest clip or
-  shows them refusing is for the fix. The solo limit (L5) is on no page, and `editing/nests` says
-  each track keeps its solo state.
+  pages say so (the P47 line, #877), and the inspector hide those sections (P48). The solo limit
+  (L5) is on no page, and `editing/nests` says each track keeps its solo state.
 - The Sound tab rule (P17), the shared-copy table (P18), every `set_scope` sentence (P40) and
   `document_ops` (P44) are on pages only; no record holds them.
 - `docs/manual-checks.md` PB-5 (a nest plays once open) and TL-20 (a nest clip by hand): no record

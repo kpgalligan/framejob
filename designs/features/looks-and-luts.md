@@ -4,7 +4,10 @@ Covers: Looks and LUTs
 Decision records: `designs/spec/11-decisions/grading.md` (GR-1, GR-7, GR-8), `grading-3.md` (GR-16:
 the Look section's warning and GR-8's amended risk), `grading-4.md` (GR-37), `hdr.md` (HD-2),
 `hdr-2.md` (HD-13 (g), (k)), `deepening-8.md` (#734 (f), #772); `designs/adr/grading.md`;
-`archive/grading.md` ("The owner's choices", for choice 5 alone). Held by neighbours and not
+`archive/grading.md` ("The owner's choices", for choice 5 alone);
+`archive/grading-owner-choices.md` (GR5's thirteen choices, GR5b's four points and GR6's eleven
+choices as they were put to the owner on 2026-10-10); issue #879 (the owner's answers of
+2026-12-31). Held by neighbours and not
 restated here: where the look sits among Light, Color, the wheels and the curves, and that a
 neutral clip draws as it always did (`grading.md` P3, P42, P43); Show Ungraded taking every look
 out of the preview and never out of an export (`grading.md` P60, P62); Paste Attributes carrying
@@ -39,9 +42,11 @@ look must feel, and whether these eight are the right eight, are not recorded; s
   person gets more.
 - P3 [owner 2026-10-10, GR-7 choice 1, as recommended] The eight are Warm, Cool, Teal & Orange,
   Vivid, Faded, Vintage, Dramatic and Black & White, in that order in the gallery and the menu.
-- P4 [agent, GR-7] Each look is fixed values of Color and Light plus a tint pushed into the
-  shadows, the highlights or both (GR-7's table), Frame Job's own first numbers. The list is
-  closed: a new look is added at its end, and the order never changes.
+- P4 [owner 2026-10-10, GR-7 choice 1, as recommended] Each look is fixed values of Color and
+  Light plus a tint pushed into the shadows, the highlights or both: the numbers of the table
+  that was put (GR-7's table), Frame Job's own.
+- P55 [agent, GR-7] The list is closed: a new look is added at its end, and the order never
+  changes.
 - P5 [owner 2026-10-10, GR-7 choice 2, as recommended] A look has an Amount from 0 to 100 %, and
   100 % is the default.
 - P6 [agent, GR-7] At 0 % the look stays on the clip and draws nothing, so it can come back at any
@@ -49,8 +54,9 @@ look must feel, and whether these eight are the right eight, are not recorded; s
 - P7 [owner 2026-10-10, GR-7 choice 3, as recommended] Correct first, then the look: a look acts
   after the clip's own corrections and before the point filters and opacity. (`filters.md` names
   those filters: Sepia, Noir, Vignette and Invert.)
-- P8 [agent, GR-7] On an adjustment clip the look does the same to everything drawn behind the
-  clip. What else an adjustment clip does with its grade is the entry Adjustment clips'.
+- P8 [owner 2026-10-10, GR-7 choice 3, as recommended] On an adjustment clip the look does the
+  same to everything drawn behind the clip. (What else an adjustment clip does with its grade is
+  the entry Adjustment clips'.)
 - P9 [agent, GR-8] A clip holds one look at a time: a built-in look replaces a LUT, and a LUT
   replaces a built-in look.
 - P10 [agent, ADR grading] A look draws the same in the preview, a rendered frame and an export.
@@ -68,7 +74,8 @@ look must feel, and whether these eight are the right eight, are not recorded; s
 - P14 [owner 2026-10-10, GR-7 choice 7, as recommended] A tile shows what clicking it would give:
   the real frame at the playhead when the playhead is inside the first selected clip, else that
   clip's first frame, with the tile's look on every selected clip.
-- P15 [agent, GR-7] Tiles are drawn by the renderer `render_frame` uses. They refresh 0.3 s after
+- P15 [owner 2026-10-10, GR-7 choice 7, as recommended] Tiles are drawn by the renderer
+  `render_frame` uses. They refresh 0.3 s after
   the selection, the project or the playhead stops changing, never during playback, and only while
   the section is open.
 - P16 [owner 2026-10-10, GR-7 choice 8, as recommended] A click on a tile sets that look and keeps
@@ -106,6 +113,10 @@ look must feel, and whether these eight are the right eight, are not recorded; s
   action's end.
 - P26 [owner 2026-10-10, GR-7 (b), as described] With an action selected a tile, None and Clip ▸
   Look still change the clip's own look. Only the Amount row writes the action's end.
+- P59 [owner 2026-12-31, #879] With an action selected the Look section hides Reset, and shows
+  Clear when the action animates the Amount, as other sections do. (The app's way stands; the
+  record, which listed Reset among the controls that change the clip's own look, is corrected.
+  Accepted as recommended.)
 - P27 [agent, GR-7] Naming a different look at an action's end is an agent's alone
   (`set_action_end`): the gallery cannot (X3 runs one way). An end that names a look without
   saying which, on a clip with no look, draws no look and keeps the end's other values.
@@ -115,9 +126,9 @@ look must feel, and whether these eight are the right eight, are not recorded; s
 - P28 [owner 2026-10-10, GR-8 choice 2, as recommended] An imported LUT is media, like a video
   file: a row of the Media tab, read where it lies (X8), relinked like footage, and never placed on
   the timeline as a clip.
-- P29 [agent, GR-8] Its row has a cube icon, the word "LUT" and no thumbnail. It cannot be dragged
-  to the timeline, Insert and Overwrite at Playhead are off for it, and Reveal in Timeline selects
-  the clips whose look it is.
+- P29 [owner 2026-10-10, GR-8 choice 2, as recommended] Its row has a cube icon, the word "LUT"
+  and no thumbnail. It cannot be dragged to the timeline, Insert and Overwrite at Playhead are
+  off for it, and Reveal in Timeline selects the clips whose look it is.
 - P30 [agent, GR-8] `add_clip`, `insert_clip` and `overwrite_clip` refuse it in a sentence that says
   what to do instead: "media 7 is a LUT: apply it as a look (set_video {look: {kind: "lut",
   media: 7}}), it is not placed as a clip".
@@ -144,8 +155,9 @@ look must feel, and whether these eight are the right eight, are not recorded; s
   at its end.
 - P37 [owner 2026-10-10, GR-8 choice 8, as recommended] A LUT is applied where a built-in look is,
   to the picture's encoded values, which is what camera and creative LUTs expect.
-- P38 [agent, GR-8] Between the table's points Frame Job interpolates trilinearly. Table values
-  outside 0 to 1 are accepted and held to 0 to 1 when drawn.
+- P38 [owner 2026-10-10, GR-8 choices 7 and 8, as recommended] Between the table's points Frame
+  Job interpolates trilinearly. Table values outside 0 to 1 are accepted and held to 0 to 1 when
+  drawn.
 - P39 [measured, ADR grading] A 33-point LUT drawn by Frame Job is within 2 levels of ffmpeg's
   `lut3d` on the same frame (the same frame with no LUT differs by 56).
 - P40 [agent, GR-16] The Look section warns, and stops nothing, when a selected clip's look is a
@@ -157,21 +169,24 @@ look must feel, and whether these eight are the right eight, are not recorded; s
 - P41 [owner 2026-10-10, GR-8 choice 7, as recommended] Frame Job reads 3D LUTs in a text `.cube`
   file with a `LUT_3D_SIZE` from 2 to 65. Anything else is refused by name, never guessed at:
   "“Film.cube” is not a LUT Frame Job reads: line 2: LUT_3D_SIZE 200 is outside 2–65."
-- P42 [agent, GR-8] It reads past `TITLE`, `#` comments, blank lines, Windows line endings and a
-  UTF-8 byte order mark, and accepts the default `DOMAIN_MIN`, `DOMAIN_MAX` and
-  `LUT_3D_INPUT_RANGE` lines.
-- P43 [agent, GR-8] Refused: a 1D LUT, a size outside 2 to 65, a domain or input range that is not
-  the default, any other keyword, a keyword after the table, a table too short or too long, a
-  value that is not a finite number, and a file that is not text or is over 32 MiB. A refused file
-  stays out of the project.
+- P42 [owner 2026-10-10, GR-8 choice 7, as recommended] It reads past `TITLE`, `#` comments, blank
+  lines, Windows line endings and a UTF-8 byte order mark, and accepts the default `DOMAIN_MIN`,
+  `DOMAIN_MAX` and `LUT_3D_INPUT_RANGE` lines.
+- P43 [owner 2026-10-10, GR-8 choice 7, as recommended] Refused: a 1D LUT, a size outside 2 to 65,
+  a domain or input range that is not the default, any other keyword, a keyword after the table,
+  a table too short or too long, a value that is not a number, and a file that is not text or
+  is over 32 MB (the choice's figure).
+- P56 [agent, GR-8] The size limit the app holds is 32 MiB (33,554,432 bytes), and a value must
+  be a finite number. A refused file stays out of the project.
 
 *A missing, changed or removed LUT*
 
 - P44 [owner 2026-10-10, GR-8 choice 5, as recommended] A clip whose LUT is missing draws without
   the look, with no slate over the footage. The Media tab marks the file missing, the Missing
   media sheet lists it when the project opens, and a relink brings the look back.
-- P45 [agent, GR-8] A `.cube` changed on disk is read again the next time a frame is drawn, with
-  nothing to import again. A missing LUT's tile shows the frame without the look.
+- P45 [owner 2026-10-10, GR-8 choice 5, as recommended] A `.cube` changed on disk is read again
+  the next time a frame is drawn, with nothing to import again.
+- P57 [agent, GR-8] A missing LUT's tile shows the frame without the look.
 - P46 [inferred] A file that is there but can no longer be read as a LUT has no missing badge, and
   the look does not draw until the file is fixed or relinked. The look stays on the clip
   throughout.
@@ -192,9 +207,10 @@ look must feel, and whether these eight are the right eight, are not recorded; s
 - P51 [agent, GR-7] The kinds are `warm`, `cool`, `teal_orange`, `vivid`, `faded`, `vintage`,
   `dramatic` and `black_white`. An unknown kind is refused naming them, and an amount with no kind
   on a clip that has no look is refused.
-- P52 [agent, GR-7] An amount outside 0 to 1 is refused in the rule's sentence
-  (`video.look.amount must be between 0 and 1, not 1.5`), never pulled to the limit (X1). An
-  action's end is held to the range as it plays.
+- P52 [owner 2026-10-10, GR-7 choice 2, as recommended] An amount outside 0 to 1 is refused, never
+  pulled to the limit (X1).
+- P58 [agent, GR-7] The refusal is the rule's sentence (`video.look.amount must be between 0 and
+  1, not 1.5`). An action's end is held to the range as it plays.
 - P53 [agent, GR-8] A LUT is `{kind: "lut", media: <id>}`, the id `import_media` answered. `media`
   is required with `lut`, refused with any other kind, and must name a LUT of the project, each in
   its own sentence. `add_media` refuses a LUT row that carries video, audio, alpha or a duration.
@@ -224,20 +240,21 @@ look must feel, and whether these eight are the right eight, are not recorded; s
   reading: the door to colour for someone who is not an editor, one click and one slider, with
   Light, wheels and curves for those who want them. Is that right? (`grading.md` asks the same of
   grading as a whole.)
-- GR-7 says the eight's numbers are "tuned by the owner by eye at GR7". The verdict records only
-  "T1 and T3 look good to me" (T3 is a built-in look) and no tuning. Are the numbers in the line
-  P4 final, or still to be tuned?
+- GR-7 said the eight's numbers were "tuned by the owner by eye at GR7". On 2026-12-31 the owner
+  had the record corrected to their actual words at the verdict, "T1 and T3 look good to me" (T3
+  is a built-in look); no tuning is recorded (#879). Whether the numbers in the line P4 are
+  final, or still to be tuned, was not asked.
 - The owner's trial of a LUT used test LUTs, not one of the owner's own ("LUT worked", GR-1), and
   GRD-4, GRD-5 and GRD-6 (the gallery, a LUT in the Media tab, imported LUTs) have no reported run.
-- §11 marks each bullet of GR-7 and GR-8 with the number of the choice the owner took "as
-  recommended", but nowhere lists the thirteen and eleven choices as they were put. This brief
-  tags the heart of each bullet as the owner's and its numbers, sentences and edge rules as
-  `agent`. GR-8's "How GR6b reads choices 1 and 3" says of itself "decided, not asked"; the lines
-  P32 and P35 rest on it and nobody was asked.
-- Contradiction: GR-7 (b) (1) lists Reset among the controls that change the clip's own look with
-  an action selected. `color/looks` says Reset is hidden then and the header shows Clear when the
-  action animates Amount (CI-9's slot). `speed-ramps.md` records the same disagreement for the
-  Speed section. Which is the rule?
+- The thirteen and eleven choices as they were put to the owner are now in the repository
+  (`archive/grading-owner-choices.md`, copied in on 2026-12-31 at the owner's word, #879), and
+  the lines whose content is one of them are tagged the owner's, dated as the lists are: the P4,
+  P8, P15, P29, P38, P42, P43, P45 and P52 lines joined those already tagged. What stays `agent`
+  is what the lists do not hold (the P6, P9, P19, P27, P30, P49, P51, P53 and P55 to P58 lines
+  among them). GR-8's "How GR6b reads choices 1 and 3" says of itself "decided, not asked"; the
+  lines P32 and P35 rest on it and nobody was asked.
+- `speed-ramps.md` records, for the Speed section, the disagreement the P59 line settles for the
+  Look section (Reset with an action selected).
 - GR-8 writes the size limit as "32 MB"; `color/luts` writes 32 MiB, which is what the app does
   (33,554,432 bytes).
 - `color/looks` and `color/copy-a-grade` say a person cannot save a look of their own and Frame

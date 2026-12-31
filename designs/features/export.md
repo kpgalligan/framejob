@@ -4,9 +4,11 @@ Covers: Export
 Decision records: `designs/spec/11-decisions/deepening-4.md` (#337, #378, #470, #477),
 `deepening-5.md` (#531), `deepening-6.md` (#727), `deepening-7.md` (#746, #755, #756, #832),
 `deepening-8.md` (#734, #757, #774),
-`graphics.md` (G-8, G-17), `graphics-4.md` (G-33), `precision.md` (PR-3), `audio.md` (AU-27, AU-42);
-`designs/adr/roadmap-01-m1-m3.md`, `roadmap-02-ten-phases.md` (phase 7). Spec §7.8 is the normative
-text for the formats, sizes and rates and names no decider. `foundations.md` holds no export entry.
+`graphics.md` (G-8, G-17), `graphics-4.md` (G-33), `precision.md` (PR-3), `audio.md` (AU-27, AU-29,
+AU-42); `designs/adr/roadmap-01-m1-m3.md`, `roadmap-02-ten-phases.md` (phase 7), `audio.md`; issue
+#879 (the owner's boundary decision of 2026-12-31, which moved the Bit depth page here). Spec §7.8
+is the normative text for the formats, sizes and rates and names no decider. `foundations.md`
+holds no export entry.
 
 ## Intent
 A person, or an agent driving Frame Job, turns the finished timeline into a movie or a sound file
@@ -118,6 +120,26 @@ must feel are not recorded; see Open.
   scrolling where it cannot. (Not yet built: the sheet is 807 pt tall and its buttons sit below
   such a window.)
 
+*Sound: the Bit depth row* (moved here from `precision-and-bit-depth.md` on 2026-12-31, where the
+lines were P10 to P17 and N3; tags unchanged)
+
+- P40 [agent, AU-29] The Export sheet's Bit depth row, after Quality, offers 16-bit and 24-bit
+  for Audio only (WAV) and Audio only (AIFF). 16-bit is the default.
+- P41 [agent, AU-29] On every other format the row is greyed out. The choice is remembered with
+  the rest of the sheet.
+- P42 [inferred] While greyed out the row keeps the last choice, a saved preset stores it, and a
+  24-bit file's footnote says so ("LPCM · WAV · 24-bit") (`export/bit-depth`).
+- P43 [agent, AU-29] Both depths are rounded once from the float mix (P18), to the nearest value,
+  clipped at full scale first and never dithered, so one project exports the same bytes each
+  time.
+- P44 [agent, AU-29] ProRes sound stays 16-bit.
+- P45 [inferred] AAC and Opus sound is encoded from 16-bit samples (`export/bit-depth`).
+- P46 [agent, AU-29] `export` takes `audio_bits`, 16 or 24, on `audio_wav` and `audio_aiff` only.
+  On any other format it is refused by name: "h264 has no bit depth; audio_bits applies to
+  audio_wav and audio_aiff". Any other number is refused on every format: "export audio_bits
+  must be 16 or 24, not 20".
+- P47 [inferred] An export's finished answer repeats the `audio_bits` it wrote (`mcp/export`).
+
 ## Accepted limits
 - L1 [agent, G-17] A read that never returns (a volume that stops answering) is not woken: the
   export never completes and the queue stalls behind it. "Revisit only if one is observed."
@@ -143,6 +165,9 @@ must feel are not recorded; see Open.
   ProRes 4444 came out with inverted alpha, so that size is refused.
 - N4 [measured, G-17] A watchdog that cancels a stuck read from another thread: that mechanism
   crashed 12 of 30 cancels made mid-export.
+- N5 [agent, AU-29] Dither on a 16-bit or 24-bit sound file: 24-bit's rounding sits at −144 dBFS,
+  and 16-bit follows the picture's rule (`precision-and-bit-depth.md` N1) and keeps every export
+  repeatable.
 
 ## Open
 - Intent: who Export is for and how it must feel are in no record. Best reading: a creator who
@@ -162,6 +187,8 @@ must feel are not recorded; see Open.
 - The pages say there is no MP3, no XML, EDL or AAF, no upload step, no smart rendering, no
   full-range or display-gamma choice, no other ProRes profile and no sample-rate or channel
   control. No record says which were turned down and which were never considered.
+- Whether 24-bit should be the default for WAV and AIFF was never put to the owner: 16 is AU-29's
+  default, an agent's (the P40 line).
 - `roadmap-02-ten-phases` still says the gain has no limiter, WAV and AIFF are 16-bit only, an
   un-normalised hot mix stays clipped and the queue has no agent mirror; AU-27, AU-29 and #326
   replaced each.

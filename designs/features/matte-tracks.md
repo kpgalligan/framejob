@@ -4,7 +4,8 @@ Covers: Matte tracks
 Decision records: `designs/spec/11-decisions/mattes.md` (MT-1..MT-7, MT-9; MT-8's mix is held by
 `transitions.md`), `precision-4.md` (PR-19, which withdrew `precision-3.md`'s PR-17 and PR-18),
 `creator-jobs-8.md` (CU-111); `designs/adr/mattes.md`, whose "The owner's choices" are in
-`archive/mattes.md`; issues #240, #252, #253, #597, #862. Held by neighbours: K-7, #524 and #535
+`archive/mattes.md`; issues #240, #252, #253, #597, #862, and #839 and #879 (the owner's answers
+of 2026-12-31). Held by neighbours: K-7, #524 and #535
 (the crop a matte track keeps, `picture-layout.md` P6 and P17), HD-13 (`hdr-projects.md` P11), ST-14
 (`film-in-3d.md` P23), GR-13 (`qualifiers.md` P8), #251 (`motion-graphics.md` D1), GR-6's matte
 clause (an adjustment clip on a track a matte cuts and on a matte track, `adjustment-clips.md` P22
@@ -123,8 +124,13 @@ feel, are not recorded; see Open.
   `alpha_inverted`, `luma` or `luma_inverted`; `scope` reaches a nest's own tracks.
 - P39 [owner 2026-10-08, MT-7] The track's header carries a tag by its name, such as "Matte ·
   Alpha", dimmed and reading "Matte · nothing behind" when the matte cuts nothing.
-- P40 [measured, ADR mattes] The tag's words are the ordinary label colour over a faint accent
-  tint, never the accent itself: on most accents a person can pick, accent text measured under 3:1.
+- P40 [owner 2026-12-31, MT-7, #879] The tag's words are ordinary label text on a faint tint of
+  the accent colour, not words in the accent colour. ("Confirmed": the owner had chosen "an
+  accent tag" on 2026-10-08.)
+- P48 [measured, ADR mattes] On most accents a person can pick, text in the accent colour
+  measured under 3:1, too faint to read.
+- P49 [owner 2026-12-31, #839] In the Track menu and a track's own menu the order is Solo, Mix…,
+  Matte. ("OK, confirm": Matte still comes after Solo, as chosen on 2026-10-08.)
 - P41 [agent, MT-7] The tag sits on its own line under the name where the row has room (every
   Medium and Large row, the Small video row), else on the name's line, where it reads "Matte"
   alone when its full words would leave the name less than 40 pt.
@@ -164,18 +170,19 @@ feel, are not recorded; see Open.
 - MT-1 itself names no owner. The tags of P1 to P3 rest on #240's comment "Owner's choices
   (2026-10-07)" and on `archive/mattes.md`'s list of them.
 - MT-2 attributes "the track hidden, a clip's video off" to the owner's choice 5, which names only
-  a matte track with no clip; P11 is tagged `agent` for that reason. Does the owner hold it too?
+  a matte track with no clip; P11 is tagged `agent` for that reason. The owner left it as an
+  agent's default on 2026-12-31 (#879).
 - The cut clip's shadow following the shape (P15) is in MT-3 ("owner choice 6") and in the
   archive's list, and is missing from #240's own comment of the choices.
 - X12 gives every memory limit as a share of the Mac's memory; the mattes have no limit at all
   (P26, L3). Is that the twist the owner meant, at any number of mattes?
-- The owner's O2 asked for "an accent tag"; P40's label colour on an accent tint was built
-  instead, on a measurement. No record says the owner accepted it; MAT-2 asks them to look.
-- O3 put the context menu's Matte submenu "after Solo". Since the track mix (AU-105) Mix… sits
-  between Solo and Matte in both menus, and #839 moves the proofs to match. O2's words were "No
-  fifth header toggle"; the mix has since added a fifth header switch, and the matte still has
-  none (N1). Nobody asked the owner about either.
-- MT-6 says "Risk accepted" of L2's cost without saying by whom.
+- MAT-2 (`docs/manual-checks.md`) still asks the owner to look at the tag as built (P40), which
+  they confirmed on 2026-12-31 without a recorded look.
+- O2's words were "No fifth header toggle"; the mix has since added a fifth header switch
+  (AU-105), and the matte still has none (N1). The menus' order is the P49 line; #839 moves the
+  proofs to match.
+- MT-6 says "Risk accepted" of L2's cost without saying by whom: an agent's default, left as such
+  by the owner on 2026-12-31 (#879).
 - `canvas/matte-tracks` says "every export"; `matte_proof.py`'s export rows predate the AV1 and
   VP9 formats, and no record measures a matte in one.
 - `designs/adr/mattes.md` predates MT-8, MT-9, PR-1 and PR-19: its "MT-1..MT-7", "The coverage is

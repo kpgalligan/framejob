@@ -235,7 +235,7 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
   `UserDefaults` and has no shortcut; in an SDR project it changes no pixel and its tag still
   shows.
 - **HD-8 — The scopes of an HLG project read HLG, with a cd/m² scale.** Choice 9 (taken as
-  recommended, stated to the owner before the questions).
+  recommended, stated to the owner before the questions): an agent's default, left as such by the owner on 2026-12-31 (#879).
   - The waveform and the parade read HLG signal % with a cd/m² scale (computed for the brief:
     HLG 0.50 = 50.7, 0.75 = 203.2, 1.00 = 1,000 cd/m²), a reference-white line at 75 % (203
     cd/m², where titles sit) and clip marks at 100 % (1,000 cd/m²).

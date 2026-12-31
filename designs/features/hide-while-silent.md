@@ -6,7 +6,7 @@ paragraph for the owner's answer CO-95 indexes); `audio-4.md` (AU-110 and AU-111
 it reads, AU-110 amended by CO-90); `effects-motion.md` (R5-4, amended by CO-90); `deepening-7.md`
 (#736 (b)); `deepening-8.md` (#758 (c), (d)); `stage-3d.md` (ST-14); spec §4.3b, §4.4, §5.2a, §6c,
 §6e, §7.2; no ADR (road map "creator-jobs" is open: `designs/creator-jobs.md`, CO9's record and
-"The owner's answers (2026-11-01)")
+"The owner's answers (2026-11-01)"); issue #889 (the owner's answer of 2026-12-31)
 
 ## Intent
 Someone who records themselves talking over a screen recording (CJ-2's lead group; MAP.md's "who
@@ -83,6 +83,10 @@ only in the person's check JOB-65, an agent's text; see Open.
   is not refused or questioned on their account.
 - P23 [agent, #758] Reset to default on Pre-roll, Hold and Fade puts that row back to its default,
   with one clip selected or several.
+- P24 [owner 2026-12-31, #889] The section says "no speech found" when no speech was found in the
+  file. (Accepted as recommended. Not yet built.)
+- P25 [owner 2026-12-31, #889] The Remove question names what removing the followed file clears.
+  (Accepted as recommended. Not yet built: today the setting is turned off without a word.)
 
 ## Not wanted
 - N1 [owner 2026-11-01, CO-95] A switch to the Screen Only layout when the speech falls silent: the
@@ -100,12 +104,13 @@ only in the person's check JOB-65, an agent's text; see Open.
 - The defaults (0.2 s, 1.5 s, 0.3 s) and the 0 to 5 s range in CO-91 are an agent's numbers; the
   owner was asked only fade or Screen Only. `co9_proof.py` scores the fade on a white camera, and
   no record says a person has run JOB-65 on a real face.
-- Removing the followed file turns Hide While Silent off with no word in the question (CO-92: "no
-  new refusal"), where removing a LUT in use names what it clears on the alert's button. X1 says
-  nothing is changed silently. Should the question, or the inspector's foot, say it?
+- For #889's fix, not decided: the Remove question's words, and whether a file that only a Hide
+  While Silent setting follows, with no clip of its own, now gets a question (read from the
+  code: today it gets none).
 - A file in which no speech was found hides the clip for as long as the file plays (the P6 line,
   CO-90); `effects/hide-while-silent` says only that the clip shows where the file has no saved
-  speech. Is a camera that never appears the right answer for a file with no speech?
+  speech. The section is to say "no speech found" (P24); whether a camera that never appears is
+  the right answer for such a file was not asked.
 - With a nest open, Speech from cannot list a microphone outside the nest, though the clip may
   follow it (the P7 and P12 lines); the page tells a person to choose it before nesting or to ask
   an agent. By X3 that is a gap in the UI. Is it wanted closed?

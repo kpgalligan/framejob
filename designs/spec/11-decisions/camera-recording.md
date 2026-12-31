@@ -246,6 +246,9 @@ series (CAM-3 on), before its code.
      carries the format as `CameraDevices.spelled` writes it (`1920x1080@30`). A format's lower
      rates are NOT rows, because a recording is made at the format's maximum rate (CAM-3); a
      camera that lists a rate as a format of its own (the iPhone's 30 and 60) shows both.
+     **Amended 2026-12-31 (the owner, #881):** "Yes, offer other rates". The lower rates are to
+     be offered too, the highest staying the default; the text above is what the app does until
+     then.
   2. **Persistence and the live rule.** `FrameJobRecordingCameraFormat` is one key for every
      camera: the spelled row, or `""` for Best. It is written with the camera key, and only
      while the Camera popup names a camera. The popup selects the stored row when the chosen

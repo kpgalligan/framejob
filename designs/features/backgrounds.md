@@ -131,8 +131,9 @@ asked for backgrounds and how they must feel are not recorded; see Open.
   reading: someone with a screen recording or a phone clip that does not fill the frame, who
   wants the empty canvas gone in one command and the result right without tuning. Is that right?
 - The blur's default strength was never answered: `docs/manual-checks.md` SE-4 still asks "is the
-  blurred background's default look (blur 1.0) right?", and #704 reports that this 100 % blur
-  draws a honeycomb of ghost copies at fill scale.
+  blurred background's default look (blur 1.0) right?". The honeycomb of ghost copies that this
+  100 % blur draws at fill scale (#704) is to go: on 2026-12-31 the owner chose a smooth blur for
+  the Blur filter (`filters.md` P29, not yet built).
 - Page against the tree: `canvas/backgrounds` and `reference/clip-menu` send the reader to "the
   Fill row of the Shape sub-tab"; the tree has a Fill section, shut by default, whose Color row
   holds the colour (#706). Spec §9 says "Fill row" too.

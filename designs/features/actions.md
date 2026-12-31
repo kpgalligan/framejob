@@ -177,7 +177,9 @@ Who it is for and how it must feel are not recorded; see Open.
   ADR.
 - CI-3 says `set_action_end` still takes ducking and Keep pitch from an agent, and AU-85 says they
   are not animated: an agent's end naming them appears to be stored, report success and do
-  nothing, the case §5.4 refuses `video.motion` to avoid. Refuse them, or leave it?
+  nothing, the case §5.4 refuses `video.motion` to avoid. Refuse them, or leave it? (Answered for
+  ducking on 2026-12-31: refused, `ducking.md` P40, #886. Keep pitch and the voice effect were
+  not asked.)
 - `motion/edit-an-action` gives the coral "now …" tag to any row with no slider; spec §4.3 gives it
   to a field-only row, and #102 struck it for ○, colour and pop-up rows.
 - `motion/change-an-action` says a typed Length under half a frame shows an error alert, not a

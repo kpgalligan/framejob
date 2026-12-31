@@ -5,7 +5,7 @@ Decision records: `designs/spec/11-decisions/`: `graphics.md` (G-2, G-3, G-5, G-
 G-19 (c)), `graphics-2.md` (G-20..G-25, G-29), `graphics-3.md` (G-31), `graphics-6.md` (G-45),
 `assistant.md` (AI-21), `precision-3.md` (PR-15), `deepening-7.md` (#831), `deepening-8.md` (#731,
 #759); `designs/adr/roadmap-10-graphics.md`, `designs/adr/svg-motion-plan.md` (the owner's proposal);
-issue #39 (the owner's answer of 2026-12-30)
+issue #39 (the owner's answer of 2026-12-30); issue #562 (the owner's answer of 2026-12-31)
 
 ## Intent
 The person Frame Job is for publishes video, is not an editor, and has AI do the parts an editor
@@ -200,6 +200,8 @@ see Open.
   again until one of the three changes.
 - L5 [agent, PR-15] In an export or a saved frame that keeps more than 8 bits, a group with a
   `filter` and the coverage of a luminance `mask` stay 8-bit (#562; Motion graphics P55).
+- L10 [owner 2026-12-31, #562] Those two parts of a graphic at 8 bits in a deep export (L5) are
+  left as a known limit. (Accepted as recommended.)
 - L6 [inferred] `<animate>`, `<animateTransform>`, CSS animation, `<foreignObject>` and `<script>`
   in a module's SVG do nothing, and none gives a warning.
 - L7 [agent, roadmap-10-graphics] A timeout's line and column are where the function begins, not

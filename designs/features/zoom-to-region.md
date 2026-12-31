@@ -11,7 +11,8 @@ and `deepening-8.md` (#781, shared with Spotlight and Obscure);
 `roadmap-07-deepening.md` (the `region` argument) and `app-file-history.md` (the second hint).
 What every action does is `actions.md`; Auto Zoom, which plans these same actions, is
 `auto-zoom.md`; Aim 3D Camera is `film-in-3d.md`; Place on Canvas, the mode's other use, is
-`spotlight-and-obscure.md`.
+`spotlight-and-obscure.md`. Issues #845, #885, #886, #900 and #879 hold the owner's answers of
+2026-12-31.
 
 ## Intent
 A person with a screen recording, or an agent driving Frame Job, zooms the picture in on the part
@@ -38,6 +39,9 @@ it, or what it must feel like; see Open.
   on a clip that is already zoomed.
 - P5 [agent, spec §6c] The scale stops at 1,000 %, the most a layer takes. A rectangle too small
   to reach its size at that scale still lands centred; only the magnification falls short.
+  (Until P28 is built.)
+- P28 [owner 2026-12-31, #886] A zoom rectangle that is too small is refused in a sentence. (An
+  agent's case; accepted as recommended. Not yet built.)
 - P6 [agent, spec §6c] Zoom Back adds an action of the same length and curve whose end is the
   clip's own scale, x and y, the values it has outside any action, whatever earlier actions did.
 - P7 [inferred] On a nest clip a zoom moves everything inside the nest.
@@ -62,6 +66,11 @@ it, or what it must feel like; see Open.
 - P14 [inferred] Z also beeps for a clip on a locked track (X14). The zoom-out magnifier, Zoom
   Back, needs the same one clip and beeps the same way; it has no mode, no key and no rectangle,
   adds its action at the playhead as one undo step, "Zoom Back", and selects it.
+- P27 [owner 2026-12-31, #885] Zoom to Region and Zoom Back each get a Clip menu item. (Accepted
+  as recommended. An app change, not yet built.)
+- P29 [owner 2026-12-31, #900] Zoom Back straight after drawing a zoom starts where that zoom
+  ends, and is not refused as an overlap. (Accepted as recommended. Not yet built: today the
+  page tells the person to move the playhead first.)
 - P15 [agent, spec §4.2] Z again, the magnifier again, or Esc leaves the mode with nothing added.
   (Only one canvas mode is on at a time: `chroma-key.md` P18.)
 - P16 [agent, #781] The mode ends when the selection moves off its clip, and when the playhead
@@ -108,6 +117,8 @@ it, or what it must feel like; see Open.
   no longer reaches the mode; Z or the magnifier is the way out.
 - L4 [agent, roadmap-07-deepening] The tool's schema lists the rectangle's four members with no
   description of each; the frame they are measured in is said once, in `region`'s own description.
+- L5 [owner 2026-12-31, #845] Zoom to Region's drawing mode is left as it is across a loop's wrap
+  (P16), where crop mode stays on across one. (The recommendation's leaning, accepted.)
 
 ## Not wanted
 - N1 [agent, spec §4.2] An aspect lock on the dragged rectangle: a rectangle already the canvas's
@@ -121,18 +132,20 @@ it, or what it must feel like; see Open.
 ## Open
 - Intent: no source says who the owner wants this for beside Auto Zoom, or what it must feel
   like. Is drawing a zoom by hand a first-class job, or the way to correct what Auto Zoom made?
-- Zoom to Region and Zoom Back have no menu item: Z and the two magnifiers are the only doors,
-  and Zoom Back has no key. MAP.md's `menus: Zoom` for this entry is Window ▸ Zoom, the system's
-  window command, which is not this feature. Should either get an item in the Clip menu?
-- Zoom Back at the playhead: straight after a zoom the playhead is still at the zoom's start, so
-  Zoom Back there is refused as an overlap and the page tells the person to move the playhead
-  first. Nothing records whether Zoom Back should instead start where the last zoom ends.
-- A loop's wrap: the mode ends at the first wrap of a loop over its clip (P16), where the owner
-  had crop mode stay on across one (#845, `picture-layout.md` P22). Nobody asked whether Zoom to
-  Region should match.
+- Zoom to Region and Zoom Back have no menu item until P27 is built; where the two items sit in
+  the Clip menu, and whether Zoom Back gets a key, are for #885's fix. The menu item "Zoom" that
+  MAP.md listed for this entry was Window ▸ Zoom, the system's window command: it moved to The
+  editor window on 2026-12-31 (the owner's boundary decision, #879), so this entry lists no menu
+  item until the two are added.
+- For #900's fix, not decided: whether Zoom Back starts at the zoom's end whenever the playhead
+  is inside a zoom, or only at its start.
+- Read from the code on 2026-12-31, not run: the mode ends when the playhead leaves the clip, so
+  only a loop that reaches the clip's end drops it; a loop wholly inside the clip should not
+  (against P16's "at the first wrap").
 - Defaults nobody was asked about: 1 second, Ease In Out, Fit with ⇧ for Fill, the 6-pixel
   smallest drag, Zoom Back returning to the clip's own framing and not to where it was before the
-  zoom, and the 1,000 % clamp, where X1 would have an agent's too-small rectangle refused.
+  zoom, and the 1,000 % clamp (an agent's too-small rectangle is to be refused, P28; what the
+  canvas does with a drag that small was not asked).
 - Record against record: spec §4.2 still reaches the mode from "the Video sections' Zoom to
   Region…" button; §4.3b, the page and the app have it in the action lane's header, with Zoom
   Back beside it.

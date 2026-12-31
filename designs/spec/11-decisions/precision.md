@@ -178,7 +178,7 @@ of twelve track layouts; it amends PR-4, PR-9 and PR-12.
   through export's reader, so it is deep in `render_frame` and Save Frame… (PNG, HEIC).
   **Amended by PR-20** (#566): a frame whose recipe draws a graphic is read through export's
   reader too, so it is deep in `render_frame` and Save Frame… (PNG, HEIC), beside anything.
-- **PR-5 — What stays 8-bit, and the frozen references (choice 6).**
+- **PR-5 — What stays 8-bit, and the frozen references (choice 6).** (The owner's choice 6 of 2026-10-09 read "stays 8-bit in this road map"; that the list stands as a rule past that road map is an agent's default, left as such by the owner on 2026-12-31 (#879).)
   - These stay 8-bit:
     - graphics (G-7's BGRA8);
     - text, shapes and word captions (W-16 and W-17 stand);

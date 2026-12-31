@@ -106,8 +106,9 @@ recorded; see Open.
 - Intent: how good the cuts must be on real footage, and what the person does next (delete shots,
   reorder them, reframe each), are in no record. Best reading: a first pass that saves finding
   cuts by hand, checked by eye afterwards. Is that right?
-- Whether a selection that mixes locked and unlocked clips is refused whole is for #866's fix
-  (`core-timeline-edits.md` asks the same of plain Split under its Open).
+- A selection that mixes locked and unlocked clips is refused whole, naming the locked clip: the
+  owner's answer of 2026-12-31 on #866, held by `core-timeline-edits.md` P23 for every edit a
+  lock stops, this command included.
 - CJ-24's spike ran without the owner's talking-head sample (S-TH1, still owed), and no record
   says JOB-2 (a finished video of the owner's own, with a dissolve) has been run by a person.
 - `editing/split-at-shot-changes` leaves out L2, though CJ-24 says its measured limits are stated

@@ -16,6 +16,7 @@ clip (`nests.md` P15, P16); the source conversion running before the key
 (`source-colour-and-camera-log.md` P42); Show Ungraded leaving the key on and never reaching a
 pick (`grading.md` P60, P62); a key on a matte track's clip shaping the window it cuts
 (`matte-tracks.md` P21); the hole a key leaves shaping a shadow (`shadow-and-reflection.md` P15).
+Issue #899 holds the owner's answer of 2026-12-31 on a pick where no clip draws.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) has a clip filmed
@@ -75,7 +76,9 @@ Open.
 - P17 [inferred] A click outside the canvas beeps and the pick stays ready. A click where no clip
   draws stores the canvas background's colour and turns the key on; with the background's opacity
   at 0 % it beeps and changes nothing. A selection that changes while the frame is being read
-  beeps and changes nothing.
+  beeps and changes nothing. (The background's colour is taken until P31 is built.)
+- P31 [owner 2026-12-31, #899] A click where no clip draws changes nothing. (Accepted as
+  recommended. Not yet built.)
 - P18 [agent, spec §4.2] Only one canvas mode is up at a time: starting a pick ends Place on
   Canvas, Zoom to Region, the Qualifier's pick and Aim 3D Camera, and starting one of those ends
   the pick.
@@ -121,13 +124,12 @@ Open.
   an evenly lit green screen who wants a clean cut-out in one click, with Remove Background as
   the answer when there is no screen. Is that right, and is a harder key (hair, an uneven or
   creased screen, compressed phone video) something Frame Job should handle?
-- No record holds a check of the key on real green-screen footage, and `docs/manual-checks.md` has
-  no row for it. The defaults in P2 and the quick picks in P9 are first numbers nobody was asked
-  about.
-- A pick that lands where no clip draws keys on the canvas background's colour (the second
-  sentence of P17), which on a new project is black and can cut holes in the dark parts of the
-  clip. Only the page states it. Should that click beep and change nothing, as a click outside the
-  canvas does?
+- No record holds a check of the key on real green-screen footage. `docs/manual-checks.md` has
+  the rows since 2026-12-31 (PB-21 to PB-23), with no run recorded. The defaults in P2 and the
+  quick picks in P9 are first numbers nobody was asked about.
+- For #899's fix, not decided: whether "no clip draws" means no clip at all or not the clip
+  being keyed, and whether the pick stays ready after such a click, as it does outside the
+  canvas.
 - Spec §7.5b's list of a layer's steps names brightness, contrast, saturation and hue before the
   chroma key; `effects/chroma-key` and the compositor's own order have the key first, as P5 says.
   The spec's list is out of order.

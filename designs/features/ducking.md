@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/foundations.md` ("Ducking is by cli
 `audio-4.md` (AU-110..AU-113, AU-116's duck and speech keys, AU-157), `audio-3.md` (AU-81 and
 AU-88, for the duck), `chrome-inspector-keys.md` (CI-3), `deepening-2.md` (#190), `deepening-4.md`
 (#355), `creator-jobs-8b.md` (CO-90, the second reader of saved speech); spec §4.3d, §5.2a, §5.2b,
-§6c, §7.2; `designs/adr/audio.md` (AP11), `roadmap-01-m1-m3.md` (the export limit)
+§6c, §7.2; `designs/adr/audio.md` (AP11), `roadmap-01-m1-m3.md` (the export limit); issues #420,
+#886, #890 and #879 (the owner's answers of 2026-12-31)
 
 ## Intent
 A person with a voice over music sets ducking on the clip they want heard, and everything else
@@ -58,8 +59,13 @@ duck must sound, are in no record; see Open.
 - P16 [agent, AU-81] Each ducked clip's volume line on the timeline shows the dip.
 - P17 [agent, CI-3] The Ducking section writes the clip whatever is selected, inside an action
   too, where it is marked ⊘. That ducking never animates is `actions.md` P14 (AU-88).
+- P40 [owner 2026-12-31, #886] Ducking stored in an action is refused in a sentence. (An agent's
+  case; accepted as recommended. Not yet built: today an agent's `set_action_end` stores it and
+  it does nothing.)
 
 *Duck by Speech*
+- P41 [owner 2026-12-31, #890] When a clip is set to duck by speech and its file has no saved
+  speech, the Ducking section says so. (Accepted as recommended. Not yet built: L7.)
 - P18 [agent, AU-110] Duck by is Clip Length (the default) or Speech. With Speech the others go
   down only around this clip's stretches of speech and come back in the pauses.
 - P19 [owner 2026-10-30, AU-110] The speech a duck follows is saved in the project, on the file.
@@ -138,7 +144,8 @@ duck must sound, are in no record; see Open.
 - L6 [inferred] A clip with its audio switched off has no Sound sub-tab, so a person cannot turn
   its ducking off there; an agent can, with `set_audio`.
 - L7 [agent, AU-111] A Speech duck on a clip whose file has no saved speech ducks nothing and says
-  nothing. Paste Attributes makes one: `copy-paste-and-paste-attributes.md` L1.
+  nothing. Paste Attributes makes one: `copy-paste-and-paste-attributes.md` L1. (It says nothing
+  until P41 is built.)
 
 ## Not wanted
 - N1 [owner 2026-10-30, AU-110] A file's speech worked out by the app and handed over at each
@@ -148,6 +155,12 @@ duck must sound, are in no record; see Open.
 - N3 [agent, AU-113] A line drawn for a duck by Clip Length: it lasts as long as the clip, which
   the timeline already shows.
 
+## Deferred
+- D1 [owner 2026-12-31, #420] Labelling each clip's sound as dialogue, music or effects, which
+  could offer ducking by itself: deferred, wanted later. "Defer as long as we have the issues. I
+  do want to get back to these as later features." It waits on the owner taking it up; the issue
+  stays open.
+
 ## Open
 - Intent: who ducking is for and how it must sound are in no record. Best reading: a person
   laying a voice over music who wants the music out of the way of the words and never thinks
@@ -155,19 +168,21 @@ duck must sound, are in no record; see Open.
   they tick the box?
 - Nothing offers ducking: a person has to know to set it on the voice. MAP.md's reader wants the
   tool to do the editing work. Should Frame Job offer it (when Enhance Voice runs, or when a voice
-  sits over a music file), or is the Assistant the answer?
+  sits over a music file), or is the Assistant the answer? (Labelling a clip's sound, which could
+  offer it, is the deferred D1 line.)
 - The defaults were never put to the owner: 20 %, 0.5 s and 1 s (spec §5.2b), 0.5 s Pre-roll and
   Hold (AU-112), the 0.2 s breath (AU-111), and the 0–5 s field ranges.
 - Attribution: #355's entry ends "a deliberate gesture exception (owner, 2026-10-25)", on the
   clause about the fade handle's drag. Whether the owner also decided that the Ducking rows store
-  the typed length is not said, so the off-grid line above is tagged `agent`.
+  the typed length is not said, so the off-grid line above is tagged `agent`; the owner left it
+  as an agent's default on 2026-12-31 (#879).
 - Saved speech cannot be seen, cleared or detected again by a person (the frozen-speech limit
   above; AU-111 calls re-detection "out of scope"). Is an agent-only repair enough?
-- A Speech duck with no saved speech does nothing and says nothing, which sits badly with X1 and
-  X4. #813 corrected the pages and left the behaviour; nobody asked the owner whether Paste
-  Attributes should save the target file's speech instead.
-- `actions.md` Open already asks whether `set_action_end` should refuse ducking in an action's
-  end (CI-3 lets an agent store it; it does nothing).
+- A Speech duck with no saved speech is to say so in the Ducking section (P41). Nobody asked the
+  owner whether Paste Attributes should save the target file's speech instead.
+- `actions.md` Open asks whether `set_action_end` should refuse ducking in an action's end; the
+  P40 line answers it for ducking. `keep_pitch` and `voice`, which CI-3 lets an agent store the
+  same way, were not asked.
 - Nests, mute and solo: that a muted or soloed-out clip still ducks, and that a duck on a nest clip
   lowers the nest's own clips, are stated only on `audio/ducking`. No record decides them.
 - `audio/ducking`'s At a glance names `set_audio` only; MAP.md gives this entry `set_media_speech`

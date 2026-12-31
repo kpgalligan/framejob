@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-8.md` (CU-110..CU-116)
 `creator-jobs-9b.md` (CU-117..CU-119), `stage-3d.md` (ST-12), `creator-jobs.md` (CJ-1),
 `effects-motion.md` (R5-1); the road map `designs/creator-jobs.md` (CU11 and spike CU-S5; still
 open, so no ADR) and its brief `designs/creator-survey.md`; `designs/adr/effects-survey.md` (the
-proposed D6); `deepening-7.md` (#753); `docs/manual-checks.md` (JOB-26)
+proposed D6); `deepening-7.md` (#753); `docs/manual-checks.md` (JOB-26); issue #888 (the owner's
+answer of 2026-12-31)
 
 ## Intent
 Motion blur streaks a moving clip, and a recording's pointer, along the way it moved during each
@@ -70,7 +71,10 @@ Where it stays sharp
   clip in a transition, for the frames of the overlap (`transitions.md` P25); a matte clip and a
   clip a matte cuts (`matte-tracks.md` P19); a clip cut by Text Behind Subject and the copy of the
   person (`text-behind-subject.md` L1); and a clip with a drop shadow
-  (`shadow-and-reflection.md` P32).
+  (`shadow-and-reflection.md` P32). (The row says nothing until P31 is built.)
+- P31 [owner 2026-12-31, #888] Where motion blur silently draws sharp (a clip with a drop shadow,
+  on or under a matte, or cut by Text Behind Subject), the Motion Blur row says why. (Accepted
+  as recommended. Not yet built.)
 - P20 [agent, CU-111] Every clip inside a nest clip that is in a transition draws sharp for those
   frames too.
 - P21 [agent, CU-111] Show Ungraded and Show Selection keep the blur: they change the grade, not
@@ -125,11 +129,9 @@ With other features
   to the owner was the amount Auto Zoom sets (50 %). Best reading: it is there so a zoomed screen
   recording looks filmed, and the person who is not an editor never has to find the row. Is that
   right?
-- The sharp cases are silent. On a clip with a drop shadow, on or under a matte, or cut by Text
-  Behind Subject, the row accepts a value and nothing draws, with no note beside it (the P19
-  line; X1 says nothing is dropped silently). Auto Zoom turns the blur on by default, so a zoomed
-  recording with a shadow is sharp. Nobody asked the owner (`shadow-and-reflection.md` asks the
-  same of the shadow). Accepted, or should the row say why?
+- For #888's fix, not decided: the note's words, whether a clip in a transition gets one (P19
+  lists it; the answer does not), and whether an agent's `set_video` answer says the same. Auto
+  Zoom turns the blur on by default, so a zoomed recording with a shadow is sharp until then.
 - Every number here is an agent's or a spike's: 16 placements, the centred shutter, the quick
   picks, off by default. Only Auto Zoom's 50 % was put to the owner.
 - JOB-26 (the blur reads as motion, not as smear) and S3D-5 (a camera move with Motion Blur) are

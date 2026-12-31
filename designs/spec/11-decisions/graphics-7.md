@@ -11,7 +11,7 @@ entries moved here unchanged, and an "above" or "below" in one may now point int
 - **G-46 — The Graphic dialog's Export… writes a `.fjgraphic` package:
   a stored zip of a manifest, the module, and only the project fonts and
   assets the engine saw it use; never a bundled font** (owner,
-  2026-10-29; phase 2 of 2 of the graphic browser).
+  2026-10-29; phase 2 of 2 of the graphic browser; the owner asked for Export… at the far left and the file, and what a package holds was not put to them: an agent's default, left as such by the owner on 2026-12-31 (#879)).
   (a) **The door.** Export… sits at the sheet's far left, with From
   File… to its right. It is enabled when a graphic is chosen and
   compiles. It opens an `NSSavePanel` as a sheet on the browser, named
@@ -203,7 +203,7 @@ entries moved here unchanged, and an "above" or "below" in one may now point int
   pinned edge to edge and is unchanged.
 - **G-49 — A `framejob://graphic?src=<https URL>` link makes Frame Job
   fetch a `.fjgraphic` itself and hand it to G-47's ask-first import**
-  (#385; the owner, 2026-11-10: "begin all"). The link is input from the
+  (#385; the owner, 2026-11-10: "begin all"; the link's limits below were not put to the owner: agents' defaults, left as such by the owner on 2026-12-31, #879). The link is input from the
   open web, so every part of it is refused unless it is exactly what is
   listed here.
   (a) **The link.** `<scheme>://graphic?src=<URL, percent-encoded>`, the
@@ -298,7 +298,7 @@ entries moved here unchanged, and an "above" or "below" in one may now point int
   (#234, G-47 (a)).
   (k) **No product tool.** `import_graphic {path}` stays the agent's door
   (G-47 (i)): a tool that fetched a URL would hand an agent a request
-  forger. The tool counts and the parity check do not change.
+  forger. The tool counts and the parity check do not change. (Confirmed by the owner 2026-12-31, #879, as an exception to principle X3: "if the user is calling the MCP, their agent can make the request and pass the graphic to Frame Job.")
   (l) **Dev only** (`FRAMEJOB_DEV_TOOLS`): the dev tool `open_link {url?,
   wait?}`, which hands the product's receiver a `kAEGetURL` event it built
   and answers the outcome in place of the alert and of nothing else

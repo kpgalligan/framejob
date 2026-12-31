@@ -109,7 +109,7 @@ AP8 is built in two parts: AP8a draws a clip's gain envelope and edits it throug
 - **AU-80 — The volume line edits through ACTIONS, not keyframes (owner, 2026-10-30, the road
   map's "Asked at AP8", option (a)).** A point on the line is an action's end (`end.audio.volume`);
   a drag writes `set_audio {volume}` or that end; nothing is persisted that actions do not already
-  persist. Reason: it keeps spec §2's "Actions, not keyframes", which every phase since has built
+  persist (the owner chose actions over keyframes; what a drag writes was in no question put to them: an agent's default, left as such by the owner on 2026-12-31 (#879)). Reason: it keeps spec §2's "Actions, not keyframes", which every phase since has built
   on; it is app-only (no core, FFI, op, tool, format or `UserDefaults` change); and AP8b animates
   every other audio parameter as action ends through the same model. What it costs, accepted
   with it: each point is a span, one action band per point; a point joins the previous one by a
@@ -248,7 +248,7 @@ AP9, survey A10), recorded before its code.
 - **AU-90 — The model is a LINKED PAIR: Detach Audio's two clips name each other in
   `Clip.linked` (format 28), every placement edit keeps both in step in time, trimming the sound
   half's edge alone makes the J- or L-cut, and Attach Audio merges a pair back (owner,
-  2026-10-30, the road map's "Asked at AP9", answer (a)).** Each half stays an ordinary clip on
+  2026-10-30, the road map's "Asked at AP9", answer (a)).** (The question put to the owner was the linked pair or one clip with an overhanging sound; Attach Audio was not in it: an agent's default, left as such by the owner on 2026-12-31 (#879).) Each half stays an ordinary clip on
   its own track, so the pair fits spec §2's one kind of track; a sound lead on a track of its own
   cannot collide with "overlap is a transition"; and the plan, playback, export and the overlap
   rule are untouched. Option (b), one clip whose sound overhangs its picture, would have changed
@@ -277,8 +277,8 @@ AP9, survey A10), recorded before its code.
   alone and its picture stays silent (its link cleared): Detach Audio then Delete stays the one
   way the app drops a clip's sound. `ripple_delete` of either half removes both, since leaving
   half a pair behind a ripple would leave it out of sync with everything that moved. Locks win
-  over links everywhere: a partner on a locked track is not moved, cut, copied or deleted, and
-  stays linked.
+  over links everywhere: a partner on a locked track is not moved, cut or deleted, and
+  stays linked. (Corrected 2026-12-31, the owner, #879: this read "moved, cut, copied or deleted". Copy does bring a picture's sound from a locked track, as `audio/detach-and-attach` says and the app does, since a copy removes nothing from the locked track; the page's rule stands.)
 - **AU-92 — A split pairs its halves.** When both halves of a pair are cut at one time, the two
   second halves name each other and the originals keep their link. When only one is cut (the
   time falls outside the other, as in a J- or L-cut), the uncut partner stays linked to the half
@@ -343,7 +343,7 @@ has landed.
   (Playback's audio, AP7's meter feed, AP13's scrub, picture-to-audio sync), so it is a road-map
   candidate issue, not part of AP10.
 - **AU-101 — Stems are separate files (owner, 2026-10-30, answer 2 (a)).** One file per track, or
-  per chosen set of tracks, written by one export job. Reason: every NLE and DAW reads separate
+  per chosen set of tracks, written by one export job. Reason (the record's own, not the owner's words: left as such by the owner on 2026-12-31, #879): every NLE and DAW reads separate
   files, where many apps import only a multitrack movie's first audio track. Stems are part 2's.
 - **AU-102 — `tracks[].volume` and `tracks[].pan`, format 35.** `volume` is linear, 0…4 (+12.04 dB,
   `TRACK_VOLUME_MAX`), default 1, written only when not 1; `pan` is −1…1, default 0, written only
@@ -409,7 +409,7 @@ preview's statement) records its decisions from AU-150.
   decomposed (NFD), lowercased and recomposed (NFC) — Unicode-equivalent, ignoring case — so
   spellings APFS stores as one file name (a precomposed and a decomposed é; ǰ and J + combining
   caron) are one name (amended 2026-11-09, #394, the owner choosing the `unicode-normalization`
-  crate). Heard = has a plan audio track labelled with it and is not `silenced` (mute, solo)
+  crate; that matching names share one stem was not put to the owner: an agent's default, left as such by the owner on 2026-12-31 (#879)). Heard = has a plan audio track labelled with it and is not `silenced` (mute, solo)
   among the timeline's tracks; none heard is refused (`stems: no track is heard, so there is no
   stem to write`). Order: timeline order of each stem's first track. (c) A name is the trimmed
   track name, else `Track N` (N = index + 1, the header's label), `/` and `:` replaced by `-`; a

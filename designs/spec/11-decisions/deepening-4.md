@@ -97,7 +97,7 @@ may now point into a sibling file.
   Release write the typed length off the frame grid, as `set_audio` stores
   it (core/CLAUDE.md Times); dragging a fade handle on the timeline still
   snaps the length to whole frames, a deliberate gesture exception (owner,
-  2026-10-25).** The four rows each snapped the seconds typed to the
+  2026-10-25).** (The owner's words were of the Fades rows and the handle's drag; Ducking's Attack and Release keeping the typed length is an agent's default, left as such by the owner on 2026-12-31 (#879).) The four rows each snapped the seconds typed to the
   canvas's frame grid before the op was built (`AudioPane`'s two local
   `ticks`), so at 30 fps a 10 ms attack was written as 0 and a 0.26 s fade
   as 0.2667 s; the same `set_audio` from an agent is stored as sent,

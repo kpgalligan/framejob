@@ -5,7 +5,9 @@ Decision records: `designs/spec/11-decisions/grading.md` (GR-1, GR-6; GR-7 for t
 `grading-2.md` (GR-11, GR-12 and GR-13 as they amend GR-6), `grading-4.md` (GR-32, the same),
 `deepening-5.md` (#536), `deepening-7.md` (#740); `designs/adr/grading.md`, and the original it
 points at, `archive/grading.md` ("The owner's choices", and the records of GR4a and GR4b), for
-which choices were the owner's; `docs/manual-checks.md` GRD-3, GRD-7, GRD-9
+which choices were the owner's, and `archive/grading-owner-choices.md` (GR4's twelve choices as
+they were put to the owner on 2026-10-10); `docs/manual-checks.md` GRD-3, GRD-7, GRD-9; issues
+#879 (the owner's answers of 2026-12-31) and #886
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) grades a whole
@@ -25,16 +27,19 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 - P2 [owner 2026-10-09, archive/grading.md] An adjustment clip changes everything drawn behind it
   in its own container, on every track. Its strength is its opacity, which can be animated.
   (The road map's choice 7, accepted as recommended.)
-- P3 [agent, GR-6] "Behind" is every lower track and the canvas background, across the whole
-  frame, for as long as the clip lasts. A track in front is never touched, and where the picture
-  behind is transparent it stays transparent.
+- P3 [owner 2026-10-10, GR-6] "Behind" is every lower track and the canvas background, across the
+  whole frame, at each instant the clip lasts. A track in front is never graded. (GR4's choice 7,
+  accepted as recommended.)
+- P32 [agent, GR-6] Where the picture behind is transparent it stays transparent.
 - P4 [agent, GR-6] What it applies is the grade a picture clip has (Light, Color, Wheels, Curves
   with the hue curves, and a look; `grading.md`) and the four point filters (`filters.md` P23).
   With no grade and no point filter it changes nothing: the frame is the one drawn without it.
-- P5 [agent, GR-6] It has no file, no size and no media length, so it trims to any length. Split,
-  trim, move, ripple, insert time, close gap and duplicate work on it on the main timeline as on
-  any clip (copy and paste: `copy-paste-and-paste-attributes.md` P13); a split gives two
-  adjustment clips and divides the actions.
+- P5 [owner 2026-10-10, GR-6] Split, trim to any length, move, ripple, insert time, close gap and
+  duplicate work on it on the main timeline (copy and paste:
+  `copy-paste-and-paste-attributes.md` P13); a split gives two adjustment clips and divides the
+  actions. (GR4's choice 9, accepted as recommended.)
+- P33 [agent, GR-6] It has no file, no size and no media length, which is why it trims to any
+  length.
 
 *Insert ▸ Adjustment Clip*
 - P6 [owner 2026-10-10, GR-6] Insert ▸ Adjustment Clip adds one over the In–Out range when one is
@@ -42,10 +47,12 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
   choices, accepted as recommended.)
 - P7 [owner 2026-10-10, GR-6] It goes on the front track when that track is not a matte track and
   is free over the span, otherwise on a new front track named "Adjustment". (The same.)
-- P8 [agent, GR-6] It is one undo step, "Add Adjustment Clip". The new clip is selected and the
-  inspector shows Clip ▸ Color.
-- P9 [agent, GR-6] The item is the first in Insert, with no shortcut, no toolbar button and no
-  context-menu item. It is off while a nest is open, and on an empty timeline with no range.
+- P8 [owner 2026-10-10, GR-6] It is one undo step. The new clip is selected and the inspector
+  opens on Color. (GR4's choice 3, accepted as recommended.)
+- P34 [agent, GR-6] The step is named "Add Adjustment Clip".
+- P9 [owner 2026-10-10, GR-6] The item is the first in Insert, with no shortcut, no toolbar
+  button and no context-menu item. It is off while a nest is open, and on an empty timeline with
+  no range. (GR4's choices 1 and 2, accepted as recommended.)
 - P10 [agent, archive/grading.md] A range counts only when its end is after its start; otherwise
   the selection, then the whole timeline, decides the span.
 - P11 [inferred] When a new track is needed and the project already holds its 64 (`tracks.md`
@@ -70,10 +77,12 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
   `retime-range.md` P5. Motion presets: `motion-presets.md` P4.)
 
 *On the timeline and the canvas*
-- P19 [agent, GR-6] On the timeline it is a flat rose block (`timeline.md` P2) with a name strip
-  and the action lane, and no filmstrip or waveform. Unnamed, it reads "Adjustment".
-- P20 [agent, GR-6] Selected, it has no frame and no handles on the canvas, since it has no box,
-  and a click on the picture selects what is behind it.
+- P19 [owner 2026-10-10, GR-6] On the timeline it is a flat rose block (`timeline.md` P2) with a
+  name strip and the action lane, and no filmstrip or waveform. Unnamed, it reads "Adjustment".
+  (GR4's choice 4, accepted as recommended.)
+- P20 [owner 2026-10-10, GR-6] Selected, it has no frame and no handles on the canvas, since it
+  has no box, and a click on the picture selects what is behind it. (GR4's choice 5, accepted as
+  recommended.)
 
 *Strength over time*
 - P21 [inferred] A grade fades in or out through an action whose end holds another Strength
@@ -86,8 +95,10 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
   qualifier allow, at the clip's Strength (`qualifiers.md` P8).
 - P23 [owner 2026-10-10, archive/grading.md] On a matte track it is inert: it grades nothing and
   cuts nothing. (GR4's choice 8, accepted as recommended.)
-- P24 [agent, GR-6] There its settings are kept, and when every selected clip is an adjustment
-  clip on a matte track the Clip tab says "An adjustment clip on a matte track has no effect."
+- P24 [owner 2026-10-10, GR-6] There the Clip tab's note says "An adjustment clip on a matte track
+  has no effect." (GR4's choice 8, accepted as recommended.)
+- P35 [agent, GR-6] There its settings are kept, and the note shows when every selected clip is
+  an adjustment clip on a matte track.
 
 *What it cannot take*
 - P25 [owner 2026-10-09, archive/grading.md] It is refused inside a nest and as either half of a
@@ -104,8 +115,9 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 
 *An agent*
 - P27 [agent, GR-6] `add_adjustment_clip` takes a `track`, a start `at` and an optional
-  `duration`, and adds a clip at full strength with no grade. An absent `duration` is 5 s. Its
-  undo step is the menu's.
+  `duration`, and adds a clip at full strength with no grade. Its undo step is the menu's.
+- P36 [owner 2026-10-10, GR-6] For an agent an absent `duration` means 5 s. (GR4's choice 2,
+  accepted as recommended.)
 - P28 [owner asked 2026-12-22, #740] That 5 s default is snapped to the project's frame grid and
   holds at least one frame.
 - P29 [inferred] The tool does not work out a span or a track as the menu item does. It places
@@ -114,22 +126,31 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 - P30 [agent, GR-6] To an agent Strength is the clip's `opacity`, 0 to 1, set by `set_video` and
   animated by `set_action_end`. `set_video` also gives it the point filters, which the inspector
   cannot (`filters.md` P24).
+- P37 [owner 2026-12-31, #886] At an action's end a blur, sharpen or pixelate filter or a blend
+  mode on an adjustment clip is refused in a sentence. (An agent's case; accepted as
+  recommended. Not yet built: today's behaviour is the L2 line.)
 
 ## Accepted limits
-- L1 [agent, GR-6] Position, scale, rotation, shadow, reflection, spotlight, hidden regions and a
-  motion preset's movement are taken on an adjustment clip, from an agent or by Paste Attributes,
-  kept, and do nothing; no inspector section shows them. (The risk GR-6 accepts.)
+- L1 [owner 2026-10-10, GR-6] Position, scale, rotation, shadow, reflection, spotlight, hidden
+  regions and a motion preset's movement are kept on an adjustment clip and do nothing. (GR4's
+  choice 7, accepted as recommended; the same choice named crop, corner radius and chroma key,
+  which #536 since turned into refusals, the P26 line.)
+- L4 [agent, GR-6] They come from an agent or by Paste Attributes, and no inspector section shows
+  them. (The risk GR-6 accepts.)
 - L2 [agent, GR-6] At an action's end a blur, sharpen or pixelate filter or a blend mode is not
-  refused on an adjustment clip: it is stored, and dropped when the frame is drawn.
+  refused on an adjustment clip: it is stored, and dropped when the frame is drawn. (Until P37 is
+  built.)
 - L3 [agent, ADR grading] How an adjustment clip draws at a lowered Preview Quality, and "with
   the matte pool" (the ADR's words), is reasoned from the code and was not run.
 
 ## Not wanted
-- N1 [agent, GR-6] Refusing the placement settings on an adjustment clip: Paste Attributes from
-  any clip that had been moved would then fail.
-- N2 [agent, GR-6] An adjustment clip on a matte track as the matte's own grade (the road map's
-  first rule): a matte is one track, and two clips on one track share a moment only in a
-  transition, which is refused, so there was nothing for it to grade.
+- N1 [owner 2026-10-10, GR-6] Refusing the placement settings on an adjustment clip: Paste
+  Attributes from any clip that had been moved would then fail. (GR4's choice 7, accepted as
+  recommended.)
+- N2 [owner 2026-10-10, GR-6] An adjustment clip on a matte track as the matte's own grade (the
+  road map's first rule): a matte is one track, and two clips on one track share a moment only in
+  a transition, which is refused, so there was nothing for it to grade. (GR4's choice 8, accepted
+  as recommended.)
 - N3 [agent, GR-6] A transform or a shape of the adjustment clip's own, so that it grades only
   its box: not in it. A matte track does that (`grading.md` N3).
 - N4 [agent, GR-6] An adjustment clip inside a nest that grades only the nest: a nest is drawn as
@@ -143,17 +164,17 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 - The owner kept grading without running T2 (one adjustment clip over a whole video) or T6 (a
   power window); they are GRD-7 and GRD-9 in `docs/manual-checks.md`, beside GRD-3, and no record
   says a person has run any of the three. Every proof used synthetic shapes.
-- GR-6 says it holds "the owner's twelve choices of 2026-10-10, each as recommended" and does not
-  list them. The archived record names choice 8 (the P23 line) and says "The owner's choices are
-  GR-6's [b] items", which are the menu item, the inspector and the matte note. So the head of
-  each [b] item is tagged the owner's (the P6, P7, P13 and P14 lines) and its edges an agent's
-  (the P8, P9, P10, P15 and P24 lines). The rest of GR-6 is tagged an agent's except where the
-  road map's own choice 7 says it: the canvas background graded, the commands that work, the
-  timeline look, the tool and its 5 s. Which of those did the owner choose?
-- Principle X1 against the L1 and L2 lines: both take a setting and do nothing with it, without
-  a word. On 2026-11-07 the owner chose a refusal for a crop, a corner radius and a chroma key
-  (#536); nobody asked the same of the placement settings (N1 gives the reason they are taken)
-  or of a filter or blend mode at an action's end, where only a refusal fits X1.
+- GR4's twelve choices as they were put to the owner are now in the repository
+  (`archive/grading-owner-choices.md`, copied in on 2026-12-31 at the owner's word, #879), and
+  the lines whose content is one of them are tagged the owner's, dated as the list is: the P3,
+  P5, P6 to P9, P13, P14, P19, P20, P24, P36, L1, N1 and N2 lines. What stays an agent's is what
+  the list does not hold: the undo name, the range test, the header and its Reset, when the
+  matte note shows, the tool's arguments, and the P4, L2, N3 and N4 lines.
+- Principle X1 against the L1 line: it takes a setting and does nothing with it, without a word.
+  On 2026-11-07 the owner chose a refusal for a crop, a corner radius and a chroma key (#536),
+  and on 2026-12-31 for a filter or a blend mode at an action's end (P37). Nobody asked the same
+  of the placement settings (N1 gives the reason they are taken); #886 notes that the reason
+  goes once Paste Attributes can leave settings out and say so (#870).
 - Principle X3 and the P29 line: the menu item works out a span and a track and never uses a
   matte track; the tool does neither, and puts a clip on a matte track without saying it will do
   nothing. Should the tool take no `track` and no `at` and do what the menu does, or say so in

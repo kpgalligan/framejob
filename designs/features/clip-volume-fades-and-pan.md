@@ -7,7 +7,9 @@ Decision records: `designs/spec/11-decisions/audio.md` (AU-1, AU-3, AU-15, AU-34
 `chrome-inspector-keys.md` (CI-3 as AU-88 narrowed it, CI-9); spec §4.3d, §4.4, §5.2, §6e and
 §7.2; `designs/adr/audio.md`, `roadmap-01-m1-m3.md` (the pan law) and `roadmap-02-ten-phases.md`
 (the mono fold; mute and solo). A crossfade's records (R5-2, AU-115) are the Transitions brief's.
-The rest of the AU series belongs to the other audio entries.
+The rest of the AU series belongs to the other audio entries. Issue #871 holds the owner's answer
+of 2026-12-31 on the Sound tab's sections, and #879 the boundary decision that keeps
+`audio/crossfades` here.
 
 ## Intent
 Behaviour every editor has: how loud a clip plays, how its sound starts and ends, and where it
@@ -34,7 +36,14 @@ Sound on a clip (`audio/how-audio-works`, `audio/sound-tab`, `set_audio`):
 - P4 [inferred] With several clips selected, a change in the Sound tab goes to every selected
   clip that has sound, as one undo step. A section with a checkbox (Ducking, Compressor and the
   like) is written whole: every selected clip gets all of that section's values as the first
-  clip has them. (`editor-window.md` P9, P21 and P23 hold Reset and "mixed".)
+  clip has them. (`editor-window.md` P9, P21 and P23 hold Reset and "mixed". Until P29 is built.)
+- P29 [owner 2026-12-31, #871] Ticking a Sound section over several clips does not give each the
+  first clip's whole section: a change to one setting leaves the others alone. (Accepted as
+  recommended. Not yet built.)
+- P30 [agent, #871] Read from the code on 2026-12-31, not run: the tick itself writes the
+  section's starting values to every selected clip, so a clip that already had the section on
+  loses its settings; a change to one row writes the first clip's whole section, with that one
+  value changed, to every clip.
 
 Volume and Mute (`audio/volume`):
 - P5 [owner 2026-10-30, AU-1] 400 % is not a hard maximum for a clip's volume.
@@ -82,7 +91,7 @@ Fades (`audio/fades`):
   move and stays at the edge, the same length, through a trim. A fade in and a fade out that
   overlap multiply, and a fade longer than the clip is cut off at the clip's other edge.
 - P18 [inferred] A split leaves both halves both fade lengths, so the first half fades out and
-  the second fades in at the cut.
+  the second fades in at the cut. (Until `core-timeline-edits.md` P22 is built.)
 - P19 [owner 2026-10-25, #355] The Fades rows store the length as typed, off the frame grid, as
   `set_audio` stores it. Dragging a fade handle on the timeline snaps the length to whole
   frames, a deliberate exception for the gesture.
@@ -135,22 +144,20 @@ P4 and P7; a clip's own Mute is P7 here.
 - Intent: no record says what a clip's volume, fades and pan must feel like for the person
   MAP.md describes, who is not an editor. Is the volume line, with its points as actions, the
   way that person is meant to shape a level, or is it there for an editor and for an agent?
-- A split in a faded clip leaves a fade out and a fade in at the cut (the P18 line), on
-  `audio/fades` only. A motion preset and a text reveal are divided at a split so that the first
-  half does not leave and the second arrive again at the cut (spec §6b); nobody decided that a
-  fade should differ. Should the first half keep only the fade in and the second only the fade
-  out?
+- A split in a faded clip leaves a fade out and a fade in at the cut (the P18 line). On
+  2026-12-31 the owner decided the first piece keeps the fade in and the second the fade out
+  (`core-timeline-edits.md` P22, #887).
 - One fade has three upper limits and no record chose any: 10 s in the Fades rows, the clip's
   length on a handle, none through `set_audio` (the P3 and P20 lines).
-- With several clips selected, a checkbox section writes the first clip's whole section to every
-  clip (the P4 line). The owner decided on 2026-12-30 for the Speed section that a change to one
-  setting leaves the others alone on every clip (#871). Does the same rule hold for the Sound
-  tab's sections?
+- For #871's fix, not decided: how a section shows "mixed" when the selected clips differ, and
+  whether the P4 and P30 lines' whole-section writes go for the value rows as well as the tick
+  (the answer names the tick).
 - A nest clip's Pan and Channels, and the rest of `nests.md` L6, are accepted by the inspector
-  and by `set_audio` and do nothing. The owner decided on 2026-12-30 that picture controls that
-  do nothing on a nest are refused (#877). Does that reach the sound controls?
+  and by `set_audio` and do nothing until `clip-sound-tools.md` P57 is built (the owner's answer
+  of 2026-12-31 on #877: refused too).
 - `audio/crossfades` is this entry's page, while the crossfade is a transition's setting, set by
-  Transitions' tool and held by `transitions.md`. Should it move?
+  Transitions' tool and held by `transitions.md`. It stays here: the owner's boundary decision
+  of 2026-12-31 (#879).
 - Page-only statements on `audio/how-audio-works` with no decision found: no library of stock
   music or sound effects, and no separate mixer window. Its "doesn't load third-party Audio Unit
   or VST plug-ins" is AU-2 as CJ-1 amended it: current design, no longer a non-goal.

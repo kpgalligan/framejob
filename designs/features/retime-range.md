@@ -5,7 +5,7 @@ Decision records: `designs/spec/11-decisions/creator-jobs-4.md` (CU-90), `deepen
 its part (h)), `deepening-7.md` (#746 (c), #832 (d)), `audio-3.md` (AU-91, AU-94),
 `speed-ramps-2.md` (SR-19), `deepening-2.md` (#190 and #212, the ×12 question), `graphics.md`
 (G-9); spec §6a, §6b, §9; `designs/creator-jobs.md` (the road map, still open: CU9a's plan and
-record, SW7a's draft; no ADR yet)
+record, SW7a's draft; no ADR yet); issue #871 (the owner's answer of 2026-12-31)
 
 ## Intent
 A person, or an agent driving Frame Job, speeds up or slows down one stretch of the whole
@@ -60,6 +60,10 @@ The sheet
 - P14 [agent, CU-90] Preserve pitch opens on the Keep pitch setting of the first video or audio
   clip on an unlocked track that overlaps the range, or on when there is none. Apply writes the
   box's state to every video or audio clip in the range, whether or not the box was touched.
+  (Until P30 is built.)
+- P30 [owner 2026-12-31, #871] Retime Range's sheet does not write its pitch box to every clip
+  untouched: a change to one setting leaves the others alone. (Accepted as recommended. Not yet
+  built.)
 - P15 [owner asked 2026-12-22, #746] A rate typed outside the field's range is pulled to the
   nearest end of it when the field is left, so the sheet shows the number Apply will use.
 - P16 [owner asked 2026-12-28, #832] When, while the sheet is up, another nest is open, the range
@@ -124,10 +128,9 @@ What stops it
 - Intent: no record says who Retime Range is for beyond the page's one sentence, or how it must
   feel. Best reading: someone hurrying a dull stretch of a screen recording who must never have to
   retime each track by hand or see the camera and the microphone fall out of step. Is that right?
-- Preserve pitch is written to every clip in the range even when nobody touched the box (the P14
-  line), so clips with different settings are all set to the first clip's. The owner decided the
-  opposite for the Speed sheet and section in #871 ("a change to one setting leaves the others
-  alone on every clip"), and #871 does not name this sheet. Should it follow the same rule?
+- For #871's fix, not decided: what the Preserve pitch box shows when the clips in the range
+  differ ("mixed", as the Speed sheet is to show), and what an agent's `retime_range` does when
+  `keep_pitch` is left out (the P20 line).
 - Rate opens at ×2 every time (the P13 line); the last rate used is not remembered, where Speed Up
   Typing remembers its own. Nobody was asked.
 - An out-of-range rate is refused here and repaired by `set_speed`; `clip-speed.md`'s Open holds
@@ -141,5 +144,5 @@ What stops it
   draft, and the owner's yes was to link groups, not to this rule.
 - CU9a's review left one nit: a cut at In that was itself refused would be skipped without a word.
   No cut can be refused there today; a fix that lets Split refuse (#866) should check it.
-- `docs/manual-checks.md` has no row for Retime Range, so no record says a person has heard or
-  watched a retimed range.
+- No record says a person has heard or watched a retimed range. `docs/manual-checks.md` has the
+  rows since 2026-12-31 (JOB-70 to JOB-72), with no run recorded.

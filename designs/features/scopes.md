@@ -4,7 +4,8 @@ Covers: Scopes
 Decision records: `designs/spec/11-decisions/grading.md` (GR-1, GR-5), `grading-2.md` (GR-10, and
 the file's opening paragraph for the tier-2 choices), `grading-4.md` (GR-24's T4-1 item, GR-26,
 GR-29, GR-31), `hdr.md` (HD-1, HD-8), `hdr-2.md` (HD-15), `hdr-3.md` (HD-18 (d)), `audio-3.md`
-(AU-75); `designs/adr/grading.md`, `grading-2.md`, `grading-4.md`, `hdr.md`; issue #834
+(AU-75); `designs/adr/grading.md`, `grading-2.md`, `grading-4.md`, `hdr.md`; issues #834, #851
+and #879 (the owner's answers of 2026-12-31)
 
 ## Intent
 A person grading a picture measures it instead of trusting their eyes or their display: where it
@@ -126,6 +127,9 @@ person is expected to read a vectorscope, and how the panel must feel, is in no 
   white at 75, clip at 100) and the Vectorscope's `matrix: "Rec. 2020"`. A frame asked for as the
   SDR version, or as a JPEG, gets an SDR project's scopes with nothing added. No scope ever reads
   an HDR10 (PQ) signal.
+- P32 [owner 2026-12-31, #851] The Scopes, the Loudness Meter and the inspector, all showing, are
+  added to the 1280 × 720 check (X15) as a look, with no number promised. (Accepted as
+  recommended. Not yet done.)
 
 ## Accepted limits
 - L1 [agent, GR-5] While the preview plays, a scope may run ahead of the frame on screen by the
@@ -139,6 +143,9 @@ person is expected to read a vectorscope, and how the panel must feel, is in no 
   would take a second composite, and the HDR picture is one toggle away.
 - L5 [agent, GR-24] Every figure and drawing here was judged on synthetic fixtures; no real
   footage has been read on the scopes.
+- L6 [owner 2026-12-31, #834] The bound in P11 is one Mac's. The scopes are measured again on the
+  M6 Mac and a figure is recorded for each Mac; it is not speed work. (Accepted as recommended.
+  Not yet done: on the M6 the Histogram took 1.67 ms.)
 
 ## Not wanted
 - N1 [owner 2026-10-14, GR-29] 1,024-level scopes. A road map that would build them asks the
@@ -158,17 +165,16 @@ person is expected to read a vectorscope, and how the panel must feel, is in no 
   to read a vectorscope at all?
 - The HDR scale (HLG signal with cd/m² labels, the 75 % reference line, the BT.2020 vectorscope;
   the lines P27 and P28) was choice 9 of the HDR brief, "taken as recommended, stated to the
-  owner before the questions" on 2026-10-19, never asked. It was not among the questions of
-  2026-12-30 either: #862 neither confirms it nor leaves it as a default. Does the owner confirm
-  it?
+  owner before the questions" on 2026-10-19, never asked. The owner left it as an agent's default
+  on 2026-12-31 (#879), with the Vectorscope zoom's details (the lines P22 to P25, GR-31) and the
+  reasons recorded for closing 1,024-level scopes (N4, GR-29).
 - GR-5 credits its entry to the owner's "All as recommended" to eleven choices, and G2-1's record
   to choices 1–10, without listing them. This brief tags as the owner's only what a record lists:
   the waveform itself, the stacked slots, the short-pane rule, the zoom and the 1,024-level
   verdict. The 248 pt column, the 0.5 % mark, the readouts' words and the targets are `agent`.
-- #834: on an M6 Mac the histogram takes 1.67 ms against the 1.1 ms bound of the P11 line, and
-  three more rows of the scopes' proof are red (T2, T3, S14). Nobody has decided whether the
-  bound is measured again for that Mac, the counting is changed to meet it, or the rows are
-  pinned to the Mac they were measured on.
+- #834: three more rows of the scopes' proof are red on the M6 Mac (T2, T3, S14). They are
+  measured again with the Histogram's (the L6 line); how the proof holds a figure for each Mac
+  is for that work.
 - Things the pages say and no record holds (the lines P6 and P19): the item is always available;
   the slots' 200, 224 and 140 pt sizes; a zoom cell works on the first click even in an inactive
   window; the histogram's one shared log scale. And things the pages say Frame Job does not
@@ -176,8 +182,9 @@ person is expected to read a vectorscope, and how the panel must feel, is in no 
   view (`color/waveform-and-parade`). Not wanted, deferred, or only not built?
 - `color/scopes` leaves out the limit in L1 (it says the scopes jump to the newest frame when
   they fall behind) and what the scopes read with Show Ungraded and Show SDR Version both on.
-- No record says how small the picture may get in a 1280 × 720 pt window (X15) with the Scopes
-  panel, the Loudness Meter and the inspector all showing.
+- How small the picture may get in a 1280 × 720 pt window (X15) with the Scopes panel, the
+  Loudness Meter and the inspector all showing has no number: the P32 line adds them to the
+  check as a look.
 - GRD-2, GRD-11 and HDR-6 in `docs/manual-checks.md` (the scopes on real footage, a solid-colour
   slide playing with the vectorscope shown, the HDR scale on real HDR footage) have no recorded
   run.

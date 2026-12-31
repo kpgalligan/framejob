@@ -28,7 +28,7 @@ and §5.
   only as the source for what `iterations` means.
 - **P-3 — Budgets are dollars per calendar month per service** ($25 Anthropic, $5 AssemblyAI).
   They are enforced by the proofs before each request, at the worst case. Tokens are recorded for
-  diagnosis and are never the budget. The budgets are the owner's numbers, committed; an agent
+  diagnosis and are never the budget. The budgets are the owner's numbers, committed (confirmed by the owner 2026-12-31, #879, as $25 and $5 a month, with the rule that no price is kept by hand where a reliable online source exists, P-1); an agent
   never raises them.
   **Amended by P-9** (#594): the Anthropic budget is $40.
 - **P-4 — Spend shown in the app is Frame Job's own**, from its ledger, and says so. The Anthropic

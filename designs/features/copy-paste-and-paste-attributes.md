@@ -7,7 +7,8 @@ GR-8), `grading-2.md` (GR-13), `grading-3.md` (GR-16), `deepening.md` (D4-4, D7-
 `audio-4.md` (AU-111), `speed-ramps-2.md` (SR-19 (f), (g)), `word-captions.md` (W-6),
 `creator-jobs-8b.md` (CO-92), `creator-jobs-2.md` (CU-39), `mattes.md` (MT-1), `rename.md` (NM-5).
 ADRs `roadmap-01-m1-m3` (the clipboard), `roadmap-02-ten-phases` (P2, `paste_attributes`),
-`roadmap-07-deepening`. Issue #870.
+`roadmap-07-deepening`. Issue #870 (the owner's answers of 2026-12-30 and 2026-12-31); issues
+#877, #880 and #879 (the owner's answers of 2026-12-31).
 
 ## Intent
 A person, or an agent driving Frame Job, carries clips from one place to another, later in the
@@ -136,6 +137,18 @@ P35 to P40).
 - P32 [agent, spec §6b] `skip_missing`, only with `groups` and off by default, drops a named group
   the copied clip lacks and skips, for that group, a clip that lacks it or cannot take it. When
   nothing changed it answers as no change.
+- P33 [owner 2026-12-31, #880] Cut refuses a clip on a locked track and says why, as Delete does,
+  and a clip pasted onto a locked track is refused. Paste Attributes onto a clip on a locked
+  track stays allowed: it changes how the clip looks or sounds without moving it. (X14;
+  `tracks.md` P24 to P26. Not yet built.)
+- P34 [owner 2026-12-31, #870] Paste Attributes says, in one sentence, everything it left out:
+  the target's own crop, corner radius and chroma key kept where the copied ones cannot apply
+  (P25, P26), as well as the Qualifier (P28). (Accepted as recommended. Not yet built.)
+- P35 [owner 2026-12-31, #877] Paste Attributes onto a nest clip tells the person what was left
+  out. (Accepted as recommended. Not yet built: `nests.md` P47.)
+- P36 [owner 2026-12-31, #879] Copy brings a picture's sound even when the sound is on a locked
+  track: a copy removes nothing from the locked track. (The page's rule stands, and the record,
+  AU-91, is corrected. Accepted as recommended.)
 
 ## Accepted limits
 - L1 [agent, AU-111] Duck by Speech travels as a setting, without the speech. On a clip whose file
@@ -161,16 +174,12 @@ P35 to P40).
   (P23), which the page warns about; a person cannot choose the groups while an agent can
   (P31); only the earliest copied clip counts (P21); a paste with no room makes a new front
   track (P8).
-- Locked tracks. Cut removes a selected clip on a locked track because Delete does
-  (`timeline/hide-and-lock-tracks`), which X14 forbids; it follows whatever Core timeline edits
-  settles for Delete, as #866 settled Split. Read from the code and not run: Paste lands a clip
-  on a locked track when its copied depth falls on one, while Insert and `copy_pieces` refuse a
-  locked track. No page or record speaks of it. Should Paste refuse, or land on a new front
-  track?
-- Telling the person. #870 has the person told when the Qualifier is left out (P28). The crop,
-  corner radius and chroma key that P25 and P26 leave on the target are left without a word
-  (the page says so), and after #877 a nest clip's filters, colour, shadow, reflection,
-  spotlight and hidden regions would be left the same way. Is the person told there too?
+- Locked tracks: answered on 2026-12-31 (P33). Read from the code and not run: today Cut removes
+  a selected clip on a locked track, and Paste lands a clip on a locked track when its copied
+  depth falls on one. N2 (a paste always lands, on a new front track when the playhead is busy)
+  is not changed by the answer: a locked track in the way is refused, not routed around.
+- Telling the person: answered on 2026-12-31 (P34, P35). The sentence's words, and where it
+  shows, are left to #870's and #877's fixes.
 - A graphic clip pasted into a project without its graphic shows the error card (P19). No record
   says whether a paste should bring the graphic's files as it brings media and LUTs.
 - `editing/paste-attributes` lists, under "When a paste stops", a crop "that would leave nothing"

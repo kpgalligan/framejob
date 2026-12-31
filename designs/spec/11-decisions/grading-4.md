@@ -106,7 +106,7 @@ nothing of Concat is opened, at design time or build time.
   secondary.
   **Amended by CJ-1** (2026-11-01): no longer excluded by §1; not built. This was the owner's
   verdict, so a road map that would build it asks the owner first.
-- **GR-29 — 1,024-level scopes are not wanted: #273 closed.** Choice 10a. About 2.5 levels per
+- **GR-29 — 1,024-level scopes are not wanted: #273 closed.** Choice 10a (the closing is the owner's; the reasons that follow were not asked separately: an agent's default, left as such by the owner on 2026-12-31 (#879)). About 2.5 levels per
   drawn pixel, the 16-bit-float compositor never quantizes a grade, and `render_frame`'s PNG is
   already 16-bit for a deep source (PR-4).
   **Amended by CJ-1** (2026-11-01): no longer excluded by §1; not built. This was the owner's
@@ -135,17 +135,17 @@ nothing of Concat is opened, at design time or build time.
     accessibility id is `scopes.<slot>.zoom`. No menu item and no key.
   - **What it belongs to.** The zoom is per slot and per window, with no `UserDefaults` key, ×1 for
     a new window (GR-10's rules for the slot picks); it is kept across hiding and showing the
-    panel and across picking another scope and back (owner choice 1, as recommended). Two
+    panel and across picking another scope and back (choice 1, taken as recommended with no answer from the owner: an agent's default, left as such by the owner on 2026-12-31 (#879)). Two
     vectorscope slots at different zooms cost two passes in one command buffer, at one zoom one.
     A zoom change clears the slot's body until the next reading and asks for a frame, as a pick
     does. No zoom in the Preview Window, an export or another scope.
   - **The mirror.** `render_frame {vectorscope_zoom}` takes 1, 2 or 4 (an integer, default 1),
     refused before the render as `vectorscope_zoom must be 1, 2 or 4 (got 3).`, and as
-    `vectorscope_zoom needs vectorscope: true.` when given without `vectorscope: true` (owner
-    choice 2, as recommended: refused by name rather than ignored or implying the scope). The
+    `vectorscope_zoom needs vectorscope: true.` when given without `vectorscope: true` (choice 2,
+    taken as recommended with no answer from the owner, an agent's default left as such on 2026-12-31, #879: refused by name rather than ignored or implying the scope). The
     vectorscope JSON gains `zoom` and `off_plot` at every zoom, and `targets` holds each target's
-    `[cb, cr]` at the trace's zoom, JSON `null` for one off the plot (owner choice 3, as
-    recommended). At ×1 the sentence is GR-10's, byte for byte; zoomed it is `Vectorscope at ×4
+    `[cb, cr]` at the trace's zoom, JSON `null` for one off the plot (choice 3, taken as
+    recommended with no answer from the owner, an agent's default left as such on 2026-12-31, #879). At ×1 the sentence is GR-10's, byte for byte; zoomed it is `Vectorscope at ×4
     (Rec. 709 Cb and Cr of the encoded values): N % of pixels are neutral and M % lie off the
     plot; its 256 × 256 counts are in <path>.vectorscope.json.`, one decimal each.
   - **Not:** no format, op, FFI or tool-count change.

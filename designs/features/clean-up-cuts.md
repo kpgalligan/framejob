@@ -6,7 +6,8 @@ by the overlap rule on what it would store"); spec §11 `deepening-5.md` (#427, 
 (f)), `cut-by-transcript.md` (TR-4, TR-12; TR-10 for the sheets' step names), `creator-jobs.md`
 (CJ-9) and `creator-jobs-7b.md` (CJ-60), `creator-jobs-4.md` (TX-31), `audio-3.md` (AU-91),
 `deepening.md` (D2-1), `foundations.md` ("Ripple is timeline-wide", an unnumbered bullet); the
-ADRs `roadmap-02-ten-phases.md`, phase 3 (rm2 ADR) and `cut-by-transcript.md`; issue #449.
+ADRs `roadmap-02-ten-phases.md`, phase 3 (rm2 ADR) and `cut-by-transcript.md`; issue #449; issue
+#901 (the owner's answer of 2026-12-31).
 
 ## Intent
 One cut, shared by every command that takes many stretches out of a timeline at once: Remove
@@ -83,6 +84,9 @@ owner's words on this cut beyond the refusal in P7; see Open.
 - P20 [inferred] With a nest open the cut is made on the nest's own timeline (X14); an agent
   names the nest with `scope` or opens it with `set_scope`, and its ranges are then in the nest's
   own time.
+- P21 [owner 2026-12-31, #901] The sheet names the locked tracks that will be left behind.
+  (Accepted as recommended. Not yet built: Remove Silences' sheet says nothing of locks, and
+  Remove Filler Words' counts only locked clips that play speech.)
 
 ## Accepted limits
 - L1 [measured, CJ-60] The cut is slow on a very large project: 100 ranges over 4,096 clips on
@@ -105,9 +109,10 @@ owner's words on this cut beyond the refusal in P7; see Open.
   the merge of touching ranges, markers staying put, the undo names, and all of what a sheet shows
   (P16 to P19), for which no decision record was found at all.
 - A cut closes every unlocked track, so a locked music bed or caption track falls out of step
-  (P6), and nothing can hold a clean-up cut to some tracks (a lift can be: `lift_range`'s
-  `tracks`). `editing/delete-clips` says there are no sync locks. Is all-or-locked what the owner
-  wants for someone who is not an editor?
+  (P6); the sheet is to name those tracks (P21). Nothing can hold a clean-up cut to some tracks
+  (a lift can be: `lift_range`'s `tracks`), and `editing/delete-clips` says there are no sync
+  locks. Whether all-or-locked is what the owner wants for someone who is not an editor was not
+  asked.
 - What a person sees when a sheet's Remove would pass 4,096 clips (P14) is on no page and in no
   record; only the tool's error is documented.
 - The page says a cut an agent makes is "under the same rules" as Remove. The cut's rules are the

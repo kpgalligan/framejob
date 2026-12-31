@@ -6,7 +6,8 @@ Decision records: `designs/spec/11-decisions/audio.md` (AU-2), `audio-3.md` (AU-
 (#531, #395); spec §4.4 (the header's switches, the mix panel, a track's own menu), §5.2 (a
 track's `solo`, `volume`, `pan`, `compressor` and `limiter`), §6c (`set_track`), §7.2 (mute and
 solo in the mix) and §7.8 (stems); the ADRs `audio` (AP10, AP10b, AP10c and spike S3) and
-`roadmap-02-ten-phases` (solo). Mute has no §11 entry: the spec sections are its record.
+`roadmap-02-ten-phases` (solo). Mute has no §11 entry: the spec sections are its record. Issues
+#423, #839, #891 and #879 (the owner's answers of 2026-12-31).
 
 ## Intent
 A person works on the mix a whole track at a time: hears one part by itself (mute and solo),
@@ -167,6 +168,10 @@ An agent:
   stems ("… has no stems; stems applies to audio_m4a, audio_wav and audio_aiff") and no track
   heard are each an error that writes nothing. `export_status` lists each stem's name, tracks and
   path when the job is done.
+- P44 [owner 2026-12-31, #891] The Export sheet names the tracks that will not be heard when a
+  Solo is left on. (Accepted as recommended. Not yet built: only `audio/mute-and-solo` warns.)
+- P45 [owner 2026-12-31, #891] The Export sheet lists the files a stems export would replace.
+  (Accepted as recommended. Not yet built: P36.)
 
 ## Accepted limits
 - L1 [owner 2026-10-30, AU-100] In the preview a track's compressor and limiter stay approximate,
@@ -187,22 +192,25 @@ An agent:
 - N2 [agent, AU-150] A compressor or limiter on a nest's own tracks: the nest's mix already plays
   through the track that holds it, and one written there by hand is ignored where it plays.
 
+## Deferred
+- D1 [owner 2026-12-31, #423] Surround sound and re-recording tools: deferred, wanted later.
+  "Defer as long as we have the issues. I do want to get back to these as later features." It
+  waits on the owner taking it up; the issue stays open.
+
 ## Open
 - Intent: no record says who a track's mixer controls are for in a tool for "someone who
   publishes video, is not an editor". Best reading: they are there for the person who wants them
   and for an agent, kept out of the way in one small panel, with Enhance Voice and Normalize
   doing the everyday work. Is that right, and should anything here be simpler or more automatic?
-- A solo left on silences the rest of an export, and a stem export leaves the silenced tracks
-  out. `audio/mute-and-solo` only cautions the reader to check the header switches; the Export
-  sheet says nothing. Should an export say that a solo (or a mute) is silencing tracks?
-- A stem replaces an existing file of its name without asking (the P36 line), where the save
-  panel asks about the mix. AU-108 (d) recorded it with no answer from the owner on file. Does
-  the owner accept it, or should the sheet ask or list the files first?
+- For #891's fix, not decided: whether a muted track is named beside one a Solo silences, where
+  the two notes sit, and whether listing the files a stems export would replace (P45) also asks
+  before replacing them (today P36 replaces without asking).
 - A track has no EQ (`audio/track-dynamics`). AU-2 put EQ and track processing in scope and
   AU-100 speaks of "later a track EQ", but no record builds, defers or drops one. Is it wanted?
 - Who chose #394's behaviour: AU-108 records "the owner choosing the `unicode-normalization`
   crate" on 2026-11-09, which is how the names are compared; that matching names share one stem
-  (the P34 line) is tagged as the record's own, not the owner's.
+  (the P34 line) is tagged as the record's own, not the owner's; the owner left it, and N1's
+  reason, as agents' defaults on 2026-12-31 (#879).
 - The lines tagged inferred rest on a page alone: the faded waveforms and unlit speakers under a
   solo, the undo names "Mute Track" and "Solo Track", one panel per timeline and what closes it,
   a typed number going to the nearest end, unticking throwing a compressor's settings away, and
@@ -219,4 +227,5 @@ An agent:
   compressor and limiter by ear) are the only test of how any of this sounds; SE-36 and SE-40 are
   marked provisional, and no record says a person has run them.
 - `track_menu_probe.py` and `matte_chrome_probe.py` still expect a track menu with no Mix… item
-  (#839): the instruments are out of date, not the menu.
+  (#839): the instruments are out of date, not the menu. The owner confirmed the order Solo,
+  Mix…, Matte on 2026-12-31 (`matte-tracks.md` P49).

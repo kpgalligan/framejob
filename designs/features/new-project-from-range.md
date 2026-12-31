@@ -6,7 +6,8 @@ CJ-52 and the owner's answer above them), `creator-jobs-3.md` (CO-4, which amend
 `creator-jobs-8b.md` (CO-92), `creator-jobs-13.md` (#459), `deepening-6.md` (#743 (e), (f)),
 `deepening.md` (#40), `assistant.md` (AI-7 as CJ-52 amends it, AI-21); spec §5.6 (a derived
 package), §7.9e, §9.
-No ADR: road map "creator-jobs" (`designs/creator-jobs.md`, CJ5a and CJ5b) is still open.
+No ADR: road map "creator-jobs" (`designs/creator-jobs.md`, CJ5a and CJ5b) is still open. Issue
+#893 holds the owner's answer of 2026-12-31 on the sentences a person reads.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, "Who Frame Job is for", the owner,
@@ -115,6 +116,9 @@ recorded; see Open.
   without it unasked (`assistant.md` P30 holds what the question says).
 - P36 [inferred] The new project opens in front, so a later call that names no project reaches it
   (`mcp/tools-projects`).
+- P37 [owner 2026-12-31, #893] A person's sentence names the clip and gives the time as the
+  timeline shows it. (Accepted as recommended. Not yet built: today the sentences give clip
+  numbers and times in ticks.)
 
 ## Accepted limits
 - L1 [agent, CJ-51] Frame Job waits while the caches are brought. They are clones where the disk
@@ -128,19 +132,20 @@ recorded; see Open.
 - Intent: no record says what job the owner wants this for, or whether it should do more than cut.
   Best reading, from the page: lifting a short out of a long edit, then running Make Vertical
   Version in it. Is that the job, and is two commands for a vertical short what is wanted?
-- Locked tracks: X14 says an edit never cuts anything on a locked track, and #866 (the owner,
-  2026-12-30) has Split refuse there. This command cuts a locked track's clips in the new project
-  (the line on locked tracks, CJ-50 (c)) because the source is not edited. The owner was not asked.
+- Locked tracks: X14 says an edit never cuts anything on a locked track. This command cuts a
+  locked track's clips in the new project (the line on locked tracks, CJ-50 (c)) because the
+  source is not edited. The recommendation the owner accepted on 2026-12-31 for the lock (#880)
+  noted that this should stay; it was not a line of the answer.
 - The menu item's title ends in "…" although the command asks nothing; the page says "There's no
   sheet to fill in". No record gives a reason for the ellipsis.
-- The sentences a person reads at the inspector's foot give clip ids and times in ticks ("Nothing
-  plays between 1200000 and 2400000 ticks."), and the page explains ticks beside them. Is that
-  right for someone who is not an editor, or should a person's refusal give timecode?
+- For #893's fix, not decided: what an agent is answered (ids and ticks are what its tools
+  take), and how a clip with no name is named.
 - Page against record: with In and Out on the same frame the page says only that the command
   beeps. By CJ-52 (a) every refusal or error also shows its sentence, which here would be the
   `keep_range` sentence of the `to`-not-after-`from` line, naming an op a person never meets. Not
   checked in the app, and the page's table of messages does not list it.
-- `mcp/tools-projects` says "What's kept follows the sheet"; there is no sheet.
+- `mcp/tools-projects` says "What's kept follows the sheet"; there is no sheet. One answer fits
+  (the sentence goes): #902 holds the fix.
 - Only the tool can save the new project somewhere first or take times with no In–Out range. X3
   calls that a gap in the UI; a person saves with File ▸ Save afterwards. Is more wanted?
 - The export comparison left out 0.1 s at each end, and its fixture kept ducking, levellers and
@@ -149,6 +154,7 @@ recorded; see Open.
 - CJ-51 (b) says "SW-44 later adds every per-source cache key"; no SW-44 is in the decisions
   index, so whether every sound track's caches come along is unrecorded.
 - The carry's time on a real two-camera, two-microphone project (sample S-PC1) is owed; the 11 ms
-  is a small fixture's. No row of `docs/manual-checks.md` covers the command.
+  is a small fixture's. `docs/manual-checks.md` covers the command since 2026-12-31 (JOB-3 to
+  JOB-5), with no run recorded.
 - #695 (the title bar says "· edited — Edited") was seen on a project this command opened; it is
   every edited window's, and `projects.md` holds it.

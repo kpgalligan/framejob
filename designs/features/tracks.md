@@ -7,7 +7,8 @@ Decision records: spec §2 (one kind of track), §4.4 (the header, a track's own
 recorded; spec §11 `deepening-4.md` (#465), `deepening-7.md` (#832), `deepening-8.md` (#751,
 #780) and `audio-3.md` (AU-91, AU-96); the ADR `roadmap-02-ten-phases.md` (rm2 ADR: locks, the
 current track); `designs/design_handoff_chrome/README.md` (the S / M / L heights). Issue #717
-holds the owner's answer of 2026-12-30 on the header's switches. §11's `foundations.md` has one
+holds the owner's answer of 2026-12-30 on the header's switches; issue #880 the owner's answer of
+2026-12-31 on what a lock stops (with #866 for a mixed selection). §11's `foundations.md` has one
 sentence on locks (a ripple runs across unlocked tracks) and `chrome-inspector-keys.md` none on
 tracks.
 
@@ -72,8 +73,8 @@ Mute, Solo and Mix… are held by "Track mixing and stems" and Matte by "Matte t
   where a clip sits, not what it looks like: the inspector still changes it, and a locked track
   can itself be renamed, hidden and reordered.
 - P18 [agent, rm2 ADR] Insert onto a locked track and Close Gap on one are refused, saying why;
-  Overwrite onto a locked track is not, "because a lock only governs what may shift". (Its
-  reading against X14 is under Open.)
+  Overwrite onto a locked track is not, "because a lock only governs what may shift". (Until P24
+  is built: the owner's answer of 2026-12-31 has Overwrite refuse too.)
 - P19 [agent, AU-91] Locks win over links: a clip on a locked track is not moved, cut or deleted
   along with its linked partner on an unlocked track.
 - P20 [agent, spec §4.4] Track size is S, M or L, from the timeline bar or View ▸ Timeline Track
@@ -89,6 +90,19 @@ Mute, Solo and Mix… are held by "Track mixing and stems" and Matte by "Matte t
   is an error. The five track tools take `scope` and work on a nest's own tracks.
 - P23 [owner 2026-12-30, #717] The track header's switches are accessibility elements, so
   VoiceOver reaches them. (Accepted as recommended; not yet built.)
+- P24 [owner 2026-12-31, #880] The lock rule (X14) wins for each of these, and each refuses and
+  says why: Delete, Ripple Delete and Cut removing a locked clip; the trim keys and the In and
+  Out fields trimming it; the nudge keys and a drag begun on an unlocked clip moving it;
+  Overwrite clearing the span it needs on a locked track; Remove Track removing a locked track
+  with its clips. ("Your recommendation. Lock prevents changes." Not yet built:
+  `timeline/hide-and-lock-tracks` lists each as getting past a lock.)
+- P25 [owner 2026-12-31, #880] Putting something onto a locked track (a dropped or pasted clip,
+  detached sound landing there, imported captions) is refused too, as Insert already is.
+  (Accepted as recommended. Not yet built.)
+- P26 [owner 2026-12-31, #880] Changing how a locked clip looks or sounds without moving it (the
+  inspector, Paste Attributes) stays allowed. ("Yes to the one lock exception".)
+- P27 [owner 2026-12-31, #866] A selection that mixes locked and unlocked clips is refused whole,
+  naming the locked clip, for every edit a lock stops. (Accepted as recommended. Not yet built.)
 
 ## Not wanted
 - N1 [agent, spec §2] Separate video and audio track types: one kind of track is one of the six
@@ -98,16 +112,13 @@ Mute, Solo and Mix… are held by "Track mixing and stems" and Matte by "Matte t
 - Intent: no record holds the owner's words on tracks. Best reading: someone who is not an editor
   should never have to learn track types or routing, only "higher is in front", and should be
   able to lock a finished layer and stop worrying about it. Is that right?
-- The lock, and the largest question here: X14 says an edit never moves, cuts or removes anything on
-  a locked track. `timeline/hide-and-lock-tracks` ("What a lock doesn't stop") says that once a
-  locked clip is selected, or named by an agent, Delete and Ripple Delete remove it, W and E trim
-  it, the nudge keys and a drag of a mixed selection move it; that Overwrite clears the span it
-  needs on a locked track (the rm2 ADR records this one); that a clip can be dropped onto a locked
-  track; and that Remove Track, and `remove_track` with `with_clips`, remove a locked track with its
-  clips. The owner has answered for Split and Split at Shot Changes ("the rule wins", #866,
-  `core-timeline-edits.md` P12 and `split-at-shot-changes.md` P6) and for a locked caption track in
-  Make Vertical Version (#855). Does the rule win for each of the others too, so that each refuses
-  and says why, or does a lock stop only what would shift a track, as the rm2 ADR has it?
+- The lock: the owner answered on 2026-12-31 (the P24 to P27 lines, #880), after Split and Split
+  at Shot Changes (#866) and a locked caption track in Make Vertical Version (#855). Not asked,
+  and left to #880's fix: each sentence; whether a locked track may still be reordered (the page
+  says it can; P17 says renamed, hidden and reordered); Attach Audio taking a sound off a locked
+  track. New Project from Range still cuts a locked track's clips in the new project: the
+  project being edited is untouched (the recommendation's own note, not a line of the answer).
+  `timeline/hide-and-lock-tracks`, spec §6b and the rm2 ADR's sentence change with the fix.
 - The lines tagged inferred rest on a page alone: how a new track is named, the rename field's
   rules, Remove Empty Tracks keeping the back-most track and beeping, the undo names, Medium as
   the default and the size being one setting for every project. Does the owner confirm them?

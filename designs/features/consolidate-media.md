@@ -8,7 +8,8 @@ not copied … Consolidate is M3"), `deepening-7.md` (#832 (c)), `deepening-6.md
 here: `creator-jobs-6.md` (CU-51, CU-52) and `deepening-8.md` (#775) for cursor files,
 `deepening-2.md` (#228-O) and #226 for the copies Frame Job makes, `assistant.md` (AI-7),
 `recording.md` ("The file lives in"). ADRs `roadmap-01-m1-m3.md` (it landed in milestone 3) and
-`remaining-closed.md` §2a (the caches).
+`remaining-closed.md` §2a (the caches). Issue #897 holds the owner's answer of 2026-12-31 on free
+space.
 
 ## Intent
 A project points at its footage where it lies (X8). Consolidate Media is the one command that
@@ -54,7 +55,10 @@ The command
   the project back at the originals and leaves the copies in the package, so consolidating again
   makes second copies (`intro-2.mov`).
 - P14 [inferred] Nothing checks for free space first. A copy that runs out of room is reported
-  with the files that could not be copied, and those keep pointing at their originals.
+  with the files that could not be copied, and those keep pointing at their originals. (Until
+  P31 is built.)
+- P31 [owner 2026-12-31, #897] Consolidate Media checks free space first and refuses, as a WebM
+  copy does. (Accepted as recommended. Not yet built.)
 - P15 [owner asked 2026-12-28, #832] The sheet follows an edit made under it (X10): a file
   relinked or removed while it copied keeps that change, is counted in the report ("1 file was
   relinked or removed meanwhile and left alone.") and the copy made for it is removed.
@@ -117,10 +121,8 @@ An agent
   `reference/framejob-package` that `media/` "may be the only copy". No record says a consolidated
   package is meant as the archive, or how much it must then be trusted (a verified copy, a check
   before the originals go).
-- Free space is not checked (the line on it under Promises is on a page only), while the copy made
-  of a WebM file checks first and refuses (`webm-matroska-ffmpeg.md` P6). Should Consolidate
-  refuse up front, naming the room it needs, or is copying until the disk is full and reporting
-  the rest what is wanted?
+- For #897's fix, not decided: the refusal's sentence (the WebM copy's is
+  `webm-matroska-ffmpeg.md` P6) and what `consolidate_media` answers.
 - Undo leaves the copies behind and a second run makes `intro-2.mov` beside `intro.mov` (a page
   only). Should undo remove the copies it made, or a second run take up a copy that is already
   there?
@@ -137,5 +139,6 @@ An agent
   ("Consolidate still copies the `.mov`", Q2).
 - `projects/media-analysis` says consolidating keeps the analysis caches and CJ-22 says a
   consolidate invalidates them; `media-analysis.md` holds the question under its Open.
-- No row of `docs/manual-checks.md` has a person consolidate a project, delete or move the
-  originals and open it again; `roadmap-01-m1-m3.md` records that it worked when it landed.
+- No record says a person has consolidated a project, moved the originals away and opened it
+  again; `roadmap-01-m1-m3.md` records that it worked when it landed. `docs/manual-checks.md` has
+  the rows since 2026-12-31 (PB-24 to PB-26), with no run recorded.

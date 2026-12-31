@@ -3,9 +3,10 @@
 Covers: Precision and bit depth
 Decision records: `designs/spec/11-decisions/precision.md` (PR-1, PR-2, PR-5, and its head, which
 records the owner's seven answers of 2026-10-09), `precision-3.md` (PR-13's limit for an 8-bit
-lossy export and its note that the compositor's output is not dithered), `audio.md` (AU-29);
-`designs/adr/precision.md`, `precision-2.md`, `audio.md`; issue #258 (closed on the owner's call,
-2026-10-10). The rest of the PR series belongs to the features it changed and is held in their
+lossy export and its note that the compositor's output is not dithered);
+`designs/adr/precision.md`, `precision-2.md`; issue #258 (closed on the owner's call,
+2026-10-10); issues #562 and #879 (the owner's answers of 2026-12-31). The rest of the PR series
+belongs to the features it changed and is held in their
 briefs: PR-3 in `export.md`, PR-4, PR-9, PR-11, PR-12, PR-14, PR-20 and PR-21 in `save-frame.md`,
 PR-6 in `media-import.md`, PR-7 and PR-10 in `reverse.md`, PR-8 in `screen-recording.md` and
 `transparent-and-animated-exports.md`, PR-13 and PR-15 in `motion-graphics.md` and
@@ -19,8 +20,8 @@ gradients on the way in and a ProRes export wrote 8-bit pictures into a 10-bit f
 and that a grade does not band on the way, with nothing for the person to turn on
 (`hdr/precision`): the person Frame Job is for is not an editor (MAP.md, the owner 2026-12-29) and
 is not asked to choose a depth. This is where X11 (precision is kept unless there is a serious
-reason not to) is carried out for the picture, and its cost is paid in memory (X12). The entry
-also holds the Export sheet's Bit depth row, which is about sound only. What the feature must feel
+reason not to) is carried out for the picture, and its cost is paid in memory (X12). What the
+feature must feel
 like, and whether a person should ever be shown which depth they are getting, are not recorded;
 see Open.
 
@@ -48,14 +49,17 @@ see Open.
 
 - P8 [owner 2026-10-09, PR-5] The road map that made the picture deep left text, shapes,
   thumbnails and screen recordings 8-bit ("in this road map").
-- P18 [agent, PR-5] They are 8-bit still. (A shape's gradient has moved since; see below.)
+- P18 [agent, PR-5] They are 8-bit still. (A shape's gradient has moved since; see below. That
+  it stands as a rule past that road map is an agent's default, left as such by the owner on
+  2026-12-31, #879.)
 - P9 [agent, PR-5] Captions are 8-bit as text is, and so are poster frames. Each of these is an
   8-bit source on the deeper canvas and draws exactly as it did.
 
 The owner's answer of 2026-10-09 also left graphics, stills and a reversed clip's backwards copy
 8-bit "in this road map". Each has moved since, and its line is with its feature: a deep still
 (`media-import.md` P22), the backwards copy (`reverse.md` P23), a graphic (`motion-graphics.md`
-P54, P55; `graphic-modules.md` L5), a shape's gradient (`shape-clips.md` P34) and a matte's cut
+P54, P55; `graphic-modules.md` L5, and L10 for the two parts the owner left 8-bit on 2026-12-31,
+#562), a shape's gradient (`shape-clips.md` P34) and a matte's cut
 (`matte-tracks.md` P23 to P25).
 
 *Which files carry the depth*
@@ -66,24 +70,9 @@ Animated PNG (`transparent-and-animated-exports.md` P22), a saved frame and `ren
 (`save-frame.md` P22 to P31), the image an agent is shown (`agent-access.md` P48, P59), and an HDR
 project's files (`hdr-projects.md` P15, P27).
 
-*Sound: the Bit depth row*
-
-- P10 [agent, AU-29] The Export sheet's Bit depth row, after Quality, offers 16-bit and 24-bit
-  for Audio only (WAV) and Audio only (AIFF). 16-bit is the default.
-- P11 [agent, AU-29] On every other format the row is greyed out. The choice is remembered with
-  the rest of the sheet.
-- P12 [inferred] While greyed out the row keeps the last choice, a saved preset stores it, and a
-  24-bit file's footnote says so ("LPCM · WAV · 24-bit") (`export/bit-depth`).
-- P13 [agent, AU-29] Both depths are rounded once from the float mix (`export.md` P18), to the
-  nearest value, clipped at full scale first and never dithered, so one project exports the same
-  bytes each time.
-- P14 [agent, AU-29] ProRes sound stays 16-bit.
-- P15 [inferred] AAC and Opus sound is encoded from 16-bit samples (`export/bit-depth`).
-- P16 [agent, AU-29] `export` takes `audio_bits`, 16 or 24, on `audio_wav` and `audio_aiff` only.
-  On any other format it is refused by name: "h264 has no bit depth; audio_bits applies to
-  audio_wav and audio_aiff". Any other number is refused on every format: "export audio_bits
-  must be 16 or 24, not 20".
-- P17 [inferred] An export's finished answer repeats the `audio_bits` it wrote (`mcp/export`).
+(The Export sheet's Bit depth row, which is about sound files only, moved to Export with its
+lines on 2026-12-31, the owner's boundary decision, #879: `export.md` P40 to P47 and N5. The
+numbers P10 to P17 and N3 are retired here.)
 
 ## Accepted limits
 - L1 [owner 2026-10-09, PR-1] An export holds about twice the frame memory it did at 8 bits. The
@@ -112,13 +101,11 @@ project's files (`hdr-projects.md` P15, P27).
 - N2 [owner 2026-10-10, #258] Decoding each source to a 10-bit two-plane picture instead of
   16-bit float, to win back 4K frame time: measured to recover 0.131 ms of a 1.75 ms difference,
   so it would not pay L3 back.
-- N3 [agent, AU-29] Dither on a 16-bit or 24-bit sound file: 24-bit's rounding sits at −144 dBFS,
-  and 16-bit follows the picture's rule (N1) and keeps every export repeatable.
 
 Turned down in a neighbour's brief: 10-bit HEVC with Alpha
 (`transparent-and-animated-exports.md` N1), 10-bit screen recording (`screen-recording.md` N1), a
-wide-gamut working space for an SDR project (`hdr-projects.md` N1), and a depth choice for a
-saved frame (`save-frame.md` N2).
+wide-gamut working space for an SDR project (`hdr-projects.md` N1), a depth choice for a saved
+frame (`save-frame.md` N2), and dither on a sound file (`export.md` N5).
 
 ## Open
 - For the owner: should a person ever be shown which depth they are getting (in the Export sheet's
@@ -134,8 +121,3 @@ saved frame (`save-frame.md` N2).
   every project.
 - PR-5's list of what stays 8-bit is "not edited" by its amendments, so the record never
   states today's list in one place. P8, P18 and P9 are the list as `hdr/precision` gives it.
-- The Bit depth row's page, `export/bit-depth`, is in this entry, while its decision is in the
-  audio series (AU-29) and its control is on the Export sheet. Whether it belongs with Export is
-  the owner's to say.
-- Whether 24-bit should be the default for WAV and AIFF was never put to the owner: 16 is AU-29's
-  default, an agent's.

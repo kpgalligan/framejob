@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-8b.md` (SW-11..SW-16; 
 program track's, held by `switch-by-speaker.md`), `creator-jobs.md` (SW-3), `deepening-8.md`
 (#769, #791); spec §6b (`copy_pieces`), §7.9h (the two tools), §9 (the menu). No ADR: road map
 "creator-jobs" (`designs/creator-jobs.md`) is still open; its "SW1" section and "SW1's record"
-hold what was measured, and its "The owner's answers (2026-11-01)" the two answers given.
+hold what was measured, and its "The owner's answers (2026-11-01)" the two answers given. Issue
+#893 holds the owner's answer of 2026-12-31 on the sentences a person reads.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, "Who Frame Job is for", the owner,
@@ -88,7 +89,9 @@ camera clip. How much hand-picking the menu is meant to carry is not recorded; s
   many clips: 4097 (max 4096)". With a nest open the switch is tried on the whole project first
   (`nests.md` P33).
 - P25 [inferred] These sentences name clips and tracks by id number and give times in ticks,
-  600,000 to the second, in the menu's refusal as in the tool's.
+  600,000 to the second, in the menu's refusal as in the tool's. (Until P37 is built.)
+- P37 [owner 2026-12-31, #893] A person's sentence names the clip and gives the time as the
+  timeline shows it. (Accepted as recommended. Not yet built.)
 
 *An agent: `switch_angle`*
 - P26 [agent, SW-15] `switch_angle {clip, angle}` makes the same switch as one undo step and
@@ -154,19 +157,17 @@ camera clip. How much hand-picking the menu is meant to carry is not recorded; s
   is told to a person only by the undo step's name, which shows in the Edit menu, and to an
   agent by `step` and `transitions_removed`. No record says whether that is notice enough, or
   whether the inspector's foot should say it too.
-- The sentences a person reads at the inspector's foot name clips and tracks by id and times in
-  ticks (the line tagged `inferred` above). #774 put Switch by Speaker's reasons in frames; no
-  record covers Switch Angle. The menu can only reach the held-edge and clip-limit sentences,
-  since it lists covering tracks only. Should those name the clip and give the time as the
-  timeline shows them?
+- For #893's fix, not decided: what an agent is answered. The menu can only reach the held-edge
+  and clip-limit sentences, since it lists covering tracks only.
 - Nobody was asked about the menu's nine (L1). It matches Switch by Speaker's nine cameras and
   the keys 1 to 9 to come; no record gives a reason.
 - #844 (the owner, 2026-12-30) has five commands refuse a clip whose picture is switched off.
   Switch Angle is not among them and is right not to be: a shot with its picture off is
   re-picked and stays off (P13), and a camera with its picture off still covers (P4).
 - No real recording has been through it. Every proof row (SW-16) uses generated files, SW-16
-  records "no manual check", and `docs/manual-checks.md` has no row that re-picks a shot;
-  JOB-51 plays a Switch by Speaker cut and stops there. The sample it would use (S-PC1) is "not
+  records "no manual check". `docs/manual-checks.md` has rows that re-pick a shot since
+  2026-12-31 (JOB-58, JOB-59), with no run recorded; JOB-51 plays a Switch by Speaker cut and
+  stops there. The sample it would use (S-PC1) is "not
   yet" in `samples/README.md`.
 - The lines tagged `inferred` (a locked camera track still offered, any kind of clip replaced,
   the clip limit on `copy_pieces`) are stated by the pages and agree with the code; no decision

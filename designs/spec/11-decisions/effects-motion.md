@@ -11,6 +11,10 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
   pipeline.
   **Noted by CJ-1** (2026-11-01): the plugin non-goal is lifted; effects
   stay closed vocabularies until a road map amends this entry.
+  **Amended 2026-12-31 (the owner, #903):** for filters the closed set is
+  to go: a person is to be able to write their own. A trial comes first,
+  and the decision that replaces this entry for filters is recorded here
+  before any engine code. Transitions and motion presets are not touched.
 - **R5-2 — A transition's sound is a constant-power crossfade, on by
   default for NEW transitions and absent from old files.** The overlap a
   person adds a transition at is two different moments — a Remove Silences

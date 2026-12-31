@@ -9,7 +9,8 @@ AU-158, Clip ▸ Voice), `audio-5.md` (AU-162, AU-170), `audio-sync-2b.md` (SY-2
 reduction's delay), `deepening-5.md` (#541, under #526), `deepening-8.md` (#773),
 `chrome-inspector-keys.md` (CI-3 as AU-88 narrows it); spec §4.3 and §5.2 (the compressor and
 noise reduction, from M3); `designs/adr/audio.md`, `roadmap-01-m1-m3.md`, `effects-survey.md`
-(E8); issue #590 (the owner's answer of 2026-12-30). Channels (AU-34, AU-35), the volume and
+(E8); issue #590 (the owner's answer of 2026-12-30); issues #417, #421, #422, #877 and #879 (the
+owner's answers of 2026-12-31). Channels (AU-34, AU-35), the volume and
 animating sound belong to Clip volume, fades and pan; what Enhance Voice writes (AU-60..AU-65,
 AU-67) to Enhance Voice; Normalize turning the limiter on (AU-24) to Normalize and loudness; a
 track's compressor and limiter (AU-150..AU-156) to Track mixing and stems.
@@ -57,7 +58,11 @@ The chain and its doors:
   effect never animates (`actions.md` P14).
 - P10 [agent, AU-46] None of the tools does anything on a nest clip: the setting is accepted and
   reaches nothing (`nests.md` L6), and each page says to open the nest and set it on the clips
-  inside. A freeze frame has no sound settings at all (`freeze-frame.md` P10).
+  inside. A freeze frame has no sound settings at all (`freeze-frame.md` P10). (Until P57 is
+  built.)
+- P57 [owner 2026-12-31, #877] The sound controls that reach nothing on a nest clip (pan, EQ,
+  voice isolation and the others) are refused too, as the picture controls are (`nests.md` P47).
+  (Accepted as recommended. Not yet built.)
 
 Voice Isolation:
 - P11 [agent, AU-56] Isolate voice turns isolation on at an Amount of 80 %. Amount runs 0 to
@@ -268,6 +273,13 @@ Compressor and limiter:
 - N11 [agent, AU-158] A submenu per group under Clip ▸ Voice: a submenu's parent item cannot
   carry the checkmark.
 
+## Deferred
+- D1 [owner 2026-12-31, #417] Separating a clip's dialogue from its background, or music into
+  its parts: deferred, wanted later. "Defer as long as we have the issues. I do want to get back
+  to these as later features." It waits on the owner taking it up; the issue stays open.
+- D2 [owner 2026-12-31, #421] A live spectrum display of the playing mix: the same answer.
+- D3 [owner 2026-12-31, #422] Repairing a click by redrawing the waveform: the same answer.
+
 ## Open
 - Intent: the entry says these are what Enhance Voice sets, by hand, and Frame Job is for someone
   who is not an editor. No record says who is expected to open ten sections of dynamics and EQ:
@@ -280,22 +292,21 @@ Compressor and limiter:
 - The order the owner accepted on 2026-10-30 put "isolation or noise reduction" after the hum
   notch. AU-54 moved isolation to the head of the chain and let both run together, AU-143 put the
   voice effect second, and AU-66 put the leveler between the gate and the de-esser. Each is an
-  agent's amendment; no record says the owner was shown the order as it is now.
+  agent's amendment; the owner was not shown the order as it is now, and on 2026-12-31 left it as
+  an agent's default (#879).
 - The defaults a person meets were chosen against one real recording, the owner's, and synthetic
   fixtures: isolation at 80 %, the gate at −10 dB, the de-esser at 0 dB, the presets' ±3 dB
   (AU-32 says they were not measured), the leveler's 12 dB limits. Manual checks SE-27, SE-28,
   SE-29, SE-31, SE-32, SE-37, SE-41, SE-45 and SE-46 are where a person hears them, and no record
   says any has been run. Does the owner accept the defaults?
-- On a nest clip every tool here is accepted and does nothing (P10). The owner decided on
-  2026-12-30 that picture controls which do nothing on a nest are refused with a sentence (#877,
-  `nests.md` P47); #877 does not name the sound tools. Does the same rule hold for them? Their
-  readouts also disagree on a nest: Voice Isolation reads "Off", the gate "Not gating: no sound",
-  the leveler "—".
+- On a nest clip every tool here is accepted and does nothing (P10) until the P57 line is built.
+  Their readouts also disagree on a nest: Voice Isolation reads "Off", the gate "Not gating: no
+  sound", the leveler "—". Whether the Sound tab hides those sections on a nest clip, as the
+  owner chose for the picture sections (`nests.md` P48), was not asked.
 - Hosting third-party Audio Unit plug-ins: AU-2 put it out (the owner, 2026-10-30), and CJ-1
   lifted that non-goal on 2026-11-01, leaving it as "current design: none is hosted". It is
-  neither wanted nor turned down. The audio survey's other candidates that would sit beside these
-  tools (#417 source separation, #421 a spectrum analyser, #422 sample-level repair) wait on the
-  owner's ask in the same way.
+  neither wanted nor turned down, and has no issue. The audio survey's other candidates that
+  would sit beside these tools (#417, #421, #422) are now the D1 to D3 lines.
 - AU-148 and the ADR's "Known limits" say Normalize's reading is of the dry media;
   `audio/voice-effects` has Loudness Normalize measure through the effect, which matches the app
   (`normalize-and-loudness.md`'s Open holds the same note).

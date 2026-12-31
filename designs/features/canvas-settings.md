@@ -9,7 +9,9 @@ timecode), §5.2 (`canvas`), §5.3 (Fit), §6a and §6c (`set_canvas`);
 `designs/adr/roadmap-07-deepening.md` (the published size range, the rate change's walk) and
 `remaining-closed.md` (#26). `canvas.output` and `canvas.blending` (HD-2, HD-13, HD-16) are HDR
 projects'; G-33 (an odd size at export, the transparency note) is Export's and Transparent and
-animated exports'; #849 (markers at a rate change) is Markers'.
+animated exports'; #849 (markers at a rate change) is Markers'. Issue #894 holds the owner's
+answer of 2026-12-31 on an odd size, and #879 the boundary decision that moved the page "The
+canvas" to Picture layout on the canvas.
 
 ## Intent
 The canvas is the fixed frame every clip is composited into: every export starts from its size,
@@ -33,7 +35,10 @@ change, are in no record; see Open.
   nothing changes, and it is never pulled into range.
 - P3 [inferred] A width or a height must be even. An odd one is refused by name, "canvas width
   must be even (h.264 encodes in macroblocks), not 1081", as an alert in the Document tab and an
-  error from the tool, and the size stays as it was.
+  error from the tool, and the size stays as it was. (Until P22 is built.)
+- P22 [owner 2026-12-31, #894] The canvas accepts an odd width or height, so a recorded window
+  stays pixel-exact; the export already writes such a file one pixel smaller, the owner's
+  earlier choice (`export.md` P6). (Accepted as recommended. Not yet built.)
 - P4 [agent, spec §4.3] The Document tab's Preset lists 1080p (1920 × 1080), 4K (3840 × 2160),
   720p (1280 × 720), Vertical (1080 × 1920), Square (1080 × 1080), 1440p (2560 × 1440) and
   Source Size, and reads Custom for any other size.
@@ -101,14 +106,9 @@ change, are in no record; see Open.
   back in one undo step, and is offered only while one differs. (The size and rate a project
   starts at: `projects.md` P1, P2.)
 
-*In the preview*
-- P20 [agent, spec §4.2] The preview shows the composition at the playhead at the project's size,
-  centred with a 24 pt margin, over the background colour, which shows wherever no clip covers
-  the canvas. The line under the picture states the size and the rate (`1920 × 1080 · 30 fps`).
-- P21 [inferred] A thin line marks the canvas's edge, a clip larger than the canvas is cut off at
-  it, and a track higher in the timeline draws in front of the ones below. (Selecting and
-  dragging on the picture: `picture-layout.md`. One canvas mode at a time:
-  `spotlight-and-obscure.md` P13.)
+(What the preview shows of the canvas, the page `canvas/the-canvas`, moved to Picture layout on
+the canvas on 2026-12-31, the owner's boundary decision, #879: `picture-layout.md` P24 and P25.
+The numbers P20 and P21 are retired here.)
 
 ## Accepted limits
 - L1 [agent, #22] A clip never reads past its file, so its length is snapped down to the grid: a
@@ -128,12 +128,11 @@ change, are in no record; see Open.
   on afterwards, are in no record. Best reading: someone who publishes one video in several
   shapes and at their camera's rate, who must never find a clip moved, cut or dropped without
   being told. Is that right?
-- The even rule (P3) has no decision record: it is in the core's own notes and on
-  `projects/canvas-size`. `export.md` P6 (the owner, G-33) has an odd size written one pixel
-  smaller and never refused, and a project opened from an odd movie keeps its odd canvas. Should
-  the canvas go on refusing an odd size that the export would accept?
-- With both sides odd a field cannot get out, because a field changes one side and both are
-  checked; the page says to choose a preset. Nobody decided that.
+- The even rule (P3) had no decision record; the owner's answer of 2026-12-31 ends it (P22).
+  Until that is built, with both sides odd a field cannot get out, because a field changes one
+  side and both are checked; the page says to choose a preset. For #894's fix, not decided:
+  whether the Canvas group says an export will be a pixel smaller in the formats that need an
+  even size.
 - Resize clips proportionally is off by default and is a Mac preference, not the project's, and
   the tool's `rescale_clips` defaults to off as well. No record says who chose either default, or
   that an action's target should stay where it was after a rescale (P7).

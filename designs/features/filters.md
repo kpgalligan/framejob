@@ -7,13 +7,16 @@ patch); in `designs/spec/11-decisions/`, `effects-motion.md` (R5-1), `grading.md
 on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d), which records
 how the blur draws) and `deepening-8.md` (#730 (d)); `designs/adr/roadmap-01-m1-m3.md` (M3, where
 filters were built), `roadmap-07-deepening.md` (a filter entry names both keys) and
-`effects-survey.md` (E4, deferred, #119); issue #704. MT-4 is Matte tracks' and #877 is Nests';
-each is cited once below.
+`effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
+as they were put to the owner on 2026-10-10); issues #704, #886 and #879 (the owner's answers of
+2026-12-31), and #903 (filters a person can write) with #904 to #916 (the thirteen kinds), the
+owner's decisions of the same day. MT-4 is Matte tracks' and #877 is Nests'; each is cited once below.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) changes how a
 whole clip looks: "soften it, break it into blocks, turn it black and white, darken its corners"
-(`effects/filters`). The set is small and closed. Each filter is drawn by the one compositor, so
+(`effects/filters`). The set is small and closed today; the owner wants a person able to write
+their own (D4). Each filter is drawn by the one compositor, so
 the preview and every export agree (spec §5.2, R5-1), and a clip with no filter draws exactly as
 it did before filters existed (`roadmap-01-m1-m3`). The owner asked for the review that compared
 Frame Job's filters with another editor's, and deferred the thirteen kinds it designed
@@ -53,6 +56,10 @@ look are not recorded; see Open.
   ends.
 
 *What each filter does*
+- P29 [owner 2026-12-31, #704] The Blur filter is to draw a smooth blur, for the filter only: the
+  hidden-region blur stays as the owner chose on 2026-12-22 (`spotlight-and-obscure.md` L1). Its
+  drawing speed is measured first and brought back to the owner if it is too slow. A project
+  that already uses a Blur filter changes picture. (Not yet built.)
 - P14 [inferred] At 100 % Blur reaches a radius of 24 pixels, Sharpen an unsharp gain of 2 and
   Pixelate blocks 64 pixels across; Vignette's corners are black. Sepia, Noir and Invert mix from
   the original picture to their full effect as Amount rises.
@@ -89,14 +96,19 @@ Clear: `actions.md` P24.)
   filled in as a blur nobody asked for.
 - P22 [agent, spec §6e] An `amount` outside 0 to 1, an unknown kind or a misspelt key is an error
   that names the entry by its index, such as `video.filters[2].amount`, and nothing changes.
+- P27 [owner 2026-12-31, #886] At an action's end a fifth filter, and a filter strength out of
+  range, are each refused in a sentence. (An agent's case; accepted as recommended. Not yet
+  built: today's behaviour is the L2 line.)
 
 *On other kinds of clip*
 - P23 [agent, GR-6] On an adjustment clip Sepia, Noir, Vignette and Invert act on everything drawn
-  behind it. Blur, Sharpen and Pixelate are refused there, since it has no picture of its own:
-  "clip 12 is an adjustment clip and cannot take the blur filter".
-- P24 [agent, GR-6] An adjustment clip has no Filters section. Its filters come from an agent or
-  from Paste Attributes, and a paste from a clip that holds Blur, Sharpen or Pixelate is refused
-  whole.
+  behind it. Blur, Sharpen and Pixelate are refused there, since it has no picture of its own
+  (the refusal is the owner's of 2026-10-09, `adjustment-clips.md` P25).
+- P28 [owner 2026-10-10, GR-6] The refusal's sentence is "clip 12 is an adjustment clip and cannot
+  take the blur filter" (or sharpen, pixelate). (GR4's choice 10, accepted as recommended.)
+- P24 [owner 2026-10-10, GR-6] An adjustment clip has no Filters section. Its filters come from an
+  agent or from Paste Attributes, and a paste from a clip that holds Blur, Sharpen or Pixelate is
+  refused whole. (GR4's choices 6 and 9, accepted as recommended.)
 - P25 [agent, MT-4] On a matte track a clip's filters shape the cut it makes. (An agent's default,
   left as such by the owner on 2026-12-30, #862.)
 - P26 [inferred] Under Alpha and Inverted Alpha a matte reads only transparency, so Sharpen,
@@ -111,20 +123,17 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
 ## Accepted limits
 - L1 [agent, #724] Blur softens; it is not a smooth blur at every size. It reads thirteen samples
   of the picture, so a strong Blur keeps a faint sharp copy and large text reads through it. The
-  owner kept that for an Obscure region's Blur on 2026-12-22 (`spotlight-and-obscure.md` L1);
-  whether it is accepted for the filter is under Open (#704).
+  owner kept that for an Obscure region's Blur on 2026-12-22 (`spotlight-and-obscure.md` L1). For
+  the filter it is no longer accepted: it stands until P29 is built.
 - L2 [agent, spec §6c] An action's end is not checked as the clip is. From an agent's
   `set_action_end`, an Amount outside 0 to 1 is moved into range as it plays, and a filter past
-  the fourth is never drawn, with nothing said.
+  the fourth is never drawn, with nothing said. (Until P27 is built.)
 - L3 [inferred] A filter covers the whole picture for the whole clip. Hiding one region is
   Obscure's job, and a colour treatment is a look's.
 
 ## Not wanted
 - N1 [agent, spec §5.2] Filters drawn by Core Image, or by any second renderer: it "would be a
   second thing for export to disagree with".
-- N2 [agent, R5-1] An effect runtime: a package format, a person's own shader or an expression
-  language. Spec §1 names no non-goal since CJ-1 (2026-11-01), and effects stay a closed set until
-  a road map amends R5-1.
 - N3 [agent, roadmap-07-deepening] A filter entry that names one key, completed from defaults: a
   list replaces whole, so it would become a half-strength blur. A project file is still read that
   way.
@@ -133,6 +142,24 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
 - D1 [owner 2026-09-15, effects-survey] More filter kinds, and filters that change over time: the
   survey's E4 was deferred with the rest of E3 to E9 ("we'll eventually add color grading and LUT
   import, but not now"). It waits on a road map taking it up (#119).
+- D3 [owner 2026-12-31, #119] The thirteen kinds are wanted, each with an issue of its own (#904
+  to #916): "We should add issues to implement each, with any necessary design." This replaces
+  the owner's "We can keep it deferred" of earlier the same day. They wait on #903's trial, which
+  decides how each is built. (Not yet built; nothing starts until the owner says.)
+- D4 [owner 2026-12-31, #903] A person can write their own filters: "Filters just seems like
+  something that users will want to extend and it'll be really difficult to try to build all of
+  the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
+  agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
+  first bundled filters in that format. (Not yet built.)
+- D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
+  good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
+  middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant
+  converts a GLSL example on request.) A leaning for the trial, not yet a decision.
+- D6 [agent, #903] What the trial was given: a filter is a small text file (a graphics-card
+  program and a list of its settings) that cannot read files or reach the network, is shared as
+  a graphic is and can be written by an agent; recipes and a plug-in system for compiled code
+  were weighed and set aside; the trial measures speed, safety, several passes, time, the
+  hidden-region rule and one picture in the preview and every export.
 - D2 [agent, effects-survey] What E4 designed, as a proposal only: posterize, threshold, solarize,
   emboss, edges, glow, directional blur, fisheye, mirror, chromatic aberration, grain, scanlines
   and VHS; an angle on a filter; grain and the like as a pure function of the clip and the frame.
@@ -143,20 +170,13 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   creator who wants a quick, whole-clip treatment (a soft backdrop, a black and white passage, a
   darkened edge) without learning the Color tab, and who must see in the preview exactly what
   exports. Is that right, and are the seven the right seven?
-- How a Blur must look is undecided (#704). At a wide radius, and most of all on Add Blurred
-  Background's copy (100 % at fill scale), the thirteen samples show as a honeycomb of ghost
-  copies. The owner kept that blur for a hidden region on 2026-12-22 "so no project's picture
-  changes" (#724 (d)); the Blur filter draws with the same thirteen samples, and nobody was asked
-  about the filter. The choices: a smooth blur for the filter and for regions alike, which
-  changes the picture of every project that holds one and costs drawing time; a smooth blur for
-  the filter only; or the blur left as it is, with Add Blurred Background's default strength
-  lowered (`docs/manual-checks.md` SE-4 still asks whether 100 % is right).
-- An action's end takes a fifth filter and an Amount out of range without a word (the L2 line).
-  For a fifth hidden region and for a Qualifier number the owner chose a refusal on 2026-12-30
-  (#868, #869); no issue asks the same of filters, where only a refusal fits principle X1.
-- GR-6 says it holds "the owner's twelve choices of 2026-10-10, each as recommended" and does not
-  say which sentence is which choice, so the two adjustment-clip lines are tagged as an agent's.
-  Was refusing Blur, Sharpen and Pixelate on an adjustment clip one of the twelve?
+- For #704's fix, not decided: how slow is "too slow" for the smooth blur, and whether Add
+  Blurred Background's 100 % stays its starting strength once the blur is smooth
+  (`docs/manual-checks.md` SE-4 still asks whether 100 % is right).
+- For #119 and #903: the survey's sentence "true motion blur stays out" needs rewording, since a
+  clip's Motion Blur row now exists. N1 (no second renderer) stands, and the trial must keep it:
+  a written filter is drawn by the one compositor. How today's seven filters and the limit of
+  four sit beside written ones is for the design.
 - The numbers a person sees rest on the page and the code alone, with no decision record: 24
   pixels, a gain of 2, 64-pixel blocks, the vignette's shape, the fixed order, how filters of one
   kind combine, and a new filter starting at 50 % (the lines tagged inferred). Nobody was asked

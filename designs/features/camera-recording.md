@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/camera-recording.md` (CAM-1..CAM-6)
 `camera-recording-2.md` (CAM-7..CAM-11), `creator-jobs-10b.md` (CO-80..CO-83, and CO8's opening
 paragraph for the owner's answer on the default layout), `creator-jobs-6.md` (CU-62, where the
 Camera permission falls in a press); `designs/adr/camera-recording.md` ("the ADR" below); issue
-#745 (the owner's answer of 2026-12-30, for what it leaves open here)
+#745 (the owner's answers of 2026-12-30 and 2026-12-31); issues #881 and #879 (the owner's
+answers of 2026-12-31)
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) records a piece
@@ -63,6 +64,8 @@ lining-up must be and how it must feel are in no record; see Open.
 - P15 [agent, CAM-6] With Source Camera the note under Size names the format: "1760×1328 at 30
   fps — the camera's best format", "1920×1080 at 30 fps — the chosen format", or "no camera
   connected".
+- P57 [owner 2026-12-31, #881] The lower frame rates are offered too, and the highest stays the
+  default. ("Yes, offer other rates". Not yet built: the L1 line.)
 - P16 [agent, CAM-8] While the panel is up the Camera, Format and Microphone lists follow what is
   plugged in or taken away. A camera taken away falls back to the default camera or None
   connected; one that comes back is chosen again with its format. Plugging changes nothing the
@@ -115,7 +118,11 @@ lining-up must be and how it must feel are in no record; see Open.
   picture keeps recording, the note says so, and the microphone is started again at the next
   resume.
 - P31 [inferred] In a camera recording, a microphone that stopped on its own is not added to the
-  project even when its file is whole; the file stays on disk and the note names it.
+  project even when its file is whole; the file stays on disk and the note names it. (Until P58
+  is built.)
+- P58 [owner 2026-12-31, #745] The owner's answer on #745 covers a camera recording too: a
+  microphone that stops on its own with its file whole lands shortened, with a note. (Accepted
+  as recommended. Not yet built.)
 
 *The files*
 - P32 [agent, CAM-3] A camera alone is `Camera Recording <date> at <time>.mov`; beside the screen
@@ -198,7 +205,7 @@ lining-up must be and how it must feel are in no record; see Open.
 ## Accepted limits
 - L1 [agent, CAM-6] A camera records at a format's highest frame rate; a lower rate inside a
   format's range is not offered. A camera that lists a rate as a format of its own, as an iPhone
-  does with 30 and 60, shows both.
+  does with 30 and 60, shows both. (Not accepted: it stands until P57 is built.)
 - L2 [agent, CO-80] The panel offers no other corner, no size or inset for the corner picture,
   and no Stacked or Screen Only; Clip ▸ Camera Layout ▸ and a drag change it after the landing.
 - L3 [measured, the ADR] How far the camera's start is from the screen's varies from run to run:
@@ -233,19 +240,13 @@ lining-up must be and how it must feel are in no record; see Open.
   the camera, the screen and the voice must line up. Best reading: one tick or one Source row,
   and a talking head lands already placed and in step, with nothing to line up by hand. Is that
   right?
-- The owner asked for "a choice of resolution and frame rate from the camera's formats" (P6).
-  What was built offers each size at its highest rate only (L1), and the ADR lists that as a
-  decided limit with no word that the owner was asked. Is a lower rate, 30 on a format that can
-  do 60, wanted?
-- The owner's answer on #745 (2026-12-30) is that a microphone which stops on its own, with its
-  file whole, lands shortened with a note; the issue and the line that holds it
-  (`screen-recording.md` P58) speak of a screen recording. A camera recording leaves that file
-  out today (the P31 line, which only `recording/when-a-recording-stops` states). Does the
-  answer cover a camera recording too?
+- For #881's fix, not decided: which lower rates a format lists, and what `camera_format` takes
+  for them (the P49 line).
 - The corner's numbers (a quarter wide, a third tall, the 90 % guide; the P42 line) were left to
   the phase by the owner's first answer ("the corner, the scale and the inset are CR3's to
-  decide"), and no record says the owner saw what was chosen. `camera-layouts.md` asks the same of
-  every layout's fixed sizes.
+  decide"), and no record says the owner saw what was chosen: an agent's default, left as such
+  by the owner on 2026-12-31 (#879). `camera-layouts.md` asks the same of every layout's fixed
+  sizes.
 - The ADR's limit "the corner is fixed" predates CO-80: the panel now offers five layouts, and
   what remains fixed is the L2 line.
 - The Source row Camera is forgotten at quit while "Record the camera too" is remembered between

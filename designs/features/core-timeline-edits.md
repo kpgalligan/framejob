@@ -8,7 +8,7 @@ unnumbered bullets), `deepening.md` (#22, #42, #88, #174), `deepening-4.md` (#46
 edits) and `creator-jobs-2.md` (CJ-29's amendment of 2026-12-30); spec §4.4, §5.5, §6a, §6b,
 §6e (`set_enabled`) and §9, which hold most of what is recorded; the ADRs
 `roadmap-02-ten-phases.md` (rm2 ADR) and `roadmap-07-deepening.md`; issue #866 (the owner's
-answer of 2026-12-30).
+answers of 2026-12-30 and 2026-12-31); issues #880 and #887 (the owner's answers of 2026-12-31).
 
 ## Intent
 The edits every editor has, by which a person, the Assistant or a connected agent places, moves,
@@ -71,6 +71,16 @@ person is meant to use by hand, and how it must feel, are not recorded; see Open
   sentence saying why: "the rule wins: both refuse a locked clip and say why" (X14; accepted as
   recommended; the other of the two is Split at Shot Changes). (Not yet built: today a selected or
   named clip on a locked track is cut, spec §6b.)
+- P23 [owner 2026-12-31, #866] When a selection mixes locked and unlocked clips, the whole Split
+  is refused, naming the locked clip; the same holds for every edit a lock stops (X14).
+  (Accepted as recommended. Not yet built.)
+- P21 [owner 2026-12-31, #880] Delete and Ripple Delete, the trim keys and the In and Out fields,
+  the nudge keys, a drag begun on an unlocked clip, and Overwrite clearing the span it needs each
+  refuse a clip on a locked track and say why, and a clip dropped onto a locked track is refused
+  as Insert is (X14; the whole answer is `tracks.md` P24 to P26). (Not yet built: today each
+  goes through, spec §6b.)
+- P22 [owner 2026-12-31, #887] After a split the first piece keeps the fade in and the second the
+  fade out. (Accepted as recommended. Not yet built: L5.)
 - P13 [agent, spec §6b] Delete removes the selected clips and leaves the gaps; Ripple Delete
   removes them and closes each hole. With nothing selected and a range set, the same two keys lift
   the range (every unlocked track cut at both ends, what lies between removed, nothing moved) or
@@ -120,7 +130,8 @@ person is meant to use by hand, and how it must feel, are not recorded; see Open
   dissolving into its next clip, its sound running up to the next sound), the hole ends at the
   first of them and the track that had more to close keeps a gap, which Close Gap closes.
 - L5 [inferred] A split copies a clip's sound fades to both pieces, so a clip with a fade-in fades
-  in again at the cut and one with a fade-out dips there, until they are set again by hand.
+  in again at the cut and one with a fade-out dips there, until they are set again by hand. (Not
+  accepted: it stands until P22 is built.)
 
 ## Not wanted
 - N1 [agent, #42] Snapping each moved clip to the frame grid on its own, or both of its edges: the
@@ -136,31 +147,27 @@ person is meant to use by hand, and how it must feel, are not recorded; see Open
   wants the tool to do the editing. Best reading: this set must be complete and predictable for
   the Assistant and an agent to cut with, and plain enough that a person can fix one cut by hand.
   Is that right?
-- X14 says an edit never moves, cuts or removes anything on a locked track, and the owner's
-  answer on #866 covers Split only; the issue says "other edits that take named clips were not
-  checked". This entry's pages have a clip on a locked track, once selected or named, removed by
-  Delete and Ripple Delete, trimmed by W, E and the In and Out fields, moved by a nudge and by a
-  drag begun on an unlocked clip, and cleared by Overwrite (spec §6b: "the named track is cleared
-  whether or not it is locked"); a plain drop lands on one. `tracks.md` holds the question under
-  its Open. Does the rule win for each?
-- For #866's fix, not decided: whether a selection that mixes locked and unlocked clips is
-  refused whole (X1 reads that way) or the locked clips are left out and named, and the sentence.
-- `editing/splitting` and spec §6b still say a selected clip on a locked track is cut, which the
-  P12 line reverses; both change with #866's fix.
+- For #866's and #880's fixes, not decided: each refusal's sentence. This entry's pages and spec
+  §6b ("the named track is cleared whether or not it is locked") still describe a clip on a
+  locked track, once selected or named, as removed, trimmed, moved and cleared, which the P12,
+  P21 and P23 lines reverse; they change with the fixes.
+- For #887's fix, not decided: a cut inside a fade's own length, and whether a picture's fades
+  need the same look.
 - X3 runs one way, so these are gaps in the app and not breaches, with no decision recorded:
   `insert_time` has no menu item or gesture, `set_enabled` has no switch, a picture's cut cannot
   be rolled without its sound by hand (`roll`'s `alone`), and a lift cannot be held to one track.
   Does the owner want any of them in the app?
 - The lines tagged inferred rest on a page alone: every undo name, W and E going dim, a typed In
-  or Out landing at its limit without a beep, and the fades a split copies, which no record says
-  anyone saw and accepted.
+  or Out landing at its limit without a beep, and the fades a split copies (L5, which the owner
+  has since had changed, P22).
 - `editing/splitting` says there is no blade or razor tool and `editing/delete-clips` that there
   are no sync locks ("a lock is the one way to leave a track out of a ripple"). No record says
   either was considered and turned down, so neither is listed under Not wanted.
 - `editing/delete-clips` documents `ripple_delete_ranges`, which MAP.md gives to Clean-up cuts;
   `editing/timing-section`, `editing/delete-clips` and `editing/close-gaps` link "the overlap
-  rule" to `getting-started/refused-edits`, which does not state it (`editing/how-edits-work`
-  does).
+  rule" to `getting-started/refused-edits` (The editor window's page since 2026-12-31, #879; no
+  line moved, since its one decision was already `editor-window.md` P11), which does not state it
+  (`editing/how-edits-work` does).
 - `editing/enable-picture-and-sound` lists four commands that leave a clip with its picture off
   alone; the owner's answer on #844 adds five that are to refuse (`auto-zoom.md` P18 and the four
   beside it), and the page changes with that fix.

@@ -31,7 +31,7 @@ it.
   a matte track. With no such track (the back-most track, or a matte behind it) a matte cuts
   nothing and its clips still draw nothing. Where the matte track shows nothing at an instant — no
   clip, the track hidden, a clip's video off — the track behind shows uncut (owner, 2026-10-07,
-  choice 5). Read per instant and per pair of tracks: no clip names another, so split, move,
+  choice 5, which named a matte track with no clip; the hidden track and a clip's video off were added to it: an agent's default, left as such by the owner on 2026-12-31 (#879)). Read per instant and per pair of tracks: no clip names another, so split, move,
   delete, paste, nest and undo cannot break a link; `add_track`, `move_track` and `remove_track`
   change which track is behind, visibly. A matte track's clips sound as on any track, and Mute
   Audio silences them (owner, 2026-10-08, O1): a matte is a picture rule, like Hide Video.
@@ -97,7 +97,7 @@ it.
   1080p, 0.08 ms at 4K). With it a matte cost (S3 − S2, the text as an alpha matte) −0.082 ms at
   1080p, a negative figure larger than that size's noise floor, so the 1080p series do not
   resolve a matte's cost, and 0.066 ms at 4K; two mattes in one coverage (S4 − S2)
-  0.040 ms and 0.542 ms, within the 0.50 ms and 2.00 ms budget. Risk accepted: at 4K every
+  0.040 ms and 0.542 ms, within the 0.50 ms and 2.00 ms budget. Risk accepted (by no one named: an agent's default, left as such by the owner on 2026-12-31 (#879)): at 4K every
   unmatted full-bleed layer pays 0.05–0.07 ms for the sample (S1: 0.052 ms over the tree's
   shader; two layers, S2: 0.887 ms with the placeholder against 0.752 ms with the function
   constant), for one pipeline per layer
@@ -109,11 +109,11 @@ it.
   `r8Unorm` coverage and its 8.3 MB.) The deferred E5 and E9 take the next free texture slots.
 - **MT-7 — The chrome (owner, 2026-10-08, O2–O8).** No fifth header toggle and no shortcut. Set
   by Track ▸ Matte ▸ Off / Alpha / Inverted Alpha / Luma / Inverted Luma on the current track,
-  and by the same submenu in the track's context menu after Solo, each checked for the track's
+  and by the same submenu in the track's context menu after Solo (Mix… has since come between them, AU-105; the order Solo, Mix…, Matte confirmed by the owner 2026-12-31, #839), each checked for the track's
   mode; undo "Track Matte"; re-choosing the current mode is an identity. The header shows a
   tag by the name — "Matte · Alpha", "Matte · Inverted Alpha", "Matte · Luma", "Matte ·
   Inverted Luma" — in the primary label colour over a faint accent tint, so its legibility never
-  depends on the accent the person picked; dimmed (muted words, a fainter tint) and reading
+  depends on the accent the person picked (the owner's O2 was "an accent tag"; label text on a tint was built on a measurement, and confirmed by the owner 2026-12-31, #879); dimmed (muted words, a fainter tint) and reading
   "Matte · nothing behind" when the track has no target (MT-2); on its own line under the name when the row leaves room above the toggles (every Medium
   and Large row, and the Small video row), else on the name's line, right-aligned, the name
   clipped before it — and there, when its full words would leave the name less than 40 pt, the

@@ -6,7 +6,8 @@ pre-track"), `audio-5.md` (AU-167, AU-168, AU-169), `deepening-8.md` (#764),
 `chrome-inspector-keys.md` (CI-10 as AU-169 amends it); `designs/adr/audio.md`; spec §9 for the
 menu item's place. The loudness solve it runs (AU-24, AU-64, AU-159, AU-165) belongs to Normalize
 and loudness, the EQ it writes (AU-30 on) to Clip sound tools, and the speech it reads (AU-61,
-AU-110) to Enhance Voice and Ducking.
+AU-110) to Enhance Voice and Ducking. Issue #879 holds the owner's answer of 2026-12-31 on the
+sheet and X10.
 
 ## Intent
 Frame Job is for someone who publishes video, is not an editor, and wants the tool to do the
@@ -140,7 +141,10 @@ The tool and what is reported:
   on a real voice is manual check SE-39.
 - L4 [agent, AU-128] The Measuring Sound sheet throws its measurement away when the project
   changed under it (P25), where X10 has a sheet follow the edit. #853 accepted the same sheet's
-  behaviour under Enhance Voice (`enhance-voice.md` L5); Match Audio is not named there (see Open).
+  behaviour under Enhance Voice (`enhance-voice.md` L5); for Match Audio the owner's answer is L5.
+- L5 [owner 2026-12-31, #879] Match Audio's sheet starting again when the project changes under
+  it is accepted as a limit, as for the other older sheets (#853). (Accepted as recommended;
+  only a new sheet is held to X10.)
 
 ## Not wanted
 - N1 [agent, AU-121] A "Set as Match Reference" menu item: the reference would be state kept for
@@ -165,9 +169,10 @@ The tool and what is reported:
 - The sheet's defaults are agent lines too: both boxes on, the earliest clip as the reference,
   nothing remembered (P5, P6). Should the last choice be remembered, as other sheets remember
   theirs?
-- X10: #853's answer of 2026-12-30 names Enhance Voice's Measuring Sound sheet and says only a new
-  sheet is held to X10. Match Audio's use of the same sheet (L4), and its own sheet, whose list is
-  the selection as it was when the sheet opened, are not named. Are they accepted the same way?
+- Read from the code on 2026-12-31, not run, beside the L5 line: Match Audio's own sheet lists
+  the selection as it was when it opened, and a change made while it is up is not noticed until
+  Match (a reference that has gone refuses; a target that has gone is skipped). A change while
+  the sound is measured refuses and asks for Match Audio to be chosen again.
 - The second Match changing nothing (P3) rests on a render that is the same every time. #606 saw a
   processed loudness render differ once on a cold instance under load, unexplained.
 - Stale records, the page matching the app: SE-39's source line says the probe has rows P1–P9 and

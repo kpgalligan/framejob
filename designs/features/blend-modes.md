@@ -7,7 +7,8 @@ refusal), §7.3 (the recipe's `blend`, forced to `normal` in a transition and on
 §11: `deepening-8.md` (#782), `mattes.md` (MT-4, MT-7), `grading.md` (GR-6), `hdr-2.md` (HD-16),
 `creator-jobs-9b.md` (CU-117), `stage-3d.md` (ST-14). ADRs `roadmap-02-ten-phases` (phase 6,
 "looks", and its Known limits), `milestones-record` (P6), `app-file-history` (shadow and
-reflection), `mattes`; issues #680 (the owner's answer of 2026-12-30), #646, #677
+reflection), `mattes`; issues #680 (the owner's answers of 2026-12-30 and 2026-12-31), #877 (the
+owner's answer of 2026-12-31), #646, #677
 
 ## Intent
 No source holds an intent for blend modes in the owner's words. What the records support: blend
@@ -82,6 +83,10 @@ mode, and whether an agent is expected to be the one choosing it, are under Open
   Transform section (accepted as recommended). (Not yet built.)
 - P21 [agent, #680] That note is shown whole. Today it is the first thing in the section and is
   cut off at the inspector's default width. (Not yet built.)
+- P27 [owner 2026-12-31, #680] The "Nothing behind" note moves beside the Blend row too.
+  (Accepted as recommended. Not yet built: today it is the first line of Transform.)
+- P28 [owner 2026-12-31, #877] A blend mode set at an action's end on a nest clip is refused, not
+  quietly drawn as Normal. (Accepted as recommended. Not yet built: L2.)
 - P22 [agent, spec §5.3] A clip inside a nest takes any mode. What it blends against is
   `nests.md` L3, and inside a nest filmed in 3D `film-in-3d.md` P22.
 - P23 [agent, GR-6] An adjustment clip takes no mode but Normal: `set_video`, `paste` and Paste
@@ -96,7 +101,7 @@ mode, and whether an agent is expected to be the one choosing it, are under Open
   showing the clip's own mode while the frame draws Normal. Checked as still true on 2026-09-26.
 - L2 [agent, spec §6e] `set_action_end` does not test the clip, so an agent can name a blend at an
   action's end on a nest clip. It is accepted and the clip draws Normal there. A person cannot
-  reach this: the pop-up is greyed (P19).
+  reach this: the pop-up is greyed (P19). (Until P28 is built.)
 - L3 [agent, spec §4.3b] Over the default black canvas with nothing behind, Multiply, Darken and
   Overlay read black and Screen, Add, Lighten and Difference change nothing. Neither is a defect;
   the note (P13) and the tooltip (P14) are the answer.
@@ -112,16 +117,9 @@ mode, and whether an agent is expected to be the one choosing it, are under Open
   review's, not the owner's.
 - The eight modes: no record says who chose these eight or what was left out (Soft Light, Color
   Dodge, Color Burn, Hue, Color and others that editors offer). Is eight the set the owner wants?
-- An action's end naming a blend on a nest clip is accepted and silently draws Normal (L2), where
-  X1 says nothing is changed silently and the owner's answer on #877 (2026-12-30) has the other
-  do-nothing controls on a nest clip refused with a sentence. #877's list does not name blend.
-  Should `set_action_end` refuse it, as it refuses a corner radius there (#536)?
 - The two nest refusals word the clip differently: "clip 7 shows a nest and cannot take a blend
-  mode" here, "clip 7 is a nest clip and cannot take a corner radius" since #536. Should the blend
-  sentence follow the newer one?
-- Where the "Nothing behind" note sits: today it uses the same slot as the nest note, the top of
-  Transform. The owner's answer on #680 moves the nest note beside the Blend row (P20) and does
-  not mention this one. Does it move too?
+  mode" here, "clip 7 is a nest clip and cannot take a corner radius" since #536. One answer
+  fits, the newer wording: #902 holds the fix, which adds the line.
 - #677: a closed Transform section's summary names only the scale and the rotation, so nothing
   shows that a clip blends. `picture-layout.md`'s Open asks the same question; no line here
   answers it.

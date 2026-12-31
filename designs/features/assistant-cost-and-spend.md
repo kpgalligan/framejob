@@ -4,8 +4,8 @@ Covers: Assistant cost and spend
 Decision records: `designs/spec/11-decisions/pricing.md` (P-1, P-2, P-4, P-5, P-7, P-8; P-3, P-6
 and P-9 are the proofs' budgets, which no person using Frame Job meets), `swift-helper.md` (SA-3),
 `rename.md` (NM-4, NM-5: the folder's and the sentences' new name); spec §4.3 (the Spend row),
-§7.9 (the prices, the ledger, the turn's line); #162, #203, #810, #164, #599;
-`designs/adr/roadmap-13-pricing.md`, `designs/adr/swift-helper.md`
+§7.9 (the prices, the ledger, the turn's line); #162, #203, #810, #164, #599; #898 and #879 (the
+owner's answers of 2026-12-31); `designs/adr/roadmap-13-pricing.md`, `designs/adr/swift-helper.md`
 
 ## Intent
 The Assistant runs on the person's own Anthropic key (X6), so Anthropic bills them and Frame Job
@@ -21,8 +21,10 @@ Open.
 ## Promises
 - P1 [owner asked date not recorded, ADR roadmap-13] Every call the Assistant makes to Anthropic
   is priced, and what it has cost is shown in the app.
-- P2 [owner date not recorded, ADR roadmap-13] No price is kept by hand where a reliable online
-  source exists.
+- P2 [owner 2026-12-31, #879] No price is kept by hand where a reliable online source exists.
+  (The ADR `roadmap-13-pricing.md` held it as the owner's with no date; "Confirmed", with the
+  $25 and $5 a month for the proofs' paid checks, P-3, which no person using Frame Job meets;
+  Anthropic's was raised to $40 on 2026-11-12, P-9, and that raise stands.)
 - P3 [agent, P-1] The prices are LiteLLM's published table of Anthropic prices: a copy built into
   the app, and a copy Frame Job keeps and refreshes at most once a day.
 - P4 [agent, P-5] The kept copy is `anthropic-prices.json` in
@@ -57,8 +59,14 @@ Open.
 - P14 [inferred] A response still arriving at Clear, at the window's close, at quit or at a change
   of key or model is not recorded, so the month's total lacks it; the responses already finished
   in that turn are counted. Stop first, and wait for the `Cost:` line, to have it counted (#810).
+  (Until P29 is built.)
+- P29 [owner 2026-12-31, #898] A reply still arriving when the conversation is cleared, the
+  window closed or the app quit is still read until it is priced and added to the month's
+  total. (Accepted as recommended. Not yet built.)
 - P15 [owner 2026-11-12, SA-3] The conversation's Spend figure and Settings' month figure stay:
   when the helper was rebuilt in Swift, the owner kept both, accepted as recommended.
+- P30 [owner 2026-12-31, #599] Both spend figures stay for a person on their own key. (Accepted
+  as recommended: the recorded answer stands.)
 - P16 [agent, P-7] The Assistant tab's Spend row, under Context, is the sum of the conversation's
   turns since the last Clear, or since a change of key or model ended the conversation. It is held
   in memory, and carries on from where it was when the helper stops and starts again.
@@ -115,7 +123,7 @@ Open.
 ## Not wanted
 - N1 [owner 2026-09-30, #164] Comparing the ledger with what Anthropic billed, through its Admin
   usage-and-cost API: "Just not something we care about right now. Assume LiteLLM is close
-  enough." The issue was closed as not planned.
+  enough." The issue was closed as not planned. (Confirmed by the owner 2026-12-31, #879.)
 - N2 [owner 2026-11-12, #599] Dropping the Spend row, the month's line and the ledger when the
   helper was rebuilt in Swift, as Doctored did, or pricing in the app from the helper's usage: the
   owner's answer was to keep both figures, priced in the helper, accepted as recommended.
@@ -127,14 +135,9 @@ Open.
   price on every call (ADR roadmap-13), and the budgets that were built are the proofs' own (P-3).
   Should a person using the Assistant be able to set a budget, or be warned at an amount, or are
   the three figures the whole of it?
-- Not in a repo document (session notes, the owner, 2026-11-13): as part of the prepaid credits
-  idea, dollar spend would be shown only to people paying through Frame Job, and a person on their
-  own key would see no spend figure, "because estimates cause disputes" in the note's words. That
-  is a day after the answer behind P15, and X6 now calls credits not planned. Do the figures stay
-  for a person on their own key?
-- A response still arriving at Clear, close, quit or a change of key or model is not recorded
-  (P14). #810 corrected the pages and named a code fix that nobody decided on: keep reading until
-  the helper has priced it. Is the page's "Stop first" enough?
+- For #898's fix, not decided: how long a quit waits for the price, and a change of key or model,
+  which the P14 line and the page list beside Clear, close and quit and the answer does not
+  name.
 - No tool answers these figures (X3 covers what a person can do, and reading a figure is not an
   edit). An agent connected over MCP is billed on its own account and sees none of this; no record
   says whether an agent should be able to read the ledger's totals.

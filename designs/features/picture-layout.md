@@ -8,7 +8,8 @@ ranges and refusals); `designs/spec/11-decisions/chrome-inspector-keys.md` (CI-9
 `deepening-8.md` (#781, for what it leaves to #845). CI-13, CI-17,
 CI-19, #529 and #530 (a gesture with an action or a camera layout on the clip) are Actions' and
 Camera layouts'; ST-15 (a clip filmed in 3D) is Film in 3D's. No ADR holds this feature;
-`designs/adr/roadmap-09-clip-inspector.md` has the canvas's edit target only.
+`designs/adr/roadmap-09-clip-inspector.md` has the canvas's edit target only. Issue #879 holds
+the owner's boundary decision of 2026-12-31 that moved the page `canvas/the-canvas` here.
 
 ## Intent
 A person places a clip's picture by eye on the preview, "without hunting for it on the timeline"
@@ -88,6 +89,16 @@ it is for and how it must feel are in no record; see Open.
   both. (Accepted as recommended; not yet built.)
 - P23 [owner 2026-12-30, #664] On a cropped clip a handle's scale is pinned at the cropped corner a
   person sees, so the first move does not jump. (Accepted as recommended; not yet built.)
+
+*What the preview shows* (the page `canvas/the-canvas`; moved here from `canvas-settings.md` on
+2026-12-31, where the lines were P20 and P21; tags unchanged)
+- P24 [agent, spec §4.2] The preview shows the composition at the playhead at the project's size,
+  centred with a 24 pt margin, over the background colour, which shows wherever no clip covers
+  the canvas. The line under the picture states the size and the rate (`1920 × 1080 · 30 fps`).
+- P25 [inferred] A thin line marks the canvas's edge, a clip larger than the canvas is cut off at
+  it, and a track higher in the timeline draws in front of the ones below. (One canvas mode at a
+  time: `spotlight-and-obscure.md` P13. The canvas's size, rate and background:
+  `canvas-settings.md`.)
 
 ## Open
 - Intent: who the feature is for and how it must feel are in no record. Best reading: a creator

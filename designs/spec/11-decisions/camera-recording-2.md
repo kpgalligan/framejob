@@ -198,7 +198,7 @@ close (2026-10-27); the entries moved here unchanged.
      starts are read off the `.segment(k)` stretches alone.
   3. **The corner.** With the container's canvas `cw × ch` (inside an open nest, the nest's) and
      the camera file's `sw × sh`: `s = clamp(min(0.25·cw/sw, ch/(3·sh)), 0.01, 10)` — the box a
-     quarter of the canvas wide and a third of it tall, the core's scale range —
+     quarter of the canvas wide and a third of it tall, the core's scale range (the owner left the corner's size to this phase and no record says they saw what was chosen: an agent's default, left as such by the owner on 2026-12-31 (#879)) —
      `x = (cw/2 − 0.05·cw − sw·s/2).rounded()` and `y = (ch/2 − 0.05·ch − sh·s/2).rounded()`, in
      the C frame (`core/src/edit_zoom.rs`: an offset of the layer's centre from the canvas
      centre, y down). So the picture sits in the BOTTOM-RIGHT corner, inside the 90 % ring of

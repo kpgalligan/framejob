@@ -77,7 +77,7 @@ parallel lanes never claim one ID; AP0's are AU-2…AU-9.
   core's envelope). Every stage is off by default and inert when off, so a project that uses
   none plays and exports byte-identical to today (a track whose clips ask for nothing still
   gets no tap). A closed vocabulary, as R5-1 has every effect: no user-ordered chain, no
-  per-clip stage list.
+  per-clip stage list. (The order as it stands since AU-54, AU-143 and AU-66 (a) was not shown to the owner: an agent's default, left as such by the owner on 2026-12-31 (#879).)
 - **AU-4 — Normalize targets loudness: −16 LUFS by default at −1 dBTP, Peak kept beside it
   (owner, 2026-10-30, choices 2 and 3).** AP1 adds Normalize's Loudness mode (a target in
   LUFS, gated BS.1770 over the window that plays) beside today's Peak; the button stays Peak
