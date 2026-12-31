@@ -1,0 +1,9 @@
+/*filter
+{"name": "Syntax error", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    let source = picture(uv)
+    return source;
+}

@@ -1,0 +1,17 @@
+/*filter
+{"name": "Loop forever", "author": "trial-agent", "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "main"}]}
+*/
+
+// The way out asks a setting that is never above 1, and the body feeds the result, so no
+// compiler can leave the loop out.
+fn main(uv: vec2f) -> vec4f {
+    var color = picture(uv);
+    loop {
+        if settings.amount > 2.0 {
+            break;
+        }
+        color = fract(color * 1.37 + settings.amount);
+    }
+    return color;
+}

@@ -127,6 +127,8 @@ SWITCHES = {
     "defaults_proof.py": {"MUTANTS": 4},
     # `MUTANT ==` in the spike's own token strip, classifier and o2 verdict.
     "filler_spike/filler_spike.py": {"MUTANTS": 3},
+    # An environment switch of the trial's own crate, a job key of its bench, and `MUTANT` in its deciders.
+    "filter_spike/filter_spike.py": {"MUTANTS": 7},
     # `MUTANT` in the gate's own input classes, fingerprint, stamp rule and warning baseline.
     "gate.py": {"MUTANTS": 4},
     # MUTANT_EDITS edits the spike's own patch text, never a file of the tree.

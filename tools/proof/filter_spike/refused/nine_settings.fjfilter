@@ -1,0 +1,16 @@
+/*filter
+{"name": "Nine settings", "author": "trial-agent", "settings": [{"name": "s1", "min": 0, "max": 1, "default": 0},
+   {"name": "s2", "min": 0, "max": 1, "default": 0},
+   {"name": "s3", "min": 0, "max": 1, "default": 0},
+   {"name": "s4", "min": 0, "max": 1, "default": 0},
+   {"name": "s5", "min": 0, "max": 1, "default": 0},
+   {"name": "s6", "min": 0, "max": 1, "default": 0},
+   {"name": "s7", "min": 0, "max": 1, "default": 0},
+   {"name": "s8", "min": 0, "max": 1, "default": 0},
+   {"name": "s9", "min": 0, "max": 1, "default": 0}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

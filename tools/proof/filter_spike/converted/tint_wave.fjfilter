@@ -1,0 +1,21 @@
+/*filter
+{"name": "Tint Wave", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.6},
+              {"name": "speed", "min": 0, "max": 6, "default": 1.5}],
+ "passes": [{"fn": "tint_wave"}]}
+*/
+
+// Converted from glsl/tint_wave.glsl. Its iTime is the frame number at 30 frames a second, and
+// its y, which Shadertoy counts up from the bottom, is turned over.
+
+const WARM = vec3f(1.0, 0.72, 0.45);
+const COOL = vec3f(0.45, 0.70, 1.0);
+
+fn tint_wave(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let time = frame.frame / 30.0;
+    let wave = 0.5 + 0.5 * sin(uv.x * 6.0 + (1.0 - uv.y) * 2.0 - time * settings.speed);
+    let tint = mix(COOL, WARM, wave);
+    let grey = dot(source.rgb, vec3f(0.299, 0.587, 0.114));
+    return vec4f(mix(source.rgb, grey * tint * 1.4, settings.amount), source.a);
+}

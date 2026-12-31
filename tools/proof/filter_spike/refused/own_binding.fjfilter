@@ -1,0 +1,10 @@
+/*filter
+{"name": "Own binding", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+@group(0) @binding(5) var<uniform> secret: vec4f;
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) + secret;
+}

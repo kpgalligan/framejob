@@ -1,0 +1,8 @@
+/*filter
+{"name": "Copy", "author": "trial-agent", "settings": [], "passes": [{"fn": "same"}]}
+*/
+
+// The picture as it came: what one pass costs before it does anything.
+fn same(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

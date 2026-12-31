@@ -1,0 +1,17 @@
+[package]
+name = "filter_spike"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The written-filter trial's scratch crate (#903, spec §11 WF-1). Not a product crate: its own
+# workspace, so no crate of the app ever sees it.
+[workspace]
+
+[[bin]]
+name = "filter_spike"
+path = "src/main.rs"
+
+[dependencies]
+naga = { version = "=31.0.1", features = ["msl-out", "wgsl-in"] }
+serde_json = "1.0.158"

@@ -1,0 +1,8 @@
+/*filter
+{"name": "Bad JSON", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

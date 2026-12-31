@@ -54,11 +54,13 @@ RULES = {
     "render_spike --verdict rate": ("SR-5", "SR-7", "SR-9", "SR-14", "SR-17"),
     "camera_spike": ("CAM-2",),
     "camera_spike --format": ("CAM-2", "CAM-3"),
+    "filter_spike": ("WF-1",),
 }
 SPIKES = {
     "ramp_spike": "ramp_spike/ramp_spike.py",
     "render_spike": "ramp_spike/render_spike.py",
     "camera_spike": "camera_spike/camera_spike.py",
+    "filter_spike": "filter_spike/filter_spike.py",
 }
 
 # The mutants, as `mutant_anchors.py` reads them: switches on MUTANT, no tree text.

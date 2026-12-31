@@ -1,0 +1,29 @@
+/*filter
+{"name": "Grain", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "size", "min": 1, "max": 8, "default": 2}],
+ "passes": [{"fn": "grain"}]}
+*/
+
+// A whole number stirred until its neighbours have nothing in common.
+fn stir(value: u32) -> u32 {
+    var x = value;
+    x = (x ^ (x >> 16u)) * 0x7feb352du;
+    x = (x ^ (x >> 15u)) * 0x846ca68bu;
+    return x ^ (x >> 16u);
+}
+
+// 0 to 1 for one speck of one frame of one clip.
+fn speck(cell: vec2u) -> f32 {
+    let moment = stir(u32(frame.frame) + stir(u32(frame.seed)));
+    return f32(stir(cell.x + stir(cell.y + moment)) >> 8u) / 16777215.0;
+}
+
+// Film grain: a random lightness for each speck, strongest in the middle tones.
+fn grain(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let noise = speck(vec2u(uv * frame.size / settings.size)) - 0.5;
+    let luma = clamp(dot(source.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    let strength = settings.amount * 0.4 * (0.25 + 3.0 * luma * (1.0 - luma));
+    return vec4f(source.rgb + noise * strength * source.a, source.a);
+}

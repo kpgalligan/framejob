@@ -1,0 +1,15 @@
+/*filter
+{"name": "Posterize", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "levels", "min": 2, "max": 32, "default": 5}],
+ "passes": [{"fn": "posterize"}]}
+*/
+
+// Each channel moved to the nearest of a few even steps.
+fn posterize(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let color = source.rgb / max(source.a, 0.0001);
+    let steps = floor(settings.levels) - 1.0;
+    let stepped = floor(clamp(color, vec3f(0.0), vec3f(1.0)) * steps + 0.5) / steps;
+    return vec4f(mix(color, stepped, settings.amount) * source.a, source.a);
+}

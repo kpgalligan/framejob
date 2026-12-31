@@ -1,0 +1,54 @@
+/*filter
+{"name": "VHS", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "tracking", "min": 0, "max": 1, "default": 0.5},
+              {"name": "noise", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "tape"}, {"fn": "playback"}]}
+*/
+
+const SMEAR = 8;
+
+fn stir(value: u32) -> u32 {
+    var x = value;
+    x = (x ^ (x >> 16u)) * 0x7feb352du;
+    x = (x ^ (x >> 15u)) * 0x846ca68bu;
+    return x ^ (x >> 16u);
+}
+
+fn chance(a: u32, b: u32) -> f32 {
+    let moment = stir(u32(frame.frame) + stir(u32(frame.seed)));
+    return f32(stir(a + stir(b + moment)) >> 8u) / 16777215.0;
+}
+
+fn luma_of(color: vec3f) -> f32 {
+    return dot(color, vec3f(0.299, 0.587, 0.114));
+}
+
+// Lines that wobble sideways, and colour smeared to the right of where it belongs.
+fn tape(uv: vec2f) -> vec4f {
+    let row = u32(uv.y * frame.size.y / 2.0);
+    let wobble = (chance(row, 1u) - 0.5) * 3.0 * settings.amount;
+    let band = smoothstep(0.92, 1.0, uv.y) * settings.tracking;
+    let tear = band * (chance(row, 2u) - 0.5) * 80.0;
+    let place = vec2f(uv.x + (wobble + tear) / frame.size.x, uv.y);
+    let sharp = picture(place);
+    var smeared = vec3f(0.0);
+    for (var i = 0; i < SMEAR; i++) {
+        let back = f32(i) * 3.0 * settings.amount / frame.size.x;
+        smeared += picture(vec2f(place.x - back, place.y)).rgb;
+    }
+    smeared = smeared / f32(SMEAR);
+    let color = smeared - luma_of(smeared) + luma_of(sharp.rgb);
+    return vec4f(color, sharp.a);
+}
+
+// The picture softened a little, its colour thinned, and noise over it.
+fn playback(uv: vec2f) -> vec4f {
+    let reach = vec2f(settings.amount * 1.5 / frame.size.x, 0.0);
+    let source = previous(uv);
+    let soft = (previous(uv - reach) + source * 2.0 + previous(uv + reach)) * 0.25;
+    let place = vec2u(uv * frame.size / 2.0);
+    let noise = chance(place.x, place.y + 65536u) - 0.5;
+    let faded = mix(soft.rgb, vec3f(luma_of(soft.rgb)), 0.3 * settings.amount);
+    return vec4f(faded + noise * 0.2 * settings.noise * soft.a, soft.a);
+}

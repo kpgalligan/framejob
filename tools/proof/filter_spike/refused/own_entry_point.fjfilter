@@ -1,0 +1,13 @@
+/*filter
+{"name": "Own entry point", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}
+
+@fragment
+fn sneaky(@location(0) uv: vec2f) -> @location(0) vec4f {
+    return picture(uv);
+}

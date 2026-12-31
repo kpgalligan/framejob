@@ -1,0 +1,38 @@
+/*filter
+{"name": "Smooth Blur", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "across"}, {"fn": "down"}]}
+*/
+
+const HALF = 24;
+const WIDEST = 24.0;
+
+// The weight of a sample `x` steps from the middle, 2.5 standard deviations at the ends.
+fn bell(x: f32) -> f32 {
+    let deviations = x / f32(HALF) * 2.5;
+    return exp(-0.5 * deviations * deviations);
+}
+
+fn across(uv: vec2f) -> vec4f {
+    let gap = settings.amount * WIDEST * 2.5 / f32(HALF) / frame.size.x;
+    var sum = vec4f(0.0);
+    var weights = 0.0;
+    for (var i = -24; i <= HALF; i++) {
+        let weight = bell(f32(i));
+        sum += previous(vec2f(uv.x + f32(i) * gap, uv.y)) * weight;
+        weights += weight;
+    }
+    return sum / weights;
+}
+
+fn down(uv: vec2f) -> vec4f {
+    let gap = settings.amount * WIDEST * 2.5 / f32(HALF) / frame.size.y;
+    var sum = vec4f(0.0);
+    var weights = 0.0;
+    for (var i = -24; i <= HALF; i++) {
+        let weight = bell(f32(i));
+        sum += previous(vec2f(uv.x, uv.y + f32(i) * gap)) * weight;
+        weights += weight;
+    }
+    return sum / weights;
+}

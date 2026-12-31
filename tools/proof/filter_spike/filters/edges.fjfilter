@@ -1,0 +1,27 @@
+/*filter
+{"name": "Edges", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "strength", "min": 0.1, "max": 4, "default": 1}],
+ "passes": [{"fn": "edges"}]}
+*/
+
+fn brightness(uv: vec2f, x: f32, y: f32) -> f32 {
+    return dot(picture(uv + vec2f(x, y) / frame.size).rgb, vec3f(0.2126, 0.7152, 0.0722));
+}
+
+// The Sobel gradient of the brightness, white on black.
+fn edges(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let nw = brightness(uv, -1.0, -1.0);
+    let n = brightness(uv, 0.0, -1.0);
+    let ne = brightness(uv, 1.0, -1.0);
+    let w = brightness(uv, -1.0, 0.0);
+    let e = brightness(uv, 1.0, 0.0);
+    let sw = brightness(uv, -1.0, 1.0);
+    let s = brightness(uv, 0.0, 1.0);
+    let se = brightness(uv, 1.0, 1.0);
+    let across = (ne + 2.0 * e + se) - (nw + 2.0 * w + sw);
+    let down = (sw + 2.0 * s + se) - (nw + 2.0 * n + ne);
+    let edge = min(length(vec2f(across, down)) * settings.strength, 1.0);
+    return vec4f(mix(source.rgb, vec3f(edge) * source.a, settings.amount), source.a);
+}

@@ -1,0 +1,44 @@
+/*filter
+{"name": "Glow", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "level", "min": 0, "max": 1, "default": 0.6},
+              {"name": "radius", "min": 2, "max": 60, "default": 24}],
+ "passes": [{"fn": "bright", "scale": 0.5}, {"fn": "across", "scale": 0.5},
+            {"fn": "down", "scale": 0.5}, {"fn": "combine"}]}
+*/
+
+const TAPS = 10;
+
+// What is brighter than the level.
+fn bright(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    return vec4f(max(source.rgb - settings.level * source.a, vec3f(0.0)), source.a);
+}
+
+fn spread(uv: vec2f, direction: vec2f) -> vec4f {
+    let gap = settings.radius / f32(TAPS);
+    var sum = vec4f(0.0);
+    var weights = 0.0;
+    for (var i = -10; i <= TAPS; i++) {
+        let x = f32(i) / f32(TAPS) * 2.5;
+        let weight = exp(-0.5 * x * x);
+        sum += previous(uv + direction * f32(i) * gap / frame.size) * weight;
+        weights += weight;
+    }
+    return sum / weights;
+}
+
+fn across(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(1.0, 0.0));
+}
+
+fn down(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(0.0, 1.0));
+}
+
+// The spread light added back over the picture.
+fn combine(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let light = previous(uv).rgb * settings.amount * 2.0;
+    return vec4f(source.rgb + light * source.a, source.a);
+}

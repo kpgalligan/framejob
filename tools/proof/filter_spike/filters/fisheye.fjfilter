@@ -1,0 +1,17 @@
+/*filter
+{"name": "Fisheye", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "bulge"}]}
+*/
+
+// Inside the circle as tall as the picture, a pixel shows what lies nearer the centre.
+fn bulge(uv: vec2f) -> vec4f {
+    let half_height = frame.size.y * 0.5;
+    let place = (uv - 0.5) * frame.size / half_height;
+    let radius = length(place);
+    if radius >= 1.0 {
+        return picture(uv);
+    }
+    let pull = pow(max(radius, 0.00001), settings.amount);
+    return picture(0.5 + place * pull * half_height / frame.size);
+}

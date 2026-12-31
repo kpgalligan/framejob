@@ -1,0 +1,74 @@
+{
+ "bad_json": {
+  "stage": "manifest",
+  "refusal": "the filter block is not JSON: EOF while parsing a list at line 4 column 0"
+ },
+ "counter_pointer": {
+  "stage": "limits",
+  "refusal": "line 13: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ },
+ "default_out_of_range": {
+  "stage": "manifest",
+  "refusal": "setting \"amount\": default 1.5 is outside 0 to 1"
+ },
+ "five_passes": {
+  "stage": "manifest",
+  "refusal": "a filter has 1 to 4 passes, not 5"
+ },
+ "last_pass_half": {
+  "stage": "manifest",
+  "refusal": "the last pass draws at full size, not 0.5"
+ },
+ "loop_forever": {
+  "stage": "limits",
+  "refusal": "line 10: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ },
+ "missing_pass_fn": {
+  "stage": "contract",
+  "refusal": "pass 2 names \"finish\", which is not declared as fn finish(uv: vec2f) -> vec4f"
+ },
+ "nine_settings": {
+  "stage": "manifest",
+  "refusal": "a filter has at most 8 settings, not 9"
+ },
+ "no_block": {
+  "stage": "manifest",
+  "refusal": "the file must start with a /*filter … */ block holding its name, settings and passes"
+ },
+ "own_binding": {
+  "stage": "contract",
+  "refusal": "a filter declares no binding of its own: secret"
+ },
+ "own_entry_point": {
+  "stage": "contract",
+  "refusal": "a filter declares no entry point of its own: sneaky"
+ },
+ "own_texture_read": {
+  "stage": "contract",
+  "refusal": "a filter names nothing that starts with fj_: fj_picture"
+ },
+ "recursion": {
+  "stage": "parse",
+  "refusal": "line 6, column 4: "
+ },
+ "syntax_error": {
+  "stage": "parse",
+  "refusal": "line 8, column 5: "
+ },
+ "too_many_reads": {
+  "stage": "limits",
+  "refusal": "pass 1 reads the picture up to 65 times for one pixel; at most 64"
+ },
+ "too_many_steps": {
+  "stage": "limits",
+  "refusal": "pass 1 runs up to 1,056 loop steps for one pixel; at most 1,024"
+ },
+ "type_error": {
+  "stage": "parse",
+  "refusal": "line 8, column 17: "
+ },
+ "while_setting": {
+  "stage": "limits",
+  "refusal": "line 9: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ }
+}

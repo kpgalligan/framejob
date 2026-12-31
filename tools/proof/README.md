@@ -35277,3 +35277,23 @@ Recorded 2026-12-29 on Release: `graphic_layout_proof.py` 10/10, `vr4b_proof.py`
 spring in, not 20, and touch no template's layout. Red without the change too: `graphics_proof.py` 47/51,
 `graphics_menu_proof.py` 42/44 and `graphics_store_probe.py` 40/45 (all #833). The twenty mutants CAUGHT.
 `make gate` PASS.
+
+## Filters a person can write — the trial (`filter_spike/`; seven mutants; spec §11 WF-1, #903)
+
+Before any engine: a filter as one text file (WGSL and a list of its settings), checked and translated to
+Metal by naga in a scratch crate, and drawn at 16-bit float on a bench of its own beside the same filter
+written by hand in Metal. It asks whether WGSL can express #119's thirteen filters, what they cost at 4K
+against the owner's lines (2 ms for one, 8 ms for four), what the checker refuses, whether a filter can
+carry hidden pixels out of a region, and whether two draws agree. It launches no app and changes none.
+
+```sh
+python3 tools/proof/filter_spike/filter_spike.py --check      # every row but the timings
+python3 tools/proof/filter_spike/filter_spike.py --measure    # the recorded run, on AC with low power off
+python3 tools/proof/filter_spike/filter_spike.py --selftest
+python3 tools/proof/filter_spike/filter_spike.py --mutant time-clock
+```
+
+`--stall` hands Metal one filter that never ends. The owner allowed one run (2026-12-31); its marker spends
+it, and an agent never removes the marker. A verdict word is a result, never a failure: exit 1 means an
+instrument broke. The rows, the files and what is not measured are in `filter_spike/README.md`; the answers
+are on #903. Not in `make test`: it needs a graphics card, and the crate fetches naga.

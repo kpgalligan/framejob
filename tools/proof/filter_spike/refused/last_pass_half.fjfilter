@@ -1,0 +1,8 @@
+/*filter
+{"name": "Last pass half", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}, {"fn": "main", "scale": 0.5}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

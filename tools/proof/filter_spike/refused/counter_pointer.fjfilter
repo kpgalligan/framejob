@@ -1,0 +1,18 @@
+/*filter
+{"name": "Counter pointer", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn reset(p: ptr<function, i32>) {
+    *p = 0;
+}
+
+// The loop reads as eight turns; its counter is put back to 0 through a pointer each time.
+fn main(uv: vec2f) -> vec4f {
+    var color = picture(uv);
+    for (var i = 0; i < 8; i++) {
+        color = color * 0.9;
+        reset(&i);
+    }
+    return color;
+}
