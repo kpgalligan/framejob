@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01QSerWHm5y1t2JhrrWrCE4U",
+  "agent_id": "ade81d42a44736399",
+  "subagent_type": "Explore",
+  "task_description": "Confirm app behaviours in code",
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 234254,
+    "cache_read_tokens": 1009694,
+    "output_tokens": 19842,
+    "api_call_count": 9
+  },
+  "started_at": "2026-12-31T11:34:40.173598-05:00",
+  "completed_at": "2026-12-31T11:37:17.456019-05:00"
+}

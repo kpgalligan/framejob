@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01TbCUGGY2r2qbv8XuBsnEhu",
+  "agent_id": "aec1c2093bffac2d4",
+  "subagent_type": "general-purpose",
+  "task_description": "Manual checks: runs and rows",
+  "files": [
+    "docs/manual-checks.md"
+  ],
+  "token_usage": {
+    "input_tokens": 64,
+    "cache_creation_tokens": 187672,
+    "cache_read_tokens": 4305751,
+    "output_tokens": 41767,
+    "api_call_count": 32
+  },
+  "started_at": "2026-12-31T11:32:00.496925-05:00",
+  "completed_at": "2026-12-31T11:39:51.336775-05:00"
+}
