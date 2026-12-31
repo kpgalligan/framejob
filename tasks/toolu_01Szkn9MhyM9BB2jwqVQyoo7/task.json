@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Szkn9MhyM9BB2jwqVQyoo7",
+  "agent_id": "ae812049ac5e2be60",
+  "subagent_type": "general-purpose",
+  "task_description": "MAP update (step 2)",
+  "token_usage": {
+    "input_tokens": 50,
+    "cache_creation_tokens": 153838,
+    "cache_read_tokens": 3125160,
+    "output_tokens": 35057,
+    "api_call_count": 25
+  },
+  "started_at": "2026-12-31T01:05:01.262854-05:00",
+  "completed_at": "2026-12-31T01:11:02.361016-05:00"
+}

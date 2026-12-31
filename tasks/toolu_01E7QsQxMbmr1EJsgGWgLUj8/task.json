@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01E7QsQxMbmr1EJsgGWgLUj8",
+  "agent_id": "ab63bf59a4622df12",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Import and export captions",
+  "files": [
+    "designs/features/import-and-export-captions.md"
+  ],
+  "token_usage": {
+    "input_tokens": 72,
+    "cache_creation_tokens": 173173,
+    "cache_read_tokens": 4548249,
+    "output_tokens": 35106,
+    "api_call_count": 36
+  },
+  "started_at": "2026-12-31T00:49:28.430069-05:00",
+  "completed_at": "2026-12-31T00:56:12.578056-05:00"
+}

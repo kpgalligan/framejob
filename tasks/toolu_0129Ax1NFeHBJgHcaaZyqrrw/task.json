@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_0129Ax1NFeHBJgHcaaZyqrrw",
+  "agent_id": "a5e6dd2a5be389658",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Adjustment clips",
+  "files": [
+    "designs/features/adjustment-clips.md"
+  ],
+  "token_usage": {
+    "input_tokens": 72,
+    "cache_creation_tokens": 189293,
+    "cache_read_tokens": 4904088,
+    "output_tokens": 39376,
+    "api_call_count": 35
+  },
+  "started_at": "2026-12-31T00:51:15.547847-05:00",
+  "completed_at": "2026-12-31T00:58:34.222091-05:00"
+}

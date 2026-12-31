@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_017ihb6qJXUygfc5aEpdMFb1",
+  "agent_id": "a2f5138d4fbd78943",
+  "subagent_type": "general-purpose",
+  "task_description": "Tidy parked lines (step 2)",
+  "token_usage": {
+    "input_tokens": 150,
+    "cache_creation_tokens": 292014,
+    "cache_read_tokens": 14848291,
+    "output_tokens": 80553,
+    "api_call_count": 75
+  },
+  "started_at": "2026-12-31T01:05:01.140971-05:00",
+  "completed_at": "2026-12-31T01:19:37.96551-05:00"
+}

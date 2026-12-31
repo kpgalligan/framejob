@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01PfVgpenFjBWGze6TKMWYJw",
+  "agent_id": "ab85f2a853d9987bd",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Copy, paste, Paste Attributes",
+  "files": [
+    "designs/features/copy-paste-and-paste-attributes.md"
+  ],
+  "token_usage": {
+    "input_tokens": 112,
+    "cache_creation_tokens": 218101,
+    "cache_read_tokens": 8565830,
+    "output_tokens": 42513,
+    "api_call_count": 56
+  },
+  "started_at": "2026-12-31T00:38:15.963044-05:00",
+  "completed_at": "2026-12-31T00:46:57.326747-05:00"
+}

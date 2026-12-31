@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01RJACAUGJvDuu3UvSsuLg7y",
+  "agent_id": "a5a92862ab9ebad22",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Assistant cost and spend",
+  "files": [
+    "designs/features/assistant-cost-and-spend.md"
+  ],
+  "token_usage": {
+    "input_tokens": 48,
+    "cache_creation_tokens": 170881,
+    "cache_read_tokens": 3155550,
+    "output_tokens": 29546,
+    "api_call_count": 24
+  },
+  "started_at": "2026-12-31T00:53:54.978011-05:00",
+  "completed_at": "2026-12-31T00:59:35.109813-05:00"
+}

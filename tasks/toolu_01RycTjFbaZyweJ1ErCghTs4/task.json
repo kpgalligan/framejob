@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01RycTjFbaZyweJ1ErCghTs4",
+  "agent_id": "ad9f11016976ea0f4",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Motion blur",
+  "files": [
+    "designs/features/motion-blur.md"
+  ],
+  "token_usage": {
+    "input_tokens": 60,
+    "cache_creation_tokens": 289603,
+    "cache_read_tokens": 5331245,
+    "output_tokens": 33257,
+    "api_call_count": 28
+  },
+  "started_at": "2026-12-31T00:44:44.144404-05:00",
+  "completed_at": "2026-12-31T00:51:10.691657-05:00"
+}

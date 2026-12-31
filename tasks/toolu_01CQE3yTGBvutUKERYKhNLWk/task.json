@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01CQE3yTGBvutUKERYKhNLWk",
+  "agent_id": "ad329139c4ed6114a",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Chroma Key",
+  "files": [
+    "designs/features/chroma-key.md"
+  ],
+  "token_usage": {
+    "input_tokens": 106,
+    "cache_creation_tokens": 280582,
+    "cache_read_tokens": 9927574,
+    "output_tokens": 38698,
+    "api_call_count": 52
+  },
+  "started_at": "2026-12-31T00:38:15.971577-05:00",
+  "completed_at": "2026-12-31T00:46:17.776994-05:00"
+}

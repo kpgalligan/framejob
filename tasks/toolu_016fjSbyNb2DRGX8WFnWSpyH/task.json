@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_016fjSbyNb2DRGX8WFnWSpyH",
+  "agent_id": "ad179e9dad685716a",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Share a graphic",
+  "files": [
+    "designs/features/share-a-graphic.md"
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 212815,
+    "cache_read_tokens": 2620367,
+    "output_tokens": 25665,
+    "api_call_count": 20
+  },
+  "started_at": "2026-12-31T00:53:07.655427-05:00",
+  "completed_at": "2026-12-31T00:57:59.326596-05:00"
+}

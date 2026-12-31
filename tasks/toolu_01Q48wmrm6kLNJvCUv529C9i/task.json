@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01Q48wmrm6kLNJvCUv529C9i",
+  "agent_id": "a1847f4ceef2288b2",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Precision and bit depth",
+  "files": [
+    "designs/features/precision-and-bit-depth.md"
+  ],
+  "token_usage": {
+    "input_tokens": 56,
+    "cache_creation_tokens": 184397,
+    "cache_read_tokens": 3938381,
+    "output_tokens": 34297,
+    "api_call_count": 28
+  },
+  "started_at": "2026-12-31T00:52:43.355032-05:00",
+  "completed_at": "2026-12-31T00:59:12.217302-05:00"
+}

@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01XmNNAu2BvMaX2fmDnofTnw",
+  "agent_id": "ad0ccd7fd2d52fa62",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Shadow and reflection",
+  "files": [
+    "designs/features/shadow-and-reflection.md"
+  ],
+  "token_usage": {
+    "input_tokens": 90,
+    "cache_creation_tokens": 256333,
+    "cache_read_tokens": 6832593,
+    "output_tokens": 37782,
+    "api_call_count": 43
+  },
+  "started_at": "2026-12-31T00:38:16.02331-05:00",
+  "completed_at": "2026-12-31T00:45:48.892281-05:00"
+}

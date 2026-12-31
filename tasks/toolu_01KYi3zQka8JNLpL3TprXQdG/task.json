@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01KYi3zQka8JNLpL3TprXQdG",
+  "agent_id": "ad134441d85f21262",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Tracks",
+  "files": [
+    "designs/features/tracks.md"
+  ],
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 202671,
+    "cache_read_tokens": 6181148,
+    "output_tokens": 35084,
+    "api_call_count": 43
+  },
+  "started_at": "2026-12-31T00:38:15.973625-05:00",
+  "completed_at": "2026-12-31T00:45:33.172528-05:00"
+}

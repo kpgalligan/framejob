@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01S9eWLca1YQoz9SpH48Fm4X",
+  "agent_id": "a1f73de503d93e61a",
+  "subagent_type": "general-purpose",
+  "task_description": "Brief: Ducking",
+  "files": [
+    "designs/features/ducking.md"
+  ],
+  "token_usage": {
+    "input_tokens": 82,
+    "cache_creation_tokens": 167285,
+    "cache_read_tokens": 5387920,
+    "output_tokens": 33973,
+    "api_call_count": 41
+  },
+  "started_at": "2026-12-31T00:46:22.399534-05:00",
+  "completed_at": "2026-12-31T00:53:11.673558-05:00"
+}
