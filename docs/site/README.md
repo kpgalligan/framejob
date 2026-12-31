@@ -62,11 +62,9 @@ override is a copy of Starlight's markup that has to be checked again on an upgr
 root-absolute, so serving the site from a sub-path needs Astro's `base` as well as a change to
 those links.
 
-Nothing points at the published site yet, and nothing changes by itself once it has a URL. When
-it is first published (the owner's Netlify step), someone changes three things by hand:
+The site is published at <https://framejob.boppallewyn.com/>. Three places hold that address, and
+`docs_site_proof.py` fails when they disagree or name a page that isn't here:
 
-- `site` in `astro.config.mjs`, set to the published URL, so Starlight writes a sitemap;
-- the repository's `README.md`, whose highlights link to each page's source under
-  `src/content/docs/`: each link becomes that page's published URL;
-- Help ▸ Frame Job Help, which today runs macOS's own Help (`NSApplication.showHelp`) and links
-  to no page: it is pointed at the site.
+- `site` in `astro.config.mjs`, from which Starlight writes the sitemap and the canonical links;
+- the repository's `README.md`, whose highlights link to the published pages;
+- Help ▸ Frame Job Help, which opens the home page (`app/Sources/HelpSite.swift`).

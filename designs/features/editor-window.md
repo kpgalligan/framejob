@@ -5,7 +5,7 @@ Decision records: spec §3 (window layout) and §9 (keys and menus);
 `designs/spec/11-decisions/chrome-inspector-keys.md` (SH-1, SH-2, CI-5, CI-7, CI-9, CI-10, CI-15)
 and `chrome-inspector-keys-2.md` (K-1, K-4, K-5, K-6, SH-3..SH-5); `assistant.md` (AI-14);
 `creator-jobs-3.md` (TX-20); `graphics-7.md` (G-48); `deepening-7.md` (#746, #749);
-`deepening-8.md` (#730 with #658, #758, #772, #777);
+`deepening-8.md` (#730 with #658, #758, #772, #777); `publishing.md` (PUB-14);
 `designs/adr/roadmap-09-clip-inspector.md`; the handoff READMEs `designs/design_handoff_chrome/`
 and `designs/design_handoff_sharp/`, normative for metrics and radii. The rest of the CI series is
 the Actions brief's; K-2, K-3, K-7, CI-16..CI-19 and #529..#540 belong to the canvas and text.
@@ -113,6 +113,8 @@ editor unless a person is typing or a sheet is up, as "in almost every tool with
   Belgian) that key nudges later; the separate `<` `>` key and the keypad never nudge.
 - P29 [owner 2026-12-30, #631] The inspector's tab strip and Settings' tab strip can be reached by
   the keyboard and by VoiceOver. (Accepted as recommended; not yet built.)
+- P30 [owner asked 2026-12-30, PUB-14] Help ▸ Frame Job Help opens the documentation site in the
+  person's browser, with or without a project open.
 
 ## Accepted limits
 - L1 [agent, AI-14] A selection made by an agent or a menu item while the Assistant or Transcript

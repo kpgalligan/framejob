@@ -144,7 +144,7 @@ extension UIMenu {
         "performZoom:": .framework,
         "showExportQueue:": .window,
         "arrangeInFront:": .framework,
-        "showHelp:": .framework,
+        "showHelpSite:": .plain,
         "showGraphicsReference:": .plain,
     ]
 }

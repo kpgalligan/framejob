@@ -293,9 +293,10 @@ bound" table claims no row for it and every bare letter belongs to the
 editor's own `keyDown`; the queue's window sets
 `isExcludedFromWindowsMenu`, since this menu is `NSApp.windowsMenu` and
 AppKit would otherwise list it a second time under its own title — Bring All
-to Front), Help (Frame Job Help, Graphics Reference — road map 10's G5b: the
-bundled `GraphicsAPI.md` opened in the person's own app, live while the
-bundle holds it, with no document needed).
+to Front), Help (Frame Job Help — §11 PUB-14: the documentation site opened
+in the person's browser, with no document needed; Graphics Reference — road
+map 10's G5b: the bundled `GraphicsAPI.md` opened in the person's own app,
+live while the bundle holds it, with no document needed).
 Road map 10's G5b adds **Insert**, right after Edit, and File gains **Add
 Font to Graphics…** and **Add Image to Graphics…** right after Consolidate
 Media…. Since §11 G-45 Insert holds one graphics item, **Graphic…**, which

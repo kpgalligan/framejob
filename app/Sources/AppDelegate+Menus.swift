@@ -536,7 +536,7 @@ extension AppDelegate {
 
     private func helpMenu() -> NSMenu {
         let menu = NSMenu(title: "Help")
-        menu.addItem(item("Frame Job Help", #selector(NSApplication.showHelp(_:))))
+        menu.addItem(item("Frame Job Help", #selector(AppDelegate.showHelpSite(_:))))
         menu.addItem(
             item("Graphics Reference", #selector(AppDelegate.showGraphicsReference(_:))))
         return menu

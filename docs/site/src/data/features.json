@@ -20094,7 +20094,7 @@
     {
      "id": "ref-menu-help",
      "name": "Help menu",
-     "summary": "Opens the bundled graphics scripting reference. Frame Job ships no help book, so this site is the help.",
+     "summary": "Frame Job Help opens this site in your browser. Graphics Reference opens the bundled graphics scripting reference.",
      "page": "reference/menus",
      "anchor": "help-menu",
      "where": "Help ▸ Graphics Reference"

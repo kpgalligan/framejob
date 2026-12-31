@@ -946,12 +946,12 @@
    ],
    "note": "NSApplication"
   },
-  "showHelp:": {
-   "verdict": "framework",
+  "showHelpSite:": {
+   "verdict": "none",
    "code": [
-    "app/Sources/AppDelegate+Menus.swift `#selector(NSApplication.showHelp(_:))`"
+    "app/Sources/HelpSite.swift `func showHelpSite(`"
    ],
-   "note": "NSApplication.showHelp(_:) — the app has no help book, so AppKit's own \"Help isn't available\" alert; not run"
+   "note": "NSWorkspace.open of the documentation site — the person's browser"
   },
   "showGraphicsReference:": {
    "verdict": "none",

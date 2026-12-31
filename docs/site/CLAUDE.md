@@ -168,5 +168,7 @@ it: its MCP section prints the helper's full path. Never weaken the refusal.
 A user-visible change edits its page here, and a new feature adds its row to
 `src/data/features.json`. `tools/proof/docs_site_proof.py` runs in `make test` and fails on a
 menu item or agent tool the site doesn't document, a feature whose page or anchor is missing, a
-page that names something internal, or `docs/guide/` (the retired user guide) existing or a link
-into it; its `--guide` row also runs in `make gate`'s `names` step.
+page that names something internal, `docs/guide/` (the retired user guide) existing or a link
+into it, or the site's address (`site` in `astro.config.mjs`), the repository `README.md`'s links
+and the app's Help item disagreeing or naming a page that isn't here, so renaming a page means
+changing its README link too; its `--guide` row also runs in `make gate`'s `names` step.

@@ -6,7 +6,8 @@ import { sidebar } from './sidebar.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-  // Set `site` to the published URL when there is one: Starlight then writes the sitemap.
+  // The published address: Starlight writes the sitemap and each page's canonical link from it.
+  site: 'https://framejob.boppallewyn.com',
   integrations: [
     starlight({
       title: 'Frame Job',

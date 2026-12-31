@@ -171,3 +171,11 @@ where Frame Job's differs, and why.
   the owner's approval before its workflows run (the repository's rule since 2026-12-19) and is
   never approved unread; while a run signs, the Developer ID identity is visible to the user's
   other processes.
+- **PUB-14 — The documentation site's address is `https://framejob.boppallewyn.com/`, and Help ▸
+  Frame Job Help opens it in the person's browser** (the owner, 2026-12-30). Three places hold the
+  address: `site` in `docs/site/astro.config.mjs`, the root `README.md`'s links to the site's pages,
+  and `HelpSite.url` in the app. The item opens the browser rather than a bundled help book, because
+  the site is the help; its selector is `showHelpSite:`, since `NSApplication` answers `showHelp:`
+  before the delegate is asked. `docs_site_proof.py` D14 holds the three to one address and to pages
+  the tree has. No MCP mirror: it edits nothing. Risk accepted: Help needs a network connection, and
+  the site may describe a newer build than the one installed.

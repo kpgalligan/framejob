@@ -27,17 +27,21 @@ item or an agent tool it has never heard of. These rows do:
       (`node docs/site/scripts/check-pages.mjs` parses a page whole; this row needs no node);
   D13 the numbers of agent tools stated on `mcp/tools`, on `mcp/overview` and in the feature list's
       `mcp-tool-catalog` row are the catalog's: an edit tool is an `opTool(`, an app tool a `tool(`,
-      and a place that no longer states a number it should (`COUNT_PLACES`) fails too.
+      and a place that no longer states a number it should (`COUNT_PLACES`) fails too;
+  D14 the site's address is one address: `site` in `astro.config.mjs` holds it, `README.md` links
+      and a string in `app/Sources` are on it, each names a page (and an anchor) in the tree by its
+      published path, and no `README.md` link points at a page's source.
 
     python3 tools/proof/docs_site_proof.py                       # the tree (make test)
     python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
     python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M20
+    python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M24
 
 `--selftest` copies the site's inputs to `tools/proof/work/docs_site/` and requires the copy to
 show no problem (CONTROL), then sixteen mutants, each on a fresh copy, to show a problem in exactly
 its row; then D11's CONTROL on a scratch root, `tools/proof/work/docs_site_guide/`, and its four
-mutants, twenty mutants in all. Exit 0 when all hold, 1 otherwise.
+mutants; then D14's CONTROL over the tree's own texts and its four, each to show one problem, its
+own: twenty-four mutants in all. Exit 0 when all hold, 1 otherwise.
 """
 
 import argparse
@@ -48,6 +52,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 SITE = os.path.join(ROOT, "docs", "site")
@@ -104,6 +109,10 @@ GUIDE_LINKS = (
     re.compile(r"\b(?:href|src)\s*=\s*[\"']([^\"']+)[\"']"),          # href="target"
     re.compile(r"(https?://[^\s)\]>\"'`]+)"),                         # a bare URL
 )
+
+# D14. The site's address in its own config, and where the pages' sources are.
+SITE_ADDRESS = re.compile(r"^\s*site:\s*[\"'](https://[^\"'\s]+)[\"']", re.M)
+PAGE_SOURCES = "docs/site/src/content/docs/"
 
 
 def content_dir(site):
@@ -409,6 +418,68 @@ def guide_rows(root, paths):
     return problems
 
 
+def site_address(config):
+    """The published address in `astro.config.mjs`, with no trailing slash, or None."""
+    match = SITE_ADDRESS.search(config)
+    return match.group(1).rstrip("/") if match else None
+
+
+def readme_links(text):
+    """[(line, target)] for every link, once each: a Markdown link's URL is a bare URL too."""
+    found = set()
+    for pattern in GUIDE_LINKS:
+        for match in pattern.finditer(text):
+            target = match.group(1)
+            if pattern is GUIDE_LINKS[-1]:
+                target = target.rstrip(".,;:!?")  # the sentence's, not the URL's
+            found.add((text.count("\n", 0, match.start(1)) + 1, target))
+    return sorted(found)
+
+
+def site_rows(config, readme, strings, known):
+    """D14: the site's config, the README and the app hold one address, and every URL on it names
+    a page in the tree. `known` is {slug: anchors}."""
+    address = site_address(config)
+    if address is None:
+        return [("D14", "astro.config.mjs: no `site` with an https:// address")]
+    problems = []
+    links = readme_links(readme)
+    for line, target in links:
+        if PAGE_SOURCES in target:
+            problems.append(("D14", f"README.md:{line}: links a page's source: {target}"))
+
+    def on_site(url):
+        return url == address or url.startswith((address + "/", address + "?", address + "#"))
+
+    readme_urls = [(f"README.md:{line}", target) for line, target in links if on_site(target)]
+    app_urls = [("app/Sources", string) for string in sorted(strings) if on_site(string)]
+    for where, urls in (("README.md: no link", readme_urls), ("app/Sources: no string", app_urls)):
+        if not urls:
+            problems.append(("D14", f"{where} on {address}"))
+    for where, url in readme_urls + app_urls:
+        parts = urllib.parse.urlsplit(url)
+        path = parts.path.removeprefix("/")
+        slug = path.removesuffix("/")
+        if path and (slug == path or not slug or slug not in known):
+            problems.append(("D14", f"{where}: no page at {url}"))
+        elif parts.fragment and parts.fragment not in known[slug]:
+            problems.append(("D14", f"{where}: no #{parts.fragment} at {url}"))
+    return problems
+
+
+def site_inputs():
+    """What `site_rows` reads, from the tree."""
+    texts = []
+    for path in (os.path.join(SITE, "astro.config.mjs"), os.path.join(ROOT, "README.md")):
+        with open(path, encoding="utf-8") as source:
+            texts.append(source.read())
+    known = {}
+    for slug, path in pages(SITE).items():
+        with open(path, encoding="utf-8") as source:
+            known[slug] = anchors(source.read())
+    return texts[0], texts[1], app_strings(), known
+
+
 def report(problems):
     for row, message in sorted(problems):
         print(f"{row} {message}")
@@ -550,6 +621,28 @@ def selftest():
         print(f"{name} {'pass' if held else 'fail'}: wanted D11, got {sorted(rows)}")
         failed += not held
     shutil.rmtree(GUIDE_WORK, ignore_errors=True)
+
+    # D14 over the tree's own texts, each mutant in memory.
+    config, readme, strings, known = site_inputs()
+    control = site_rows(config, readme, strings, known)
+    print(f"CONTROL (D14) {'pass' if not control else 'fail'}: {len(control)} problems")
+    failed += bool(control)
+    address = site_address(config) or "https://no.address"
+    link = re.compile(re.escape(address) + r"/([a-z0-9-]+/[a-z0-9-]+)/")
+    for name, wanted, inputs in (
+        ("M21", "no `site`", (SITE_ADDRESS.sub("", config), readme, strings)),
+        ("M22", "no page at", (config, link.sub(address + "/no/such-page/", readme, count=1),
+                               strings)),
+        ("M23", "a page's source", (config, link.sub(PAGE_SOURCES + r"\1.mdx", readme, count=1),
+                                    strings)),
+        ("M24", "app/Sources: no string", (config, readme, {
+            string.replace(address, address + ".example") for string in strings})),
+    ):
+        found = site_rows(*inputs, known)
+        held = len(found) == 1 and wanted in found[0][1]
+        print(f"{name} {'pass' if held else 'fail'}: wanted D14 ({wanted}), got "
+              f"{[message for _, message in found]}")
+        failed += not held
     return 1 if failed else 0
 
 
@@ -571,7 +664,7 @@ def main():
         return report(guide_rows(ROOT, listed(ROOT)))
     return report(check(SITE, product_tools(), dev_tools(), menu_items(), app_strings(),
                         tool_counts())
-                  + guide_rows(ROOT, listed(ROOT)))
+                  + guide_rows(ROOT, listed(ROOT)) + site_rows(*site_inputs()))
 
 
 if __name__ == "__main__":

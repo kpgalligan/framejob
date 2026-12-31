@@ -539,6 +539,11 @@ Run each in both appearances. An action is a keyframed segment (Clip ▸ Add Act
 - **Answer:** does the wordmark sit right under the mark in both appearances, and match the documentation site's header? What did VoiceOver say, word for word? What did the About panel's copyright read?
 - **Source:** spec §11 NM-16 (`designs/design_handoff_app_brand/`); `tools/proof/wordmark_proof.py` W2–W6 measure the size, the spacing, the accessibility element and the colours, not how it looks or what VoiceOver says.
 
+**CH-12 — Help opens the documentation site**
+- **Do:** 1. Close every project so Welcome shows, and choose Help ▸ Frame Job Help. 2. Open a project and choose it again.
+- **Expect:** both times the default browser comes forward on `https://framejob.boppallewyn.com/` and the site's home page loads, and no "Help isn't available" alert shows.
+- **Source:** spec §11 PUB-14.
+
 ## Sound and export
 
 **SE-1 — M3's inspector sections and sheets**

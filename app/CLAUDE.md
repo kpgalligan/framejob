@@ -1711,7 +1711,10 @@ the key map behind it.
   called once from `fileMenu()` right after Add Image to Graphics…: a
   separator, then Rename Graphic…, Delete Graphic… and Restore Graphic
   Version…, no key equivalents, spec §11 G-30) and Help ▸ Graphics
-  Reference, `showGraphicsReference`, on the delegate), `main.swift` — the window,
+  Reference, `showGraphicsReference`, on the delegate), `HelpSite.swift` — the
+  documentation site's address and Help ▸ Frame Job Help's action,
+  `showHelpSite`, on the delegate (never `showHelp:`, which `NSApplication`
+  answers first; spec §11 PUB-14) —, `main.swift` — the window,
   the no-document window, the launch/terminate flow and the whole menu bar
   (spec §9). Menu items are nil-target selectors down the responder chain.
   `AppDelegate.swift` binds the agent socket at launch, then calls

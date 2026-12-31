@@ -31538,13 +31538,18 @@ from disk. D12 no page has a `{` in its prose, outside code, tags, escapes and c
 one as code and the whole site then fails to build, as two quoted messages made it do until
 2026-12-22 (M16 adds one). D13 the numbers of agent tools stated on `mcp/tools`, on `mcp/overview`
 and in the feature list's `mcp-tool-catalog` row are the catalog's, an `opTool(` an edit tool and a
-`tool(` an app tool (M17–M19 state a wrong one in each place, M20 states none).
+`tool(` an app tool (M17–M19 state a wrong one in each place, M20 states none). D14 the site has
+one address: `site` in `astro.config.mjs` holds it, `README.md`'s links and a string in
+`app/Sources` are on it and name pages and anchors the tree has, by their published paths, and no
+`README.md` link points at a page's source. It asks nothing of the live site. M21 takes `site` out,
+M22 points a README link at a page that isn't there, M23 points one back at a page's source and M24
+puts the app's string on another host, each over the tree's own texts in memory.
 
 ```sh
 python3 tools/proof/docs_site_proof.py                       # the tree (make test)
 python3 tools/proof/docs_site_proof.py --pages a.mdx b.mdx   # those pages: D1, D6–D9, D12
 python3 tools/proof/docs_site_proof.py --guide               # D11 alone (make gate's names)
-python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M20
+python3 tools/proof/docs_site_proof.py --selftest            # CONTROL + M1..M24
 ```
 
 A new menu file is picked up by its name (`AppDelegate+*Menu*.swift`); a new tool by its catalog

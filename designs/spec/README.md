@@ -75,9 +75,9 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.9m-agent-demo-driver.md`](07.9m-agent-demo-driver.md) | 178 | The demo driver's dev tools (road map "feature-videos" FV1a, FV1b, FV2a, FV3b, FV3h and FV3j): `demo_prepare`, `demo_run` and `demo_status` behind `-RCDevDemoDriver YES`, the steps and the keys each reads, the targets (the generic ones, `in`, and the editor's: clips, edges, tracks, the ruler and playhead, action bands, inspector tabs and sections, canvas points and handles, media rows, transcript words, wheels, strips and curve points, Curves channel cells, marker flags and name fields, track header switches and Look tiles), the save answered ahead, `no-sheet`, `pick` on a house color swatch with the Colors panel never shown, `choose` on a button that opens a menu, the action lane's identifiers, the Curves channel picker's and the marker name field's, the refusals (`pick`'s, `state` on an inspector checkbox, a plain `save`, `choose`, a plain button), an open answered ahead at five sites, `choose` on a media row's menu, `scroll` off screen and along the timeline, a timed wait that posts nothing, `demo_prepare`'s panes, and the log rows (§11 FV-1…FV-21, FV-35, FV-39, FV-40, FV-48…FV-51, FV-58…FV-64). |
 | [`07.10-rust-module-map.md`](07.10-rust-module-map.md) | 168 | The spec's Rust module map (core/CLAUDE.md is the live one). |
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
-| [`09-keys-and-menus.md`](09-keys-and-menus.md) | 344 | The keyboard map and every menu, and keys proposed but not yet bound. |
+| [`09-keys-and-menus.md`](09-keys-and-menus.md) | 345 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 31802 in 89 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 31811 in 89 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

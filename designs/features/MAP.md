@@ -663,7 +663,7 @@ Any agent can drive Frame Job: read the project, make every edit, and check the 
 The window's layout, the inspector and its fields, the menus, keys and typing.
 - pages: getting-started/editor-window, getting-started/inspector, getting-started/inspector-fields, getting-started/keys-and-typing
 - menus: File, Edit, Insert, Clip, Track, Mark, View, Window, Help, Frame Job, Hide Inspector, None, Clear Menu, Minimize, Bring All to Front, Hide Frame Job, Hide Others, Show All, Quit Frame Job, About Frame Job, Settings…, Frame Job Help
-- decisions: spec §3, §9; SH, K-1, K-4..K-6, CI-5, CI-7, CI-9, CI-10, CI-15 (chrome-inspector-keys); AI-14 (assistant); TX-20 (creator-jobs); G-48 (graphics); #746, #749 (deepening); ADR roadmap-09; handoffs chrome, sharp; deepening-8 (#730, #658, #758, #772, #777)
+- decisions: spec §3, §9; SH, K-1, K-4..K-6, CI-5, CI-7, CI-9, CI-10, CI-15 (chrome-inspector-keys); AI-14 (assistant); TX-20 (creator-jobs); G-48 (graphics); #746, #749 (deepening); ADR roadmap-09; handoffs chrome, sharp; deepening-8 (#730, #658, #758, #772, #777); PUB-14 (publishing)
 
 ### Install and updates · foundation
 What Frame Job needs, how it is installed, and how it updates itself.
