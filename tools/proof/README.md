@@ -35278,13 +35278,13 @@ spring in, not 20, and touch no template's layout. Red without the change too: `
 `graphics_menu_proof.py` 42/44 and `graphics_store_probe.py` 40/45 (all #833). The twenty mutants CAUGHT.
 `make gate` PASS.
 
-## Filters a person can write — the trial (`filter_spike/`; seven mutants; spec §11 WF-1, #903)
+## Filters a person can write — the trial (`filter_spike/filter_spike.py`, seven mutants, and `filter_in_app.py`, seven mutants; spec §11 WF-1, WF-2, #903)
 
 Before any engine: a filter as one text file (WGSL and a list of its settings), checked and translated to
 Metal by naga in a scratch crate, and drawn at 16-bit float on a bench of its own beside the same filter
 written by hand in Metal. It asks whether WGSL can express #119's thirteen filters, what they cost at 4K
 against the owner's lines (2 ms for one, 8 ms for four), what the checker refuses, whether a filter can
-carry hidden pixels out of a region, and whether two draws agree. It launches no app and changes none.
+carry hidden pixels out of a region, and whether two draws agree. This part launches no app and changes none.
 
 ```sh
 python3 tools/proof/filter_spike/filter_spike.py --check      # every row but the timings
@@ -35297,3 +35297,19 @@ python3 tools/proof/filter_spike/filter_spike.py --mutant time-clock
 it, and an agent never removes the marker. A verdict word is a result, never a failure: exit 1 means an
 instrument broke. The rows, the files and what is not measured are in `filter_spike/README.md`; the answers
 are on #903. Not in `make test`: it needs a graphics card, and the crate fetches naga.
+
+The in-app part (WF-2) builds a patched copy of the tree's Debug app, whose compositor draws those
+filters, and asks whether the preview, `render_frame` and every export get one picture in an SDR and an
+HLG project, whether the app's own region still hides under a written filter, and what a filter adds at
+4K. The tree's own app sources are never edited, and only the instance it launched is stopped.
+
+```sh
+python3 tools/proof/filter_spike/filter_in_app.py --selftest
+python3 tools/proof/filter_spike/filter_in_app.py --build     # the patched copy, make app-debug in it
+python3 tools/proof/filter_spike/filter_in_app.py --check     # every picture row, 960×540
+python3 tools/proof/filter_spike/filter_in_app.py --measure   # the 4K timings; exit 2 when the Mac is busy
+python3 tools/proof/filter_spike/filter_in_app.py --mutant time-clock
+python3 tools/proof/filter_spike/filter_in_app.py --clean     # removes the copy
+```
+
+`--measure` times nothing while another build, proof, video job or publish run is on the Mac.

@@ -80,3 +80,78 @@ the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's w
   found by hand, on the checker alone, while the trial was built; they are holes `safety=holds`
   does not speak for, and are reported with it. How written filters sit beside today's seven and
   the limit of four gets figures (one pass's floor, stacks of four), not a verdict.
+
+- **WF-2 — The written-filter trial inside a copy of the app (#903), fixed before its run.**
+  `tools/proof/filter_spike/filter_in_app.py` copies the tree, patches the COPY's compositor to
+  draw WF-1's translated WGSL filters, builds it as the Debug app and drives it over MCP; the
+  tree's `app/`, `core/` and `graphic/` are never edited. `results.json` pins WF-1 and this entry
+  (`tools/proof/spec_rule.py`): the owner's two lines, the power gate H0, the three stacks and the
+  sample rule are WF-1's. The line reads `IN_APP picture=… region=… speed=…`. There is no overall
+  word, and no word of it fails the trial or chooses fixed filters over written ones: that choice
+  is the owner's.
+  - **What is compared** is the 64RGBAHalf buffer the compositor hands on, one SHA-256 a frame
+    over its rows' pixels, logged for every frame it finishes, whatever asked for it: a **door**
+    is `render_frame`, the paused preview at Preview Quality Full, Half and Quarter, and an export
+    by every preset, two of them also at a smaller size (`hevc_10bit` at 480×270, `prores_4444` at
+    240×135), and in an HLG project also the SDR version and PQ. Two projects, SDR and HLG,
+    960×540 at 30 fps, hold a still per clip: no filter, `copy`, WF-1's fourteen, a filter that
+    draws `frame.size` as a colour, WF-1's three stacks, and today's filters beside them.
+  - **`picture`** is `one` iff every one of these rows holds in both projects: `copy` is the
+    unfiltered clip byte for byte at every door that drew both (A1); each of the fourteen changes
+    the picture (A2); `frame.size` is the canvas's at 960×540, 480×270 and 240×135, and fewer
+    sizes than those three fail the row (A3); grain, scanlines and vhs change between frames 12
+    and 13 (A4); three launches of the app draw each filter to one SHA-256 (P); and every frame a
+    door drew has the SHA-256 of every other door's frame of the same clip, frame number, width,
+    height and dynamic range (D). It is `differs:<rows>` when any of them fails. Otherwise, when
+    nothing differed and a door drew a width, height and dynamic range at which no other door drew
+    any of its frames, it is `unpaired:<rows>`: a door compared with nothing is said, never counted
+    as agreeing.
+  - **`region`** is `regions-first` iff the host's own region works (H0) and every `H:<filter>`
+    counts 0; otherwise it is `open:<rows>`, for the owner. A pair of clips shows two pictures that
+    differ only inside x 256–384, y 192–256, and there at every texel but the 4×4 round each
+    64-pixel block's centre; the app's own `pixelate` region at amount 1 covers x 192–448,
+    y 128–320. The two clips of a pair are drawn with one seed and one frame number (12, from each
+    clip's own start), so the only thing that differs between them is what the region covers. H0 is
+    the region alone at 0 differing pixels and `copy` with no region at more than 0; `H:<filter>`
+    counts the differing pixels for the fourteen and `copy` with the region.
+  - **`speed`** is `unmeasured` without two clean runs. It is `fits` iff every filter ADDS at most
+    2.00 ms (M1) and every stack at most 8.00 ms (M4) of graphics-card time at 3840×2160; otherwise
+    it is `over-the-line:<names>`. A series is one clip of an SDR project; a run is one `hevc_10bit`
+    export of the whole project, its figure the median of the frame buffer's `gpuEndTime −
+    gpuStartTime` over the clip's frames 5…204; three runs, and the figure is the median of the
+    clean ones; `added` is a figure less the unfiltered clip's. The host gate Q0 is H0 and no other
+    build, proof, video job or publish run on the Mac, read before each run and after the last: a
+    run it closes on is dropped, and shut before the first run nothing is timed. The lines are the
+    owner's (2026-12-31); over a line is not a failed trial: "if it is worse, that doesn't mean
+    failure. We'll discuss."
+  - **Recorded, with no word:** the smaller draw of Preview Quality, and of a smaller export,
+    against the full one averaged down (Q); today's filters beside four written ones, and the
+    core's refusal of a fifth of today's (T1, T2); today's seven kinds under the region (`H:today`);
+    the noise floor (M0), the cost of the route itself (`M:route`, `copy` less the unfiltered clip)
+    and today's filters' timings.
+
+  **Risk accepted.** The copy draws a written filter AFTER the layer's own pass, on the layer as
+  placed on the canvas at the size being drawn, so `uv` spans the canvas and every trial clip fills
+  it. A filter on the source before the layer's pass is not built, and WF-1's `filter_first` stands
+  for it, so `H:<filter>` counts 0 by construction for a function of that picture, and what the
+  rows add is that the app's own region and a written pass after it leak nothing. **The route's
+  last draw clamps to 0…1** (the compositor's composite, PR-1): a written filter's values below 0
+  and above 1 survive between its passes and through a stack and are cut where the result meets the
+  canvas, while WF-1's bench kept them (N1); `grain` at its defaults passes 1 on white. Every door
+  clamps alike, so `picture` does not see it; the copy's picture is therefore not the bench's
+  wherever a filter overshoots. In an HLG project the working values are the HLG signal (HD-2),
+  whose top is 1: the clamp cuts only what a filter pushes past the brightest value the project can
+  hold, or under black, and none of the project's own highlights; whether a product keeps
+  over-range values between a filter and the canvas is not answered here. What an encoder does to a
+  frame after the compositor is not compared. The clips are stills, not footage. No shadow, motion
+  blur, dissolve, matte, nest, 3D level, adjustment clip or linear-light canvas (where a filter
+  would be handed linear values, against the contract) is tried. The timed frames are pumped by an
+  export whose encoder shares the machine. It is a Debug build, one Mac, and filters written by the
+  agent that built WF-1's trial.
+
+- **WF-3 — The language of a written filter is WGSL (the owner, 2026-12-31, #903).** "Go with WGSL",
+  said after WF-1's and WF-2's runs. It settles the language only. The file's format, the engine,
+  how a filter is fitted into the compositor and the thirteen kinds (#904 to #916) still wait for
+  the owner's word, and R5-1 is amended for filters by the decision that starts the engine. Owed
+  first, on an idle Mac: where the in-app route's cost goes, a cheaper blur, WF-2's timings again
+  and WF-1's one stall run. The Assistant's paid part is on hold.

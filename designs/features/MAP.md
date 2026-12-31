@@ -255,7 +255,7 @@ A drop shadow or a mirrored reflection under a picture.
 ### Filters · standard
 Blur, sharpen and the other picture filters.
 - pages: effects/filters
-- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916; archive/grading-owner-choices.md
+- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1, WF-2, WF-3); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916; archive/grading-owner-choices.md
 
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.

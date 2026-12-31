@@ -74,10 +74,77 @@ The bench's job is one JSON file: `mode` (`compile`, `render`, `time`, `stall`),
 Output, under `tools/proof/work/filter_spike/<check|measure|stall|mutant-NAME>/`: `results.json` (with
 WF-1's hash, the host and every figure), `summary.md`, `pictures/<filter>.png`, `metal/`.
 
+## Inside a copy of the app (WF-2)
+
+`filter_in_app.py` copies the tree to `work/filter_in_app/tree/`, adds `app_patch/WrittenTrial.swift`
+and two edits (`EDITS`) to the COPY's compositor, builds it with `make app-debug`, and drives it over
+MCP. The tree's `app/`, `core/` and `graphic/` are never edited. The copy is reused while its stamp
+matches (the tree's `app/`, `project.yml` and the patch) and the launcher's own freshness test passes;
+otherwise it is made again. WF-2 fixes what each word of `IN_APP picture=… region=… speed=…` means.
+
+```sh
+python3 tools/proof/filter_spike/filter_in_app.py --selftest             # the deciders; no build, no app
+python3 tools/proof/filter_spike/filter_in_app.py --build                # the patched copy
+python3 tools/proof/filter_spike/filter_in_app.py --check [--only ROWS]  # every picture row, 960×540
+python3 tools/proof/filter_spike/filter_in_app.py --measure              # the 4K timings, on a quiet Mac
+python3 tools/proof/filter_spike/filter_in_app.py --mutant NAME          # exit 0 when killed
+python3 tools/proof/filter_spike/filter_in_app.py --clean                # removes the copy
+```
+
+Needs `make rust codecs` once, as part 1 does. `--only` takes row names or prefixes (`A:sdr,P:sdr,H`).
+Exit 0 when the instruments worked, whatever the line says; 1 when one failed; 2 when `--measure`
+found the quiet gate Q0 shut (another build, proof, video job or publish run, or the power gate) or
+had fewer than two clean runs. It launches the Debug app, on the Debug build's own defaults, and stops
+only the instance it launched.
+
+A **door** is one way to ask for a picture: `render_frame`, the paused preview at three Preview
+Qualities (`-FrameJobPreviewQuality`, never the menu), each export preset, two presets again at a
+smaller size, and in the HLG project the SDR version and PQ. What is compared is the 64RGBAHalf buffer
+the compositor hands on, logged for every frame it finishes. An export asked for at a smaller size is
+still composited at the canvas's size and scaled afterwards, so only the Half and Quarter previews draw
+smaller, and no other door draws at their sizes.
+
+| Row | What it asks |
+|---|---|
+| C0, C1, C2, C3 | the copy and its patch; its build; every filter translated; each instance listened, with no parity complaint and no job error |
+| F0 | the pictures, and that `region_a` and `region_b` differ exactly where stated |
+| A1 | `copy` is the unfiltered clip, byte for byte, at every door |
+| A2 | each of the fourteen changes the picture |
+| A3 | `frame.size` is the canvas's at three draw sizes |
+| A4 | grain, scanlines and vhs change with time |
+| P | three launches draw one picture |
+| D | every frame a door drew is every other door's; UNPAIRED when no other door drew at that size and range |
+| H0, H | the app's own region hides; the pixels of each filter that show what it hides; `H:today` recorded, and blind near the region's edge (below) |
+| Q | the Half and Quarter previews against the full frame averaged down, recorded |
+| T1, T2 | today's four filters beside four written ones; the core's refusal of a fifth of today's, recorded |
+| Q0, M0, M1, M4, M:route, M:today | with `--measure`: the gate, the noise floor, and what each filter, stack, the route and today's filters add |
+
+| Mutant | Rows |
+|---|---|
+| `time-clock` | P:sdr:grain, P:sdr:vhs (P:sdr:scanlines printed, not judged: its roll repeats) |
+| `stack-ignored` · `size-of-draw` | A2:sdr, all fourteen · A3:sdr |
+| `group-ignored` · `leak-ignored` · `speed-line-off` · `unpaired-held` | S2 · S4 · S3 · S7 |
+
+The job is one JSON file named by `-FJWrittenTrialJob`: `log`, `raw_dir`, `raw_n`, `digest`,
+`frame_ticks`, `clip_frames`, `mutant`, and `clips`, clip id → `start`, `seed` and `stack` (the entries
+the bench's job takes). It is read again whenever it changes. The log is JSON lines: one `event: job` a
+read, with its errors, and one line a frame: `seq`, `pid`, `key`, `ticks`, `clip`, `n`, `width`,
+`height`, `arm`, `sha256`, `gpu_ms`, `raw`. Output is under `work/filter_in_app/<check|measure|mutant-NAME>/`:
+`results.json` (with WF-1's and WF-2's hash), `summary.md`, `frames.jsonl`, the pictures and the instances' logs.
+
+What the in-app part does not measure: footage (the clips are stills), what an encoder does to a frame
+after the compositor, a clip that does not fill the canvas, and a layer with a shadow, motion blur, a
+dissolve, a matte, a nest, a 3D level, an adjustment clip or a linear-light canvas. The copy draws a
+filter after the layer's own pass and cuts its values at 0 and 1 where they meet the canvas, which the
+bench does not. Nor can H see a leak near the region's edge: `region_a` and `region_b` differ only 64
+pixels or more inside it, today's Blur reaches 24 and Sharpen 1.5, and Pixelate's 64-pixel blocks line up
+with its edges. So an `H:today` count of 0 does not say today's filters leak nothing: today's Blur is known
+to spread up to 24 pixels of hidden picture past the edge (`designs/features/spotlight-and-obscure.md`, L2).
+
 ## What it does not measure
 
-- The real compositor, the preview, `render_frame`, an export or an HDR project: `in_app` is a later
-  phase. The bench draws a filter as passes of its own; the app may not.
+- On the bench, the real compositor: a filter there is passes of its own over a texture. The in-app part
+  above draws it in the app's compositor, with its own limits.
 - The Assistant writing a filter or converting GLSL: `assistant` is a later, paid phase. Every filter,
   twin and conversion here was written by the agent that built the trial.
 - Arithmetic. The limits count loops and texture reads. A short file whose functions each call the one
