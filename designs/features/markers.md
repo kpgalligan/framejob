@@ -55,12 +55,11 @@ and how it must feel are in no record; see Open.
   a call that forgot an argument, where the edit itself would answer "no change".
 - P16 [agent, spec §6b] Ripple deletes (a clip, a range, Remove Silences' many ranges), a lift and
   Close Gap leave every marker where it is. Insert Time moves each marker at or after its point
-  along with the clips.
+  along with the clips. (Which markers New Project from Range keeps, CJ-50:
+  `new-project-from-range.md` P14.)
 - P17 [agent, CU-90] Retime Range moves the markers inside the range with the retime and those
   after it with the shift. When two would land on one frame it is refused, naming both markers and
   the time, and nothing changes.
-- P18 [agent, CJ-50] New Project from Range keeps the markers inside the range, counted from the
-  new project's start, and drops the rest.
 - P19 [owner 2026-12-29, #849] Changing the project's frame rate moves every marker to the nearest
   frame of the new rate. A change that would put two markers on one frame is refused, naming the
   two markers, as Retime Range refuses it (N3). Decided, not yet built: until #849 lands the first
@@ -92,8 +91,8 @@ and how it must feel are in no record; see Open.
 - P32 [owner 2026-12-30, #701] A marker's name shows on the timeline: beside its flag where there
   is room, in a tooltip otherwise. (Accepted as recommended; not yet built.)
 - P33 [owner 2026-12-30, #717] A marker's flag is an accessibility element, so VoiceOver reaches
-  it. The track header switches, decided with it, belong to Tracks, which has no brief yet.
-  (Accepted as recommended; not yet built.)
+  it. (The track header switches, decided with it: `tracks.md` P23. Accepted as recommended; not
+  yet built.)
 
 ## Not wanted
 - N1 [agent, spec §6a] Markers of a nest's own: the timeline's markers are project time and

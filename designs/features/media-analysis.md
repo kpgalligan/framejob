@@ -40,7 +40,7 @@ wait is acceptable, are in no record; see Open.
   (`follow-subject.md` P6).
 - P7 [agent, CJ-22] Results are kept per file, not per clip, in the package's `cache/analysis/`.
   Every clip of a file shares them, at any speed, ramp or reversal, and they go where the package
-  goes. What a project made from this one starts with is CJ-51's (`make-vertical-version.md` P33).
+  goes. What a project made from this one starts with is CJ-51's (`new-project-from-range.md` P18).
 - P8 [agent, CJ-22] A result counts only for the file it was made from, known by its size,
   modification time and length and never by its path. A changed file, or a relink to a different
   one, is analysed again the next time something asks; an unchanged file is not.

@@ -87,9 +87,8 @@ around must feel is not recorded; see Open.
 - P21 [agent, rm2 ADR] A double-click renames a clip in place; a nest clip opens instead and is
   renamed with ⇧⌘R. The field drops an unchanged or an empty name with no undo step, and stays on
   its clip through a relayout.
-- P22 [agent, #751] Select All on Track works on the one current track: the track of the earliest
-  selected clip, the front-most of those that start together, else the front-most track. The
-  order the clips were selected in makes no difference.
+- P22 [agent, #751] Select All on Track works on the one current track (which track that is:
+  `tracks.md` P13). The order the clips were selected in makes no difference.
 - P23 [agent, #772] A clip's motion marks on its name strip are drawn only while its picture is
   on: a detached sound, or a camera Switch by Speaker turned off, draws neither.
 - P24 [agent, #769] A selection a command sets after its own edit (Switch Angle, Switch by
@@ -129,9 +128,6 @@ around must feel is not recorded; see Open.
   zoom's range and its 42 pt start, the 8 pt snap reach and its tie rule, snapping on by default,
   what never snaps. Does the owner confirm them? In particular, should a window's zoom be
   remembered with the project?
-- X14 says locked tracks are never changed, yet `timeline/names-and-labels` lets a clip on a locked
-  track be renamed ("a lock protects a clip's place") and `timeline/selecting-clips` lets Select
-  All take it. No record holds that carve-out. Is a name outside the lock?
 - X3 stops short three times with no decision recorded: the zoom and Snapping have no tool,
   `set_range` refuses a crossing where Set In and Set Out move the other point, and `set_clip`
   names many clips in one step where a person names one.

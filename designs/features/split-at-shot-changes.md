@@ -33,9 +33,9 @@ recorded; see Open.
   speed, speed ramp and reversal. A cut within one frame of either end of a clip is not made, so no
   one-frame piece is left at an edge.
 - P6 [owner 2026-12-30, #866] Split at Shot Changes refuses a clip on a locked track, selected or
-  named, with a sentence, and so does Split: "the rule wins: both refuse a locked clip and say
-  why" (X14; accepted as recommended). (Not yet built: today a selected or named clip on a
-  locked track is cut by both, CJ-29.)
+  named, with a sentence: "the rule wins: both refuse a locked clip and say why" (X14; accepted as
+  recommended; the other of the two is Split, `core-timeline-edits.md` P12). (Not yet built: today
+  a selected or named clip on a locked track is cut, CJ-29.)
 - P20 [agent, CJ-29] A cut clip's linked sound is cut with it only when the sound's track is
   unlocked.
 - P7 [agent, CJ-24] A hard cut is a change from one picture to another between two frames, found
@@ -106,10 +106,8 @@ recorded; see Open.
 - Intent: how good the cuts must be on real footage, and what the person does next (delete shots,
   reorder them, reframe each), are in no record. Best reading: a first pass that saves finding
   cuts by hand, checked by eye afterwards. Is that right?
-- Core timeline edits, the entry that holds plain Split, has no brief yet, so the owner's answer
-  on a locked clip is recorded for Split only in the P6 line here and on #866. That brief takes
-  the line when it is written. Whether a selection that mixes locked and unlocked clips is
-  refused whole is for #866's fix.
+- Whether a selection that mixes locked and unlocked clips is refused whole is for #866's fix
+  (`core-timeline-edits.md` asks the same of plain Split under its Open).
 - CJ-24's spike ran without the owner's talking-head sample (S-TH1, still owed), and no record
   says JOB-2 (a finished video of the owner's own, with a dissolve) has been run by a person.
 - `editing/split-at-shot-changes` leaves out L2, though CJ-24 says its measured limits are stated
@@ -123,8 +121,8 @@ recorded; see Open.
 - The command has no settings: no sensitivity and no shortest shot. No record says one was
   considered. Would the owner want either?
 - The Analyzing sheet (the P11 and P12 lines) is shared with Follow Subject, Make Vertical Version
-  and Switch by Speaker, and On-device media analysis has no brief yet. Those lines, and #700's,
-  belong there once it has one.
+  and Switch by Speaker. `media-analysis.md` now holds it (P15 to P18, and #700's answer as P16
+  and P40), so those two lines restate it and could become a pointer.
 - #699: after a split, a piece's filmstrip can open or close on a tile of the neighbouring shot.
   The filmstrip's one tile per second is `timeline.md` P4, and the owner's answer of 2026-12-30
   is its D1.

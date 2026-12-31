@@ -85,11 +85,8 @@ footage it is for is in no repo document; see Open.
   card, and a clip on a matte track is drawn flat with its 3D ignored.
 - P24 [agent, ST-14] `set_video` refuses 3D on an adjustment clip and on a clip put behind a
   subject, and refuses putting a filmed clip behind a subject. A blend mode on a nest clip stays
-  refused, filmed or not.
-- P25 [owner asked 2026-12-28, #752] Text Behind Subject passes over a clip that is on a card at
-  the title's start when the pick is free. When that clip is named, the only kind selected or the
-  only one there, it refuses, naming Film in 3D and the nest that films both; a camera that leaves
-  flat only later in the title is not refused.
+  refused, filmed or not. (What Insert ▸ Text Behind Subject does with a clip that is on a card,
+  #752: `text-behind-subject.md` P7.)
 - P26 [owner asked 2026-12-28, #735] A blurred backdrop is never filmed in 3D: the copy drops the
   clip's 3D camera with its motion, and `reframe_clip`'s backdrop does too.
 - P27 [agent, ST-15] Clip ▸ Film in 3D, the 3D Camera section's checkbox and `set_video`'s `stage`

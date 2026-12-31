@@ -275,7 +275,7 @@ An agent
   bullet) check a `project` that names nothing open after Microphone and Input Monitoring.
 - The ADR predates later decisions: its "panel orders out for every source" is amended for
   Microphone Only (#99) and Camera (CAM-5), and its "rejected" camera recording and callouts are
-  in since CAM-1 and CJ-1.
+  in since CAM-1 (`camera-recording.md`) and CJ-1.
 - CJ-4 says the global stop shortcut (D1) was filed as a candidate; no issue for it was found.
 - The agent's defaults differ from the panel's by an agent's rule, not the owner's: Zoom in on
   clicks is on for a person (P42) and off for an agent (P49). Was that asked?

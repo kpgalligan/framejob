@@ -2,10 +2,10 @@
 
 Covers: Enhance Voice
 Decision records: `designs/spec/11-decisions/audio-2.md` (AU-60..AU-65, AU-67; AU-68 and AU-69 for
-the command run when a recording lands; AU-55 as amended by #387), `audio-4.md` (AU-150's
-"solve pre-track", AU-159), `audio-5.md` (AU-162, AU-167, AU-168, AU-169),
-`chrome-inspector-keys.md` (CI-10 as AU-169 amends it); `designs/adr/audio.md`; issues #853 (the
-owner's answer of 2026-12-30 on its sheet) and #590 (the owner's answer of 2026-12-30). The
+the command run when a recording lands; AU-55 as amended by #387), `audio-4.md` (AU-150's "solve
+pre-track", AU-159), `audio-5.md` (AU-162, AU-167, AU-168, AU-169), `chrome-inspector-keys.md`
+(CI-10 as AU-169 amends it); `designs/adr/audio.md`; issues #853 (the owner's answer of 2026-12-30
+on its sheet) and #590 (the owner's answer of 2026-12-30, held by `clip-sound-tools.md` N2). The
 stages it sets (AU-20..AU-57, AU-66) belong to Clip sound tools, Normalize's own rules (AU-4,
 AU-10..AU-17, AU-24) to Normalize and loudness, and the recorder's box to Screen recording.
 
@@ -129,7 +129,8 @@ What does not count, and where else it runs:
 - L1 [measured, AU-162] On a clip at a constant speed other than ×1 with Keep pitch on, the sound
   is stretched after the limiter, so the preview and a stem can pass its ceiling: +1.73 dB over at
   ×1.5 under Enhance's gate and compressor. The export's master holds the file at −1 dBTP. Enhance
-  reports the peak it measured and does not correct for it.
+  reports the peak it measured and does not correct for it. (Holding the preview and stems too was
+  turned down by the owner on 2026-12-30, #590: `clip-sound-tools.md` N2 and N3.)
 - L2 [inferred] The gate is fitted to the pauses, so on a voice with very soft word starts it can
   bite into them; the page says to listen and lower the gate's threshold.
 - L3 [agent, AU-169] Anything that changes the project clears the foot's sentence, the steps that
@@ -148,10 +149,6 @@ What does not count, and where else it runs:
   not reach the target, and each renders the whole clip.
 - N3 [agent, AU-60] An "enhanced" state, a strength, or anything else saved for the command itself:
   it is a composite that writes ordinary settings, and nothing records that it ran.
-- N4 [owner 2026-12-30, #590] Rendering a Keep pitch clip's stretch ahead of time so its limiter
-  holds the preview and stems: no. The exported file is already held (accepted as recommended).
-- N6 [agent, AU-162] The reason recorded for N4: it would give every such clip the ramp sound's
-  lead and lateness.
 - N5 [agent, AU-169] The app's sentence as a Sound tab Status row or in the Measuring Sound sheet:
   a Status row is read from the project and could hold a press's result only by saving it, and the
   sheet is gone when the answer lands.

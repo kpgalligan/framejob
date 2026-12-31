@@ -2,12 +2,14 @@
 
 Covers: The Export Queue
 Decision records: `designs/spec/11-decisions/deepening-4.md` (#326, #470), `deepening-5.md` (#395,
-#531), `deepening-6.md` (#726), `deepening-8.md` (#734), `codec-export-2.md` (CX-18),
-`graphics.md` (G-13, G-17), `graphics-2.md` (G-24), `creator-jobs-5.md` (CU-38), `tips.md`
-(TIP-4), `assistant.md` (AI-16, amended by #326); `designs/adr/roadmap-02-ten-phases.md` (phase 7),
-`app-file-history.md` ("Export queue"), `codec-export.md`. Spec §7.9l is the normative text for
-the three tools and §9 for the menu item; #500 has no §11 entry, only its issue and spec §7.9l.
-The owner's confirmation of 2026-12-30 is a comment on #326.
+#531), `deepening-6.md` (#726), `deepening-8.md` (#734), `codec-export-2.md` (CX-18), `graphics.md`
+(G-13, G-17), `graphics-2.md` (G-24), `creator-jobs-5.md` (CU-38), `tips.md` (TIP-4: which exports
+count toward the contribution reminder, and that its window makes no tool call wait, are held by
+`contribute.md` P7 and P26 to P30), `assistant.md` (AI-16, amended by #326);
+`designs/adr/roadmap-02-ten-phases.md` (phase 7), `app-file-history.md` ("Export queue"),
+`codec-export.md`. Spec §7.9l is the normative text for the three tools and §9 for the menu item;
+#500 has no §11 entry, only its issue and spec §7.9l. The owner's confirmation of 2026-12-30 is a
+comment on #326.
 
 ## Intent
 A person queues an export and goes on editing: the job writes the same file Export… would, behind
@@ -116,10 +118,6 @@ at the window is not recorded; see Open.
 - P34 [inferred] `export` takes `project`, the path of an open project, and writes the frontmost
   one without it. An id belongs to the launch, not to a project, so `export_status` and
   `cancel_export` take no `project`.
-- P35 [owner 2026-11-14, TIP-4] An agent's `export` that completes counts toward the contribution
-  reminder, as a person's export does.
-- P36 [agent, TIP-4] A queued job is counted when it completes, never on a cancel, a failure or a
-  refused call, and the Contribute window it may bring makes no tool call wait.
 
 ## Accepted limits
 - L1 [agent, #326] An agent that never asks never learns how its export ended (the Assistant's

@@ -1,16 +1,16 @@
 # Camera layouts
 
 Covers: Camera layouts
-Decision records: `designs/spec/11-decisions/creator-jobs-8.md` (CO-60..CO-67),
-`creator-jobs-8b.md` (CO-70..CO-73, and CO9's opening paragraph for the owner's answer CO-95
-indexes); `chrome-inspector-keys-2.md` (CI-17, #529, #530; CI-19 is Actions'); `deepening-5.md`
-(#524, #535, #536); `deepening-7.md` (#827); `deepening-8.md` (#772, for what it leaves to #844);
-`stage-3d.md` (ST-9, the `smooth` curve); issues #844, #708, #853 and #861 (the owner's answers
-of 2026-12-30). No ADR: the road map
-`designs/creator-jobs.md` is open and holds CO6's and CO7's records and the owner's answers of
-2026-11-01; its brief is `designs/creator-survey.md` (bet 6). The recorder's Layout pop-up and
-`record_screen`'s `camera_layout` (CO-80..CO-84, `creator-jobs-10b.md`) are Camera recording's; a
-layout made again for a new canvas (VR-53..VR-56, `creator-jobs-12.md`) is Make Vertical Version's.
+Decision records: `designs/spec/11-decisions/creator-jobs-8.md` (CO-60..CO-67), `creator-jobs-8b.md`
+(CO-70..CO-73; the owner's answer CO-95 indexes, a fade on silence and no switch to Screen Only, is
+held by `hide-while-silent.md` P1 and N1); `chrome-inspector-keys-2.md` (CI-17, #529, #530; CI-19 is
+Actions'); `deepening-5.md` (#524, #535, #536); `deepening-7.md` (#827); `deepening-8.md` (#772, for
+what it leaves to #844); `stage-3d.md` (ST-9, the `smooth` curve); issues #844, #708, #853 and #861
+(the owner's answers of 2026-12-30). No ADR: the road map `designs/creator-jobs.md` is open and
+holds CO6's and CO7's records and the owner's answers of 2026-11-01; its brief is
+`designs/creator-survey.md` (bet 6). The recorder's Layout pop-up and `record_screen`'s
+`camera_layout` (CO-80..CO-84, `creator-jobs-10b.md`) are Camera recording's; a layout made again
+for a new canvas (VR-53..VR-56, `creator-jobs-12.md`) is Make Vertical Version's.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) has a screen
@@ -184,9 +184,6 @@ reason to pick Frame Job is not recorded; see Open.
 - N1 [owner 2026-11-01, CO-66] A nest made automatically when a switch meets a zoom: the nest is
   offered, since it changes how every later edit of those clips works and should be seen being
   made.
-- N2 [owner 2026-11-01, CO-95] A switch to Screen Only whenever the speaker falls silent: the
-  camera fades instead (Hide While Silent), since a silence-driven switch would write actions that
-  fight a person's own switches.
 
 ## Open
 - Intent: the owner has it a headline feature (2026-12-30, #853), and no record says what makes

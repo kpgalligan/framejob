@@ -142,7 +142,7 @@ see Open.
   implementation of every rate edit. Attach Audio, the change, then Detach Audio is the way.
 - N4 [owner 2026-12-30, #590] Holding a Keep pitch clip to its limiter's ceiling in the preview
   and in stems, where it can come out up to about 1.7 dB over: no. The exported file is already
-  held (accepted as recommended). (`enhance-voice.md` N4 is the same decision.)
+  held (accepted as recommended). (`clip-sound-tools.md` N2 is the same decision.)
 
 ## Open
 - Intent: no record says how changing a speed must feel, or which job comes first (a rate typed, a

@@ -78,13 +78,13 @@ Turn a stretch of one project into a project of its own.
 - pages: projects/new-project-from-range
 - tools: new_project_from_range
 - menus: New Project from Range…
-- decisions: CJ (creator-jobs)
+- decisions: creator-jobs (CJ-50), creator-jobs-4 (CJ-51, CJ-52), creator-jobs-3 (CO-4), creator-jobs-8b (CO-92), creator-jobs-13 (#459), deepening-6 (#743 (e), (f)), deepening (#40), assistant (AI-7, AI-21); spec §5.6, §7.9e, §9; no ADR, road map creator-jobs open (CJ5a, CJ5b)
 
 ### Canvas settings · foundation
 The project's size, frame rate, background and timecode.
 - pages: projects/canvas-size, projects/frame-rate, projects/background-and-timecode, canvas/the-canvas
 - tools: set_canvas
-- decisions: foundations, deepening
+- decisions: no series of its own (spec §4.2, §4.3, §5.1, §5.2, §5.3, §6a, §6c); deepening (D2-1, D3-1, #22, D7-3); deepening-5 (#532); deepening-8 (#774); chrome-inspector-keys-2 (#495); graphics (G-7); ADR roadmap-07, remaining-closed (#26)
 
 ### Media import and the Media tab · foundation
 Bring files in, see them, remove and relink them; still images as clips.
@@ -103,7 +103,7 @@ Copy a project's media into its package so it can move to another Mac.
 - pages: projects/consolidate-media
 - tools: consolidate_media
 - menus: Consolidate Media…
-- decisions: deepening
+- decisions: spec §5.6, §4.3c, §7.9e; foundations ("Media is referenced, not copied"), deepening-7 (#832 (c)), deepening-6 (#743 (b), (d), (g), with #742), grading (GR-8, choice 2); read from other entries: creator-jobs-6 (CU-51, CU-52), deepening-8 (#775), deepening-2 (#228-O), assistant (AI-7), recording ("The file lives in"); ADR roadmap-01, remaining-closed (§2a); #226
 
 ### On-device media analysis · standard
 What Frame Job works out about a file on the Mac (speech, shots, faces, sound events), kept per file.
@@ -118,7 +118,7 @@ Add, name, reorder, hide, lock and size tracks.
 - pages: timeline/tracks, timeline/manage-tracks, timeline/hide-and-lock-tracks, timeline/track-height
 - tools: add_track, remove_track, move_track, set_track, remove_empty_tracks
 - menus: New Track, Remove Track, Remove Empty Tracks, Lock Track, Hide Video, Timeline Track Height
-- decisions: foundations, chrome-inspector-keys
+- decisions: spec §2, §4.4, §5.2, §5.6, §6c, §7.2; deepening-4 (#465), deepening-7 (#832), deepening-8 (#751, #780), audio-3 (AU-91, AU-96), foundations (ripple across unlocked tracks); ADR roadmap-02; handoff chrome; #717
 
 ### Timeline, playhead and selection · foundation
 Read clips on the timeline, move around it, zoom it, select, snap, and set the in/out range.
@@ -130,7 +130,7 @@ Read clips on the timeline, move around it, zoom it, select, snap, and set the i
 ### Playback and the preview · foundation
 Play, shuttle, loop and scrub; the preview, its quality and the separate Preview Window.
 - pages: timeline/playback, timeline/loop, timeline/preview, timeline/preview-quality, timeline/preview-window, audio/scrub-audio, canvas/zoom-and-pan
-- menus: Preview Quality, Preview Window, Preview, Zoom In, Zoom Out, Zoom to Fit
+- menus: Preview Quality, Preview Window, Zoom In, Zoom Out, Zoom to Fit
 - decisions: chrome-inspector-keys (K-1), deepening (#335, #654), audio (AU-100, AU-130..AU-136, AU-153, AU-171), creator-jobs (SW-6); spec §4.1, §7.6, §9; ADR app-file-history; deepening-8 (#747, #772)
 
 ### Markers · standard
@@ -145,14 +145,14 @@ Add, insert, overwrite, move, nudge, trim, slip, roll, split, delete, lift, clos
 - pages: editing/how-edits-work, editing/add-clips, editing/insert-and-overwrite, editing/move-clips, editing/nudge-clips, editing/trimming, editing/timing-section, editing/slip-and-roll, editing/splitting, editing/delete-clips, editing/close-gaps, editing/duplicate-clips, editing/enable-picture-and-sound, getting-started/refused-edits
 - tools: add_clip, insert_clip, overwrite_clip, move_clip, trim_start, trim_end, slip, roll, split, delete, ripple_delete, ripple_delete_range, lift_range, close_gap, insert_time, duplicate, set_enabled
 - menus: Insert at Playhead, Overwrite at Playhead, Split, Delete, Ripple Delete, Close Gap, Duplicate, Trim Start to Playhead, Trim End to Playhead
-- decisions: foundations, deepening; ADR roadmap-02, roadmap-07
+- decisions: foundations (the overlap rule, Ripple is timeline-wide), deepening (#22, #42, #88, #174, #465, #427, #602, #601, #722, #768, #772, #777), audio-3 (AU-91..AU-94), creator-jobs-2 (CJ-29's amendment of 2026-12-30); spec §4.4, §5.5, §6a, §6b, §6e, §9; ADR roadmap-02, roadmap-07; #866
 
 ### Copy, paste and Paste Attributes · standard
 Copy clips between places and projects, and paste one clip's settings onto others.
 - pages: editing/copy-and-paste, editing/paste-attributes
 - tools: paste, paste_attributes
 - menus: Copy, Cut, Paste, Paste Attributes
-- decisions: deepening
+- decisions: spec §6b (paste, paste_attributes), §6e, §5.5, §9; grading (GR-6, GR-8 choice 11), grading-2 (GR-13 choice 10), grading-3 (GR-16), deepening (D4-4, D7-3), deepening-5 (#524, #534, #536), deepening-6 (#743 (e), (f)), audio-3 (AU-96), audio-4 (AU-111), speed-ramps-2 (SR-19 (f), (g)), word-captions (W-6), creator-jobs-8b (CO-92), creator-jobs-2 (CU-39), mattes (MT-1), rename (NM-5); ADR roadmap-01, roadmap-02, roadmap-07; #870
 
 ### Split at Shot Changes · standard
 Cut a clip wherever its picture changes shot.
@@ -180,7 +180,7 @@ Select, move, scale, rotate and crop a picture; opacity, corner radius, snapping
 ### Blend modes · standard
 How a picture mixes with what is behind it.
 - pages: canvas/blend-modes
-- decisions: no series of its own found (mentions in mattes, creator-jobs-9b)
+- decisions: no series of its own (spec §4.3b, §5.2 video.blend, §5.3, §6e, §7.3); #782 (deepening-8); MT-4, MT-7 (mattes); GR-6 (grading); HD-16 (hdr-2); CU-117 (creator-jobs-9b); ST-14 (stage-3d); ADR roadmap-02 (phase 6), milestones-record (P6), app-file-history, mattes; #680, #646, #677
 
 ### Backgrounds · standard
 Put a colour, a picture or a blurred copy behind a clip that does not fill the canvas.
@@ -193,7 +193,7 @@ Put a colour, a picture or a blurred copy behind a clip that does not fill the c
 A track that cuts the shape of the track behind it.
 - pages: canvas/matte-tracks, canvas/mattes-in-nests
 - menus: Matte
-- decisions: MT (mattes); ADR mattes
+- decisions: MT-1..MT-7, MT-9 (mattes; MT-8 is Transitions'), PR-19 (precision-4; it withdrew PR-17, PR-18 of precision-3), GR-6's matte clause (grading), CU-111 (creator-jobs-8); ADR mattes; archive/mattes.md ("The owner's choices"); #240, #252, #253, #597, #862
 
 ### Film in 3D · headline
 Film any picture as a card in 3D space, with a camera that moves, depth of field, light and bloom.
@@ -221,7 +221,7 @@ Rectangles, ellipses, lines and arrows, with fills, strokes and gradients.
 ### Chroma Key · standard
 Remove a green or blue screen.
 - pages: effects/chroma-key
-- decisions: deepening
+- decisions: no series of its own (spec §4.2, §4.3a, §4.3b, §5.2a, §5.4, §6e, §7.5); deepening-5 (#524, #535, #536); deepening-7 (#753); deepening-8 (#781); graphics-6 (G-43); hdr-2 (HD-13 (g), (h)); hdr-3 (HD-19 (c), HD-20 (a), HD-22 (g)); grading (GR-2, GR-4, GR-7); grading-3 (GR-16); mattes (MT-4); ADR roadmap-01, effects-survey
 
 ### Remove Background · headline
 Cut a person out of ordinary video with no green screen.
@@ -235,17 +235,17 @@ Put a title behind the person in the shot.
 - pages: effects/text-behind-subject
 - tools: text_behind_subject
 - menus: Text Behind Subject
-- decisions: CO
+- decisions: CO-50..CO-56 (creator-jobs-5), CO-108 (creator-jobs-12), #752 (deepening-7), ST-14 (stage-3d), CU-111 (creator-jobs-8), MT-1, MT-2 and MT-4 as amended by CO5 (mattes); spec §7.9g, §9, §4.3b; road map creator-jobs (open: CO5 and its record, the owner's answers Batch 6) and its brief designs/creator-survey.md (bet 6); manual check JOB-63
 
 ### Shadow and reflection · standard
 A drop shadow or a mirrored reflection under a picture.
 - pages: effects/shadow, effects/reflection
-- decisions: deepening
+- decisions: no series of its own (spec §4.3a, §4.3b, §5.2, §5.3, §5.4, §6e, §7.5b); mattes (MT-3, MT-4); word-captions (W-16); chrome-inspector-keys (CI-14); creator-jobs-3 (CO-8); creator-jobs-5 (CO-50, CO-51); creator-jobs-8 (CU-111); creator-jobs-9b (CU-117); precision (PR-1); deepening-6 (#725); ADR roadmap-01, roadmap-02, roadmap-05, mattes; #713, #877
 
 ### Filters · standard
 Blur, sharpen and the other picture filters.
 - pages: effects/filters
-- decisions: deepening; ADR effects-survey
+- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704
 
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.
@@ -255,7 +255,7 @@ Draw the eye to a region, or blur or pixelate one.
 ### Hide While Silent · standard
 Show a picture only while its sound is speaking.
 - pages: effects/hide-while-silent
-- decisions: creator-jobs-8b
+- decisions: CO (creator-jobs-8b: CO-90..CO-95, and CO9's opening paragraph for the owner's answer), audio-4 (AU-110, AU-111), effects-motion (R5-4), deepening-7 (#736), deepening-8 (#758), stage-3d (ST-14); spec §4.3b, §4.4, §5.2a, §6c, §6e, §7.2; no ADR, road map creator-jobs open (CO9's record)
 
 ## Motion
 
@@ -271,18 +271,18 @@ Zoom the picture into a chosen region and back.
 - pages: motion/zoom-to-region
 - tools: add_zoom_action
 - menus: Zoom
-- decisions: no series of its own found (mentions in stage-3d, deepening-7)
+- decisions: no series of its own (spec §4.2, §4.3b, §5.3, §6c, §9); stage-3d (ST-15 (e), ST-9 (d)); chrome-inspector-keys (CI-10); deepening-7 (#827 (b)); deepening-8 (#781); ADR roadmap-02 (phase 3), milestones-record, roadmap-05 (R5-4), roadmap-07, app-file-history
 
 ### Motion presets · standard
 Ready-made entrances, exits and moves.
 - pages: motion/motion-presets, motion/entrances-and-exits, motion/during-presets
-- menus: Motion
-- decisions: effects-motion, deepening
+- menus: Motion, Preview
+- decisions: effects-motion (R5-1, R5-4, R5-5, E2-27), deepening (D7-3), deepening-8 (#758, #772), grading (GR-6); spec §4.3, §5.2, §5.3, §6a, §6b, §6e, §7.3, §9; ADR roadmap-05, effects-survey
 
 ### Motion blur · standard
 Blur that follows a picture's movement.
 - pages: motion/motion-blur
-- decisions: CU (creator-jobs-8, -9b)
+- decisions: CU-110..CU-116 (creator-jobs-8), CU-117..CU-119 (creator-jobs-9b), ST-12 (stage-3d), CJ-1 (creator-jobs), R5-1 (effects-motion), #753 (deepening-7); road map designs/creator-jobs.md (CU11, CU-S5; open, no ADR of its own) and its brief designs/creator-survey.md; ADR effects-survey (the proposed D6); manual check JOB-26
 
 ### Transitions · standard
 Dissolves, wipes and the other transitions between two clips.
@@ -312,7 +312,7 @@ Speed up or slow down one stretch of the timeline.
 - pages: speed/retime-range
 - tools: retime_range
 - menus: Retime Range…
-- decisions: CU-90
+- decisions: creator-jobs-4 (CU-90), deepening-5 (#427 (h)), deepening-7 (#746 (c), #832 (d)), deepening-2 (#190, #212), AU-91, AU-94 (audio-3), SR-19 (speed-ramps-2), G-9 (graphics); spec §6a, §6b, §9; road map creator-jobs (CU9a's record, SW7a's draft SW-73; no ADR yet)
 
 ### Reverse · standard
 Play a clip backwards.
@@ -333,8 +333,7 @@ Hold one frame as a still.
 A clip's volume and volume line, fades, crossfades, pan, channels, and animating sound.
 - pages: audio/how-audio-works, audio/sound-tab, audio/volume, audio/volume-line, audio/animate-sound, audio/fades, audio/crossfades, audio/pan-and-mono, audio/channels
 - tools: set_audio
-- menus: Mute Audio
-- decisions: AU (audio); ADR audio
+- decisions: AU (audio: AU-1, AU-3, AU-15, AU-34, AU-37, AU-38; audio-2: AU-64 (g), AU-66 (a); audio-3: AU-80..AU-88; audio-4: AU-114, AU-143), deepening-4 (#355), deepening-7 (#721), deepening-8 (#750), chrome-inspector-keys (CI-3, CI-9); spec §4.3d, §4.4, §5.2, §6e, §7.2; ADR audio, roadmap-01, roadmap-02
 
 ### Normalize and loudness · standard
 Bring a clip or an export to a target loudness, and read loudness live.
@@ -355,33 +354,33 @@ Voice Isolation and noise reduction, the fixed chain (hum removal, gate, de-esse
 compressor, limiter) and the voice effects: what Enhance Voice sets for the person, by hand.
 - pages: audio/voice-isolation, audio/noise-reduction, audio/hum-removal, audio/gate, audio/de-esser, audio/eq, audio/leveler, audio/compressor, audio/limiter, audio/voice-effects
 - menus: Voice
-- decisions: AU (AU-50 on for voice isolation; #123 for voice effects)
+- decisions: AU (audio: AU-2, AU-3, AU-20..AU-23, AU-26, AU-30..AU-33, AU-36..AU-49; audio-2: AU-50..AU-57, AU-66; audio-3: AU-85..AU-88; audio-4: AU-140..AU-149, AU-158; audio-5: AU-162, AU-170), SY-25 (audio-sync-2b), deepening-5 (#541 under #526), deepening-8 (#773), CI-3 (chrome-inspector-keys); spec §4.3, §5.2; ADR audio, roadmap-01, effects-survey (E8); #590
 
 ### Match Audio · standard
 Make one clip sound like another.
 - pages: audio/match-audio
 - tools: match_audio
 - menus: Match Audio…
-- decisions: AU-128
+- decisions: AU (audio-4: AU-120..AU-129, AU-150; audio-5: AU-167..AU-169); #764 (deepening-8); CI-10 (chrome-inspector-keys); spec §9; ADR audio
 
 ### Ducking · standard
 Lower music under speech, by level or by the speech itself.
 - pages: audio/ducking, audio/duck-by-speech
 - tools: set_media_speech
-- decisions: AU-110 on (audio-4)
+- decisions: AU (audio-4: AU-110..AU-113, AU-116, AU-157; audio-3: AU-81, AU-88), foundations ("Ducking is by clip extent"), CI-3 (chrome-inspector-keys), deepening-2 (#190), deepening-4 (#355), CO-90 (creator-jobs-8b); spec §4.3d, §5.2a, §5.2b, §6c, §7.2; ADR audio, roadmap-01
 
 ### Detached audio and J- and L-cuts · standard
 Separate a clip's sound from its picture, rejoin them, and let one lead the other across a cut.
 - pages: audio/detach-and-attach, audio/j-and-l-cuts
 - tools: detach_audio, attach_audio
 - menus: Detach Audio, Attach Audio
-- decisions: AU
+- decisions: audio (AU-90..AU-97: audio-3; AU-157, #468: audio-4; AU-166, #589: audio-5), deepening (#88, #601 (b)), speed-ramps-2 (SR-19 (e)); spec §5.2a, §6a, §6b; ADR audio
 
 ### Track mixing and stems · standard
 Mute, solo, volume, pan, compressor and limiter per track, and tracks exported as separate files.
 - pages: audio/mute-and-solo, audio/track-volume-and-pan, audio/track-dynamics, export/stems
-- menus: Solo, Mix…
-- decisions: AU
+- menus: Mute Audio, Solo, Mix…
+- decisions: audio (AU-2), audio-3 (AU-100..AU-109, #394 inside AU-108), audio-4 (AU-150..AU-156), deepening-4 (#470), deepening-5 (#531, #395); spec §4.4, §5.2, §6c, §7.2, §7.8; ADR audio, roadmap-02
 
 ### Synchronize Audio · headline
 Line up separately recorded sound and cameras by what they heard.
@@ -396,7 +395,7 @@ Line up separately recorded sound and cameras by what they heard.
 How a command that removes many stretches at once cuts, ripples and is undone.
 - pages: cleanup/how-cleanup-cuts-work
 - tools: ripple_delete_ranges
-- decisions: TR-12, deepening (#427, #601)
+- decisions: TR-4, TR-10, TR-12 (cut-by-transcript), deepening-5 (#427 (e), (f)), CJ-9 (creator-jobs), CJ-60 (creator-jobs-7b), TX-31 (creator-jobs-4), AU-91 (audio-3), deepening (D2-1), foundations ("Ripple is timeline-wide"); spec §6a, §6b; ADR roadmap-02 (phase 3), cut-by-transcript; #449
 
 ### Remove Silences · headline
 Take the dead air out of a spoken recording in one pass.
@@ -445,7 +444,7 @@ Read and write SubRip and WebVTT files.
 - pages: captions/import-captions, captions/export-captions
 - tools: import_captions, export_captions
 - menus: Import Captions…, Export Captions…
-- decisions: foundations, deepening
+- decisions: cloud-captions (#467, #498), deepening (#43), deepening-7 (#765, #786), deepening-8 (#791), creator-jobs-11 (VR-41), assistant (AI-7, AI-21); spec §4.3c, §7.9e; ADR roadmap-02, roadmap-08 (the not-built list), app-file-history, milestones-record
 
 ## Colour
 
@@ -459,14 +458,14 @@ Light, colour, wheels and curves on a clip, animated, copied, and compared with 
 Built-in looks and the person's own `.cube` files.
 - pages: color/looks, color/luts
 - menus: Look
-- decisions: GR
+- decisions: grading (GR-1, GR-7, GR-8), grading-3 (GR-16, the Look section's warning), grading-4 (GR-37), hdr (HD-2), hdr-2 (HD-13 (g), (k)), deepening-8 (#734, #772); ADR grading; archive/grading.md (the owner's choice 5)
 
 ### Adjustment clips · standard
 A clip that grades everything under it.
 - pages: color/adjustment-clips
 - tools: add_adjustment_clip
 - menus: Adjustment Clip
-- decisions: GR
+- decisions: GR-1, GR-6, GR-7 for the look (grading), as amended by GR-11..GR-13 (grading-2) and GR-32 (grading-4); #536 (deepening-5), #740 (deepening-7); ADR grading; archive/grading.md ("The owner's choices", GR4a, GR4b) for which choices were the owner's; manual checks GRD-3, GRD-7, GRD-9
 
 ### Qualifiers · standard
 Grade only a chosen colour range, picked from the canvas.
@@ -478,7 +477,7 @@ Grade only a chosen colour range, picked from the canvas.
 Waveform, parade, vectorscope and histogram, in SDR and HDR.
 - pages: color/scopes, color/waveform-and-parade, color/vectorscope, color/histogram, hdr/hdr-scopes
 - menus: Scopes
-- decisions: GR-10, GR-24, HD
+- decisions: grading (GR-1, GR-5), grading-2 (GR-10), grading-4 (GR-24's T4-1 item, GR-26, GR-29, GR-31), hdr (HD-1, HD-8), hdr-2 (HD-15), hdr-3 (HD-18 (d)), audio-3 (AU-75); ADR grading, grading-2, grading-4, hdr; #834
 
 ## HDR and colour management
 
@@ -497,7 +496,7 @@ Edit and deliver in HDR (HLG, HDR10) with an SDR version, and choose how layers 
 ### Precision and bit depth · foundation
 The picture is worked at 16-bit float and delivered at 10 bits where the format allows.
 - pages: hdr/precision, export/bit-depth
-- decisions: PR (precision); ADR precision, precision-2
+- decisions: precision (PR-1, PR-2, PR-5), precision-3 (PR-13's lossy-export limit and its output-dither note), audio (AU-29); ADR precision, precision-2, audio; #258
 
 ## Graphics
 
@@ -517,7 +516,7 @@ The graphics that ship in the app.
 Send a graphic to someone as a file or a link.
 - pages: graphics/share-a-graphic
 - tools: export_graphic, import_graphic
-- decisions: G-46, G-47, G-49
+- decisions: G-46, G-47, G-49 (graphics-7), AI-7, AI-21 (assistant: export_graphic asks first, import_graphic does not); spec §7.9c, §9; #384, #385; manual checks GR-15, GR-16, GR-18
 
 ### Graphic modules · headline
 A graphic written for the person by the Assistant or an agent, or by hand in JavaScript, with its
@@ -562,7 +561,7 @@ Change which camera shows for a stretch, by hand.
 - pages: multicam/switch-angle, multicam/copy-pieces
 - tools: switch_angle, copy_pieces
 - menus: Switch Angle, No Covering Angle
-- decisions: SW
+- decisions: SW (creator-jobs SW-3; creator-jobs-8b SW-11..SW-16), deepening-8 (#769, #791); spec §6b, §7.9h, §9; no ADR, road map creator-jobs open (SW1 and its record)
 
 ## Recording
 
@@ -576,7 +575,7 @@ Record a display or a window with system sound and a microphone, and land it on 
 ### Camera recording · standard
 Record a camera alone or beside the screen.
 - pages: recording/record-a-camera, recording/camera-beside-the-screen
-- decisions: CAM (camera-recording); ADR camera-recording
+- decisions: CAM (camera-recording CAM-1..CAM-6, camera-recording-2 CAM-7..CAM-11), CO-80..CO-83 (creator-jobs-10b), CU-62 (creator-jobs-6); ADR camera-recording; #745
 
 ## Polishing a screen recording
 
@@ -649,7 +648,7 @@ Ask for an edit in words, inside the editor, on the person's own Anthropic key.
 ### Assistant cost and spend · standard
 What a conversation costs, shown as it is spent.
 - pages: assistant/cost
-- decisions: P (pricing); ADR roadmap-13
+- decisions: pricing (P-1, P-2, P-4, P-5, P-7, P-8; P-3, P-6 and P-9 are the proofs' budgets), swift-helper (SA-3), rename (NM-4, NM-5), #162, #203, #810, #164, #599; spec §4.3, §7.9; ADR roadmap-13, swift-helper
 
 ### Agent access · headline
 Any agent can drive Frame Job: read the project, make every edit, and check the picture.
@@ -669,12 +668,12 @@ The window's layout, the inspector and its fields, the menus, keys and typing.
 What Frame Job needs, how it is installed, and how it updates itself.
 - pages: getting-started/requirements-and-install, getting-started/updates
 - menus: Check for Updates…
-- decisions: PUB (publishing)
+- decisions: PUB-1..PUB-9, PUB-13 (publishing; PUB-14 is the editor window's Help item), W-8 (word-captions, the macOS 26 minimum); spec §1, §9; no ADR; manual checks REL-1..REL-4
 
 ### Contribute · standard
 A voluntary contribution, asked for rarely.
 - pages: reference/contribute
-- decisions: TIP (tips)
+- decisions: TIP (tips); CI-4 (chrome-inspector-keys); R6-12 (cloud-captions); MC-6 (agent-connection); no ADR; manual checks CH-7..CH-10
 
 ## Reference pages (not features)
 

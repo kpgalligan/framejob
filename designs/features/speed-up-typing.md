@@ -57,7 +57,7 @@ What it does to the timeline
   … to … cannot be sped up: …".
 - P14 [agent, CU-90] What stops a piece is what stops Retime Range: a locked track with a clip
   ending after the piece begins, a transition touching it, half of a detached pair, a nest clip
-  or a caption page with timed words inside it.
+  or a caption page with timed words inside it (`retime-range.md` P25 to P27 hold each refusal).
 - P15 [agent, CU-92] A chosen clip is refused when it is not a media clip, has no cursor file, or
   plays reversed: "Clip … plays reversed; Speed Up Typing speeds only clips that play forward."
   A cursor file that is missing or cannot be read is refused by name.

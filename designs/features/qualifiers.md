@@ -159,10 +159,6 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
   keys Hue off at the end the same way.
 - P46 [agent, GR-36] `set_action_end`'s `off` takes `video.qualifier.hue`, `.saturation` and
   `.luma`. Any other third part, `invert` and `blur` included, is refused naming the three.
-- P47 [owner 2026-10-11, GR-13] Paste Attributes (choice 10, accepted as recommended): onto a
-  picture clip the qualifier is dropped, which `paste_attributes`' description says and its
-  answer does not; onto an adjustment clip from a picture clip the target keeps its own; between
-  adjustment clips it is copied. (Telling the person: P55.)
 - P48 [agent, HD-2] In an HLG project the qualifier's luma uses BT.2020's weights in
   place of Rec. 709's; an SDR project's selection is unchanged.
 - P49 [agent, HD-13] In an HLG project the ranges read the HLG values and a pick stores the HLG
@@ -175,9 +171,6 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
 - P54 [owner 2026-12-30, #869] An action refuses a Qualifier number the clip itself would refuse,
   the same way the clip does, in place of quietly adjusting it (X1; accepted as recommended).
   (Not yet built.)
-- P55 [owner 2026-12-30, #870] Paste Attributes still leaves the Qualifier out when pasting onto
-  a picture clip (the P47 line), and the person is told, not only an agent (X1; accepted as
-  recommended). (Not yet built.)
 
 ## Accepted limits
 - L1 [agent, GR-13] Both guards (chroma 0.02 to 0.06, near-black 0.03 to 0.10) are first numbers
@@ -224,9 +217,10 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
   own spec, outside the repo, lists them as going ahead on the recommendation and holds no
   answer, so the P22 line is tagged `agent`. The owner left them as agent defaults on 2026-12-30
   (#862), and likewise the BT.2020 luma of an HLG project (the P48 line, HD-2).
-- Where the person is told that Paste Attributes left the Qualifier out, and whether the tool's
-  answer says it too, are for #870's fix. What a project already saved with an out-of-range
-  number at an action's end plays is for #869's.
+- What Paste Attributes does with a qualifier (GR-13's choice 10), and the owner's answer on #870
+  that the person is told when it is left out, are `copy-paste-and-paste-attributes.md` P27 and P28.
+  Where the person is told, and whether the tool's answer says it too, are for #870's fix. What a
+  project already saved with an out-of-range number at an action's end plays is for #869's.
 - Spec §4.3b captions the hue field "Centre" and gives the fields 41 pt; GR-13 says "Center"
   (#526) and 40 pt. The app writes "Center" at 41 pt, and #662 reports that width cutting a
   two-decimal value's last digit.

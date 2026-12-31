@@ -41,11 +41,10 @@ sections in a video, to be able to clip silent sections". What it must feel like
   sheet says quiet inside a nest is left alone.
 - P10 [agent, rm5 ADR] No cut is proposed inside a transition, on any unlocked track; the protected
   stretch is the overlap widened by its own length.
-- P11 [owner 2026-11-12, #427] The cut is all or nothing. If it would leave two clips on a track
-  overlapping by more than half the shorter one, Frame Job refuses the whole cut in a sentence
-  naming the clips and lengths, and cuts nothing.
-- P12 [agent, TR-12] The cut is one undo step: "Remove Silences" from the sheet, "Ripple Delete"
-  when an agent passes the ranges to `ripple_delete_ranges`.
+- P12 [agent, TR-12] The cut is one undo step named "Remove Silences". (The cut itself is a
+  clean-up cut. That it is all or nothing, the owner's decision on #427, is `clean-up-cuts.md` P7
+  and P8; an agent's `ripple_delete_ranges` of the same ranges is named "Ripple Delete",
+  `clean-up-cuts.md` P12.)
 - P13 [agent, rm4 ADR] The sheet remembers nothing, its mode included: it opens on its defaults
   every time. A number out of its range stays in the field and Remove beeps (#746 (d)).
 - P14 [inferred] The defaults and ranges are −40 dBFS (−80 to −10), Longer than 0.5 s (0.05 to 10 s)

@@ -4,10 +4,11 @@ Covers: Nests
 Decision records: no §11 series of its own; the rules are the spec's: §4.4 (Nest, Un-nest, entering
 a nest), §5.2 (`nests`), §5.3 (how a nest draws), §6a (the `scope` key), §6b (`nest`, `unnest`,
 `paste`), §7.9 (`set_scope`), §9 (the keys). §11: `deepening-5.md` (#536), `deepening-7.md` (#739,
-#841), `deepening-8.md` (#791), `audio-3.md` (AU-91, AU-102, AU-104), `audio-4.md` (AU-150,
-AU-155), `grading.md` (GR-6), `mattes.md` (MT-5). ADRs `roadmap-01-m1-m3` (the nest, M3),
-`roadmap-02-ten-phases` (phase 9, inside the nest), `roadmap-05-transitions-motion` (a nest's
-handles), `remaining-closed` (§1); issues #680, #876 and #877 (the owner's answers of 2026-12-30)
+#841), `deepening-8.md` (#791), `audio-3.md` (AU-91, AU-102, AU-104), `audio-4.md` (AU-150, AU-155),
+`grading.md` (GR-6), `mattes.md` (MT-5, whose lines `matte-tracks.md` holds, P28 to P34). ADRs
+`roadmap-01-m1-m3` (the nest, M3), `roadmap-02-ten-phases` (phase 9, inside the nest),
+`roadmap-05-transitions-motion` (a nest's handles), `remaining-closed` (§1); issues #876 and #877
+(the owner's answers of 2026-12-30; the answer on #680, the blend note, is `blend-modes.md` P20)
 
 ## Intent
 No source holds an intent for nests in the owner's words. What the records support: a nest, which
@@ -21,7 +22,8 @@ MAP.md names, and how it must feel, are under Open.
 ## Promises
 - P1 [agent, spec §6b] Clip ▸ Nest (⌘G) and `nest` replace the selected clips with one nest clip
   on the front-most track the selection used, running from the earliest start to the latest end.
-  The nest clip is selected (spec §4.4).
+  The nest clip is selected (spec §4.4). (With a matte track in the selection, or a matte's clips
+  without the track they cut: `matte-tracks.md` P31, P33 and P34.)
 - P2 [agent, spec §6b] The clips go in whole, with their ids, properties, actions, transitions,
   relative times (the earliest at 0) and stacking order, onto new tracks that copy each source
   track's name and its hidden, muted, locked and solo state.
@@ -44,12 +46,6 @@ MAP.md names, and how it must feel, are under Open.
 - P9 [inferred] A new nest is named `Nest 1`, `Nest 2` and so on, or by `nest`'s `name`. The nest
   clip starts at the default position and scale, at full opacity (its name and renaming:
   `timeline.md` P20, P21).
-- P10 [agent, MT-5] With a matte track in the selection the nest clip lands on the front-most track
-  that is not a matte, and a matte goes on cutting inside the nest only when the track it cuts
-  goes in with it. Un-nest puts carried matte tracks back in front and makes no track a matte.
-- P11 [owner 2026-10-08, MT-5] A selection that takes a matte's clips without the track it cuts,
-  beside other clips, is nested as asked: the matte clips draw inside the nest and the picture
-  changes; undo restores it.
 - P12 [agent, spec §5.2] A nest clip's length is its own and trims the nest: it plays the nest
   from the nest's first frame for as long as the clip lasts. What is done inside never changes the
   nest clip's length.
@@ -58,7 +54,8 @@ MAP.md names, and how it must feel, are under Open.
   split nest clip, or of one a range delete cuts through, starts again from the nest's first frame.
 - P14 [agent, spec §5.3] A nest clip takes a position, scale, rotation and opacity. It refuses a
   blend mode other than Normal, and `add_blurred_background` refuses it (the Blend modes and
-  Backgrounds entries hold the controls).
+  Backgrounds entries hold the controls; the note about blending and where it sits:
+  `blend-modes.md` P19 to P21).
 - P15 [owner 2026-11-07, #536] A nest clip refuses a chroma key, as it refuses a corner radius and
   keeps a crop (`picture-layout.md` P7).
 - P16 [agent, #536] The refusals read "clip 7 is a nest clip and cannot take a corner radius" and
@@ -78,6 +75,7 @@ MAP.md names, and how it must feel, are under Open.
 - P21 [agent, spec §6b] The clips return at the nest clip's start plus their own times, with new
   ids, on tracks counted back from the nest clip's track, with missing tracks added behind. A clip
   the overlap rule refuses lands on a new track in front, so un-nest is never refused for room.
+  (Where carried matte tracks go: `matte-tracks.md` P32.)
 - P22 [agent, spec §6b] A nest clip trimmed shorter than its contents gives all of them back.
   Other clips showing the nest keep it, and the nest leaves the project when the last clip showing
   it is un-nested.
@@ -147,9 +145,6 @@ MAP.md names, and how it must feel, are under Open.
 - P45 [inferred] A tool that is not a plain edit takes no `scope` and works in the open nest, else
   the timeline. One that takes a while stops and changes nothing when the project or the open
   nest changed meanwhile. An edit's answer carries `scope`, the nest it landed in.
-- P46 [owner 2026-12-30, #680] The note a selected nest clip shows about blending ("A nest has no
-  pixels of its own to blend…") sits beside the Blend row it is about, not at the top of the
-  Transform section (accepted as recommended). (Not yet built.)
 - P47 [owner 2026-12-30, #877] Controls that do nothing on a nest clip (its filters, colour
   controls, shadow, reflection, spotlight and hidden regions) are refused with a sentence, as a
   corner radius is (#536), and the pages say so (accepted as recommended). (Not yet built.)
@@ -195,10 +190,10 @@ MAP.md names, and how it must feel, are under Open.
   the person MAP.md names reach for a nest by hand, or mostly through a command that offers one
   (`camera-layouts.md` P21, `auto-zoom.md`)?
 - Only the chroma key and corner radius refusal (#536) and the matte selection nested as asked
-  (MT-5) carry an owner's decision. Nobody asked the owner about the rest, in particular: a nest's
-  size fixed at the moment it is made (P5); Duplicate and Split sharing one nest while Paste copies
-  it (P18, P19); no in point on a nest clip (L4); un-nest dropping the nest clip's own settings
-  (P23).
+  (MT-5, `matte-tracks.md` P33) carry an owner's decision. Nobody asked the owner about the rest, in
+  particular: a nest's size fixed at the moment it is made (P5); Duplicate and Split sharing one
+  nest while Paste copies it (P18, P19); no in point on a nest clip (L4); un-nest dropping the nest
+  clip's own settings (P23).
 - Deleting the last clip that shows a nest leaves the nest in the project, unseen and still
   counted against the caps (P34); only `editing/inside-a-nest` says so, and no record decided it.
   Should a nest no clip shows leave the project, or stay?

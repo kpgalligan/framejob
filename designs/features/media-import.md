@@ -104,7 +104,7 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   WebM, a Matroska file, some AV1, the ffmpeg fallback's, and P26's when built) live in one folder
   shared by every project, `~/Library/Application Support/Frame Job/Rewrapped/` until changed.
   An untitled project can import such a file, and two projects that use one file share one copy.
-  Consolidate Media carries the copy into the package, never the original it was made from.
+  (What Consolidate Media carries into the package: `consolidate-media.md` P18.)
 - P33 [owner 2026-12-30, #226] A person can change the folder those copies go into, in Settings.
   (Not yet built.)
 - P34 [owner 2026-12-30, #226] Settings shows that folder's size, with Reveal and Clear. (Not yet
@@ -168,4 +168,5 @@ must not become a refusal (#63). Who it is for and how it must feel are not reco
   AV1 on an M1 or M2 was dropped later (N2). Is N2 final, or deferred?
 - The map: this entry's menu item "Image…" is Clip ▸ Add Background ▸ Image…, whose page
   (`canvas/backgrounds`) and tool sit in the backgrounds entry; #216 is shared with "WebM,
-  Matroska and ffmpeg conversion"; and `.cube` rows in the list follow GR-8, the LUT entry's.
+  Matroska and ffmpeg conversion"; and `.cube` rows in the list follow GR-8, the LUT entry's
+  (`looks-and-luts.md` P28 to P30).

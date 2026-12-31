@@ -73,9 +73,9 @@ names, and how the wait for the copy must feel, are in no record; see Open.
   moves, or the clip is relinked, a new copy is rendered and the old one removed. A cancelled
   render never leaves a half-made copy that passes for a finished one.
 - P20 [inferred] The copy stays when Reverse is unticked, so ticking it again renders nothing.
+  (What New Project from Range does with the copies, CJ-51: `new-project-from-range.md` P20.)
 - P21 [owner asked 2026-12-22, #726] An old copy that a waiting or running export still reads is
   removed only when that export ends, and not at all if the project uses it again meanwhile.
-- P22 [agent, CJ-51] New Project from Range brings along the copies its kept clips play.
 - P23 [owner 2026-10-11, PR-7] The backwards copy is 10-bit and carries the source's colour labels.
 - P31 [owner 2026-12-30, PR-7, #274] The backwards copy keeps the source's exact size, at L3's
   cost, for now: it is looked at again when #274 measures that cost on camera footage (accepted

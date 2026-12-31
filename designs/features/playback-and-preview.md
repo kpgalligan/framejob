@@ -4,9 +4,9 @@ Covers: Playback and the preview
 Decision records: spec §4.1 (transport, Loop, the zoom popup), §7.6 (what an edit does to what
 plays), §9 (the keys, Preview Quality, the Preview Window);
 `designs/spec/11-decisions/chrome-inspector-keys-2.md` (K-1), `deepening-4.md` (#335),
-`deepening-6.md` (#654), `deepening-8.md` (#747, #772), `audio-3.md` (AU-100), `audio-4.md`
-(AU-130..AU-136, AU-153), `audio-5.md` (AU-171), `creator-jobs-8.md` (SW-1, SW-4, SW-6);
-`designs/adr/app-file-history.md` ("Playback"),
+`deepening-6.md` (#654), `deepening-8.md` (#747; #772's Clip ▸ Motion ▸ Preview is
+`motion-presets.md` P30), `audio-3.md` (AU-100), `audio-4.md` (AU-130..AU-136, AU-153), `audio-5.md`
+(AU-171), `creator-jobs-8.md` (SW-1, SW-4, SW-6); `designs/adr/app-file-history.md` ("Playback"),
 `designs/adr/audio.md`
 
 ## Intent
@@ -71,8 +71,6 @@ footage, is in no record; see Open.
   answers the full-quality frame.
 - P20 [owner asked 2026-12-28, #747] The loop wraps forward play only. Reverse play (J) runs on
   past both of the loop's ends, and J pressed past a loop's end does not jump to its start.
-- P21 [agent, #772] Clip ▸ Motion ▸ Preview is on only when a selected clip shows a picture, and
-  previews the first one that does: a sound, or a clip whose picture is off, is passed over.
 - P22 [owner 2026-12-30, #707] A play that reaches the timeline's end holds its last frame; the
   preview does not go to the empty canvas. (Accepted as recommended; not yet built.)
 - P23 [owner 2026-12-30, #660] Every rebuild holds the picture: L3's blanks are not accepted as
@@ -83,9 +81,10 @@ footage, is in no record; see Open.
 - L1 [owner 2026-11-07, #544] With sound on the timeline the preview waits before it moves: about
   0.5–0.6 s when play starts from paused, about 0.7 s at each Loop wrap and about 0.5 s at each
   seek made while playing. With no sound the same moves take 0.01–0.04 s. Kept "for now".
-- L2 [owner 2026-10-30, AU-100] Track and bus dynamics are approximate in the preview and exact in
-  the export: a track limiter's ceiling up to +0.85 dB over through a crossfade, a nest's bus off
-  by +1.4–1.8 dB, and no master chain in the preview. The meter and the docs say so.
+- L2 [agent, AU-100] The preview has no master chain: what it plays is before the export's
+  loudness and master limiter (`normalize-and-loudness.md` P26). That a track's compressor and
+  limiter stay approximate in the preview, the owner's decision of 2026-10-30, and by how much are
+  `track-mixing-and-stems.md` L1 and L2.
 - L3 [agent, #654] The picture can still blank across a rebuild in an HLG project, after an edit
   made paused at or past the timeline's end, and when a reversed copy or a loudness measurement
   lands. The gap itself (13–40 ms on a quiet Mac) was not shortened.

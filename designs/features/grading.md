@@ -221,8 +221,8 @@ Open.
   never saved.
 - P62 [agent, GR-4] It never reaches an export, Save Frame or the chroma-key eyedropper. An
   agent's `render_frame` ignores the switch and asks with `ungraded: true` (`agent-access.md` P51).
-- P63 [inferred] The scopes read the preview's frame, so they measure the ungraded picture while
-  it is on. A camera-log conversion on the media stays on. The switch is all or nothing.
+- P63 [inferred] While it is on, a camera-log conversion on the media stays on. The switch is all
+  or nothing. (What the scopes measure meanwhile: `scopes.md` P7.)
 
 ## Accepted limits
 - L1 [agent, GR-2] Light and Color are one setting inside an action: all thirteen sliders share

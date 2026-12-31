@@ -102,8 +102,8 @@ and how it must feel, are not recorded; see Open.
 - P27 [owner asked 2026-12-25, #831] Masks go on being made and added to after the project has
   been saved; a save no longer leaves the mask files read-only.
 - P28 [agent, CO-81] The recorder's "Remove the camera's background when it lands" (off by default)
-  runs this on the camera's clips as its own undo step, "Remove Background"; the Screen recording
-  brief holds its rules.
+  runs this on the camera's clips as its own undo step, "Remove Background"; `camera-recording.md`
+  P43 and P46 hold its rules.
 
 ## Accepted limits
 - L1 [measured, CO-4] The masks take about 62 MB for a minute of 1080p video, stored losslessly, so
@@ -162,5 +162,5 @@ and how it must feel, are not recorded; see Open.
 - `effects/remove-background` says the section's Reset is hidden while an action is selected;
   CO-30 (b) says Reset writes the clip itself and shows ⊘ inside an action. Which is the rule?
 - MAP boundaries: `get_media_analysis {kind: masks}` and the mask store sit under On-device media
-  analysis, the recorder's box under Screen recording, and Background Keep exists for Text Behind
+  analysis, the recorder's box under Camera recording, and Background Keep exists for Text Behind
   Subject. This brief points at them and holds none of their rules.
