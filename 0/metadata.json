@@ -1,0 +1,133 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01MB6QT5QTVMV3RF8DR24BRF5G",
+  "session_id": "fa4c9f98-d3b1-49a2-a178-333768fa2eba",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T19:04:21.525655Z",
+  "branch": "main",
+  "checkpoints_count": 9,
+  "save_step_count": 3,
+  "files_touched": [
+    "CLAUDE.md",
+    "Makefile",
+    "designs/features/README.md",
+    "docs/developing.md",
+    "docs/feature-book/.gitignore",
+    "docs/feature-book/.node-version",
+    "docs/feature-book/README.md",
+    "docs/feature-book/astro.config.mjs",
+    "docs/feature-book/package.json",
+    "docs/feature-book/pnpm-lock.yaml",
+    "docs/feature-book/src/book.ts",
+    "docs/feature-book/src/components/BriefLine.astro",
+    "docs/feature-book/src/components/EntryFacts.astro",
+    "docs/feature-book/src/components/Filter.astro",
+    "docs/feature-book/src/components/LineList.astro",
+    "docs/feature-book/src/components/PageTitle.astro",
+    "docs/feature-book/src/components/Segments.astro",
+    "docs/feature-book/src/components/SiteTitle.astro",
+    "docs/feature-book/src/components/TagBadge.astro",
+    "docs/feature-book/src/components/ThemeSelect.astro",
+    "docs/feature-book/src/content.config.ts",
+    "docs/feature-book/src/pages/agent-defaults/[area].astro",
+    "docs/feature-book/src/pages/agent-defaults/index.astro",
+    "docs/feature-book/src/pages/deferred.astro",
+    "docs/feature-book/src/pages/features/[slug].astro",
+    "docs/feature-book/src/pages/index.astro",
+    "docs/feature-book/src/pages/not-wanted.astro",
+    "docs/feature-book/src/pages/open.astro",
+    "docs/feature-book/src/pages/owner-decisions.astro",
+    "docs/feature-book/src/pages/principles.astro",
+    "docs/feature-book/src/styles/book.css",
+    "docs/feature-book/tsconfig.json",
+    "docs/manual-checks.md",
+    "tools/proof/README.md",
+    "tools/proof/feature_book_data.py",
+    "tools/proof/feature_map_proof.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "fec97588bde0",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 70,
+    "cache_creation_tokens": 126554,
+    "cache_read_tokens": 5034277,
+    "output_tokens": 25762,
+    "api_call_count": 32,
+    "subagent_tokens": {
+      "input_tokens": 184,
+      "cache_creation_tokens": 859112,
+      "cache_read_tokens": 10559947,
+      "output_tokens": 203496,
+      "api_call_count": 91
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 1454,
+    "cache_creation_tokens": 2752059,
+    "cache_read_tokens": 183177233,
+    "output_tokens": 556588,
+    "api_call_count": 643,
+    "subagent_tokens": {
+      "input_tokens": 9220,
+      "cache_creation_tokens": 29189215,
+      "cache_read_tokens": 709349760,
+      "output_tokens": 5141402,
+      "api_call_count": 4561
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 1434,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1434,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_0165XfAKVunTbWxFT7cZ9MzK",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "litecode"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "5f8289f372e3",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 549,
+        "end": 550,
+        "entry_ids": [
+          "51914650-a81e-453e-bf8a-1b34413952db"
+        ],
+        "tool_use_id": "toolu_0165XfAKVunTbWxFT7cZ9MzK"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_0165XfAKVunTbWxFT7cZ9MzK"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: litecode",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 215
+  }
+}

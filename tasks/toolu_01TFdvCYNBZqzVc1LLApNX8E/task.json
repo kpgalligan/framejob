@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01TFdvCYNBZqzVc1LLApNX8E",
+  "agent_id": "a1329adcc60833d66",
+  "subagent_type": "lc-triage",
+  "task_description": "litecode triage feature book",
+  "token_usage": {
+    "input_tokens": 8,
+    "cache_creation_tokens": 48409,
+    "cache_read_tokens": 133563,
+    "output_tokens": 829,
+    "api_call_count": 4
+  },
+  "started_at": "2026-12-31T13:20:31.599317-05:00",
+  "completed_at": "2026-12-31T13:20:39.179785-05:00"
+}

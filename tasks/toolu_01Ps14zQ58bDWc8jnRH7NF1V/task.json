@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Ps14zQ58bDWc8jnRH7NF1V",
+  "agent_id": "a9cde5441cf3d9dfb",
+  "subagent_type": "lc-reviewer",
+  "task_description": "litecode review feature book",
+  "token_usage": {
+    "input_tokens": 14,
+    "cache_creation_tokens": 132085,
+    "cache_read_tokens": 601257,
+    "output_tokens": 10427,
+    "api_call_count": 7
+  },
+  "started_at": "2026-12-31T13:54:30.891915-05:00",
+  "completed_at": "2026-12-31T13:56:06.316486-05:00"
+}

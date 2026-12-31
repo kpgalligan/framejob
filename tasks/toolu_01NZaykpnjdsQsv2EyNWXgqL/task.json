@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01NZaykpnjdsQsv2EyNWXgqL",
+  "agent_id": "a95b29561ea2a3c69",
+  "subagent_type": "lc-designer-hard",
+  "task_description": "litecode design feature book",
+  "token_usage": {
+    "input_tokens": 56,
+    "cache_creation_tokens": 182091,
+    "cache_read_tokens": 3341972,
+    "output_tokens": 61224,
+    "api_call_count": 28
+  },
+  "started_at": "2026-12-31T13:20:43.583518-05:00",
+  "completed_at": "2026-12-31T13:32:12.864351-05:00"
+}

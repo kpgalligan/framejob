@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01NiHn9QzpGEAvdq5cSnpsqH",
+  "agent_id": "a39d75fdc785d1049",
+  "subagent_type": "lc-adversary",
+  "task_description": "litecode adversary feature book",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 162819,
+    "cache_read_tokens": 1843053,
+    "output_tokens": 38950,
+    "api_call_count": 16
+  },
+  "started_at": "2026-12-31T13:32:17.270928-05:00",
+  "completed_at": "2026-12-31T13:39:31.263654-05:00"
+}
