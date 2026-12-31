@@ -40,6 +40,10 @@ Nothing dev-only, deferred or unbuilt is documented. That excludes the dev tools
 `assistant_send`, `assistant_answer`, `demo_prepare`, `demo_run`, `demo_status`) and every `-RCDev`
 launch default.
 
+One exception, the owner's (2026-12-30): the home page's note asking for camera log samples says
+what Frame Job cannot recognise yet and asks the reader for a clip. It stays until the samples
+are in, and no other page asks the reader for anything.
+
 ## Who reads this
 
 Someone editing a video, who has never read this repository. They want to know what a thing does,

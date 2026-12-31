@@ -5,7 +5,7 @@ Decision records: `designs/spec/11-decisions/grading-3.md` (GR-15, GR-16), `grad
 (GR-21..GR-23), `grading-4.md` (GR-37), `hdr.md` (HD-6, HD-10, HD-12), `hdr-2.md` (HD-13 (b)–(e),
 HD-17), `hdr-3.md` (HD-18 (a)–(c), HD-19 (a), (b), HD-20 (b), HD-21, HD-22 (a)–(f), #487),
 `deepening-8.md` (#763); `designs/adr/grading-3.md`, `designs/adr/hdr.md`; issues #279, #691 and
-#278 (the owner's answers of 2026-12-30 on the last two)
+#278 (the owner's answers of 2026-12-30 on the last two), and #878 (the community ask for samples)
 
 ## Intent
 A person brings in whatever their phone or camera wrote and it looks right with nothing set: the
@@ -159,12 +159,14 @@ see Open.
   curves wanted are listed on the issue that asks for the samples.
 - D3 [owner 2026-12-30, #278] The samples are asked of the community: one GitHub issue asking for
   specific log sample files, and a callout on the docs home page pointing at it, since "a GitHub
-  issue probably won't be noticed by itself". (Both are drafted for the owner's review; neither
-  is posted.)
+  issue probably won't be noticed by itself". A person sends a file through an upload form, not
+  by hosting it and posting a link ("I don't want the user to figure out if their clip is small
+  enough and make decisions"). (Posted 2026-12-30: #878, pinned, with the owner's form; the
+  callout is on the home page.)
 - D4 [agent, HD-10] Recognition means S-Log3, V-Log and Canon Log read from the maker's own
   metadata. A parser built blind could convert a normal clip as log, so it waits for one
-  camera-original file per maker (#318, #319 and #320 are the same ask, of the owner); until then
-  those files import with Camera Log None.
+  camera-original file per maker (#878 asks for them; #318, #319 and #320 were closed into it);
+  until then those files import with Camera Log None.
 - D5 [agent, GR-16] The curves named so far are ARRI LogC, Fujifilm F-Log2 and DJI D-Log, each to
   be built from its maker's published document. Use LUT… covers them meanwhile.
 
@@ -180,9 +182,11 @@ see Open.
   says any was run.
 - The Media tab's new row (#691): the owner settled "one row", its three example labels, and that
   its exact words are left to the fix. Where the row sits was not said.
-- Camera log samples (#278): whether the owner's GH5 can record V-Log, for the Panasonic sample
-  (#319), was asked on 2026-12-30 and not answered. The text of the community issue and of the
-  home page callout waits on the owner's review before anything is posted or any page is edited.
+- Camera log samples (#878): the owner's GH5 can supply the Panasonic sample only if it has
+  Panasonic's paid V-Log L upgrade; the owner looks when home. The curves #878 lists as wanted
+  (ARRI LogC, Fujifilm F-Log and F-Log2, DJI D-Log and D-Log M, Nikon N-Log, RED Log3G10, Sony
+  S-Log2, Blackmagic Film) are a list of what to ask for ("Sure, add whatever"), not a promise to
+  build each.
 - An agent's `null` clears a PQ file's peak override where a person's None keeps it (HD-12). The
   difference is deliberate and recorded, but nobody was asked whether an agent should differ.
 - Numbers the owner was told of but never asked about (`hdr.md`, "taken as recommended, stated
