@@ -109,6 +109,9 @@ Adding the overlays
   off, such as a screen recording's detached sound: the menu item is dimmed, as #772 dims its
   commands, and `add_shortcut_overlays` refuses in a sentence (how it appears was accepted as
   recommended). (Not yet built.)
+- P38 [owner 2026-12-30, #844] On a non-Latin keyboard a shortcut overlay shows the Latin letter
+  macOS uses for Command shortcuts on that layout, the rule the owner chose for the editor's own
+  keys (#846); accepted as recommended. (Not yet built.)
 - P28 [agent, CU-84] The cursor files are read off the main thread, with the menu item dimmed
   meanwhile. If the project changed, or a nest was opened or left, before the read came back,
   nothing is added and the sentence says to choose the command again.
@@ -177,10 +180,9 @@ When a recording lands, and beside Speed Up Typing
   the owner. Is that the rule wanted for a tutorial?
 - The key in a shortcut is spelled from the layout's character with NO modifier (P7). Read from
   CU-60, not run: on a layout where ⌘ changes the letter (Dvorak – QWERTY ⌘) or a non-Latin layout
-  (Russian), the overlay would show a different letter from the shortcut macOS performed. #846
-  settled the editor's own keys on a non-Latin layout as "the Latin letter macOS uses for ⌘
-  shortcuts on that layout"; no record says which letter an overlay should show. Put to the owner
-  on 2026-12-30 and not answered.
+  (Russian), the overlay would show a different letter from the shortcut macOS performed. The
+  owner's answer of 2026-12-30 (the P38 line) settles a non-Latin layout; a Latin layout where ⌘
+  changes the letter was not asked.
 - `recording/shortcut-overlays` says the command needs every selected clip to be "a movie with a
   cursor file"; CU-84 says a media clip whose media has one, which a detached sound half also is.
 - The numbers a person meets were all chosen by an agent and put to nobody: 1.5 s, the 0.5 s a

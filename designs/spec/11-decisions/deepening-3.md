@@ -93,7 +93,7 @@ moved here unchanged, and an "above" or "below" in one may now point into a sibl
   `relink_media`'s `original` are #228-O's, unchanged, and a relink to a
   file ffmpeg converts records it. The tooltip of a re-encoded conversion
   keeps B78's sentence, "`<original path>` — copied into Frame Job's Rewrapped
-  folder." (the owner's choice 1, the default kept). **The re-copy on open
+  folder." (choice 1, the default kept: an agent's default with no answer from the owner on file, left as such by the owner on 2026-12-30, #862). **The re-copy on open
   is unchanged: the built-in copy only, never ffmpeg, never a question.** A
   missing ffmpeg-made copy stays missing (the slate, the badge, Relink…): a
   non-Matroska original fails `isMatroska`, and a Matroska one is refused
@@ -154,8 +154,8 @@ moved here unchanged, and an "above" or "below" in one may now point into a sibl
   reuses no file (amended by issue batch B81: but a re-encode this process
   made and kept, below), obeys the policy as the first call does and, under
   `ask`, asks again with the Convert text; a timeout is not retried). The question
-  for a copy keeps the stream-copy texts (the owner's choices 2 and 3, the
-  defaults kept). **Measured at spec time** (ffmpeg 9.0.2, 128×72
+  for a copy keeps the stream-copy texts (choices 2 and 3, the
+  defaults kept: agents' defaults with no answer from the owner on file, left as such by the owner on 2026-12-30, #862). **Measured at spec time** (ffmpeg 9.0.2, 128×72
   `testsrc2`, `AVAssetImageGenerator` at zero tolerance asked for frame k
   at exactly k·D/N; "exact" = the answer's time equals the request's): an
   unsnapped copy is exact for 20 of 60 requests at 30 fps (packets 0, 528,

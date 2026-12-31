@@ -7,6 +7,7 @@ Decision records: `designs/spec/11-decisions/deepening-4.md` (#326, #470), `deep
 (TIP-4), `assistant.md` (AI-16, amended by #326); `designs/adr/roadmap-02-ten-phases.md` (phase 7),
 `app-file-history.md` ("Export queue"), `codec-export.md`. Spec §7.9l is the normative text for
 the three tools and §9 for the menu item; #500 has no §11 entry, only its issue and spec §7.9l.
+The owner's confirmation of 2026-12-30 is a comment on #326.
 
 ## Intent
 A person queues an export and goes on editing: the job writes the same file Export… would, behind
@@ -70,8 +71,8 @@ at the window is not recorded; see Open.
   cancels the queue, removes the partly written file and quits; Cancel keeps both. (An Export…
   sheet refuses the quit instead: `export.md` P33.)
 - P20 [owner 2026-10-22, #326] An agent's `export` goes through the Export Queue.
-- P37 [agent, #326] An agent's `export` never puts up a progress sheet: it is queued exactly as
-  Add to Queue queues a person's.
+- P37 [owner 2026-12-30, #326] An agent's `export` never puts up a progress sheet ("Confirm").
+- P38 [agent, #326] It is queued exactly as Add to Queue queues a person's.
 - P21 [owner 2026-10-22, #326] `export_status` answers at once; it never waits for the job.
 - P22 [agent, #326] `export` answers `{export_id, path, status}` and nothing else, with `status`
   `running` or `queued`. The job is a row like a person's and waits behind theirs; the window is

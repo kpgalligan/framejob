@@ -261,6 +261,9 @@ CJ2a took CJ-27 for `analysis_job`.
   `added: 0` with a note and no undo step. The planner lives in `ShotSplit.swift`, not in the
   editor's extension, because the tool calls it too (SY-1's shape). On device, no key (CJ-3); no
   core, FFI or format change (a composite of `split`, CJ-8 (f)).
+  **Amended 2026-12-30 (the owner, #866):** principle X14 wins. Split and Split at Shot Changes
+  are to refuse a clip on a locked track, selected or named, in a sentence. "A named clip is
+  cut" above is what the app does until #866 is built.
 
 CU-30, CU-32, CU-35 and CU-39 are CU3a1's (the cursor in the model and the recipe), recorded before
 its code, at format version 38 — provisional until the phase lands, the integrator renumbering a

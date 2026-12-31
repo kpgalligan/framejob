@@ -7,7 +7,8 @@ Decision records: spec §4.3b (the Timing section's Reverse rows), §5.2a (`sour
 `deepening-6.md` (#726, #743 (f)), `deepening-7.md` (#841), `deepening-8.md` (#734),
 `precision-2.md` (PR-7, PR-10), `grading-3.md` (GR-16), `grading-3b.md` (GR-22, GR-23),
 `audio-3.md` (AU-94), `creator-jobs-4.md` (CJ-51), `speed-ramps-1b.md` (SR-12);
-`designs/adr/roadmap-01-m1-m3.md`, `roadmap-07-deepening.md`, `precision-2.md`
+`designs/adr/roadmap-01-m1-m3.md`, `roadmap-07-deepening.md`, `precision-2.md`; issues #274 and
+#873 (the owner's answers of 2026-12-30)
 
 ## Intent
 A person, or an agent driving Frame Job, plays a clip of a video or audio file back to front,
@@ -38,8 +39,12 @@ names, and how the wait for the copy must feel, are in no record; see Open.
   forward frames. It is silent too, and nothing waits for it (spec §7.8; an export: `export.md`
   P36).
 - P9 [agent, spec §4.3b] Ticking Reverse for a file with no copy starts the render behind a
-  progress sheet with a Cancel, the Reversing sheet. A cancelled or failed render leaves the clip
-  reversed, on the slate, reading Not rendered.
+  progress sheet with a Cancel, the Reversing sheet. A failed render leaves the clip reversed, on
+  the slate, reading Not rendered, and so does a cancelled one until P32 is built.
+- P32 [owner 2026-12-30, #873] Cancel on the Reversing sheet puts the clip back as it was, not
+  reversed, "since that is what Cancel means everywhere else" (accepted as recommended). This
+  changes a recorded decision: spec §4.3b and `speed/reverse` have a cancelled render leave the
+  clip reversed, on the slate. (Not yet built.)
 - P10 [agent, spec §4.3b] Nothing retries by itself. Render Reverse is live only while the readout
   says Not rendered, and is how a stopped or failed render is asked for again.
 - P11 [inferred] The sheet reads "Rendering a reversed copy of “name”…" or "Rendering reversed
@@ -72,7 +77,9 @@ names, and how the wait for the copy must feel, are in no record; see Open.
   removed only when that export ends, and not at all if the project uses it again meanwhile.
 - P22 [agent, CJ-51] New Project from Range brings along the copies its kept clips play.
 - P23 [owner 2026-10-11, PR-7] The backwards copy is 10-bit and carries the source's colour labels.
-- P31 [agent, PR-7] The backwards copy keeps the source's exact size.
+- P31 [owner 2026-12-30, PR-7, #274] The backwards copy keeps the source's exact size, at L3's
+  cost, for now: it is looked at again when #274 measures that cost on camera footage (accepted
+  as recommended).
 - P24 [measured, PR-7] An even-sized source's copy is HEVC Main 10, and one with an odd width or
   height is ProRes 422, since HEVC returned 1919 × 1079 as 1918 × 1078. An HLG source's copy kept
   its HLG labels and rendered within 0.078 of an 8-bit level of its forward twin.
@@ -130,8 +137,10 @@ names, and how the wait for the copy must feel, are in no record; see Open.
   Should a reversed clip with transparency keep it?
 - #840: a file with no colour labels comes back shifted when reversed (green 0, 218, 0 against
   54, 219, 0). PR-7 promises the source's labels are carried and says nothing of a file with none.
-- `docs/manual-checks.md` SE-1 expects "Cancel stops the reverse and leaves the clip as it was";
-  spec §4.3b and `speed/reverse` say the clip stays reversed, on the slate. Which is the rule?
+- `docs/manual-checks.md` SE-1 already expects what the P32 line decides; spec §4.3b, the sheet's
+  "Stopped." sentence (the P11 line) and `speed/reverse` change with #873's fix. Not asked: what
+  Cancel puts back when the render was started by Render Reverse on a clip already reversed, or
+  when one tick reversed several clips and some copies had finished.
 - #711: the Reversing sheet's hint says "AVFoundation cannot play a clip backwards"; the page says
   "The Mac's playback can't run video backwards". No brief line fixes the sheet's wording.
 - The sheet's sentences, the readout's order across several clips and the `mixed` rule (P11 to

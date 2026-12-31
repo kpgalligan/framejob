@@ -3,7 +3,8 @@
 Covers: HDR projects
 Decision records: `designs/spec/11-decisions/hdr.md` (HD-1..HD-5, HD-7, HD-9), `hdr-2.md` (HD-13,
 HD-14, HD-16), `hdr-3.md` (HD-19 (c), HD-20 (a), HD-22 (g), (h)), `grading-3b.md` (GR-18..GR-20),
-`codec-export.md` and `codec-export-2.md` (CX-14..CX-17, the HDR formats); `designs/adr/hdr.md`
+`codec-export.md` and `codec-export-2.md` (CX-14..CX-17, the HDR formats); `designs/adr/hdr.md`;
+issues #694 and #862 (the owner's answers of 2026-12-30)
 
 ## Intent
 A person who wants to deliver an HDR file makes the project HDR, edits as before, and exports an
@@ -27,9 +28,11 @@ for and how it must feel are not recorded; see Open.
   and `new_project` has no option for it.
 - P5 [measured, hdr ADR] An SDR project with Encoded blending draws what it drew before any of
   this existed: 12 SDR scenes were byte-identical in every phase of the road map.
-- P6 [agent, HD-3] In an HDR project SDR white sits at HDR reference white, 203 cd/m² (HLG 75 %),
-  with no setting. SDR footage, stills and screen recordings (always SDR, `screen-recording.md`
-  P57) and everything Frame Job draws are lifted by one curve, so they look as they did.
+- P6 [owner 2026-12-30, HD-3, #862] In an HDR project SDR white sits at HDR reference white,
+  203 cd/m², fixed, with no setting ("Confirm 203").
+- P42 [agent, HD-3] That is HLG 75 %. SDR footage, stills and screen recordings (always SDR,
+  `screen-recording.md` P57) and everything Frame Job draws are lifted by one curve, so they look
+  as they did.
 - P7 [agent, HD-13] What Frame Job draws is text, captions, the burn-in timecode, shapes, graphics,
   and the background and shadow colours: a white title sits at reference white, never in the
   highlights. The missing-media slate is not lifted.
@@ -54,7 +57,8 @@ for and how it must feel are not recorded; see Open.
   10-bit HEIC labelled BT.2100 HLG, whatever the sources. A JPEG writes the SDR version, labelled
   BT.709 (HD-14).
 - P16 [owner 2026-10-19, HD-4] The SDR version of an HDR project is the inverse of the lift with a
-  shoulder above reference white, so a white title stays white.
+  shoulder above reference white, so a white title stays white. (It stands until D1's design is
+  decided.)
 - P17 [agent, HD-4] Everything up to near reference white comes back as it went in, and only
   brighter highlights are compressed. It is one picture wherever it is used: Show SDR Version, the
   SDR export, the 8-bit formats and JPEG frames.
@@ -120,11 +124,9 @@ for and how it must feel are not recorded; see Open.
   setting.
 
 ## Accepted limits
-- L1 [owner 2026-10-19, HD-4] Phone HDR footage reads brighter in an HDR project's SDR version than
-  the same clip does in an SDR project.
-- L2 [measured, HD-14] The size of L1: HLG 50 % reads 125.7 of 255 in the SDR version against 97.1
-  in an SDR project. The owner was shown 143 against 97, a figure HD-14 recomputed; #694 saw an
-  iPhone clip about 1.3 to 1.4 times brighter.
+- L2 [measured, HD-14] Until D1 is built, phone HDR footage reads brighter in an HDR project's SDR
+  version than the same clip does in an SDR project: HLG 50 % reads 125.7 of 255 against 97.1,
+  and #694 saw an iPhone clip about 1.3 to 1.4 times brighter. No longer an accepted limit (D1).
 - L3 [agent, HD-19] A key carried across a switch is close, not exact, on HLG footage over P3 or
   BT.709 primaries, on PQ highlights above 1,000 cd/m², on a Camera Log clip's very brightest
   highlights (HD-20) and when picked on a gain-map photo in an SDR project (HD-22).
@@ -147,11 +149,27 @@ for and how it must feel are not recorded; see Open.
   alternative put beside P16's choice: a white title would come back grey (154 of 255).
 - N4 [agent, HD-5] PQ as a project's working space: HDR (HLG) is the one HDR working space and
   HDR10 is a choice made at export.
-- N5 [agent, HD-3] A setting for reference white (100, 203 or 300 cd/m²): fixed at 203; it can
+- N5 [owner 2026-12-30, HD-3, #862] A setting for reference white: it is fixed at 203 cd/m²
+  ("Confirm 203").
+- N9 [agent, HD-3] The settings looked at for N5 were 100, 203 or 300 cd/m²; HD-3 says one can
   follow if someone asks.
 - N6 [agent, HD-13] Carrying a qualifier across a switch as the key is carried: everything above
   SDR white would read as one value, so a range could never separate the highlights an HDR grade
   exists for.
+
+## Deferred
+- D1 [owner 2026-12-30, #694] An HDR project's SDR version that matches what an SDR project gives
+  for the same footage: the owner wants the difference fixed, not only stated ("I actually think
+  we should fix it"). It replaces the limit the owner accepted on 2026-10-19 (HD-4: phone HDR
+  footage reads brighter there) and the "Confirm" given to it minutes earlier (#862). (Not yet
+  built.)
+- D2 [agent, #694] D1 waits on a design that measures the options and brings them back to the
+  owner with pictures; nothing is built until then, and the docs page states the difference
+  meanwhile. This was the recommendation put to the owner on 2026-12-30, and it is not yet
+  answered.
+- D3 [owner 2026-12-30, #694] If the design finds that the SDR version cannot both keep a white
+  title white (the P16 line) and match the SDR project's footage, the white title wins: the title
+  stays white and the footage gets as close as it can (accepted as recommended).
 
 ## Open
 - Intent: who the feature is for and how it must feel are in no record. GR-19 called "a
@@ -162,12 +180,12 @@ for and how it must feel are not recorded; see Open.
   expect future users to want HDR support expanded, so an HDR gap is kept open and never closed as
   not wanted (session memory only). The 2026-12-30 answer on #690 records the limit, not this.
 - Three of the choices behind this brief were stated to the owner as taken, not asked
-  (`archive/hdr.md`, "The owner's choices"): reference white fixed at 203 cd/m² with no setting
-  (HD-3), Show SDR Version as a preview-only view (HD-7), and linear light built last (HD-9). The
-  lines from them are tagged `agent`. Does the owner accept them as decisions?
-- The owner chose the SDR version on computed figures (a white title 249.6 of 255, HLG 50 % at 143
-  against 97). HD-14 recomputed them to 248.4 and 125.7; nothing says the owner saw the new ones.
-- No page states the brightness limit this brief records as L1 and L2 (#694).
+  (`archive/hdr.md`, "The owner's choices"). On 2026-12-30 the owner confirmed the first,
+  reference white fixed at 203 cd/m² with no setting (the P6 and N5 lines), and left the other
+  two as agent defaults (#862): Show SDR Version as a preview-only view (HD-7) and linear light
+  built last (HD-9). Their lines stay `agent`.
+- No page states the difference the L2 line measures (#694). Whether the page states it while
+  D1's design is made is part of the recommendation the owner has not answered.
 - `hdr/dynamic-range` lists SDR footage with BT.2020 or P3 D65 primaries as keyed "close, not
   exact" after a switch; HD-13 (h) says every SDR source keys exactly, and no record names the
   exception.
@@ -178,7 +196,8 @@ for and how it must feel are not recorded; see Open.
   instead of shown in HDR, the fallback that replaces the preview layer is the owner's call. No
   record says HDR-1, HDR-2, HDR-3, HDR-8 or LIN-1 in `docs/manual-checks.md` has been run.
 - An HDR project's preview can still blank across a rebuild where an SDR project's is held;
-  `playback-and-preview.md` L3 holds it as a limit and #659 asks for the hold.
+  `playback-and-preview.md` L3 holds it as a limit and its P23 (#660) asks for the hold; #659 was
+  closed into #660 on 2026-12-30.
 - Linear light was offered "when asked" (GR-18) and nothing records anyone using it. Should it stay
   off by default in an HDR project, where a glow or a dissolve between bright clips shows the
   difference most?

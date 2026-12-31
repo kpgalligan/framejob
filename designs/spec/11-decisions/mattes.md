@@ -53,7 +53,7 @@ it.
 - **MT-4 — A matte clip's own properties (owner, 2026-10-07, choice 6).** Its placement, crop,
   corner radius, opacity, colour, chroma, filters, spotlight, obscured regions, motion presets,
   actions and transitions with other matte clips shape the matte, because it is drawn by the
-  ordinary layer pass. Its blend mode, drop shadow and reflection do nothing: the CORE emits a
+  ordinary layer pass. (Choice 6 named position, scale, rotation, crop, corner radius, opacity, actions, motion presets and transitions; colour, chroma, filters, spotlight and obscured regions were added because the matte is drawn the ordinary way: an agent's default, left as such by the owner on 2026-12-30, #862.) Its blend mode, drop shadow and reflection do nothing: the CORE emits a
   matte layer with `blend: "normal"`, `shadow: null` and `reflection: null`, the recipe's second
   deliberate override of model values after a transition's `normal` (§7.3). The inspector shows
   the model's values and says they are not drawn (MT-7). Amends G-10's "blend … apply" for a

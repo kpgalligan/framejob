@@ -4,8 +4,8 @@ Covers: Grading
 Decision records: `designs/spec/11-decisions/grading.md` (GR-1..GR-4), `grading-2.md` (GR-11,
 GR-12, GR-14), `grading-4.md` (GR-24, GR-25, GR-27, GR-30, GR-32..GR-34),
 `chrome-inspector-keys.md` (CI-5 and CI-6 as GR-2 amends them), `hdr.md` (HD-2),
-`feature-videos-3.md` (FV-49), `deepening-7.md` (#722); issues #272, #689;
-`designs/adr/grading.md`, `grading-2.md`, `grading-4.md`
+`feature-videos-3.md` (FV-49), `deepening-7.md` (#722); issues #272, #689, and #862 and #863 (the
+owner's answers of 2026-12-30); `designs/adr/grading.md`, `grading-2.md`, `grading-4.md`
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) corrects a clip's
@@ -255,8 +255,9 @@ Open.
   on encoded values, and ⌥ is for pucks, wheel strips, curve points and qualifier handles.
 
 ## Deferred
-- D1 [agent, GR-24] A Hue vs Luma curve: "not now" (choice 5a, taken as recommended with the rest
-  of the tier). It follows on the hue curves with no new design, and waits only on being asked.
+- D1 [owner 2026-12-30, #863] A Hue vs Luma curve: wanted later, not now ("Later"). GR-24's
+  choice 5a had recorded "not now" without the owner being asked separately.
+- D3 [agent, GR-24] A Hue vs Luma curve follows on the hue curves with no new design.
 - D2 [owner 2026-10-10, GR-1] Adjusting the grade after other people's feedback ("I'll get
   feedback later from others and we can adjust"); GRD-10 is that check.
 
@@ -270,14 +271,10 @@ Open.
 - GR-2 credits its inspector paragraph to eight owner choices and GR-4 its entry to eleven, without
   listing them. This brief tags only the sub-tab with its two sections and the preview-only switch
   as the owner's (the archived road map's choices 4 and 2); the rest of both is tagged `agent`.
-- GR-32 calls seven choices, and GR-34 two, "the owner's choices … as recommended", but the phase
-  handoffs show both lists were taken as recommended with no answer (GR-32's date is the tier-4
-  brief's, a day before its choices were written). So the lines that rest on them are tagged
-  `agent`. Were they ever put to the owner, and does the owner accept them? GR-35, in
-  `qualifiers.md`, has the same wording and the same gap.
-- GR-24 lists "Hue vs Luma not now" (choice 5a) among the owner's choices of 2026-10-14; the
-  archived road map says 5a was "not asked separately, taken as recommended", so the line in
-  Deferred is tagged `agent`. Does the owner want Hue vs Luma later, or not at all?
+- GR-32's seven choices and GR-34's two were taken as recommended with no answer from the owner,
+  and so were the wheels' and curves' details that GR-11 and GR-12 hold beyond the choices put to
+  the owner (the lines P64 to P68). The owner left them all as agent defaults on 2026-12-30
+  (#862), so the lines that rest on them stay `agent`, and nothing about them is open.
 - The limit in L1 was accepted "for the experiment", which is over. Does the owner accept that
   thirteen sliders leave an action together?
 - `color/color-tab` keeps the Color sub-tab for a video clip selected with an audio-only clip;

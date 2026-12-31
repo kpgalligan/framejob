@@ -57,7 +57,7 @@ entries moved here unchanged, and an "above" or "below" in one may now point int
     4K (0.56 s against 1.65 s for 150 frames), so roughly 5–8× today's file. On the flat
     1919×1079 ramp fixture the file is 2,727,219 bytes against 10,812 for today's
     (`odd_pr422x422.mov` against `odd_today.mov`). The decision accepts this cost for exact
-    size.
+    size. Confirmed by the owner 2026-12-30 (on #274) for now, to be looked at again when #274 measures it on camera footage.
   - Why the branch is rare (REASONED, not measured): a Retina capture is 2× its point size, so
     its pixel sizes are even. Odd sizes come from 1× displays and from cropped or odd-sized
     imported sources.

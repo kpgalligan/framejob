@@ -37,7 +37,7 @@ may now point into a sibling file.
   inside its own change notification, synchronously on main, so a record
   outlives the row's Remove and Clear Finished; a record holds no project
   handle or graphic set. The Export Queue window is not opened for an agent
-  export. The queue runs one job at a time, so an agent export waits
+  export, and no progress sheet is put up for it (confirmed by the owner 2026-12-30, on #326). The queue runs one job at a time, so an agent export waits
   behind a person's (`queued`), and the queue's quit question now covers an
   agent's export as it does a person's. Stop no longer reaches an export
   (AI-16 as amended): the call has already answered; a queued or running

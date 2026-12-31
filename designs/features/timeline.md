@@ -8,7 +8,8 @@ and `deepening-7.md` (#770) and `deepening-8.md` (#751, #769, #772); the ADR
 `roadmap-02-ten-phases.md` (rm2 ADR: clip identity, a range's container);
 `designs/design_handoff_chrome/README.md` (chrome handoff) and
 `designs/design_handoff_sharp/README.md` (sharp handoff), normative for the metrics. §11's
-`foundations.md` holds no entry about the timeline's chrome.
+`foundations.md` holds no entry about the timeline's chrome. Issue #699 holds the owner's answer
+of 2026-12-30 on a split piece's filmstrip.
 
 ## Intent
 A person reads the project off the timeline and steers by it: what each clip is, where one ends
@@ -113,6 +114,12 @@ around must feel is not recorded; see Open.
   pair of times means one thing inside and another outside. It is cleared or refused instead.
 - N3 [agent, sharp handoff] A status bar or a zoom HUD: the timeline bar's selection block and the
   title bar carry what a status bar would say.
+
+## Deferred
+- D1 [owner 2026-12-30, #699] A piece's filmstrip that opens and closes on its own pictures:
+  making only the first and last picture of each piece exact is measured first, and built if it
+  costs little; otherwise the strip stays as it is (accepted as recommended). It waits on that
+  measurement.
 
 ## Open
 - Intent: only the clip's look has the owner's words behind it. How scrubbing, zooming and the

@@ -4,7 +4,8 @@ Covers: Qualifiers
 Decision records: `designs/spec/11-decisions/grading-2.md` (GR-13, and the file's opening paragraph
 for the tier-2 choices), `grading-4.md` (GR-24's T4-4 item, GR-28, GR-35, GR-36, GR-38), `hdr.md`
 (HD-2), `hdr-2.md` (HD-13 (h)), `chrome-inspector-keys.md` (CI-14, as GR-36 extends it),
-`deepening-8.md` (#730 (c), #781); `designs/adr/grading-2.md`, `designs/adr/grading-4.md`
+`deepening-8.md` (#730 (c), #781); `designs/adr/grading-2.md`, `designs/adr/grading-4.md`; issues
+#688, #862, #869 and #870 (the owner's answers of 2026-12-30)
 
 ## Intent
 A person grading a picture changes one colour and leaves the rest alone. The tier-2 brief's own
@@ -49,7 +50,7 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
   turns it off.
 - P11 [agent, GR-13] An action's end is the exception to that refusal (X1's twist): its numbers
   are brought to their bounds, the centre wrapped into 0–360, a Low above High sets High to Low,
-  and a number that is not a number removes its range.
+  and a number that is not a number removes its range (until P54 is built).
 - P12 [inferred] In the inspector a number typed outside a field's range is held at the nearest
   end. A typed Low is held at or below High and a typed High at or above Low, and a drag stops at
   the same point (`color/qualifiers`).
@@ -161,12 +162,22 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
 - P47 [owner 2026-10-11, GR-13] Paste Attributes (choice 10, accepted as recommended): onto a
   picture clip the qualifier is dropped, which `paste_attributes`' description says and its
   answer does not; onto an adjustment clip from a picture clip the target keeps its own; between
-  adjustment clips it is copied.
+  adjustment clips it is copied. (Telling the person: P55.)
 - P48 [agent, HD-2] In an HLG project the qualifier's luma uses BT.2020's weights in
   place of Rec. 709's; an SDR project's selection is unchanged.
 - P49 [agent, HD-13] In an HLG project the ranges read the HLG values and a pick stores the HLG
   value it reads, so ranges are picked again after a project's dynamic range is switched; the
   tool's description says so.
+- P53 [owner 2026-12-30, #688] The closed section's header keeps its words (the P14 line, with
+  the blur of P24) and shows them whole: the fix makes room first, by the header's full width, a
+  second line or the full text on hover, and comes back to the owner only if that fails
+  (accepted as recommended). (Not yet built: today the header can be cut off, hiding the blur.)
+- P54 [owner 2026-12-30, #869] An action refuses a Qualifier number the clip itself would refuse,
+  the same way the clip does, in place of quietly adjusting it (X1; accepted as recommended).
+  (Not yet built.)
+- P55 [owner 2026-12-30, #870] Paste Attributes still leaves the Qualifier out when pasting onto
+  a picture clip (the P47 line), and the person is told, not only an agent (X1; accepted as
+  recommended). (Not yet built.)
 
 ## Accepted limits
 - L1 [agent, GR-13] Both guards (chroma 0.02 to 0.06, near-black 0.03 to 0.10) are first numbers
@@ -207,15 +218,15 @@ expected to tune ranges themselves, and how the feature must feel, is in no reco
   less the two calls GR-13 gives to the orchestrator (HSV saturation with its near-black guard,
   the pick's shift inside 0–1) and less what a check against that text found the choices never
   held (the lines P6, P51 and P52), and an unmarked one `agent`: the defaults, the bounds, the
-  refusal on other clips, what Show Selection's grey holds. Did the owner settle those too?
+  refusal on other clips, what Show Selection's grey holds. The owner left all of those as agent
+  defaults on 2026-12-30 (#862).
 - GR-35 gives "the owner's choices (as recommended)" for the Blur row with no date. The phase's
   own spec, outside the repo, lists them as going ahead on the recommendation and holds no
-  answer, so the P22 line is tagged `agent`. Did the owner settle them?
-- Paste Attributes drops a qualifier onto a picture clip without saying so in its answer, by the
-  owner's choice of 2026-10-11. X1, worded with the owner on 2026-12-29, has nothing dropped
-  silently. Does the drop stand, or should the answer say it?
-- An action's end is clamped where `set_video` refuses the same number. Nobody was asked whether
-  an agent's `set_action_end` should refuse instead, as X1 reads.
+  answer, so the P22 line is tagged `agent`. The owner left them as agent defaults on 2026-12-30
+  (#862), and likewise the BT.2020 luma of an HLG project (the P48 line, HD-2).
+- Where the person is told that Paste Attributes left the Qualifier out, and whether the tool's
+  answer says it too, are for #870's fix. What a project already saved with an out-of-range
+  number at an action's end plays is for #869's.
 - Spec §4.3b captions the hue field "Centre" and gives the fields 41 pt; GR-13 says "Center"
   (#526) and 40 pt. The app writes "Center" at 41 pt, and #662 reports that width cutting a
   two-decimal value's last digit.

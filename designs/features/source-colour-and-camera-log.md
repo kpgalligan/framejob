@@ -4,7 +4,8 @@ Covers: Source colour and camera log
 Decision records: `designs/spec/11-decisions/grading-3.md` (GR-15, GR-16), `grading-3b.md`
 (GR-21..GR-23), `grading-4.md` (GR-37), `hdr.md` (HD-6, HD-10, HD-12), `hdr-2.md` (HD-13 (b)–(e),
 HD-17), `hdr-3.md` (HD-18 (a)–(c), HD-19 (a), (b), HD-20 (b), HD-21, HD-22 (a)–(f), #487),
-`deepening-8.md` (#763); `designs/adr/grading-3.md`, `designs/adr/hdr.md`; issues #279 and #691
+`deepening-8.md` (#763); `designs/adr/grading-3.md`, `designs/adr/hdr.md`; issues #279, #691 and
+#278 (the owner's answers of 2026-12-30 on the last two)
 
 ## Intent
 A person brings in whatever their phone or camera wrote and it looks right with nothing set: the
@@ -128,6 +129,8 @@ see Open.
   SDR file's are not.
 - P39 [owner 2026-12-30, #691] The Media tab says, in one row, how a file's colour was read
   (HLG, PQ, Rec. 709). Accepted as recommended. (Not yet built.)
+- P43 [owner 2026-12-30, #691] The row's exact words are left to the fix (accepted as
+  recommended).
 
 ## Accepted limits
 - L1 [owner 2026-10-14, GR-23] A full-range AV1 track in the Professional profile (profile 2)
@@ -148,12 +151,22 @@ see Open.
   atom, or warning about it: such a file is decoded as AVFoundation decodes it.
 
 ## Deferred
-- D1 [agent, HD-10] Detecting S-Log3, V-Log and Canon Log from the maker's own metadata. It waits
-  for one camera-original file per maker (#318, #319, #320), since a parser built blind could
-  convert a normal clip as log. Until then those files import with Camera Log None (#278).
-- D2 [agent, GR-16] More built-in curves, such as ARRI LogC, Fujifilm F-Log2 or DJI D-Log: each
-  is its own issue, built when asked, from its maker's published document (#278). Use LUT… covers
-  them meanwhile.
+- D1 [owner 2026-12-30, #278] Recognising a camera's log file by itself: potentially, once there
+  is a good set of sample files ("When we have a good set of samples, we can add the LOG curves
+  and potentially the automatic recognition").
+- D2 [owner 2026-12-30, #278] More built-in camera log curves: not now ("We don't need to build
+  more camera LOG curves now"). They are added when there is a good set of samples, and the
+  curves wanted are listed on the issue that asks for the samples.
+- D3 [owner 2026-12-30, #278] The samples are asked of the community: one GitHub issue asking for
+  specific log sample files, and a callout on the docs home page pointing at it, since "a GitHub
+  issue probably won't be noticed by itself". (Both are drafted for the owner's review; neither
+  is posted.)
+- D4 [agent, HD-10] Recognition means S-Log3, V-Log and Canon Log read from the maker's own
+  metadata. A parser built blind could convert a normal clip as log, so it waits for one
+  camera-original file per maker (#318, #319 and #320 are the same ask, of the owner); until then
+  those files import with Camera Log None.
+- D5 [agent, GR-16] The curves named so far are ARRI LogC, Fujifilm F-Log2 and DJI D-Log, each to
+  be built from its maker's published document. Use LUT… covers them meanwhile.
 
 ## Open
 - Intent: who needs HDR and log, and how far it should go, is in no repo record. A session note
@@ -165,9 +178,11 @@ see Open.
 - Real footage: every proof used synthetic fixtures (the owner's "Synthetic now", 2026-10-11).
   GRD-16 to GRD-19, HDR-4 and HDR-7 in `docs/manual-checks.md` wait on a person, and no record
   says any was run.
-- The Media tab's new row (#691): the owner settled "one row" and its three example labels. What
-  it reads for a Camera Log file, wide-gamut SDR, an sRGB file and a gain-map photo, and where
-  the row sits, are undecided.
+- The Media tab's new row (#691): the owner settled "one row", its three example labels, and that
+  its exact words are left to the fix. Where the row sits was not said.
+- Camera log samples (#278): whether the owner's GH5 can record V-Log, for the Panasonic sample
+  (#319), was asked on 2026-12-30 and not answered. The text of the community issue and of the
+  home page callout waits on the owner's review before anything is posted or any page is edited.
 - An agent's `null` clears a PQ file's peak override where a person's None keeps it (HD-12). The
   difference is deliberate and recorded, but nobody was asked whether an agent should differ.
 - Numbers the owner was told of but never asked about (`hdr.md`, "taken as recommended, stated

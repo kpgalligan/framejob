@@ -6,10 +6,10 @@ the canvas), §4.3b (the two sections), §5.2 (`video.spotlight`, `video.obscure
 frame), §5.4 (how each animates) and §6e (`set_video`); in `designs/spec/11-decisions/`,
 `chrome-inspector-keys-2.md` (CI-16), `deepening-6.md` (#724, #725), `deepening-7.md` (#827) and
 `deepening-8.md` (#781, shared with Zoom to Region); `designs/adr/roadmap-02-ten-phases.md`
-(phase 3, where Obscure was built) and `milestones-record.md` (its known limits); issue #712 (the
-owner, 2026-12-30). #723 (a list edited inside an action) is Actions'; #825 (the blurred backdrop)
-is Backgrounds'; ST-15 (a clip filmed in 3D) is Film in 3D's; MT-4 is Matte tracks' and is cited
-once below.
+(phase 3, where Obscure was built) and `milestones-record.md` (its known limits); issues #712 and
+#868 (the owner, 2026-12-30). #723 (a list edited inside an action) is Actions'; #825 (the
+blurred backdrop) is Backgrounds'; ST-15 (a clip filmed in 3D) is Film in 3D's; MT-4 is Matte
+tracks' and is cited once below.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) points at one part
@@ -41,6 +41,9 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   shape switches whole: `actions.md` P7.)
 - P7 [owner 2026-12-30, #712] A spotlight gets Place on Canvas, as Obscure has (accepted as
   recommended). (Not yet built: today the section's fields are the only way to place one.)
+- P30 [owner 2026-12-30, #712] A spotlight is outlined on the canvas with handles to move and
+  resize it, as an Obscure region is. With an action selected the drag sets the action's end, so
+  it agrees with the Spotlight fields beside it (accepted as recommended). (Not yet built.)
 
 *Obscure: making and changing regions*
 - P8 [agent, spec §5.2] A clip carries up to four regions, each a rectangle or an ellipse set to
@@ -50,6 +53,9 @@ either must feel, and who is expected to place them, are not recorded; see Open.
 - P10 [agent, spec §4.3b] At four regions Add Region and Place on Canvas are both greyed.
 - P11 [inferred] An agent's `set_video` naming more than four regions is refused, naming the count
   it was given, so no region is dropped. The section's note at four reads "4 at most".
+- P31 [owner 2026-12-30, #868] An action that is given a fifth hidden region refuses, with a
+  sentence (X1; accepted as recommended). (Not yet built: today `set_action_end` takes the list
+  and the fifth region is never drawn.)
 - P12 [inferred] At Amount 100 % Pixelate's blocks are 64 of the clip's own pixels across and Blur
   reaches 24. The fields take Amount 0 to 100 %, Feather 0 to 200 px, a centre within ±20,000 px
   and a size of 1 to 20,000 px. Feather lies half inside the outline and half outside.
@@ -132,7 +138,7 @@ either must feel, and who is expected to place them, are not recorded; see Open.
 - L8 [inferred] A spotlight and a region last the whole clip and follow nothing that moves in the
   footage: a shorter one takes a split, a moving one an action. Letters much taller than a
   64-pixel block can be made out through Pixelate. On a nest clip both sections show and neither
-  has any effect.
+  has any effect (until `nests.md` P47 is built).
 
 ## Not wanted
 - N1 [agent, #827] Moving the regions wherever a crop is written, the first fix for #827: its
@@ -146,24 +152,19 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   a control in a screen recording, and hiding a face, a name or a password, who must be able to
   trust that what is hidden stays hidden in every export. Is that right, and is placing one a job
   for the Assistant or an agent as much as for a hand on the canvas?
-- #712's answer gives a spotlight Place on Canvas. Not answered: whether a spotlight is also
-  outlined on the canvas with a cross and handles, as a region is (CI-16), which the issue asks
-  for as an alternative; whether a drag on a clip that has a spotlight keeps its Shape, Feather,
-  Dim and Zoom; and whether, with an action selected, the drag writes the action's end as the
-  fields do.
+- #712's answers give a spotlight Place on Canvas, an outline with handles, and a drag that sets
+  a selected action's end. Not asked: whether a drag on a clip that already has a spotlight keeps
+  its Shape, Feather, Dim and Zoom. Only keeping them fits, so the fix adds that line.
 - Spec §5.2 and §4.3d say a spotlight "darkens the canvas outside the region";
   `effects/spotlight` says it dims this clip only and leaves the canvas and the clips behind as
   they are (the line tagged inferred above). Which is the rule?
-- An action's end is not range-checked (spec §6c), so `set_action_end` accepts a fifth region and
-  it is not drawn, with nothing said. `set_video` refuses the same list. Is the silent one
-  accepted, against X1?
 - Spec §5.2 says that where two regions overlap the lesser "is not applied at all"; #724 (e) and
   `effects/obscure` say two overlapping blurs add up.
 - `effects/obscure` says Place on Canvas beeps on a clip filmed in 3D; ST-15 (e) records a refusal
   in a sentence.
-- On a nest clip both sections are offered and do nothing, and a spotlight pasted onto an
-  adjustment clip does nothing (`effects/spotlight`). A corner radius on a nest is refused (#536).
-  Should these be refused too, or not offered?
+- On a nest clip both sections are offered and do nothing; the owner's answer of 2026-12-30 has
+  them refused with a sentence (`nests.md` P47, #877). A spotlight pasted onto an adjustment clip
+  also does nothing (`effects/spotlight`), and nobody was asked about that one.
 - A region does not follow a face or a field that moves in the footage. No record says whether
   following one, as Follow Subject follows a person, is wanted.
 - The fields' ranges, the 64-pixel block and the 24-pixel blur, the undo steps' names and the

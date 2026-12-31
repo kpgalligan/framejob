@@ -56,7 +56,7 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
   which the owner has not yet supplied, and H-6 needs nothing H-5 adds; H-6 is still the first
   phase to drop.
 - **HD-2 — An HLG project works in HLG-encoded BT.2020 values: GR-19's design, built in H-2.**
-  Choice 1a (owner, 2026-10-19).
+  Choice 1a (owner, 2026-10-19). The choice was that HLG projects be built; the grade's BT.2020 luma weights below, the qualifier's among them, are an agent's default, left as such by the owner on 2026-12-30 (#862).
   - **The setting:** `canvas.output` is `"sdr"` or `"hlg"`, absent = SDR, written only when
     `hlg`; `set_canvas {output}` sets it, one undoable step; format 23 (HD-11). A property of the
     canvas because the preview, `render_frame` and every export must agree (GR-19).
@@ -100,7 +100,7 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
 - **HD-3 — SDR white sits at 203 cd/m² (HLG 0.75), fixed, and one lift serves every SDR source
   and every layer Frame Job draws: Core Graphics' conversion from `kCGColorSpaceCoreMedia709`
   into `itur_2100_HLG`.** Choice 2 (taken as recommended, stated to the owner before the
-  questions).
+  questions). Confirmed by the owner 2026-12-30 (#862): 203 cd/m², fixed, with no setting.
   - **Fixed, with no project setting:** GR-19 already put SDR white at BT.2408's HDR reference
     white, and a "graphics white" setting (as Premiere's 100, 203 or 300 cd/m²) can follow if
     someone asks.
@@ -157,6 +157,10 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
   reference white, with GR-15's extended-Reinhard shoulder to W = 1000/203; recomputed on HD-3's
   lift, the white title reads 248.4/255 (not 249.6) and HLG 0.50 reads 125.7 (not 143.1, which
   was BT.1886's).
+  **Amended 2026-12-30 (the owner, #694):** the price is no longer accepted. The owner confirmed
+  the recomputed figures (#862) and minutes later asked for the difference to be fixed ("I
+  actually think we should fix it"). What replaces this rule is not decided: a design is to
+  measure the options first (#694), and the rule above stands until then.
 - **HD-5 — The deliverables: HLG, HDR10 (PQ) or SDR on the 10-bit rows, the SDR version on every
   other row; Dolby Vision off; the HDR10 metadata fixed.** Choices 4a, 5a and 6a (owner,
   2026-10-19: "HLG + HDR10, DV off (Recommended)").
@@ -220,7 +224,7 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
     peak, and its refusals), and GR-21 (the thumbnails follow the peak) — the amendment the
     owner chose, not a re-litigation.
 - **HD-7 — View ▸ Show SDR Version: the preview only, as Show Ungraded is, plus `render_frame
-  {sdr_version}`.** Choice 8 (taken as recommended, stated to the owner before the questions).
+  {sdr_version}`.** Choice 8 (taken as recommended, stated to the owner before the questions): an agent's default, left as such by the owner on 2026-12-30 (#862).
   - It shows HD-4's SDR version in the window's preview, with a tag in the canvas corner as Show
     Ungraded has (GR-4); it travels on the recipe key's options and is never an export.
     `render_frame {sdr_version: true}` draws the same picture.
@@ -247,7 +251,7 @@ fixture is written by a script. Nothing of Concat is opened, at design time or b
   in `render_frame {sdr_version}` and an HLG project's JPEG frame; Show Ungraded keeps the HLG
   reading; the scale's labels, line, JSON and sentences as HD-15 lists them.
 - **HD-9 — #276 is built last, as GR-18 wrote it; in an HLG project its decode is HLG's scene
-  light.** Choice 11 (taken as recommended, stated to the owner before the questions).
+  light.** Choice 11 (taken as recommended, stated to the owner before the questions): an agent's default, left as such by the owner on 2026-12-30 (#862).
   - `canvas.blending`, `"encoded"` or `"linear"`, written only when `linear`; `set_canvas
     {blending}`; off and byte-identical for every project; format 24 (HD-11; 25 at H-0,
     renumbered by HD-16 when H-6 ran before H-5).

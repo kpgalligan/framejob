@@ -5,9 +5,10 @@ Decision records: `designs/spec/11-decisions/precision.md` (PR-4), `precision-2.
 PR-11, PR-12), `precision-3.md` (PR-14), `precision-4.md` (PR-20, PR-21), `hdr.md` (HD-2),
 `hdr-2.md` (HD-14), `grading.md` (GR-4), `grading-2.md` (GR-13), `deepening-6.md` (#685),
 `deepening-7.md` (#841), `deepening-8.md` (#734); spec §9 and §7.3b;
-`designs/adr/roadmap-02-ten-phases.md` (phases 7 and 9), `app-file-history.md`; issue #681 (the
-owner, 2026-12-30). Save Frame has no decision series of its own: most of what is recorded is the
-precision series' rules for a rendered frame, which name it beside `render_frame`.
+`designs/adr/roadmap-02-ten-phases.md` (phases 7 and 9), `app-file-history.md`; issues #681 and
+#862 (the owner, 2026-12-30). Save Frame has no decision series of its own: most of what is
+recorded is the precision series' rules for a rendered frame, which name it beside
+`render_frame`.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) takes one frame of
@@ -38,6 +39,9 @@ Open.
   an edit an agent makes under the panel is in the file (X10); the time stays P6's.
 - P8 [owner 2026-12-30, #681] After a save that works, Save Frame shows a line naming the file it
   wrote; accepted as recommended. (Not yet built: today a save that works shows nothing.)
+- P34 [owner 2026-12-30, #681] P8's line shows in the editor window for a few seconds and can be
+  clicked to show the file, with no sheet to dismiss. It carries the warnings an agent already
+  gets, such as a clip drawn as a placeholder (accepted as recommended). (Not yet built.)
 - P9 [agent, app-file-history] A save that cannot write puts up an alert naming the format and the
   path, and tells a format this Mac's image encoders do not offer from a file that could not be
   created there.
@@ -71,8 +75,8 @@ Open.
 - P20 [inferred] PNG is lossless. JPEG and HEIC are written at 90 % quality.
 - P21 [owner 2026-10-14, PR-11] Every saved frame's file is labelled BT.709, whatever its sources
   (an HLG project's is P31's).
-- P22 [agent, PR-4] A saved frame's depth follows its sources: 8 bits a channel when
-  every source is 8-bit, more when one is deeper.
+- P22 [owner 2026-12-30, PR-4, #862] A saved frame's depth follows its sources: 8 bits a channel
+  when every source is 8-bit, more when one is deeper ("Confirm").
 - P23 [agent, PR-4] JPEG is always 8-bit.
 - P24 [measured, PR-9] A frame saved deep is a 16-bit PNG or a 10-bit HEIC: the HEIC writer keeps
   10 bits of the 16 it is handed.
@@ -132,12 +136,10 @@ what `render_frame` takes and answers (`agent-access.md` P46 to P51).
 - Intent: no record says which job Save Frame is for or how it must feel. Best reading: a
   thumbnail for the video being published, taken in two steps, that looks exactly like the export.
   Is that right, and should it then offer the thumbnail sizes a site asks for?
-- Where the line of P8 shows (in the window, in a sheet), how long it stays, whether it offers to
-  show the file, and what happens when the masks sheet is also due are not decided: #681's comment
-  says only "a line naming the file it wrote". `export/save-frame` says "When the save works,
-  nothing else appears" until the fix edits it.
-- `render_frame` names a slate, a failed graphic and a cursor file it could not read; Save Frame
-  says nothing about any of them (P18 and the neighbours' lines). Should the line of P8 say them?
+- The line that names the saved file (the P8 and P34 lines): exactly how long it stays, and what
+  happens when the masks sheet is also due, are not decided. `export/save-frame` says "When the
+  save works, nothing else appears" until the fix edits it, and P18's "Save Frame says nothing"
+  about a slate changes with it.
 - `export/save-frame`'s table of alerts leaves out P11's alert and "Could not flatten the frame
   onto black for <path>.", which only the code holds. The page also leaves out L1 and L4.
 - Spec §7.3b says Save Frame "wants the picture rather than a deliverable"; GR-4 calls it "a

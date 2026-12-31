@@ -68,6 +68,9 @@ reason to pick Frame Job is not recorded; see Open.
   the sound half Detach Audio makes or a camera Switch by Speaker turned off, as #772 has the
   marks and menu commands do (X1): the menu items are dimmed, as #772 dims its commands, and
   `switch_layout` refuses in a sentence (accepted as recommended). (Not yet built.)
+- P42 [owner 2026-12-30, #844] A picture-off clip is refused as the screen too, and on the Camera
+  track, when the person or an agent named it; it is passed over when Frame Job is only looking
+  for a partner itself (accepted as recommended). (Not yet built.)
 - P11 [agent, #524] A shape or graphic clip is refused, before anything is written, where the
   layout would crop it or round its corners, as the camera, the screen or a later clip the layout
   reaches: "clip N is a graphic clip and cannot take a camera layout's crop or corner radius". On
@@ -191,9 +194,6 @@ reason to pick Frame Job is not recorded; see Open.
   reading: a screencaster gets the layouts other tools have, as ordinary actions on a real
   timeline that an agent can write and a person can retime. Is that right, and is "deliberate at
   0.5 s" (JOB-64) the whole of how it must feel?
-- #844's answers (2026-12-30) leave two points open. Is a picture-off clip refused as the screen
-  too, when a person selected it or an agent named it? And is a picture-off clip on the "Camera"
-  track refused, or passed over as a screen nobody named already is (the P8 line)?
 - #708's answer covers a clip that has never had a camera layout. What the shut header reads on a
   clip that has one is not said; today it is the section's own choice (the P25 line).
 - The layouts have fixed sizes and places (`framing/camera-layouts`), with no control for the

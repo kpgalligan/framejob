@@ -425,7 +425,7 @@ may now point into a sibling file.
   badge and no path line. **Reveal in Finder** opens the original, or the
   copy when the original is gone (O11). **Relink:** the probe carries
   `original`, so a relink to a WebM records the new original (copied again,
-  with #228-P's window) and a relink to any other file clears it (O12).
+  with #228-P's window) and a relink to any other file clears it (O12; the clearing was not in what the owner accepted: an agent's default, left as such by the owner on 2026-12-30, #862).
   Consolidate and the open-time re-anchor relink with no probe and keep it;
   Consolidate still copies the `.mov`, and the name stays the original's
   (Q2). **The re-copy on open** (`ProjectDocument+MissingCopies.swift`,

@@ -30,7 +30,7 @@ a target, never copied; every fixture and test LUT is written by a script. Nothi
 opened, at design time or build time.
 
 - **GR-15 — Honest sources: Frame Job converts HDR to SDR itself, at a new step 0; every other
-  source is sampled exactly as today.** Choices 1a and 2a (owner, 2026-10-11).
+  source is sampled exactly as today.** Choices 1a and 2a (owner, 2026-10-11). Not in those choices, and agents' defaults left as such by the owner on 2026-12-30 (#862): highlights rolled off, and colours outside the range eased in, not clipped.
   - **The switch:** the compositor answers `canConformColorOfSourceFrames` and
     `supportsHDRSourceFrames` true, and the video composition's colour properties are set to
     BT.709 (primaries, transfer and matrix) explicitly. Measured by the tier-3 brief (a scratch
@@ -243,7 +243,7 @@ opened, at design time or build time.
   conversion was byte-identical again (digest `d34d90b3f676a425`, M5), so B96's conclusion stands.
 - **GR-16 — Camera log is a setting on the media, `media.color {log, gamut, lut, detected}`,
   converted at step 0 before the chroma key and Color's four.** Choices 3a, 4a, 5a and 6
-  (owner, 2026-10-11).
+  (owner, 2026-10-11). Not in those choices, and agents' defaults left as such by the owner on 2026-12-30 (#862): the reverse following the setting, the setting superseding the file's labels, and the conversion before the chroma key and every grade step.
   - **On the media** (choice 3a): one setting per file. Every clip of the media, and its
     reverse, follows it. `log` is one of `apple_log`, `slog3`, `vlog`; `gamut` the camera gamut
     it pairs with (S-Log3 with S-Gamut3.Cine or S-Gamut3, V-Log with V-Gamut, Apple Log with

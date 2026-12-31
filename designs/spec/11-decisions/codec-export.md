@@ -24,12 +24,12 @@ CX-16 on are in [`codec-export-2.md`](codec-export-2.md) (CX-16…CX-18), moved 
   VP9 in MP4 is not wanted: it works (the spike measured it) but carries no alpha and is less
   efficient than AV1 in MP4, so it does nothing another row does not. AV1 with alpha is not
   wanted because none exists in practice: neither SVT-AV1's nor libaom's API takes an alpha
-  input, and the Matroska AV1 mapping defines none. **Risk accepted:** software encoding is
+  input, and the Matroska AV1 mapping defines none (not wanted: confirmed by the owner 2026-12-30, #862). **Risk accepted:** software encoding is
   1.5–5.4× slower than VideoToolbox's HEVC per 1080p frame on the spike's M2 Max and needs
   1.0–2.1 GB, and the app grows by about 5 MB.
 
 - **CX-2 — AV1 is SVT-AV1 v4.2.0 alone; there is no libaom** (owner). Its three speeds are
-  Faster = preset 8, Balanced = preset 6 (the default) and Smaller file = preset 4. The
+  Faster = preset 8, Balanced = preset 6 (the default; confirmed by the owner 2026-12-30, #862) and Smaller file = preset 4. The
   spike measured SVT-AV1 at about 3× libaom's speed at matched quality (SVT 4 ≈ libaom
   good-5/6), and better quality at every matched speed; libaom's best tier (good-3/4) was
   about 0.8 VMAF above SVT 4 at about 11× the time. Presets 10 and 12 were within 0–0.7 VMAF

@@ -52,6 +52,9 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
   instead follow the ducking clip's speech, from spans saved on its media.
 - **Speed and pitch** come from `scaleTimeRange` and the time-pitch
   algorithm. Reverse is not native; M3 pre-renders reversed segments.
+  **Amended 2026-12-30 (the owner, #873):** spec §4.3b has a cancelled Reverse render leave the
+  clip reversed, on the slate. Cancel is to put the clip back as it was, not reversed; §4.3b's
+  text is what the app does until #873 is built.
 - **Text and shapes are described, not rasterized, in the model.** The
   recipe carries the description; the platform renders it (Core Text /
   CG). Measured text sizes live in a Swift cache, never in the model.

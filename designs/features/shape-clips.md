@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/foundations.md` ("Text and shapes a
 rasterized, in the model"), `chrome-inspector-keys.md` (CI-9, CI-13), `chrome-inspector-keys-2.md`
 (CI-16, CI-18, CI-19), `precision-3.md` (PR-16; PR-17, withdrawn by PR-19), `precision-4.md`
 (PR-21), `deepening-7.md` (#740, #778); spec §4.2, §4.3d, §4.4, §5.2b, §5.3, §6b, §6e;
-`designs/adr/roadmap-02-ten-phases.md` (phase 6, gradients), `milestones-record.md`
+`designs/adr/roadmap-02-ten-phases.md` (phase 6, gradients), `milestones-record.md`; issue #665
+(the owner's answer of 2026-12-30)
 
 ## Intent
 A person, or an agent driving Frame Job, draws a rectangle, an ellipse, a line or an arrow over the
@@ -30,7 +31,7 @@ see Open.
   and holds at least one frame, a new shape's 5 s included.
 - P5 [agent, spec §5.2b] The default shape is a 320 × 120 px rectangle with a 6 px white stroke,
   no fill, no gradient and square corners. A line or arrow made from it runs from the box's
-  bottom-left corner (`from` [0, 1]) to its top-right (`to` [1, 0]).
+  bottom-left corner (`from` [0, 1]) to its top-right (`to` [1, 0]), until P37 is built.
 - P6 [agent, spec §6b] A shape made as an Arrow starts with the head at its end on, since an arrow
   with no head is a diagonal line; an explicit `arrow_end: false` still wins. A shape switched to
   Arrow afterwards keeps the heads it had, so it may have none.
@@ -126,6 +127,9 @@ see Open.
   16-bit PNG or a 10-bit HEIC: alone, over 8-bit video or beside a graphic, and when the shape is
   inside a nest. A gradient shape elsewhere on the timeline does not count, and a frame of only
   flat shapes, lines and arrows stays 8-bit.
+- P37 [owner 2026-12-30, #665] A new line or arrow starts with its ends set in from the corners,
+  so it draws whole. Nothing draws outside the box, and existing shapes are unchanged (accepted
+  as recommended). (Not yet built.)
 
 ## Accepted limits
 - L1 [measured, PR-16] The preview and an 8-bit file show the dithered ramp and a deep file the
@@ -151,9 +155,8 @@ see Open.
   marking up a screen recording, who wants an arrow or a box that looks right the moment it is
   added and stays crisp at any size. For MAP.md's non-editor, are shape clips that tool, or are the
   bundled graphic templates (Arrow highlight, Callout) with shapes kept as the plain building block?
-- #665: a new line or arrow runs corner to corner of its box and nothing draws outside the box
-  (P5, P18), so its tail and its head's barb are cut flat. Should a new one start with its ends
-  set in so that it draws whole, or should a line's stroke and head be let past the box?
+- #665: how far a new line's or arrow's ends are set in (the P37 line) was not said, and is for
+  the fix.
 - Three floors for a box's side and none recorded: 1 px in the fields, 4 px in a handle drag, any
   number above 0 from an agent (P9, P10, P12). An agent may also put an end outside the box, where
   nothing draws, and size a box past 20,000 px. Is the difference meant?

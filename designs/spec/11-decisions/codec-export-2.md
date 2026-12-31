@@ -221,7 +221,7 @@ spec's ~500-line split rule (#548, 2026-11-11); the entries moved here unchanged
      (mean 46.84) at 42, the disc's edge being a larger share of a smaller picture.
 
      **Amended in C5's fix pass (2026-10-28; the orchestrator's RULING-1 on the owner's
-     standing preference for quality): the 48.0 dB floor holds at every size, so the level
+     standing preference for quality; an agent's default, left as such by the owner on 2026-12-30, #862): the 48.0 dB floor holds at every size, so the level
      is banded by the picture's size.** `VP9Encoder.alphaCQLevel(pixels:)` answers the level
      of the band at or below the picture's pixel count, and a picture smaller than the
      smallest band takes the smallest band's level. Each band's level is the highest N whose

@@ -11,7 +11,7 @@ are described, not rasterized"), `chrome-inspector-keys.md` (CI-5), `chrome-insp
 limits") and `roadmap-08-word-captions.md` ("Known limits": a font's name). K-4, #746, #749 and
 #730 (typing in a field) are the editor window's; CI-13, CI-19 and G-43 (an action on the clip)
 are Actions'; the rest of W-1..W-17 (a caption page) is Captions'; K-7 and #524 (crop) are Picture
-layout's.
+layout's. The owner confirmed on 2026-12-30 that #36 and #37 are theirs (a comment on each).
 
 ## Intent
 A text clip puts words on the picture: a title, a name strap, a line of explanation
@@ -48,9 +48,10 @@ guessed (#37). What a title must feel like beyond that is not recorded; see Open
 - P8 [agent, K-2] The words change in two places, by a double-click on the clip in the preview or
   in Text ▸ Content, and both end in the same edit: one undo step, "Edit Text", and none when the
   words did not change.
-- P9 [owner asked 2026-09-24, #37] In the canvas editor Return applies the text and ⇧Return or
+- P9 [owner 2026-12-30, #37] In the canvas editor Return applies the text and ⇧Return or
   ⌘Return starts a new line. Esc over changed text asks Cancel (back to typing), Revert (the
-  changes dropped, the editor closed) or Apply (the changes kept, the editor closed).
+  changes dropped, the editor closed) or Apply (the changes kept, the editor closed). (The owner
+  wrote #37 on 2026-09-24 and confirmed it as theirs on 2026-12-30.)
 - P10 [agent, K-2] The editor's other keys: keypad Enter applies as Return does, ⌥Return and
   ⌃Return are new lines too, Caps Lock counts as no modifier, and Esc over unchanged text closes
   at once. In the sheet Apply is the default, on Return, Esc is Cancel, and Revert makes no undo
@@ -58,8 +59,9 @@ guessed (#37). What a title must feel like beyond that is not recorded; see Open
 - P11 [inferred] Tab (unless Full Keyboard Access is on) and a click elsewhere in the window apply
   the text too, as in any field (`editor-window.md` P18, P19, which also hold Content's keys);
   while Esc's sheet is up a click away applies nothing.
-- P12 [owner asked 2026-09-24, #36] While a person types on the canvas the editor is resized as
-  they type, to show what applying the text will give as closely as is reasonable.
+- P12 [owner 2026-12-30, #36] While a person types on the canvas the editor is resized as they
+  type, to show what applying the text will give as closely as is reasonable. (The owner wrote
+  #36 on 2026-09-24 and confirmed it as theirs on 2026-12-30.)
 - P13 [agent, K-3] The editor lays the words out in the clip's font, tracking and line spacing at
   the canvas's zoom, growing and wrapping as the applied text will. It draws them in the
   interface's own colours with no outline, since a clip's colours can vanish against the editor.
@@ -207,10 +209,6 @@ guessed (#37). What a title must feel like beyond that is not recorded; see Open
 - Intent: what a title must feel like to someone who is not an editor is in no record. Best
   reading: add one with a key, type it where it will sit, pick a ready look, and never meet a
   number unless they want one. Is that right?
-- Whose the canvas editor's rules are: K-2 and road map 2's record name #37 and #36 with no owner.
-  Both issues are written in the first person on the owner's account, without the `ai-drafted`
-  label ("Here is how it should work"), so the two lines taken from their bodies are tagged
-  `owner asked`. Does the owner confirm they wrote them?
 - Stale record: "Known limits" in `designs/adr/roadmap-02-ten-phases.md` still says the canvas
   editor "draws without case, tracking or line spacing" ("verified as still true on 2026-09-26").
   K-3 (2026-09-30) and `text-and-shapes/edit-text-on-canvas` say it uses the clip's tracking and

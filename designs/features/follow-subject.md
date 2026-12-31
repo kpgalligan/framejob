@@ -121,6 +121,9 @@ more choices than the sheet. How the framing must feel is written only by an age
   as the sound half Detach Audio makes or a camera Switch by Speaker turned off, as #772 has the
   marks and menu commands do (X1): the menu item is dimmed, as #772 dims its commands, and the
   agent's tool refuses in a sentence (accepted as recommended). (Not yet built.)
+- P50 [owner 2026-12-30, #844] Follow Subject's sheet lists a picture-off clip with the sentence
+  saying why it is skipped, so nothing is left out silently (accepted as recommended). (Not yet
+  built.)
 - P36 [inferred] When an analysis ran first there is no sheet left to list a clip that cannot be
   framed: the clips that can be are framed and the rest stay as they were with no message (until
   P49 is built). If none can be, Frame Job beeps and shows the lines at the foot of the inspector.
@@ -219,9 +222,8 @@ more choices than the sheet. How the framing must feel is written only by an age
   is JOB-31's wording, an agent's. Is that the bar?
 - No record says the owner has run JOB-31 (the feel, and whether L1's 8.45 moves a minute is busy)
   or JOB-32 (a real two-shot). Every proof scored canned faces.
-- #844's answers (2026-12-30) do not say whether the sheet lists a picture-off clip with its
-  sentence or leaves it out unlisted, as it does a still, nor whether `reframe_clip` refuses such
-  a clip for every kind, `keep` and `layout` included. Which?
+- #844's answers (2026-12-30) do not say whether `reframe_clip` refuses a picture-off clip for
+  every kind, `keep` and `layout` included.
 - Where a clip that could not be framed after an analysis is named (#860) is not decided; the
   inspector's foot already shows the lines when nothing could be framed.
 - Is the second Backgrounds track and copy on a second run (the L7 line) accepted, or a defect?

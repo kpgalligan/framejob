@@ -92,7 +92,7 @@ Concat is opened, at design time or build time.
 - **GR-11 — Wheels: `video.wheels {lift, gamma, gain}`, each a Cartesian colour push `{x, y}`
   and a `master`, applied at step 4c.1 after tone and before the look, in the layer stage and the
   adjustment pass; format 16.** Recorded in G2-2 before its code, from the owner's "All as
-  recommended" to G2-2's choices 1–8 (2026-10-10; choice 9 internal).
+  recommended" to G2-2's choices 1–8 (2026-10-10; choice 9 internal). Not among the choices put to the owner, and agents' defaults left as such by the owner on 2026-12-30 (#862): the push having no typed field, ⌥'s tenth, and a strip's knob grabbed where it stands.
   - **The keys.** `video.wheels` holds `lift`, `gamma` and `gain`, each `{x, y, master}`; every key
     is written only when not 0 and a neutral wheel (all three 0) is absent, so an unwheeled file's
     text is unchanged (GR-2's rule). Set by `set_video {patch: {wheels: {lift: {x: 0.2, y:
@@ -191,7 +191,7 @@ Concat is opened, at design time or build time.
   Fritsch–Carlson monotone spline, applied at step 4c.2 after the wheels and before the look
   through a 1,024-texel strip at `texture(3)`, in the layer stage and the adjustment pass;
   format 17.** Recorded in G2-3 before its code, from the owner's answers of 2026-10-11 to G2-3's
-  choices 1–10 ("All as recommended", choice 9 (a)) and 11–13 (internal, as recommended).
+  choices 1–10 ("All as recommended", choice 9 (a)) and 11–13 (internal, as recommended). Not among the choices put to the owner, and agents' defaults left as such by the owner on 2026-12-30 (#862): a point added to an identity curve writing nothing until it moves, and the arrow keys' nudge.
   - **The keys.** `video.curves` holds `master`, `red`, `green` and `blue`, each a list of 2–16
     points `[x, y]`, x strictly rising, x and y each 0…1 (both bounds inclusive, so a point at
     exactly 0 or 1 passes). Set by `set_video {patch: {curves: {red: [[0, 0], [0.5, 0.7], [1,
@@ -304,7 +304,7 @@ Concat is opened, at design time or build time.
   format 18.** Recorded in G2-4 before its code, from the owner's answers of 2026-10-11 to G2-4's
   choices 1–13 (1–10 and 12–13 as recommended; 11 changed to the short way round) and the
   orchestrator's calls on the spec's objections 1 and 3 (the pick's shift inside 0–1; Saturation
-  read as HSV S with a near-black guard).
+  read as HSV S with a near-black guard). Sentences below that were in none of the thirteen choices are agents' defaults, left as such by the owner on 2026-12-30 (#862): the read before the grade and through every range that is on, Show Selection per window and what never sees it, two centres exactly opposite, an action keying the whole qualifier, the defaults, the bounds, and what Show Selection's grey holds.
   - **Adjustment clips only.** `set_video {patch: {qualifier: …}}` on any other clip is an
     error in the rule's own sentence, `clip 7 is not an adjustment clip and cannot take a
     qualifier` (the error tier, as GR-6's filter sentence; `paste` and `paste_attributes` meet it

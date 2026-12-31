@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/codec-export.md` (CX-1..CX-15), `co
 (CX-16..CX-18), `deepening-4.md` (#378); `designs/adr/codec-export.md` (closed 2026-10-29; residue
 #379, #381, #382, #383). Three neighbours hold parts of the series: `export-queue.md` the memory
 wait (CX-18), `hdr-projects.md` the HDR formats (CX-14..CX-17 on HD-5 and HD-14), and
-`transparent-and-animated-exports.md` VP9 with Alpha (CX-17, #381, #383).
+`transparent-and-animated-exports.md` VP9 with Alpha (CX-17, #381, #383). Issue #862 holds the
+owner's answers of 2026-12-30 (CX-1, CX-2); #875 the pages' figures.
 
 ## Intent
 A person who publishes video (MAP.md, the owner, 2026-12-29), or an agent driving Frame Job,
@@ -26,9 +27,10 @@ feel, are not recorded; see Open.
   Alpha (WebM), in that order after HEVC 10-bit (MP4); `export` names them `av1`, `av1_webm`,
   `vp9_webm` and `vp9_alpha_webm` (CX-15, CX-16, CX-17).
 - P4 [owner 2026-10-27, CX-2] AV1 has three speeds: Faster, Balanced and Smaller file.
-- P5 [agent, CX-12] Balanced is the default. The Speed row sits under Format, or under Dynamic
-  Range when that shows; on any other format it is greyed and keeps the last choice, which is
-  remembered with the rest of the sheet and stored in presets (`export.md` P21, P37).
+- P5 [owner 2026-12-30, CX-2, #862] Balanced is AV1's starting speed ("Confirm").
+- P31 [agent, CX-12] The Speed row sits under Format, or under Dynamic Range when that shows; on
+  any other format it is greyed and keeps the last choice, which is remembered with the rest of
+  the sheet and stored in presets (`export.md` P21, P37).
 - P6 [owner 2026-10-27, CX-3] VP9 has one speed.
 - P7 [agent, CX-16] So Speed is greyed on both VP9 formats, and an agent's `encoder_speed`
   (`faster`, `balanced`, `smaller`) on any format but the two AV1 ones is refused naming it:
@@ -142,8 +144,9 @@ feel, are not recorded; see Open.
   itself.
 - N9 [agent, CX-7] A bundled Opus encoder (libopus): Opus comes from macOS, and libopus is the
   fallback only if a quality or control gap shows.
-- N10 [agent, CX-1] AV1 with transparency: none exists in practice. Neither AV1 encoder looked at
-  (SVT-AV1, libaom) takes transparency in, and WebM's AV1 mapping defines none.
+- N10 [owner 2026-12-30, CX-1, #862] AV1 with transparency: not wanted ("Confirm").
+- N11 [agent, CX-1] The reason recorded for N10: none exists in practice. Neither AV1 encoder
+  looked at (SVT-AV1, libaom) takes transparency in, and WebM's AV1 mapping defines none.
 
 ## Open
 - Intent: why these codecs are "super valuable" to the owner, who needs them and how an export
@@ -156,23 +159,22 @@ feel, are not recorded; see Open.
 - Two unreproduced stalls are open: #379 (a WebM sound pump stopping early, once) and #382 (an
   AV1 (MP4) export whose picture read never returned, once, in a probe). The promise on a
   failure ending within 10 s covers a failure, not a read that never returns (`export.md` L1).
-- Contradiction: `export/av1-and-vp9` says the transparency "added" 6–15 %, 9–21 % and 21–39 % to
-  the video's size. CX-17's figures are the transparency's SHARE of the video's bytes (14.4 and
-  6.4 % at 1080p), so a 39 % share adds about 63 %.
-- `export/encoder-speed` says each speed is tuned to match HEVC's picture at that rate; the limit
-  on Faster at Maximum is not on the page. `export/av1-and-vp9` and `export/quality` give Opus
-  as 192 kbps and leave out that it comes in under.
+- Three figures on the pages are wrong and are to be corrected (#875; the owner, 2026-12-30: a
+  docs fix, nothing to decide). `export/av1-and-vp9` says the transparency "added" 6–15 %, 9–21 %
+  and 21–39 % to the video's size, where CX-17's figures are its SHARE of the video's bytes, so a
+  39 % share adds about 63 %. `export/encoder-speed` says each speed is tuned to match HEVC's
+  picture and leaves out the limit on Faster at Maximum. `export/av1-and-vp9` and
+  `export/quality` give Opus as 192 kbps and leave out that it comes in under.
 - `export.md` says every movie is written one way and turns a second writing path down (its
   promise on one writer, its first "Not wanted"). CX-15 makes the WebM writer a second one,
   "an exception", sharing each decision. Which wording stands?
 - The index row for CX-13 in `11-decisions/README.md` gives the proof's tolerance as 1.25 times
   the cap; CX-13's own text raised it to 1.30.
-- CX-2 is marked "owner" as a whole, but the ADR's list of what the owner fixed names the three
-  speeds and no default, so Balanced as the default is tagged agent here. Does the owner hold it?
 - The amendment behind the promise on seek points cites the owner's "fix all 3" of 2026-12-19
   with no issue number, and no record lists the three.
-- The ADR calls these "the orchestrator's defaults, each the owner's to change", and nobody was
-  asked: Opus from macOS at 192 kbps, VP9's soft cap, AV1 always 10-bit, the M1 and M2 gap told
-  and not cured, the wording and rounding of the estimate.
+- The ADR calls these "the orchestrator's defaults, each the owner's to change": Opus from macOS
+  at 192 kbps, VP9's soft cap, AV1 always 10-bit, the M1 and M2 gap told and not cured, the
+  wording and rounding of the estimate. The owner left them, and the transparency's floor at
+  every size (CX-17), as agent defaults on 2026-12-30 (#862).
 - Nothing says whether the sheet's rows stay put when the estimate line appears (#698); see
   `export.md`'s Open.

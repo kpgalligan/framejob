@@ -6,7 +6,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-1b.md` (CJ-20..CJ-27, 
 (FC-30..FC-34, VR-11, VR-14, VR-15), `creator-jobs-3.md` (CO-4, CO-6), `creator-jobs-3b.md`
 (CO-14), `creator-jobs.md` (CJ-3), `silence.md` (unnumbered bullets, cited ¶3, and S1-23),
 `audio.md` (AU-10), `audio-sync-2.md` (SY-11, SY-17), `deepening-4.md` (#367), `deepening-7.md`
-(#736); issue #700; no ADR (road map "creator-jobs" is open, `designs/creator-jobs.md`)
+(#736); issues #700 and #428 (the owner's answers of 2026-12-30); no ADR (road map "creator-jobs"
+is open, `designs/creator-jobs.md`)
 
 ## Intent
 Frame Job works out on the Mac what its commands and an agent need to know about a file: where the
@@ -69,6 +70,9 @@ wait is acceptable, are in no record; see Open.
   then "Done". With everything cached there is no sheet and the command goes straight ahead.
 - P16 [owner 2026-12-30, #700] The sheet's showing is delayed by about a second, so short work
   shows no sheet (accepted as recommended). (Not yet built.)
+- P40 [owner 2026-12-30, #700] The delay is exactly one second, and a sheet that does show has no
+  minimum time on screen unless a flash is still seen (accepted as recommended). (Not yet
+  built.)
 - P17 [agent, CJ-28] Stop, or Escape, only closes the sheet: no edit is made and what was found
   stays. When every row is done the sheet closes itself and the command carries on. While it is
   up every editor action is off.
@@ -155,6 +159,9 @@ wait is acceptable, are in no record; see Open.
   0.0026 at this window), so two runs over one file are not bit for bit the same.
 - L4 [measured, CJ-30] Faces and subjects were chosen on synthetic fixtures; no log or HLG sample
   was measured. The one run on the owner's recording found a face in 598 of 600 samples.
+- L5 [owner 2026-12-30, #428] The two weaknesses in L1 are accepted as known limits, looked at
+  again after a real video with a dissolve has been run (accepted as recommended;
+  `split-at-shot-changes.md` L5).
 
 ## Not wanted
 - N1 [measured, CJ-21] Pausing picture analysis while a preview plays: the drop was 0.84 % with a
@@ -178,16 +185,16 @@ wait is acceptable, are in no record; see Open.
   record. A session note of 2026-11-01 says the creator jobs "should run on-device and with no
   credits"; it is not in a repo document, and it is an agent's summary. Is the reading in Intent
   right?
-- #700's answer is "about a second". Not asked: the exact delay (the rewrap window waits 1 s),
-  whether the editor's actions are off during the unseen second, and whether a sheet that does
-  show stays a minimum time.
+- #700's answers give one second and no minimum time on screen. Not asked: whether the editor's
+  actions are off during the unseen second.
 - The minimise line (P19 under Promises) is on the page and in the code and in no decision
   record. CJ-28 names only Stop, landing, failure and the window closing.
 - `projects/media-analysis` says consolidating a package keeps its caches; CJ-22 says "relink,
   consolidate and `set_media_color` therefore invalidate". Which is the rule for a file that
   Consolidate copies whole, and for one it shortens?
 - The page says "A single flash frame isn't a cut" with no limit; CJ-24 and #428 say that holds
-  only when the flash shares no colour bin with the shot.
+  only when the flash shares no colour bin with the shot. The owner's answer on #428 has the
+  flash limit added to the docs page.
 - CJ-28 says one row per file; VR-29 (d) gives Follow Subject and Make Vertical Version one row
   per file and kind. CJ-28's text was never amended for it.
 - Nobody asked the owner about the numbers a person or an agent meets here: one picture job at a

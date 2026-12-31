@@ -7,7 +7,7 @@ a nest), §5.2 (`nests`), §5.3 (how a nest draws), §6a (the `scope` key), §6b
 #841), `deepening-8.md` (#791), `audio-3.md` (AU-91, AU-102, AU-104), `audio-4.md` (AU-150,
 AU-155), `grading.md` (GR-6), `mattes.md` (MT-5). ADRs `roadmap-01-m1-m3` (the nest, M3),
 `roadmap-02-ten-phases` (phase 9, inside the nest), `roadmap-05-transitions-motion` (a nest's
-handles), `remaining-closed` (§1)
+handles), `remaining-closed` (§1); issues #680, #876 and #877 (the owner's answers of 2026-12-30)
 
 ## Intent
 No source holds an intent for nests in the owner's words. What the records support: a nest, which
@@ -147,6 +147,12 @@ MAP.md names, and how it must feel, are under Open.
 - P45 [inferred] A tool that is not a plain edit takes no `scope` and works in the open nest, else
   the timeline. One that takes a while stops and changes nothing when the project or the open
   nest changed meanwhile. An edit's answer carries `scope`, the nest it landed in.
+- P46 [owner 2026-12-30, #680] The note a selected nest clip shows about blending ("A nest has no
+  pixels of its own to blend…") sits beside the Blend row it is about, not at the top of the
+  Transform section (accepted as recommended). (Not yet built.)
+- P47 [owner 2026-12-30, #877] Controls that do nothing on a nest clip (its filters, colour
+  controls, shadow, reflection, spotlight and hidden regions) are refused with a sentence, as a
+  corner radius is (#536), and the pages say so (accepted as recommended). (Not yet built.)
 
 ## Accepted limits
 - L1 [agent, spec §5.3] A nest clip's opacity fades each layer inside separately, so overlapping
@@ -154,7 +160,7 @@ MAP.md names, and how it must feel, are under Open.
   (`film-in-3d.md` P22) and a Cross Dissolve or Zoom (`transitions.md` P24) are the exceptions.
 - L2 [agent, spec §5.3] A nest clip's own filters, colour controls, shadow, reflection, spotlight
   and hidden regions reach nothing: a nest has no picture of its own for them. They are allowed
-  and do nothing.
+  and do nothing (until P47 is built).
 - L3 [agent, spec §5.3] A blend mode on a clip inside a nest blends against everything drawn under
   it, the tracks behind the nest included, not against the nest alone.
 - L4 [agent, spec §6b] A nest clip has no in point: a trim cannot hide a nest's opening, and a
@@ -178,6 +184,10 @@ MAP.md names, and how it must feel, are under Open.
 - N5 [agent, spec §9] One checkmarked menu item for going in and out: "in and out are different
   distances", since nests go eight deep.
 
+## Deferred
+- D1 [owner 2026-12-30, #876] A nest that fades as one picture (its opacity, the L1 line): a
+  candidate for later (accepted as recommended). It waits on nothing named.
+
 ## Open
 - Intent: who nests are for and how they must feel are in no record. Best reading: a person
   building a title card, a picture-in-picture or a camera layout out of several clips, who wants
@@ -199,9 +209,10 @@ MAP.md names, and how it must feel, are under Open.
 - Spec §6b says `nest` "refuses" an empty selection and a selection of one nest clip;
   `mcp/tools-copy-and-nest` says the one nest clip "changes nothing" and an empty list is an error.
 - The entry's four pages do not say that a nest clip's opacity fades each layer separately or that
-  its filters, colour, shadow and other effects do nothing (L1, L2); `effects/filters` says it for
-  filters only. The solo limit (L5) is on no page, and `editing/nests` says each track keeps its
-  solo state.
+  its filters, colour, shadow and other effects do nothing (L1, L2); the owner's answer has the
+  pages say so (the P47 line, #877). Whether the inspector hides those sections on a nest clip or
+  shows them refusing is for the fix. The solo limit (L5) is on no page, and `editing/nests` says
+  each track keeps its solo state.
 - The Sound tab rule (P17), the shared-copy table (P18), every `set_scope` sentence (P40) and
   `document_ops` (P44) are on pages only; no record holds them.
 - `docs/manual-checks.md` PB-5 (a nest plays once open) and TL-20 (a nest clip by hand): no record

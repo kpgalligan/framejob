@@ -6,7 +6,8 @@ Decision records: `designs/spec/11-decisions/foundations.md` ("AVFoundation, not
 `deepening-3.md` (#231, #233, #227); `deepening-5.md` (#497); `agent-connection.md` (MC-5);
 `hdr-3.md` (HD-18, HD-19 (b)); `codec-export-2.md` (CX-16 (10), CX-17 (7)); spec §7.7. It has no
 ADR of its own: `designs/adr/codec-export.md` holds the import's colour labels and #381. Where the
-copies live is `media-import.md` P26 to P37 and N4 (#714, #226)
+copies live is `media-import.md` P26 to P37 and N4 (#714, #226). Issues #226, #862, #864, #865
+and #867 hold the owner's answers of 2026-12-30
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, "Who Frame Job is for") brings in what a
@@ -115,10 +116,21 @@ copy Frame Job keeps, and ffmpeg is never Frame Job's. How it must feel is not r
   no video or audio.
 - P34 [inferred] The step needs both `ffmpeg` and `ffprobe`, looked for once per launch: on `PATH`,
   then in `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin`, `/usr/bin` and `/bin`.
+- P36 [owner 2026-12-30, #865] A WebM or Matroska copy tells the person what it left out ("I
+  think we keep this and tell the user"; X1). (Not yet built.)
+- P37 [owner 2026-12-30, #226] When a lost ffmpeg conversion is made again at open
+  (`media-import.md` P35): with ffmpeg no longer installed the file opens as missing with
+  Relink…, as a failed copy does today; a stored `never` is obeyed at open; and a long conversion
+  shows the Copying Movie window with Cancel. Accepted as recommended. (Not yet built.)
+- P38 [owner 2026-12-30, #867] The question that offers an ffmpeg conversion says that a 10-bit
+  file becomes 8-bit (accepted as recommended). (Not yet built: today only the docs page says
+  so.)
 
 ## Accepted limits
-- L1 [agent, #216-R] The copy drops every video and audio track after the first of each kind,
-  subtitles, chapters and attachments, and says nothing.
+- L1 [owner 2026-12-30, #865] A WebM or Matroska copy leaves out a second audio track, subtitles
+  and chapters. The limit is kept for now ("I think we keep this").
+- L8 [agent, #216-R] The copy also drops every video track after the first, and attachments. It
+  says nothing of anything it leaves out (until P36 is built).
 - L2 [agent, #228-P] An ffmpeg conversion shows no progress window, though by its own alert a
   re-encode takes at least as long as the clip runs.
 - L3 [agent, #228-P] Quitting during a copy leaves its `.partial.mov` in the Rewrapped folder until
@@ -138,6 +150,9 @@ copy Frame Job keeps, and ffmpeg is never Frame Job's. How it must feel is not r
 - D1 [owner 2026-12-30, #381] Keeping a VP9 WebM's transparency on import: a candidate, not now
   (accepted as recommended). A VP9 WebM with alpha that Frame Job exported still imports opaque
   (CX-17 (7)). It waits on nothing named.
+- D2 [owner 2026-12-30, #864] Keeping more than one audio track from a WebM or Matroska file, and
+  working out how to import its subtitles and chapters: an enhancement with an issue of its own
+  ("I think we should add an issue to enhance this"). It waits on a design.
 
 ## Open
 - Intent: how the feature must feel is in no record. Best reading: a creator never has to know
@@ -148,21 +163,22 @@ copy Frame Job keeps, and ffmpeg is never Frame Job's. How it must feel is not r
   the session's handoff folders. The owner tags of P12, P16, P17 and P19 rest on those
   citations; by the handoff the owner accepted O1 to O13 as written, which would make P13, P14 and
   L3 the owner's too. P24 and P30 are tagged agent: no record says the owner answered #227's or
-  #233's choices. #228 itself says its parts 2 and 3 "follow under the same owner choices".
-- Against X1: the copy drops a second audio track, subtitles and chapters and says nothing (L1),
-  and the ffmpeg step drops subtitles and data streams (P22). #228 says "the owner accepted these
-  phase-1 limits" and lists L1's as "not planned unless asked", without saying the owner was
-  shown that list. Does the owner accept a silent drop, OBS's second audio track included?
-- Against X11: the ffmpeg re-encode is always 8-bit 4:2:0 H.264, so a 10-bit file comes in as
-  8-bit (P22). No record puts that to the owner, and no record says the alert tells the person.
+  #233's choices. #228 itself says its parts 2 and 3 "follow under the same owner choices". On
+  2026-12-30 the owner left P24, P30 and P35 (a relink forgetting the original) as agent defaults
+  (#862).
+- Against X1: the ffmpeg step drops subtitles and data streams and says nothing (P22). The
+  owner's answer of 2026-12-30 (#865) was about the built-in copy. Does the ffmpeg step say what
+  it left out too? Where the copy says it, and whether later video tracks and attachments are
+  named, are for #865's fix.
+- Against X11: the ffmpeg re-encode is always 8-bit 4:2:0 H.264 (P22). The question is to say so
+  (the P38 line); whether a 10-bit re-encode should be offered instead was not asked.
 - The reason quoted in P5 covers a rewrap only. The ffmpeg step also re-encodes, so a person's
   own ffmpeg could bring in VP8, or AV1 on an M1 or M2, as H.264. The owner ruled VP8 out of scope
   and a bundled AV1 decoder out (`media-import.md` N2); was a conversion by the person's ffmpeg
   ruled out too?
-- When a lost ffmpeg conversion is made again at open (`media-import.md` P35, not yet built),
-  three things are undecided: what happens with ffmpeg no longer installed, whether `ask` or
-  `never` is obeyed at open when #228-O says the copy made at open never asks, and what a person
-  sees during a re-encode that can take hours (L2).
+- When a lost ffmpeg conversion is made again at open, the P37 line settles a missing ffmpeg, a
+  stored `never` and what a person sees. Not said: whether a stored `ask` raises the question at
+  open, when #228-O says the copy made at open never asks.
 - The stored answer can only be undone in Terminal (P27). #226 adds a Settings section for the
   Rewrapped folder; should the answer, and the ffmpeg path, be set there too?
 - Lines with no decision record: P21, P22's codec lists and numbers (CRF 18, 2 to 60 Mbps, 256
@@ -179,7 +195,8 @@ copy Frame Job keeps, and ffmpeg is never Frame Job's. How it must feel is not r
 - The map: #216-S (an AV1 movie made by ffmpeg, opened through a copy in the Rewrapped folder) is
   neither a WebM nor an ffmpeg conversion and has no line here; it is `media-import.md`'s, where
   only P32 and P35 mention it. #237 (which doors read a person's open on the main thread while
-  the ffmpeg question is up) is unmeasured and changes no line here.
+  the ffmpeg question is up) is unmeasured and changes no line here; the owner left it parked on
+  2026-12-30.
 - PB-10 to PB-13 in `docs/manual-checks.md` (real WebM and MKV files, the window, the name and the
   copy made again, the ffmpeg VP9 copy): every proof used generated files, and no record says a
   person has run them.

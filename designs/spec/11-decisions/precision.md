@@ -132,7 +132,7 @@ of twelve track layouts; it amends PR-4, PR-9 and PR-12.
     3.27 from 8-bit; HEVC Main 10 1.13 against 2.18. H.264 and HEVC encode at the same speed;
     ProRes exports run about twice as fast end to end.
   - `hevc_alpha` fed deep frames is measured in PR1 and recorded in the road map, not used.
-- **PR-4 — `render_frame`'s depth follows its sources (choice 4).**
+- **PR-4 — `render_frame`'s depth follows its sources (choice 4).** The choice named the frame an agent renders; the same rule for File ▸ Save Frame… was confirmed by the owner 2026-12-30 (#862).
   - `render_frame`, File ▸ Save Frame…, GIF and APNG frames write the CGImage
     `AVAssetImageGenerator` hands back: 8 bits a component when every source is 8-bit, 16-bit
     float when any source is deeper.

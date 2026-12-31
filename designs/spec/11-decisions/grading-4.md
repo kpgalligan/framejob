@@ -25,7 +25,7 @@ Fritsch and Carlson (1980) with its secants wrapped, and the selection's blur is
 nothing of Concat is opened, at design time or build time.
 
 - **GR-24 — Tier 4 builds five extras and closes four.** Choices 1a, 3a, 5a, 6a, 8a and 9a
-  (owner, 2026-10-14). Each build is as the brief's §0 chose it:
+  (owner, 2026-10-14; 5a, "Hue vs Luma not now", was taken as recommended without being asked separately, and on 2026-12-30 the owner said "Later": wanted later, #863). Each build is as the brief's §0 chose it:
   - **T4-1, #265 — vectorscope zoom:** ×1, ×2 and ×4, counted at the zoom (`bin = 128 +
     round(255·zoom·c)`), not drawn larger: a one-level cast is half a bin at ×1, which a larger
     drawing cannot show, and at ×4 it moves 2 bins. At zoom > 1 an off-plot pixel is not
@@ -157,8 +157,8 @@ nothing of Concat is opened, at design time or build time.
   periodic Fritsch–Carlson spline, applied after the channel curves at step 4c.2 through the
   strip's second row behind `hueCurvesEnabled`; the Hue and Sat cells, the hover readout and the
   ⇧ axis lock; format 20.** Recorded in T4-2 before its code; it settles GR-24's T4-2 item to the
-  point and amends GR-2, GR-4, GR-6, GR-7 and GR-12. The owner's choices (2026-10-14, every one
-  as recommended): (1) a hue identity is spelled `[[0, n], [180, n]]` and its two points are
+  point and amends GR-2, GR-4, GR-6, GR-7 and GR-12. These seven were taken as recommended with no answer from the owner:
+  agents' defaults, left as such by the owner on 2026-12-30 (#862): (1) a hue identity is spelled `[[0, n], [180, n]]` and its two points are
   drawn; (2) the spectrum strip sits inside the square's bottom 10 pt, so the row's height and
   every tone capture are unchanged; (3) six equal cells at 11 pt, 10 pt only if a label does not
   fit; (4) the readout's text and placement below; (5) the hue grid every 60°; (6) points do not
@@ -292,7 +292,7 @@ nothing of Concat is opened, at design time or build time.
   different point counts renders `(1−t)·a(x) + t·b(x)`, the two curves' VALUES blended; the core
   publishes the pair and t, Swift's strip blends the two splines; a count change inside an action
   lands on its END.** Recorded in T4-3 before its code; it settles GR-24's T4-3 item (#271) to
-  the point and amends GR-12 and GR-32. The owner's choices (as recommended): (1) a split inside a
+  the point and amends GR-12 and GR-32. Taken as recommended with no answer from the owner, so agents' defaults, left as such by the owner on 2026-12-30 (#862): (1) a split inside a
   blending action keeps the start curve on the head; (2) a point added or deleted with an action
   selected goes to the END.
   - **The rule.** In an action whose eased progress is t = `ease(action.curve, progress)`, a
@@ -329,7 +329,7 @@ nothing of Concat is opened, at design time or build time.
     a split's head no longer changes.
 - **GR-35 — The qualifier's cleanup blur: `video.qualifier.blur` 0…1, a Gaussian of q with
   σ = 24·blur canvas pixels; format 21.** Recorded in T4-4 before its code; it settles GR-24's
-  T4-4 item (#268) and amends GR-13. The owner's choices (as recommended): (1) the inspector shows
+  T4-4 item (#268) and amends GR-13. Taken as recommended with no answer from the owner, so agents' defaults, left as such by the owner on 2026-12-30 (#862): (1) the inspector shows
   0–100 %, like every Amount row; (2) 100 % is σ 24 canvas pixels, the blur filter's 24 px reach
   and the brief's largest measured σ; (3) the row is the house slider and field, reset by its
   default and the section's Reset (no ⌥-fine drag, no double-click to 0: only the range strips

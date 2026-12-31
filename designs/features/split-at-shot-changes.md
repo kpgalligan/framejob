@@ -5,7 +5,8 @@ Decision records: `designs/spec/11-decisions/creator-jobs-2.md` (CJ-28, CJ-29, a
 above them that holds the owner's answer), `creator-jobs-1b.md` (CJ-24, the detector; CJ-20, CJ-21
 and CJ-25 for the cache, its 30 s saves and the 60 s wait), `deepening-5.md` (#427 (e)),
 `deepening-8.md` (#791); spec §7.9j (the tool); `designs/creator-jobs.md`, "CJ2b" and its record
-(the road map is still open, so there is no ADR); #700's comment of 2026-12-30.
+(the road map is still open, so there is no ADR); #700's comment of 2026-12-30; issues #428, #862
+and #866 (the owner's answers of 2026-12-30).
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, "Who Frame Job is for") has one clip
@@ -31,9 +32,12 @@ recorded; see Open.
 - P5 [agent, CJ-29] Each cut lands on the project's frame grid, worked out through the clip's
   speed, speed ramp and reversal. A cut within one frame of either end of a clip is not made, so no
   one-frame piece is left at an edge.
-- P6 [agent, CJ-29] A selected clip on a locked track is still cut, as Split cuts a clip that is
-  selected. Its linked sound is cut with it only when the sound's track is unlocked. (X14's wording
-  does not allow the first; see Open.)
+- P6 [owner 2026-12-30, #866] Split at Shot Changes refuses a clip on a locked track, selected or
+  named, with a sentence, and so does Split: "the rule wins: both refuse a locked clip and say
+  why" (X14; accepted as recommended). (Not yet built: today a selected or named clip on a
+  locked track is cut by both, CJ-29.)
+- P20 [agent, CJ-29] A cut clip's linked sound is cut with it only when the sound's track is
+  unlocked.
 - P7 [agent, CJ-24] A hard cut is a change from one picture to another between two frames, found
   by comparing each frame's colours with the frames before it. It is a plain measurement with no
   machine learning, so the same footage always gives the same cuts; it runs on the Mac, needs no
@@ -69,7 +73,8 @@ recorded; see Open.
   puts its sentence at the inspector's foot and splits nothing.
 - P17 [agent, CJ-29] `split_at_shots` is the same command for an agent. Given `clips`, it cuts
   those that qualify and lists the rest under `skipped`. Without, it takes every qualifying clip
-  on an unlocked track of the open timeline, so a clip on a locked track is cut only when named.
+  on an unlocked track of the open timeline, so a clip on a locked track is cut only when named
+  (until P6 is built).
 - P18 [agent, spec §7.9j] The tool shows no sheet. It waits at most 60 s for the cuts (CJ-25's
   bound); past that it refuses with nothing split, keeps what was found, and a second call carries
   on. It answers `cuts`, `added`, `skipped` and `cached`.
@@ -85,6 +90,12 @@ recorded; see Open.
   only when the flash shares no colour with the shot (#428).
 - L3 [inferred] Two shots with very similar colours can be missed, because the comparison looks at
   colour and not at what is in the frame.
+- L4 [owner 2026-12-30, #862] The Analyzing sheet does not follow an edit made under it (X10): the
+  command refuses and asks to be chosen again (the P13 line). Accepted as a limit, as the owner
+  accepted for Synchronize Audio and Enhance Voice.
+- L5 [owner 2026-12-30, #428] The two weaknesses in L1 and L2 are accepted as known limits
+  (accepted as recommended). The flash limit goes on the docs page, and both are looked at again
+  after a real video with a dissolve has been run through the command (JOB-2).
 
 ## Not wanted
 - N1 [measured, CJ-24] A brightness histogram as the picture's signature: it also found every cut,
@@ -95,19 +106,15 @@ recorded; see Open.
 - Intent: how good the cuts must be on real footage, and what the person does next (delete shots,
   reorder them, reframe each), are in no record. Best reading: a first pass that saves finding
   cuts by hand, checked by eye afterwards. Is that right?
-- X14 says an edit never cuts anything on a locked track. The page and CJ-29 cut a selected (or
-  named) clip on a locked track, as Split does (the P6 line). No record puts that exception to the
-  owner. Is selecting a clip enough to cut it under a lock?
-- X10 says a sheet follows an edit an agent makes under it. This command's Analyzing sheet does
-  not: the command refuses and asks to be chosen again (the P13 line, CJ-29, from before X10).
-  #748's record says why a refusal suits a command that has measured for seconds, but the
-  exception was never put to the owner. Does the refusal stand?
-- The owner has not been asked about L1 and L2. CJ-24 measured them and #428 keeps them open as a
-  defect, with a fix that needs a new decision and a new spike. Are they accepted, or to be fixed?
+- Core timeline edits, the entry that holds plain Split, has no brief yet, so the owner's answer
+  on a locked clip is recorded for Split only in the P6 line here and on #866. That brief takes
+  the line when it is written. Whether a selection that mixes locked and unlocked clips is
+  refused whole is for #866's fix.
 - CJ-24's spike ran without the owner's talking-head sample (S-TH1, still owed), and no record
   says JOB-2 (a finished video of the owner's own, with a dissolve) has been run by a person.
 - `editing/split-at-shot-changes` leaves out L2, though CJ-24 says its measured limits are stated
-  to the reader; the page says only that a single flash frame is not a cut.
+  to the reader; the page says only that a single flash frame is not a cut. The sentence is owed
+  (the L5 line), and #428 closes as a recorded limit once the page has it.
 - Two lines are on a page and in no record: similar colours missed (the L3 line) and the three
   refusals of the P16 line.
 - The tool's refusal when no clip qualifies ("None of clips is a media clip showing a moving
@@ -119,4 +126,5 @@ recorded; see Open.
   and Switch by Speaker, and On-device media analysis has no brief yet. Those lines, and #700's,
   belong there once it has one.
 - #699: after a split, a piece's filmstrip can open or close on a tile of the neighbouring shot.
-  This brief is silent on it; the filmstrip's one tile per second is `timeline.md` P4.
+  The filmstrip's one tile per second is `timeline.md` P4, and the owner's answer of 2026-12-30
+  is its D1.

@@ -258,7 +258,7 @@ run and its readings after, from the implementer's printed runs of 2026-10-19.
   is over the file cap. Loudness is not a timing reader.
 
 - **SY-39 — Keep pitch within ±0.1% of ×1 plays varispeed (#299; amends SY-26's near-unity
-  part).** A clip with Keep pitch on at 0.999 ≤ speed ≤ 1.001 (speed ≠ 1, both ends inclusive)
+  part).** Confirmed by the owner 2026-12-30 (#862). A clip with Keep pitch on at 0.999 ≤ speed ≤ 1.001 (speed ≠ 1, both ends inclusive)
   plays `off` — varispeed, no time-pitch — exactly as a clip with Keep pitch off. The pitch it
   moves is bounded by 1200·log2(1.001) = +1.730 cents and 1200·log2(0.999) = −1.732 cents, under
   1.74 cents either way, which nobody hears; in exchange its sound stays on its timeline, where

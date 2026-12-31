@@ -7,7 +7,8 @@ nest refusal); `designs/spec/11-decisions/deepening.md` (D4-4), `deepening-6.md`
 `deepening-7.md` (#827 (e), #735), `creator-jobs-3b.md` (CO-20), `creator-jobs-5.md` (CO-52),
 `creator-jobs-8.md` (CU-113), `creator-jobs-8b.md` (CO-92), `creator-jobs-9.md` (VR-25),
 `audio-3.md` (AU-96), `hdr-3.md` (#487); `designs/adr/roadmap-02-ten-phases.md` (phase 6),
-`core-file-history.md`, `roadmap-05-transitions-motion.md`; issue #705
+`core-file-history.md`, `roadmap-05-transitions-motion.md`; issues #705 and #872 (the owner's
+answers of 2026-12-30)
 
 ## Intent
 A screen recording that does not fill the frame, a phone clip on a landscape canvas or a title
@@ -72,7 +73,7 @@ asked for backgrounds and how they must feel are not recorded; see Open.
   presets, Motion Blur (CU-113), Remove Background (CO-20) and Behind Subject (CO-52), and its 3D
   camera (`film-in-3d.md` P26). A linked clip's copy is not linked (AU-96).
 - P20 [inferred] A speed ramp is an action, so a copy of a ramped clip plays at the clip's steady
-  speed and does not stay in step with it.
+  speed and does not stay in step with it (until P30 is built).
 - P21 [inferred] Every other picture setting carries over: opacity, rotation, corner radius, the
   colour controls, the drop shadow, the reflection, and Hide While Silent (CO-92).
 - P22 [owner asked 2026-12-22, #825] A blurred backdrop hides what the clip in front hides.
@@ -90,6 +91,11 @@ asked for backgrounds and how they must feel are not recorded; see Open.
   come out sharp"), a source with no pixel size, or a clip with no video properties.
 - P27 [owner 2026-12-30, #705] After Add Blurred Background the inspector opens Filters on the
   new copy, so the blur is in reach; accepted as recommended. (Not yet built.)
+- P29 [owner 2026-12-30, #705] When an agent adds the blurred background the inspector does not
+  move, so an agent's edit never changes what the person is looking at (accepted as
+  recommended). (It bounds P27, which is not yet built.)
+- P30 [owner 2026-12-30, #872] The blurred copy keeps the clip's speed ramp (accepted as
+  recommended). (Not yet built.)
 - P28 [agent, VR-25] The blurred copy that `reframe_clip`, Follow Subject and Make Vertical
   Version put behind a clip is this same copy, so a change here changes theirs
   (`follow-subject.md` P30 to P32, `make-vertical-version.md` P14 and P15). Make Vertical Version
@@ -127,10 +133,6 @@ asked for backgrounds and how they must feel are not recorded; see Open.
 - The blur's default strength was never answered: `docs/manual-checks.md` SE-4 still asks "is the
   blurred background's default look (blur 1.0) right?", and #704 reports that this 100 % blur
   draws a honeycomb of ghost copies at fill scale.
-- A ramped clip: the copy drops every action, so it drifts from a clip with a speed ramp (P20),
-  against P16's "both play the same frames". Follow Subject's backdrop keeps the speed actions
-  for that reason (VR-27 (i), `follow-subject.md` P31). Should Add Blurred Background keep them
-  too? Nobody was asked.
 - Page against the tree: `canvas/backgrounds` and `reference/clip-menu` send the reader to "the
   Fill row of the Shape sub-tab"; the tree has a Fill section, shut by default, whose Color row
   holds the colour (#706). Spec §9 says "Fill row" too.

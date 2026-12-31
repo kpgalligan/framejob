@@ -6,8 +6,8 @@ unnumbered bullet), `speed-ramps-2.md` (SR-18 (f)), `creator-jobs-2.md` (CU-30, 
 `audio-2.md` (AU-55), `deepening-5.md` (#427), `deepening-7.md` (#739, #740, #768); spec §6b
 (`freeze_frame`, `slip`) and §5.2 (the `still` source);
 `designs/adr/roadmap-05-transitions-motion.md` (the preset dropped, the jump),
-`roadmap-07-deepening.md` (a refusal inside the op is answered); issue #710 (the owner's decision
-of 2026-12-30)
+`roadmap-07-deepening.md` (a refusal inside the op is answered); issues #710 and #874 (the
+owner's decisions of 2026-12-30)
 
 ## Intent
 A person, or an agent driving Frame Job, holds one moment of a clip on screen and then lets the
@@ -77,6 +77,11 @@ and whether one fixed length is the intent, are not recorded; see Open.
 - P23 [owner 2026-12-30, #710] A freeze frame carries the name of the clip it was frozen from.
   Accepted as recommended. (Not yet built: today the still has no name and shows its file's name,
   `timeline.md` P20.)
+- P25 [owner 2026-12-30, #874] On a reversed clip the still is the frame the person was looking
+  at; holding another frame is a defect, not a limit (accepted as recommended). (Not yet built.)
+- P26 [owner 2026-12-30, #710] A still frozen from a clip with no name shows the file's name, as
+  the clip itself does, and the still takes the clip's label colour, as the pieces of a split do
+  (accepted as recommended). (The label is not yet built: today a still has none.)
 - P24 [inferred] A still is a picture clip of its own kind: it takes the Picture and Color
   settings a video clip takes, and has no Speed, Reverse or Sound. What it keeps of the pointer
   and of Remove Background is `recorded-cursor.md` P23 and `remove-background.md` P3.
@@ -85,7 +90,8 @@ and whether one fixed length is the intent, are not recorded; see Open.
 - L1 [agent, roadmap-05 ADR] A freeze taken while a motion preset is moving the clip jumps: the
   still sits where the clip belongs with no preset applied.
 - L2 [inferred] On a reversed clip the still counts forwards through the file, so it usually holds
-  another frame than the one on screen. The person slips it to the frame they want (P18).
+  another frame than the one on screen. The person slips it to the frame they want (P18). Not
+  accepted: the owner called it a defect on 2026-12-30, and it holds only until P25 is built.
 
 ## Not wanted
 - N1 [agent, foundations] Extracting the frame into an image file: the still is one source frame
@@ -102,12 +108,6 @@ and whether one fixed length is the intent, are not recorded; see Open.
 - The menu always holds 2 s and has no way to ask for another length, while an agent's `duration`
   can (P4, P6, P22). Nobody recorded choosing that. Is one fixed length, changed afterwards by a
   trim, the intent?
-- #710 settles the name of a still frozen from a named clip. Two things it does not say: what an
-  unnamed clip's still shows (today, and by `timeline.md` P20, the file's name), and whether the
-  still takes the clip's label, as a split's pieces do (`timeline.md` P19).
-- The reversed clip's still (L2) is stated only on `speed/freeze-frame`. No record shows anyone
-  accepting that Freeze Frame there holds a frame other than the one on screen. Does the owner
-  accept it, or is it a defect?
 - The jump of a freeze taken mid-motion (L1) is an agent's line in the road map 5 ADR. Does the
   owner accept it?
 - The clip's sound stops for the hold and nothing else is offered (P10). No record shows that this
@@ -120,4 +120,4 @@ and whether one fixed length is the intent, are not recorded; see Open.
   the pages are their only source.
 - Issue #709 (the preview goes black for about 108 ms when play starts after Freeze Frame) was
   sorted under this entry by its title. Its promise is `playback-and-preview.md` P7 and P23, not a
-  line here.
+  line here; it was closed into #660 on 2026-12-30.
