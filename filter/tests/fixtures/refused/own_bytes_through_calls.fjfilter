@@ -1,0 +1,20 @@
+/*filter
+{"format": 1, "name": "Own bytes through calls", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn inner(x: f32) -> f32 {
+    var kept: array<f32, 735>;
+    kept[i32(x)] = x;
+    return kept[1];
+}
+
+fn outer(x: f32) -> f32 {
+    var kept: array<f32, 735>;
+    kept[i32(x)] = inner(x);
+    return kept[1];
+}
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) * outer(uv.x);
+}

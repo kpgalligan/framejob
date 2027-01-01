@@ -1,0 +1,10 @@
+/*filter
+{"format": 1, "name": "Workgroup memory", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+var<workgroup> cells: array<f32, 4>;
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) * cells[1];
+}

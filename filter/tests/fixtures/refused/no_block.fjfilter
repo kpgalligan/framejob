@@ -1,0 +1,4 @@
+// A filter with no block at its top.
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

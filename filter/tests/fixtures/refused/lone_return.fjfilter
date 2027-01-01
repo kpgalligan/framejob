@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Lone return", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+// One lineto the end.
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

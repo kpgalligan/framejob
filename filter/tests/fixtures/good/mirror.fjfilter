@@ -1,0 +1,12 @@
+/*filter
+{"format": 1, "name": "Mirror", "author": "trial-agent",
+ "settings": [{"name": "line", "label": "Line", "min": 0.1, "max": 0.9, "default": 0.5}],
+ "passes": [{"fn": "mirror"}]}
+*/
+
+// What is left of the line kept, and its reflection drawn on the right.
+fn mirror(uv: vec2f) -> vec4f {
+    let reflected = 2.0 * settings.line - uv.x;
+    let x = select(uv.x, reflected, uv.x > settings.line);
+    return picture(vec2f(x, uv.y));
+}

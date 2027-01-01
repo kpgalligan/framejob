@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Blur of nothing", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}, {"blur": {"reach": 0}}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

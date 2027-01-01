@@ -1,0 +1,20 @@
+/*filter
+{"format": 1, "name": "Directional Blur", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "angle", "label": "Angle", "min": 0, "max": 360, "default": 0}],
+ "passes": [{"fn": "smear"}]}
+*/
+
+const HALF = 16;
+const REACH = 64.0;
+
+// The mean of the picture along a line through each pixel.
+fn smear(uv: vec2f) -> vec4f {
+    let turn = radians(settings.angle);
+    let line = vec2f(cos(turn), -sin(turn)) * settings.amount * REACH / frame.size;
+    var sum = vec4f(0.0);
+    for (var i = -16; i <= HALF; i++) {
+        sum += picture(uv + line * f32(i) / f32(HALF));
+    }
+    return sum / 33.0;
+}

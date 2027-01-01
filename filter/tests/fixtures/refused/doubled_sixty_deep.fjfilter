@@ -1,0 +1,72 @@
+/*filter
+{"format": 1, "name": "Doubled sixty deep", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn d0(x: f32) -> f32 {
+    return x + 1.0;
+}
+fn d1(x: f32) -> f32 { return d0(x) + d0(x); }
+fn d2(x: f32) -> f32 { return d1(x) + d1(x); }
+fn d3(x: f32) -> f32 { return d2(x) + d2(x); }
+fn d4(x: f32) -> f32 { return d3(x) + d3(x); }
+fn d5(x: f32) -> f32 { return d4(x) + d4(x); }
+fn d6(x: f32) -> f32 { return d5(x) + d5(x); }
+fn d7(x: f32) -> f32 { return d6(x) + d6(x); }
+fn d8(x: f32) -> f32 { return d7(x) + d7(x); }
+fn d9(x: f32) -> f32 { return d8(x) + d8(x); }
+fn d10(x: f32) -> f32 { return d9(x) + d9(x); }
+fn d11(x: f32) -> f32 { return d10(x) + d10(x); }
+fn d12(x: f32) -> f32 { return d11(x) + d11(x); }
+fn d13(x: f32) -> f32 { return d12(x) + d12(x); }
+fn d14(x: f32) -> f32 { return d13(x) + d13(x); }
+fn d15(x: f32) -> f32 { return d14(x) + d14(x); }
+fn d16(x: f32) -> f32 { return d15(x) + d15(x); }
+fn d17(x: f32) -> f32 { return d16(x) + d16(x); }
+fn d18(x: f32) -> f32 { return d17(x) + d17(x); }
+fn d19(x: f32) -> f32 { return d18(x) + d18(x); }
+fn d20(x: f32) -> f32 { return d19(x) + d19(x); }
+fn d21(x: f32) -> f32 { return d20(x) + d20(x); }
+fn d22(x: f32) -> f32 { return d21(x) + d21(x); }
+fn d23(x: f32) -> f32 { return d22(x) + d22(x); }
+fn d24(x: f32) -> f32 { return d23(x) + d23(x); }
+fn d25(x: f32) -> f32 { return d24(x) + d24(x); }
+fn d26(x: f32) -> f32 { return d25(x) + d25(x); }
+fn d27(x: f32) -> f32 { return d26(x) + d26(x); }
+fn d28(x: f32) -> f32 { return d27(x) + d27(x); }
+fn d29(x: f32) -> f32 { return d28(x) + d28(x); }
+fn d30(x: f32) -> f32 { return d29(x) + d29(x); }
+fn d31(x: f32) -> f32 { return d30(x) + d30(x); }
+fn d32(x: f32) -> f32 { return d31(x) + d31(x); }
+fn d33(x: f32) -> f32 { return d32(x) + d32(x); }
+fn d34(x: f32) -> f32 { return d33(x) + d33(x); }
+fn d35(x: f32) -> f32 { return d34(x) + d34(x); }
+fn d36(x: f32) -> f32 { return d35(x) + d35(x); }
+fn d37(x: f32) -> f32 { return d36(x) + d36(x); }
+fn d38(x: f32) -> f32 { return d37(x) + d37(x); }
+fn d39(x: f32) -> f32 { return d38(x) + d38(x); }
+fn d40(x: f32) -> f32 { return d39(x) + d39(x); }
+fn d41(x: f32) -> f32 { return d40(x) + d40(x); }
+fn d42(x: f32) -> f32 { return d41(x) + d41(x); }
+fn d43(x: f32) -> f32 { return d42(x) + d42(x); }
+fn d44(x: f32) -> f32 { return d43(x) + d43(x); }
+fn d45(x: f32) -> f32 { return d44(x) + d44(x); }
+fn d46(x: f32) -> f32 { return d45(x) + d45(x); }
+fn d47(x: f32) -> f32 { return d46(x) + d46(x); }
+fn d48(x: f32) -> f32 { return d47(x) + d47(x); }
+fn d49(x: f32) -> f32 { return d48(x) + d48(x); }
+fn d50(x: f32) -> f32 { return d49(x) + d49(x); }
+fn d51(x: f32) -> f32 { return d50(x) + d50(x); }
+fn d52(x: f32) -> f32 { return d51(x) + d51(x); }
+fn d53(x: f32) -> f32 { return d52(x) + d52(x); }
+fn d54(x: f32) -> f32 { return d53(x) + d53(x); }
+fn d55(x: f32) -> f32 { return d54(x) + d54(x); }
+fn d56(x: f32) -> f32 { return d55(x) + d55(x); }
+fn d57(x: f32) -> f32 { return d56(x) + d56(x); }
+fn d58(x: f32) -> f32 { return d57(x) + d57(x); }
+fn d59(x: f32) -> f32 { return d58(x) + d58(x); }
+fn d60(x: f32) -> f32 { return d59(x) + d59(x); }
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) * d60(uv.x);
+}

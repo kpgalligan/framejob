@@ -1,0 +1,20 @@
+/*filter
+{"format": 1, "name": "Thirteen settings", "author": "trial-agent", "settings": [{"name": "s1", "label": "S1", "min": 0, "max": 1, "default": 0},
+   {"name": "s2", "label": "S2", "min": 0, "max": 1, "default": 0},
+   {"name": "s3", "label": "S3", "min": 0, "max": 1, "default": 0},
+   {"name": "s4", "label": "S4", "min": 0, "max": 1, "default": 0},
+   {"name": "s5", "label": "S5", "min": 0, "max": 1, "default": 0},
+   {"name": "s6", "label": "S6", "min": 0, "max": 1, "default": 0},
+   {"name": "s7", "label": "S7", "min": 0, "max": 1, "default": 0},
+   {"name": "s8", "label": "S8", "min": 0, "max": 1, "default": 0},
+   {"name": "s9", "label": "S9", "min": 0, "max": 1, "default": 0},
+   {"name": "s10", "label": "S10", "min": 0, "max": 1, "default": 0},
+   {"name": "s11", "label": "S11", "min": 0, "max": 1, "default": 0},
+   {"name": "s12", "label": "S12", "min": 0, "max": 1, "default": 0},
+   {"name": "s13", "label": "S13", "min": 0, "max": 1, "default": 0}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

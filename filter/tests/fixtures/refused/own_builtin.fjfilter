@@ -1,0 +1,16 @@
+/*filter
+{"format": 1, "name": "Own builtin", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn textureSampleLevel(t: texture_2d<f32>, s: sampler, uv: vec2f, level: f32) -> vec4f {
+    var sum = vec4f(0.0);
+    for (var i = 0; i < 8; i++) {
+        sum += vec4f(uv, level, 1.0);
+    }
+    return sum;
+}
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

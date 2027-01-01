@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Size Probe", "author": "trial-agent", "settings": [], "passes": [{"fn": "size_probe"}]}
+*/
+
+// The size a filter is told, as a colour: one colour at every size the clip is drawn at.
+fn size_probe(uv: vec2f) -> vec4f {
+    return vec4f(frame.size.x / 4096.0, frame.size.y / 4096.0, 0.25, 1.0);
+}

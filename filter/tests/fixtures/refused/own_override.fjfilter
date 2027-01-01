@@ -1,0 +1,10 @@
+/*filter
+{"format": 1, "name": "Own override", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+override strength: f32 = 0.5;
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) * strength;
+}

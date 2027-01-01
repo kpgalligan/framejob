@@ -1,0 +1,10 @@
+/*filter
+{"format": 1, "name": "Texture size", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+@group(0) @binding(9) var other: texture_2d<f32>;
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv / vec2f(textureDimensions(other)));
+}

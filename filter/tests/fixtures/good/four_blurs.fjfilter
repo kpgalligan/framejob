@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Four Blurs", "author": "Frame Job",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "angle", "label": "Angle", "type": "angle", "default": 30}],
+ "passes": [{"blur": {"reach": 120, "by": "amount"}},
+            {"blur": {"reach": 60, "by": "amount", "angle": "angle"}},
+            {"blur": {"reach": 0.5}},
+            {"blur": {"reach": 12, "angle": "angle"}}]}
+*/

@@ -1,0 +1,14 @@
+/*filter
+{"format": 1, "name": "Too many steps", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    var sum = 0.0;
+    for (var i = 0; i < 33; i++) {
+        for (var j = 0; j < 32; j++) {
+            sum += sin(uv.x * f32(i) + uv.y * f32(j));
+        }
+    }
+    return picture(uv) * (0.5 + 0.5 * sin(sum));
+}

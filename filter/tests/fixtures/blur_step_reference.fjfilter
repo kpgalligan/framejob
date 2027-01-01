@@ -1,0 +1,37 @@
+/*filter
+{"format": 1, "name": "Blur Step Reference", "author": "Frame Job",
+ "settings": [{"name": "variance", "label": "Variance", "min": 0.5, "max": 121, "default": 30},
+              {"name": "reach", "label": "Reach", "min": 1, "max": 33, "default": 33}],
+ "passes": [{"fn": "across"}, {"fn": "down"}]}
+*/
+
+// What a blur step's two passes do to one pixel at their widest: the shape of Compositor.metal's
+// framejob_blur_pass_fragment, a read at the center and 17 pairs of reads, two neighbors to a read.
+fn spread(uv: vec2f, along: vec2f) -> vec4f {
+    let shrink = exp(-1.0 / settings.variance);
+    var ratio = exp(-0.5 / settings.variance);
+    var weight = 1.0;
+    var total = 1.0;
+    var sum = previous(uv);
+    for (var i = 1; i <= 33; i += 2) {
+        weight *= ratio;
+        ratio *= shrink;
+        let near = weight;
+        weight *= ratio;
+        ratio *= shrink;
+        let far = select(0.0, weight, f32(i) < settings.reach);
+        let pair = near + far;
+        let offset = along * (f32(i) + far / max(pair, 1e-20));
+        sum += (previous(uv - offset) + previous(uv + offset)) * pair;
+        total += 2.0 * pair;
+    }
+    return sum / total;
+}
+
+fn across(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(1.0 / frame.size.x, 0.0));
+}
+
+fn down(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(0.0, 1.0 / frame.size.y));
+}

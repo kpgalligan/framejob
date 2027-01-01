@@ -1,0 +1,26 @@
+/*filter
+{"format": 1, "name": "Ripple", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "x", "label": "X", "min": 0, "max": 1, "default": 0.5},
+              {"name": "y", "label": "Y", "min": 0, "max": 1, "default": 0.5},
+              {"name": "speed", "label": "Speed", "min": 0, "max": 12, "default": 4}],
+ "passes": [{"fn": "ripple"}]}
+*/
+
+// Converted from glsl/ripple.glsl. iMouse became the settings x and y, since a clip has no
+// mouse; iTime is the frame number at 30 frames a second; amount 0.5 is the sample's height.
+
+const RINGS = 40.0;
+const HEIGHT = 0.024;
+
+fn ripple(uv: vec2f) -> vec4f {
+    let shape = vec2f(frame.size.x / frame.size.y, 1.0);
+    let away = (uv - vec2f(settings.x, settings.y)) * shape;
+    let d = length(away);
+    let ring = sin(d * RINGS - frame.frame / 30.0 * settings.speed);
+    let fade = exp(-3.0 * d);
+    let push = away / max(d, 0.00001) / shape;
+    let source = picture(uv + push * ring * fade * HEIGHT * settings.amount);
+    let light = 0.3 * settings.amount * ring * fade;
+    return vec4f(source.rgb + light * source.a, source.a);
+}

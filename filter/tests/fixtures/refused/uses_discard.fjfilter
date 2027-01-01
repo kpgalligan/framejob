@@ -1,0 +1,11 @@
+/*filter
+{"format": 1, "name": "Uses discard", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    if uv.x > 0.5 {
+        discard;
+    }
+    return picture(uv);
+}

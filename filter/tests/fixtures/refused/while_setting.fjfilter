@@ -1,0 +1,14 @@
+/*filter
+{"format": 1, "name": "While a setting", "author": "trial-agent", "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    var color = picture(uv);
+    var turn = 0.0;
+    while turn < settings.amount {
+        color = color * 0.9;
+        turn += 0.1;
+    }
+    return color;
+}

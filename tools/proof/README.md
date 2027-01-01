@@ -1935,7 +1935,7 @@ fetch and build of SVT-AV1 and libvpx is about a minute, codec-export C0) —
 passes only with no `error:` and exactly the four baseline warnings by file
 basename and message (`TYPECHECK_BASELINE`, spec §11 W-8; a line number may
 move, a fifth warning or a missing one fails); `fmt` (`cargo fmt --check` in
-`core`, `graphic`, `mcp-proxy`, 120 s); `lint` (`make lint`, 600 s); `test`
+`core`, `graphic`, `filter`, `mcp-proxy`, 120 s); `lint` (`make lint`, 600 s); `test`
 (`make test`, 900 s); `app` (`make app`, 1500 s, whose Write Agent Catalog
 step is the parity check), then dist_check's D25 and D26 over the Release
 app: its entitlements are exactly `audio-input`, `camera` (since

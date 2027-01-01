@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Label too long", "author": "Frame Job", "settings": [{"name": "amount", "label": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

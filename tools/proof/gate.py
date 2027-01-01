@@ -16,7 +16,7 @@ warnings, by file and message; `tools/codecs` is among its and `app`'s inputs, a
 and its vendored texts, spec §11 PUB-10, is among `app`'s, its `*.md` not, and so are
 `agent` and `tools/agent`, the helper's package and its build script, spec §11 SA-8, which
 `typecheck` does not read since the TypeScript went, SA-11), `fmt` (`cargo fmt --check` in core, graphic,
-mcp-proxy), `lint` (`make lint`), `test` (`make test`; of the `*.md` files only those under
+filter, mcp-proxy), `lint` (`make lint`), `test` (`make test`; of the `*.md` files only those under
 `designs/spec/`, `designs/features/` and `docs/` and the root `README.md`, which its spelling
 scan reads, #556, are its inputs) and `app` (`make app`,
 then dist_check's D25 and D26 over the Release app: its entitlements and its
@@ -63,18 +63,18 @@ COMMANDS = {
     "names": [["python3", "tools/proof/name_residue.py"],
               ["python3", "tools/proof/docs_site_proof.py", "--guide"]],
     "typecheck": [["make", "typecheck"]],
-    "fmt": [["cargo", "fmt", "--check"]] * 3,
+    "fmt": [["cargo", "fmt", "--check"]] * 4,
     "lint": [["make", "lint"]],
     "test": [["make", "test"]],
     "app": [["make", "app"]],
 }
-FOLDERS = {"fmt": ("core", "graphic", "mcp-proxy")}
+FOLDERS = {"fmt": ("core", "graphic", "filter", "mcp-proxy")}
 # The step's own files: folders and files, then which `*.md` count (none, unless named).
 STEP_INPUTS = {
     "names": (("",), ("",)),
     "typecheck": (("app/Sources", "app/Bridging", "core/include", "tools/codecs"), ()),
-    "fmt": (("core", "graphic", "mcp-proxy"), ()),
-    "lint": (("core", "graphic", "mcp-proxy"), ()),
+    "fmt": (("core", "graphic", "filter", "mcp-proxy"), ()),
+    "lint": (("core", "graphic", "filter", "mcp-proxy"), ()),
     "test": (("",), ("designs/spec/", "designs/features/", "docs/", "README.md")),
     "app": (("app", "agent", "core", "graphic", "mcp-proxy", "tools/agent", "tools/codecs",
              "tools/licenses",
@@ -340,6 +340,7 @@ def selftest(mutant=None):
         ("M8", "tools/licenses/acknowledgements.py", {"names", "test", "app"}),
         ("M2", "core/src/lib.rs", {"names", "fmt", "lint", "test", "app"}),
         ("M2", "graphic/src/lib.rs", {"names", "fmt", "lint", "test", "app"}),
+        ("M2", "filter/src/lib.rs", {"names", "fmt", "lint", "test"}),
         ("M2", "mcp-proxy/Cargo.toml", {"names", "fmt", "lint", "test", "app"}),
         ("M3", "project.yml", {"names", "test", "app"}),
         ("M3", "VERSION", {"names", "test", "app"}),

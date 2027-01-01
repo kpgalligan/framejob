@@ -1,0 +1,10 @@
+/*filter
+{"format": 1, "name": "Type error", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+// The result is a colour with no alpha, which is not what the function says it gives.
+fn main(uv: vec2f) -> vec4f {
+    let color = picture(uv).rgb;
+    return color;
+}

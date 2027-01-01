@@ -1,0 +1,17 @@
+/*filter
+{"format": 1, "name": "Chromatic Aberration", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "fringe"}]}
+*/
+
+const REACH = 0.02;
+
+// Red drawn a little larger than green and blue a little smaller, more so away from the centre.
+fn fringe(uv: vec2f) -> vec4f {
+    let place = uv - 0.5;
+    let shift = place * dot(place, place) * settings.amount * REACH * 4.0;
+    let source = picture(uv);
+    let red = picture(uv - shift).r;
+    let blue = picture(uv + shift).b;
+    return vec4f(red, source.g, blue, source.a);
+}

@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Unclosed comment", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}
+/* The inner /* one */ ends and this one does not.

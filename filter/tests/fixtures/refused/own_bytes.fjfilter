@@ -1,0 +1,14 @@
+/*filter
+{"format": 1, "name": "Own bytes", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn mix_all(uv: vec2f) -> vec2f {
+    var all: array<vec4f, 256>;
+    all[i32(uv.x)] = uv.xyxy;
+    return all[1].xy;
+}
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(mix_all(uv));
+}

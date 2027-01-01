@@ -1,0 +1,11 @@
+/*filter
+{"format": 1, "name": "Uses atomics", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+var<private> count: atomic<i32>;
+
+fn main(uv: vec2f) -> vec4f {
+    atomicAdd(&count, 1);
+    return picture(uv);
+}

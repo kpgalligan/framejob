@@ -1,0 +1,15 @@
+/*filter
+{"format": 1, "name": "Scanlines", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "spacing", "label": "Spacing", "min": 2, "max": 24, "default": 6},
+              {"name": "roll", "label": "Roll", "min": 0, "max": 4, "default": 0.5}],
+ "passes": [{"fn": "scanlines"}]}
+*/
+
+// Dark lines across the picture, moving down it by `roll` pixels a frame.
+fn scanlines(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let y = uv.y * frame.size.y - frame.frame * settings.roll;
+    let wave = 0.5 + 0.5 * cos(fract(y / settings.spacing) * 6.2831853);
+    return vec4f(source.rgb * (1.0 - settings.amount * wave), source.a);
+}

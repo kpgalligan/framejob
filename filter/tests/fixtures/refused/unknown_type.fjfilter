@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Unknown type", "author": "Frame Job", "settings": [{"name": "x", "label": "X", "type": "slider", "default": 1}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

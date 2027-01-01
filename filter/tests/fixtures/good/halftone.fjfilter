@@ -1,0 +1,26 @@
+/*filter
+{"format": 1, "name": "Halftone", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 1},
+              {"name": "cell", "label": "Cell", "min": 3, "max": 40, "default": 9}],
+ "passes": [{"fn": "halftone"}]}
+*/
+
+// Converted from glsl/halftone.glsl. Its smoothstep runs from the larger edge to the smaller,
+// which WGSL leaves undefined, so it is written the right way round and turned over; its y counts
+// up from the bottom.
+
+fn dots(place: vec2f, angle: f32, ink: f32) -> f32 {
+    let c = cos(angle);
+    let s = sin(angle);
+    let turned = vec2f(c * place.x + s * place.y, c * place.y - s * place.x) / settings.cell;
+    let r = sqrt(clamp(ink, 0.0, 1.0)) * 0.72;
+    return 1.0 - smoothstep(r - 0.08, r + 0.08, length(fract(turned) - 0.5));
+}
+
+fn halftone(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let place = vec2f(uv.x, 1.0 - uv.y) * frame.size;
+    let paper = 1.0 - source.rgb / max(source.a, 0.0001);
+    let ink = vec3f(dots(place, 0.26, paper.r), dots(place, 1.31, paper.g), dots(place, 0.0, paper.b));
+    return vec4f(mix(source.rgb, (1.0 - ink) * source.a, settings.amount), source.a);
+}

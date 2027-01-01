@@ -1,0 +1,194 @@
+{
+ "amount_from_one": {
+  "stage": "manifest",
+  "refusal": "setting \"amount\" is a number from 0, since a filter is skipped at 0"
+ },
+ "bad_json": {
+  "stage": "manifest",
+  "refusal": "the filter block is not JSON: EOF while parsing a list at line 4 column 0"
+ },
+ "barrier": {
+  "stage": "contract",
+  "refusal": "line 7: a filter does not use this statement"
+ },
+ "blur_along_a_number": {
+  "stage": "manifest",
+  "refusal": "pass 2 blurs along \"tilt\", which is not one of its angle settings"
+ },
+ "blur_by_nothing_listed": {
+  "stage": "manifest",
+  "refusal": "pass 2 blurs by \"glow\", which is not one of its number settings"
+ },
+ "blur_by_zero_at_most": {
+  "stage": "manifest",
+  "refusal": "pass 2 blurs by \"level\", whose maximum is not above 0"
+ },
+ "blur_of_nothing": {
+  "stage": "manifest",
+  "refusal": "pass 2 blurs by 0 units; a reach is above 0"
+ },
+ "blur_too_far": {
+  "stage": "manifest",
+  "refusal": "pass 2 blurs by 1,000,000 units; at most 120"
+ },
+ "choice_default": {
+  "stage": "manifest",
+  "refusal": "setting \"mode\": default \"Hard\" is not one of its options"
+ },
+ "color_default": {
+  "stage": "manifest",
+  "refusal": "setting \"tint\": default \"red\" is not a color written #rrggbb or #rrggbbaa"
+ },
+ "counter_pointer": {
+  "stage": "limits",
+  "refusal": "line 13: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ },
+ "default_out_of_range": {
+  "stage": "manifest",
+  "refusal": "setting \"amount\": default 1.5 is outside 0 to 1"
+ },
+ "doubled_sixty_deep": {
+  "stage": "limits",
+  "refusal": "pass 1 does more than 1,000,000,000,000 steps of work for one pixel; at most {MAX_WORK}"
+ },
+ "five_passes": {
+  "stage": "manifest",
+  "refusal": "a filter has 1 to 4 passes, not 5"
+ },
+ "format_two": {
+  "stage": "manifest",
+  "refusal": "this file is filter format 2; this version of Frame Job reads format 1"
+ },
+ "heavy_pass": {
+  "stage": "limits",
+  "refusal": "pass 1 does up to 4,208,046 steps of work for one pixel; at most {MAX_WORK}"
+ },
+ "label_too_long": {
+  "stage": "manifest",
+  "refusal": "the filter block is not JSON: \"label\" is longer than 64 characters"
+ },
+ "last_pass_half": {
+  "stage": "manifest",
+  "refusal": "the last pass draws at full size, not 0.5"
+ },
+ "line_separator": {
+  "stage": "manifest",
+  "refusal": "line 6: a filter does not use the character U+2028"
+ },
+ "lone_return": {
+  "stage": "manifest",
+  "refusal": "line 6: a filter does not use a carriage return without a line feed after it"
+ },
+ "loop_forever": {
+  "stage": "limits",
+  "refusal": "line 10: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ },
+ "missing_pass_fn": {
+  "stage": "contract",
+  "refusal": "pass 2 names \"finish\", which is not declared as fn finish(uv: vec2f) -> vec4f"
+ },
+ "no_block": {
+  "stage": "manifest",
+  "refusal": "the file must start with a /*filter … */ block holding its name, settings and passes"
+ },
+ "own_binding": {
+  "stage": "contract",
+  "refusal": "a filter declares no binding of its own: secret"
+ },
+ "own_builtin": {
+  "stage": "contract",
+  "refusal": "line 6: a filter declares nothing named textureSampleLevel"
+ },
+ "own_bytes": {
+  "stage": "limits",
+  "refusal": "fn mix_all keeps 4,112 bytes of its own; at most 4,096"
+ },
+ "own_bytes_through_calls": {
+  "stage": "limits",
+  "refusal": "pass 1 keeps up to 6,000 bytes of its own through its calls; at most 4,096"
+ },
+ "own_entry_point": {
+  "stage": "contract",
+  "refusal": "a filter declares no entry point of its own: sneaky"
+ },
+ "own_override": {
+  "stage": "contract",
+  "refusal": "a filter declares no override: strength; list it as a setting"
+ },
+ "own_texture_read": {
+  "stage": "contract",
+  "refusal": "a filter names nothing that starts with fj_: fj_picture"
+ },
+ "pass_of_the_postlude": {
+  "stage": "contract",
+  "refusal": "pass 1 names \"picture\", which is not declared as fn picture(uv: vec2f) -> vec4f"
+ },
+ "recursion": {
+  "stage": "parse",
+  "refusal": "line 6, column 4: "
+ },
+ "setting_twice": {
+  "stage": "manifest",
+  "refusal": "setting \"amount\" is listed twice"
+ },
+ "storage_memory": {
+  "stage": "contract",
+  "refusal": "a filter does not use storage memory: store"
+ },
+ "syntax_error": {
+  "stage": "parse",
+  "refusal": "line 8, column 5: "
+ },
+ "texture_size": {
+  "stage": "contract",
+  "refusal": "line 9: a filter does not use this expression"
+ },
+ "thirteen_settings": {
+  "stage": "manifest",
+  "refusal": "a filter has at most 12 settings, not 13"
+ },
+ "too_many_reads": {
+  "stage": "limits",
+  "refusal": "pass 1 reads the picture up to 65 times for one pixel; at most 64"
+ },
+ "too_many_steps": {
+  "stage": "limits",
+  "refusal": "pass 1 runs up to 1,056 loop steps for one pixel; at most 1,024"
+ },
+ "type_error": {
+  "stage": "parse",
+  "refusal": "line 8, column 17: "
+ },
+ "unclosed_comment": {
+  "stage": "parse",
+  "refusal": "line 9: this comment is never closed"
+ },
+ "unknown_type": {
+  "stage": "manifest",
+  "refusal": "setting \"x\": type \"slider\" is not one of number, angle, switch, choice, color"
+ },
+ "uses_atomics": {
+  "stage": "contract",
+  "refusal": "a filter does not use atomics"
+ },
+ "uses_discard": {
+  "stage": "contract",
+  "refusal": "a filter does not use discard"
+ },
+ "uses_dpdx": {
+  "stage": "contract",
+  "refusal": "a filter does not use dpdx"
+ },
+ "uses_fwidth_coarse": {
+  "stage": "contract",
+  "refusal": "a filter does not use fwidthCoarse"
+ },
+ "while_setting": {
+  "stage": "limits",
+  "refusal": "line 9: this loop has no fixed count; a loop counts from one constant to another by a constant step"
+ },
+ "workgroup_memory": {
+  "stage": "contract",
+  "refusal": "a filter does not use workgroup memory: cells"
+ }
+}

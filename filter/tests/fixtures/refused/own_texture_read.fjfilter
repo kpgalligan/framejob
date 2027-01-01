@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Own texture read", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+// Reads the picture itself, past the one function the contract gives it.
+fn main(uv: vec2f) -> vec4f {
+    return textureSampleLevel(fj_picture, fj_sampler, uv, 0.0);
+}

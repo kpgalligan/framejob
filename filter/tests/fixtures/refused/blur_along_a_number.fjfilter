@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Blur along a number", "author": "Frame Job", "settings": [{"name": "tilt", "label": "Tilt", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "main"}, {"blur": {"reach": 8, "angle": "tilt"}}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

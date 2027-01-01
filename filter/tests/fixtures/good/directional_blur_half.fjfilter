@@ -1,0 +1,31 @@
+/*filter
+{"format": 1, "name": "Directional Blur, half size", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "angle", "label": "Angle", "min": 0, "max": 360, "default": 0}],
+ "passes": [{"fn": "shrink", "scale": 0.5}, {"fn": "smear", "scale": 0.5}, {"fn": "enlarge"}]}
+*/
+
+const PAIRS = 8;
+const REACH = 64.0;
+
+// Between four pixels, so one read is their mean.
+fn shrink(uv: vec2f) -> vec4f {
+    return picture(uv);
+}
+
+// 33 equal samples of the small picture as the center and eight pairs a side.
+fn smear(uv: vec2f) -> vec4f {
+    let turn = radians(settings.angle);
+    let line = vec2f(cos(turn), -sin(turn)) * settings.amount * REACH / frame.size;
+    var sum = previous(uv);
+    for (var k = 1; k <= PAIRS; k++) {
+        let place = line * (2.0 * f32(k) - 0.5) / 16.0;
+        sum += (previous(uv + place) + previous(uv - place)) * 2.0;
+    }
+    return sum / 33.0;
+}
+
+// The small picture enlarged; a slight blur keeps some of the sharp one, so 0 changes nothing.
+fn enlarge(uv: vec2f) -> vec4f {
+    return mix(picture(uv), previous(uv), clamp(8.0 * settings.amount, 0.0, 1.0));
+}

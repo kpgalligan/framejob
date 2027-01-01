@@ -1,0 +1,21 @@
+/*filter
+{"format": 1, "name": "Soft Glow", "author": "Frame Job", "description": "Bright parts bleed light.",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "level", "label": "From", "min": 0, "max": 1, "default": 0.6}],
+ "passes": [{"fn": "bright", "scale": 0.5},
+            {"blur": {"reach": 24, "by": "amount"}},
+            {"fn": "combine"}]}
+*/
+
+// What is brighter than the level.
+fn bright(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    return vec4f(max(source.rgb - settings.level * source.a, vec3f(0.0)), source.a);
+}
+
+// The spread light added back over the picture.
+fn combine(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let light = previous(uv).rgb * settings.amount * 2.0;
+    return vec4f(source.rgb + light * source.a, source.a);
+}

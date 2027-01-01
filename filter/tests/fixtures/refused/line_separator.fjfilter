@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Line separator", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+// One line to a person fn and two to naga.
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

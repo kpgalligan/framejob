@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Blur by zero at most", "author": "Frame Job", "settings": [{"name": "level", "label": "Level", "min": -1, "max": 0, "default": 0}],
+ "passes": [{"fn": "main"}, {"blur": {"reach": 8, "by": "level"}}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

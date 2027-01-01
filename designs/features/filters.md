@@ -204,8 +204,8 @@ keeps them, `spotlight-and-obscure.md` L1.)
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
-  WF-15; only its phases FE1, hide first, and FE2, the smooth Blur, are approved for building, and
-  both are built; no written filter is.)
+  WF-15; only its phases FE1, hide first, FE2, the smooth Blur, and FE3a, the checker, are approved for
+  building, and the first two are built; no written filter is.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant

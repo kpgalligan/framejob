@@ -243,8 +243,8 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 ## The engine (from 2026-12-31)
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
-design"), before any of its code. **Of its phases only FE1 and FE2 are approved for building (the
-owner, 2026-12-31), and both are built: WF-6, WF-7, and WF-5's (b) and (e) as they bear on them. The owner
+design"), before any of its code. **Of its phases only FE1, FE2 and FE3a are approved for building (the
+owner, 2026-12-31 and 2027-01-01), and FE1 and FE2 are built: WF-6, WF-7, and WF-5's (b) and (e) as they bear on them. The owner
 approved FE2's before-and-after pictures, the 50 % and 100 % ones on 2026-12-31 and those at 9 to 34 %
 on 2027-01-01.** Until a phase lands, what Frame Job does today stands.
 
@@ -428,6 +428,32 @@ A figure marked "worked out" comes from reading the shader and was never run.
   **Risk accepted:** a split starts the right half's count again with a new seed, so a rolling line
   can jump at a cut. Grain for the whole screen waits for WF-15.
 
+  **Amended for FE3a, 2027-01-01, before its code.** Each is the building agent's:
+  - (d) **The block.** `/*filter` … `*/` opens the file and ends at the file's first `*/`; it is one JSON
+    object, and an unknown key anywhere is refused. At the top: `format` (the integer 1), `name` (1 to 64
+    characters), `author` (at most 64), `description` (optional, at most 256), `settings`, `passes`. Every
+    setting has a `name` (a letter, then letters, digits and `_`; at most 32; no two alike), a `label` (1 to
+    64), an optional `help` (at most 256) and a `type`: `number` when none is given (`min`, `max`,
+    `default`), `angle` in degrees (`default`; `min` and `max` are 0 and 360 when not given), `switch`
+    (`default` true or false), `choice` (2 to 16 `options`, no two alike, `default` one of them), `color`
+    (`default` `#rrggbb` or `#rrggbbaa`).
+  - (e) **A pass** is `{"fn": name, "scale": 1|0.5|0.25}` or `{"blur": {"reach", "by", "angle"}}`. `reach` is
+    above 0 and at most 120. `by` names a number setting whose maximum is above 0, and `angle` an angle setting;
+    both are optional. The last pass is a function at scale 1 or a blur step.
+  - (f) **A setting called `amount` is a number whose `min` is 0**, since a filter is skipped at 0.
+  - (g) **What WGSL sees.** Every `frame` field is an `f32` or a `vec2f`: `size`, `origin`, `unit`, `frame`, `time`,
+    `seed`, `white`. `pixel(uv)` is `uv * frame.size + frame.origin`. `settings` has a `vec4f` for a color and an
+    `f32` for every other type: a switch is 0 or 1, a choice its place in the list, from 0.
+  - (h) **A line ends at U+000A.** U+000B, U+000C, U+0085, U+2028, U+2029 and a U+000D with no U+000A after it are
+    refused anywhere in the file, the block and the comments included.
+  - (i) **A file declares nothing named in `KEPT`:** `bool`, `f32`, `i32`, `u32`, `vec2`, `vec3`, `vec4`, `vec2f`,
+    `vec3f`, `vec4f`, `vec2i`, `vec2u`, `texture_2d`, `sampler`, `textureDimensions`, `textureLoad`,
+    `textureSampleLevel`. naga looks a name up among the file's own declarations before the predeclared ones, for a
+    call and for a type (`front/wgsl/lower/mod.rs:4093, 2825`), so a file with a `textureSampleLevel` of its own
+    would be what `picture` calls. In return FE3b's postlude names no predeclared type or builtin function outside
+    `KEPT`: its arithmetic is operators, `if` and those constructors. `clamp`, `min`, `max`, `mix`, `step` and the
+    other numeric builtins are left to authors, who may have functions of those names.
+
 - **WF-9 — No WGSL reaches the graphics card except through one check, and only the check's output
   is compiled.** The design's defaults (§6 there), after WF-1's limits and the holes it reported.
   - (a) WF-1's limits stay (65,536 bytes, 64 reads and 1,024 loop steps for a pixel of a pass),
@@ -440,13 +466,82 @@ A figure marked "worked out" comes from reading the shader and was never run.
   - (c) The work limit's number is set by the phase that builds the check, by rule: at least four
     times the heaviest of the trial's twenty files, and at most 100 ms for one filter at 4K on an
     M1, taken as four times slower than the trial's Mac, which is a guess. If no number does both,
-    that goes to the owner.
+    that goes to the owner. **It did: the owner, 2027-01-01,** keeps the time, 25 ms on the trial's Mac for a filter at
+    the limit, and accepts about 3.8 times the heaviest in place of four.
   - (d) Limits are raised later, never lowered, so a filter that works keeps working.
   - (e) A limit for the whole frame: past four filters' worth at the limit the preview skips those
     nearest the back and says so. An export and `render_frame` skip nothing, and hand their passes
     to the card in pieces.
   - (f) naga's hidden loop counter stays on (WF-4): turning it off later would change pictures.
   - (g) The translated Metal is never saved in a project and never read from one.
+
+  **Amended for FE3a, 2027-01-01, before its code.** Each is the building agent's:
+  - (h) **The design's "naga stops parsing at 200 levels, so nesting cannot crash the parser" is wrong.** naga
+    31.0.1 builds unary, binary, `.` and `[]`, and `else if` chains in loops its counter never sees
+    (`front/wgsl/parse/mod.rs:86-104, 562-629, 1298-1337`), lowers them by recursion inside the same `parse_str`,
+    and its own doc asks the caller to supply the stack (`front/wgsl/mod.rs:74-85`). A stack overflow ends the
+    app. So the crate reads the text itself first and holds it to 256 operators in a statement, brackets 64 deep,
+    blocks 32 deep and 128 `else` branches, and the whole check runs on its own 16 MiB thread, where a panic comes
+    back as a refusal.
+  - (i) **No comment reaches naga.** naga ends a `//` comment at seven characters and nests `/* */`
+    (`front/wgsl/parse/lexer.rs:326-391, 454-459`). A reading of comments in any other way let a function of 60,000
+    operators past the bounds, and the 16 MiB thread aborted. So the crate blanks the block and every comment itself,
+    byte for byte, so a place in the text is the file's own place, and hands naga only that text.
+  - (j) **The work limit covers the filter by area**, a pass at half size counting a quarter, so there are two
+    sentences: a pass alone over the limit, and the passes together.
+  - (k) **A value counts once for every 16 bytes wherever it is made or copied:** by an expression, in a store, and
+    through a call (its arguments, its result and the variables of the function called). naga never emits a
+    constant, a zero value or a function's argument (`proc/mod.rs:385-395`), so a 2,000-byte store counted as 1 was a
+    hole. An index into one was another: naga's Metal makes an empty value (`T()`) again wherever it is read, in a `let`
+    too, and a composed constant where its one use is, in a loop the constant stands outside of. So an index, an
+    operator or a builtin that reads such a constant of more than 16 bytes counts it too. It is never counted for one
+    the Metal has a name for, which is read in place: one a `let` holds, one used twice, the file's own `const`, an
+    argument, a call's result. A read counts 32 (`READ_WORK`), and `pow`, `exp`, `log`, the trigonometry and `sqrt` count 4 times over
+    (`MATH_WORK`).
+  - (l) **The blur step's 35 reads a pass are the built Blur filter's own ceiling at either size**
+    (`Compositor+Blur.swift`, `maxReach = 33`). The step is charged at full area, so a slight step drawn at full size,
+    as WF-7 draws the Blur filter, is inside its price.
+  - (m) **The Metal text is at most 1,048,576 bytes.** naga passes every `var<private>` through every call
+    (`back/msl/writer.rs:718-733`), and a file of 64,666 bytes inside every other limit wrote 41 MB. The writer is
+    stopped at the limit, so a longer text is never held.
+  - (n) **What a file's own 4,096 bytes are:** a function's variables, arguments and result and every array or struct
+    it makes, an empty one at each use of it as (k) says, along the dearest chain of calls, and the file's
+    `var<private>` globals.
+  - (o) **`MAX_WORK`, `READ_WORK` and `MATH_WORK` are provisional until FE3a's timing run.** `MAX_WORK` is for now
+    four times the heaviest of the trial's twenty files, rounded up to the next 1,000, until the timing
+    sets it by the owner's answer in (c). (d)'s raise-only starts when the number is settled.
+  - (p) The trial's sentence for too many settings becomes `a filter has at most 12 settings, not 13`. The trial's
+    others stand.
+
+  Added after the crate's first review, 2027-01-01, each the building agent's. naga does work of its own inside
+  `parse_str`, before any limit above can see the file, and files of a few hundred bytes took more than 1 GB there.
+  Running out of memory ends the app, as a stack overflow does. Four rules hold it, each read off the text before
+  naga, each strict first and free to be relaxed later.
+  **The owner, 2027-01-01:** "I don't want to be overly cautious here. If the user is building a custom filter, they'll
+  have to assume some risk." So ordinary WGSL is accepted where a rule can allow it, and a hole is closed where that is small:
+  - (q) **An array's type is written with its length**, a plain whole number or the name of a constant that is one
+    (`const TAPS = 9;`), and no sum. A name declared twice counts as the largest. `array(…)` with no type is allowed:
+    what is written in it counts under (s), which holds the nests of them that once took 1 GB.
+  - (r) **A type holds at most 1,024 numbers** (`MAX_TYPE_VALUES`), through its arrays, structs and aliases: as many
+    `f32`s as (a)'s 4,096 bytes. naga writes an empty value out number by number before it looks at the operator
+    beside it, and walks a whole struct at each `S()`.
+  - (s) **The filter's constants come to at most 150,000 values** (`MAX_VALUES`), each counted wherever it is used, and so
+    is an empty value. naga copies a constant at every use inside a function. A constant counts what its initializer
+    writes and what the constants in it count; one with no array and no type of the file's in it counts 16. So a table
+    of 1,000 numbers can be written about 149 times, and a `let` holding it as often as one likes. A word
+    after a `.` is a member and never a constant. Names are not told apart by scope, so a constant made from a table of
+    its own name (`const s = s[0];`), and two made from constants of each other's names, are refused in a sentence of
+    their own, which asks for another name.
+  - (t) **The file has at most 2,048 operators** (`MAX_FILE_OPERATORS`), beside (h)'s 256 in a statement. naga works a
+    product of constant matrices out as it reads it, and its time grows with their square.
+  - (u) With the four, the worst files tried take 62 MB, and 1.3 to 1.4 s (2.1 s once, on a busy Mac):
+    matrix products, table reads and then calls with 40 arguments each, in one function. A time limit for the check goes
+    well above that. The 27 accepted files write no array and no type of their own, count at most 144 values and hold at
+    most 122 operators. The rules answer the shapes that were tried and prove
+    nothing about naga; the check in a process of its own, which would cap it from outside, is not built: **the
+    owner, 2027-01-01,** dropped it for now, to be looked at again when filters can be imported from others (FE6).
+  - (v) **A pass names a function the file itself declares**, never `picture` or `previous`, which would bind a later
+    format to keep them.
 
 - **WF-10 — A filter that cannot be drawn: the preview shows the clip without it and says why, and
   an export stops and says why.**
@@ -480,6 +575,13 @@ A figure marked "worked out" comes from reading the shader and was never run.
   - (c) Metal is compiled in the app, off the main thread, when a file is first seen, and the
     pipelines are kept by the SHA-256 of the text. An export pins the texts it was asked for with
     (G-13).
+
+  **Amended for FE3a, 2027-01-01, before its code.** Each is the building agent's:
+  - (d) The crate reads no file, environment, network or clock, as G-2 has it. `std::thread` is the one thing more,
+    in `check.rs` alone, for WF-9 (h)'s thread. No panic hook is installed.
+  - (e) naga is given one text, the blanked one (WF-9 (i)), in one place. An upgrade of naga re-reads the facts of
+    its lexer and parser that WF-8 (i) and WF-9 (h), (i), (k) and (m) cite.
+  - (f) The crate is built and tested first, with nothing linking it; (a)'s exports follow in FE3a's second part.
 
 - **WF-12 — Written filters join `video.filters` as one stack with today's seven, four on a clip in
   all.**

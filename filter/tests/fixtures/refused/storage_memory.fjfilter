@@ -1,0 +1,10 @@
+/*filter
+{"format": 1, "name": "Storage memory", "author": "Frame Job", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+@group(0) @binding(9) var<storage> store: array<f32, 4>;
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv) * store[1];
+}

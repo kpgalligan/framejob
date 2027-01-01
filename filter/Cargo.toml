@@ -1,0 +1,18 @@
+[package]
+name = "filter"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "filter"
+
+[dependencies]
+# WGSL in, Metal out (spec §11 WF-11): pinned exactly, because an upgrade can move pictures and
+# because `clean.rs` and `scan.rs` stand on facts of this version's lexer and parser.
+naga = { version = "=31.0.1", default-features = false, features = ["msl-out", "wgsl-in"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+incremental = true

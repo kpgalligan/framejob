@@ -1,0 +1,30 @@
+/*filter
+{"format": 1, "name": "Every Type", "author": "Frame Job",
+ "settings": [{"name": "amount", "label": "Amount", "type": "number", "min": 0, "max": 1, "default": 0.5},
+              {"name": "tilt", "label": "Tilt", "help": "The way the lines lean.", "type": "angle", "default": 45},
+              {"name": "invert", "label": "Invert", "type": "switch", "default": false},
+              {"name": "mode", "label": "Mode", "type": "choice", "options": ["Soft", "Hard", "Off"], "default": "Hard"},
+              {"name": "tint", "label": "Tint", "type": "color", "default": "#ff8040"},
+              {"name": "width", "label": "Width", "min": 1, "max": 40, "default": 8}],
+ "passes": [{"blur": {"reach": 12, "by": "width", "angle": "tilt"}}, {"fn": "lines"}]}
+*/
+
+// Leaning lines in one color, soft or hard, in units that look alike on any clip.
+fn lines(uv: vec2f) -> vec4f {
+    let source = previous(uv);
+    let turn = radians(settings.tilt);
+    let along = dot(pixel(uv), vec2f(cos(turn), sin(turn))) / (settings.width * frame.unit);
+    let roll = along + frame.time + frame.seed / 16777216.0;
+    var wave = 0.5 + 0.5 * sin(roll * 6.2831853);
+    if settings.mode == 1.0 {
+        wave = step(0.5, wave);
+    } else if settings.mode == 2.0 {
+        wave = 0.0;
+    }
+    if settings.invert > 0.5 {
+        wave = 1.0 - wave;
+    }
+    let ink = settings.tint.rgb * settings.tint.a * frame.white;
+    let strength = wave * settings.amount;
+    return vec4f(mix(source.rgb, ink * source.a, strength), source.a);
+}

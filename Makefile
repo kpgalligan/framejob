@@ -91,9 +91,12 @@ codecs:
 # the release helper the app bundles over scripted conversations on the stand-in API and fails any
 # difference from its recordings in tools/proof/agent_helper_recorded/: every event and every
 # request, key order included. Loopback only, dummy keys, nothing paid.
+# `filter/` (road map "filters-engine" FE3a, spec §11 WF-9, WF-11) is the written filters' checker
+# over fixture files, accepted and refused: text in, text out, and nothing is ever drawn.
 test: rust codecs
 	cd core && cargo test --release
 	cd graphic && cargo test --release
+	cd filter && cargo test --release
 	cd mcp-proxy && cargo test --release
 	python3 tools/proof/assistant_lane_proof.py
 	python3 tools/proof/assistant_prompt_proof.py --probe
@@ -140,11 +143,13 @@ agent-test:
 lint:
 	cd core && cargo clippy --all-targets -- -D warnings
 	cd graphic && cargo clippy --all-targets -- -D warnings
+	cd filter && cargo clippy --all-targets -- -D warnings
 	cd mcp-proxy && cargo clippy --all-targets -- -D warnings
 
 fmt:
 	cd core && cargo fmt
 	cd graphic && cargo fmt
+	cd filter && cargo fmt
 	cd mcp-proxy && cargo fmt
 
 # The base version is the VERSION file (spec §11 PUB-2, Rasterize's scheme),
@@ -256,4 +261,5 @@ clean:
 	rm -rf $(BUILD_DIR) $(APP).xcodeproj app/Info.plist
 	cd core && cargo clean
 	cd graphic && cargo clean
+	cd filter && cargo clean
 	cd mcp-proxy && cargo clean

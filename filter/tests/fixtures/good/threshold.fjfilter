@@ -1,0 +1,18 @@
+/*filter
+{"format": 1, "name": "Threshold", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "level", "label": "Level", "min": 0, "max": 1, "default": 0.5},
+              {"name": "softness", "label": "Softness", "min": 0.001, "max": 0.5, "default": 0.02}],
+ "passes": [{"fn": "threshold"}]}
+*/
+
+// Black below a brightness and white above it, with a short ramp between.
+fn threshold(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let color = source.rgb / max(source.a, 0.0001);
+    let luma = dot(color, vec3f(0.2126, 0.7152, 0.0722));
+    let low = settings.level - settings.softness;
+    let high = settings.level + settings.softness;
+    let cut = smoothstep(low, high, luma);
+    return vec4f(mix(color, vec3f(cut), settings.amount) * source.a, source.a);
+}

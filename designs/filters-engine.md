@@ -2,8 +2,8 @@
 
 **Status, 2026-12-31: the owner has answered the design's six questions ("A for all") and approved
 building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
-pictures, and had slight Blurs drawn at full size instead of half.
-Every later phase waits for the owner's word.**
+pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
+FE3a, which is not built yet. Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -320,7 +320,8 @@ filter itself never needs less than half size.
 - One filter at the limit takes at most 100 ms at 4K on the slowest Mac Frame Job runs on, an M1 (macOS 26, Apple
   silicon: `project.yml:4-5,65`). The test Mac is an M6. Until someone runs it on an M1, the limit assumes an M1
   is four times slower, so 25 ms here. That factor is a guess.
-- If no number does both, that goes to the owner. Limits may later be raised, never lowered, so a filter that
+- No number did both (6.5 ms for the heaviest), so it went to the owner, who kept the 25 ms and accepts about 3.8
+  times the heaviest (2027-01-01). Limits may later be raised, never lowered, so a filter that
   works keeps working. So it starts low.
 
 **A limit for the whole frame.** Many filtered clips can meet in one frame. The work of each is known before
@@ -487,7 +488,8 @@ rules for links and for names already taken (G-47, G-49). The sheet shows the fi
 
 ## 10. Phases
 
-**Only FE1 and FE2 are approved for building (the owner, 2026-12-31). Both are built (§10.1, §10.2); the
+**Only FE1, FE2 and FE3a are approved for building (the owner, 2026-12-31 and 2027-01-01). FE1 and FE2 are built
+(§10.1, §10.2), FE3a is not yet; the
 owner approved FE2's before-and-after pictures on 2026-12-31 and 2027-01-01.** Each lands alone, with `make gate`, its own proof, its pages and
 its record here. The first two need no new format and fix things the owner has already asked about.
 

@@ -1,0 +1,15 @@
+/*filter
+{"format": 1, "name": "Recursion", "author": "trial-agent", "settings": [],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn again(uv: vec2f, left: i32) -> vec4f {
+    if left == 0 {
+        return picture(uv);
+    }
+    return again(uv, left - 1);
+}
+
+fn main(uv: vec2f) -> vec4f {
+    return again(uv, 4);
+}

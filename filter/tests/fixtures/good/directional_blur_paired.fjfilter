@@ -1,0 +1,22 @@
+/*filter
+{"format": 1, "name": "Directional Blur, paired reads", "author": "trial-agent",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "angle", "label": "Angle", "min": 0, "max": 360, "default": 0}],
+ "passes": [{"fn": "smear"}]}
+*/
+
+const PAIRS = 8;
+const REACH = 64.0;
+
+// The directional blur's 33 equal samples as the center and eight pairs a side, a pair one read
+// halfway between its two.
+fn smear(uv: vec2f) -> vec4f {
+    let turn = radians(settings.angle);
+    let line = vec2f(cos(turn), -sin(turn)) * settings.amount * REACH / frame.size;
+    var sum = picture(uv);
+    for (var k = 1; k <= PAIRS; k++) {
+        let place = line * (2.0 * f32(k) - 0.5) / 16.0;
+        sum += (picture(uv + place) + picture(uv - place)) * 2.0;
+    }
+    return sum / 33.0;
+}

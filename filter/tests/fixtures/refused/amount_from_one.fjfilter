@@ -1,0 +1,8 @@
+/*filter
+{"format": 1, "name": "Amount from one", "author": "Frame Job", "settings": [{"name": "amount", "label": "Amount", "min": 1, "max": 2, "default": 1}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}

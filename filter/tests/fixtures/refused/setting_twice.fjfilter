@@ -1,0 +1,9 @@
+/*filter
+{"format": 1, "name": "Setting twice", "author": "Frame Job", "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+   {"name": "amount", "label": "Amount", "min": 0, "max": 2, "default": 0.5}],
+ "passes": [{"fn": "main"}]}
+*/
+
+fn main(uv: vec2f) -> vec4f {
+    return picture(uv);
+}
