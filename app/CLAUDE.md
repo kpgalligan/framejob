@@ -166,7 +166,7 @@ detail there.
   identity — and the FIRST refusal is answered only when nothing applied.
 - `ProjectSnapshot.swift` · `VideoProps.swift` · `ClipSnapshot.swift` ·
   `TrackSnapshot.swift` · `TextProps.swift` · `MotionProps.swift` ·
-  `WordProps.swift` · `MediaSnapshot.swift` · `ActionSnapshot.swift` · `ShapeProps.swift` · `CompositionPlan.swift` · `GradeProps.swift` · `CurveProps.swift` · `AudioProps.swift` · `CursorProps.swift` · `CutoutProps.swift` · `CanvasSnapshot.swift` — the `Codable`, READ-ONLY mirror
+  `WordProps.swift` · `MediaSnapshot.swift` · `ActionSnapshot.swift` · `ShapeProps.swift` · `CompositionPlan.swift` · `GradeProps.swift` · `CurveProps.swift` · `AudioProps.swift` · `CursorProps.swift` · `CutoutProps.swift` · `CanvasSnapshot.swift` · `FilterProps.swift` — the `Codable`, READ-ONLY mirror
   of spec §5.2 every view draws from. READ-ONLY means never written back as
   is: the stored properties are `var`, so a writer edits a COPY
   (`var s = current(); s.blur = v`) rather than rebuilding one through the
@@ -216,7 +216,8 @@ detail there.
   `TransitionSnapshot`) and `TrackSnapshot.swift` (`TrackSnapshot`) are pure moves out of
   `ProjectSnapshot.swift` (road map creator-jobs CJ0d, T11–T13), and `CanvasSnapshot.swift`
   (`CanvasSnapshot`) is a pure move out of `ProjectSnapshot.swift` (road map stage-3d ST1,
-  toll T3). `ShapeProps.swift` (a pure
+  toll T3). `FilterProps.swift` (a pure move out of `ProjectSnapshot.swift`, filters-engine FE3b)
+  holds `FilterKind` and `FilterProps`. `ShapeProps.swift` (a pure
   move out of `ProjectSnapshot.swift`, grading L3) holds the shape group: `StrokeProps`,
   `GradientStop`, `Gradient` and `ShapeProps`. `GradeProps.swift` holds `ColorAdjust` (a pure move out of `ProjectSnapshot.swift`, grading-2 G2-0) beside grading's other value types. `ActionSnapshot.swift` (a pure move out of
   `ProjectSnapshot.swift`, B87) holds `ActionPatch`, `ActionSnapshot` and `ActionGraphicPatch` — an
