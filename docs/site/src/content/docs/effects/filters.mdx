@@ -35,7 +35,7 @@ Each change is one undo step. While the section is closed, its header shows `non
 
 | Filter | What it does | At 100 % |
 | --- | --- | --- |
-| **Blur** | Softens the picture. | A radius of 24 pixels |
+| **Blur** | Softens the picture smoothly. | A radius of 24 pixels |
 | **Sharpen** | Crisps up edges and fine detail with an unsharp mask. | A gain of 2 |
 | **Pixelate** | Breaks the picture into square blocks. The clip's edge and rounded corners stay clean. | Blocks 64 pixels across |
 | **Sepia** | Gives the picture a warm old-photo tone. | The full tone |
@@ -131,6 +131,7 @@ Paste Attributes replaces the target's picture settings, not only its filters. P
 - There's no video noise reduction or film grain, and Frame Job doesn't load third-party effects such as OFX plugins. [Noise reduction](/audio/noise-reduction/) is for sound.
 - A filter covers the whole picture for the whole clip. To blur or pixelate one region, such as a face, use [Obscure](/effects/obscure/).
 - On a clip with obscured regions, Frame Job hides the regions before it filters, so no filter carries hidden picture past a region's edge.
+- In 0.3.36 and earlier, a Blur stronger than about 9 % left faint sharp copies of fine detail, such as small text. It's smooth now, and about as soft at the same **Amount**, so a project from then looks a little different where it has one.
 - For a colour treatment, such as a warm or a film look, use [Looks](/color/looks/).
 - Frame Job has no store or library of effects, stickers or stock footage. What comes with it is these filters, the looks and the [bundled graphic templates](/graphics/templates/). Bring your own [pictures](/text-and-shapes/image-clips/) for the rest.
 - Frame Job can't stabilise shaky footage.

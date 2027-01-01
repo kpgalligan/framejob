@@ -243,9 +243,10 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 ## The engine (from 2026-12-31)
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
-design"), before any of its code. **Of its phases only FE1 is approved for building (the owner,
-2026-12-31), and only FE1 is built: WF-6, and WF-5's (b) and (e) as they bear on it.** Until a phase
-lands, what Frame Job does today stands.
+design"), before any of its code. **Of its phases only FE1 and FE2 are approved for building (the
+owner, 2026-12-31), and both are built: WF-6, WF-7, and WF-5's (b) and (e) as they bear on them. The owner
+approved FE2's before-and-after pictures, the 50 % and 100 % ones on 2026-12-31 and those at 9 to 34 %
+on 2027-01-01.** Until a phase lands, what Frame Job does today stands.
 
 On 2026-12-31 the owner answered the design's six questions, "A for all". Each answer is marked
 **The owner (Q1)** to **(Q6)** where it is recorded below, and is the owner's alone. Everything
@@ -259,7 +260,7 @@ A figure marked "worked out" comes from reading the shader and was never run.
   R5-1 for filters. All of it is the design's default (§1, §2 there); that a person can write a
   filter at all is the owner's (#903, `designs/features/filters.md` D4).
   - (a) HIDE is a copy of the clip's source with its hidden regions already hidden (WF-6). BLUR is
-    a half-size blurred copy (WF-7). Both keep the source's layout and are read by the layer pass
+    a blurred copy, full size for a slight Blur and half size above (WF-7). Both keep the source's layout and are read by the layer pass
     at the coordinates it uses today. PREPARE is the layer pass drawn flat at the clip's own size,
     for a clip with a written filter only; the filters run on it in turn, and the layer pass then
     places the result on the canvas.
@@ -331,13 +332,20 @@ A figure marked "worked out" comes from reading the shader and was never run.
   Pixelate region with finer blocks beside one with coarser blocks can show one colour a block from
   under it (`spotlight-and-obscure.md` L10). No filter is part of it.
 
-- **WF-7 — The Blur filter is a smooth blur, drawn at half size, about as soft as today's at the
-  same Amount.** Settles #704, whose smooth blur for the filter alone the owner had already chosen
+- **WF-7 — The Blur filter is a smooth blur, drawn at full size while slight and at half size above,
+  about as soft as today's at the same Amount.** Settles #704, whose smooth blur for the filter alone the owner had already chosen
   (2026-12-31).
   - **The owner (Q2), 2026-12-31, #704:** at 100 % the smooth Blur is about as soft as today's,
     everywhere, new blurred backgrounds included. The question told the owner they would see it on
     real footage before it is final and could change their mind until then, so that showing is part
     of the phase.
+  - **The owner, 2026-12-31, second answer (#704):** "Sure", to drawing slight blurs, from about 9 %
+    to about 25 %, at full size and keeping half size above, and to the 50 % and 100 % pictures, which
+    they approved as they look. What they were told: it should remove the uneven text and the shimmer,
+    and its cost in speed would be measured.
+  - **The owner, 2027-01-01, third answer (#704):** "Accept it", to the two sizes meeting at 33 % and
+    to the step at the clip's outermost pixel there ((n)). They see pictures from each side of 33 %
+    before anything is committed.
   - (a) The defaults. BLUR applies the key, Color and the cursor at half size, blurs across and
     then down, and is read once where 13 samples were read. Today's 13 have a spread of about 10.9
     pixels at 100 % (worked out), and that is the spread kept.
@@ -351,6 +359,55 @@ A figure marked "worked out" comes from reading the shader and was never run.
 
   **Risk accepted:** every Blur above about 9 % in an old project changes picture once. Changing
   what 100 % means afterwards would change them a second time.
+
+  **Built as FE2, 2026-12-31** (`Compositor+Blur.swift`; `smooth_blur_proof.py`), amending (a) and
+  (b). Each is the building agent's:
+  - (e) BLUR is encoded where the layer is drawn, straight after HIDE, on the frame's own command
+    buffer with the pass suspended, as WF-6 (f) has it. It reads what HIDE left, never the source.
+  - (f) No uniform is added: the layer's block is 656 bytes with no spare float, and eight
+    instruments pin that. The shader works the reach out from the filter slots as it did, and Swift
+    from the filter list (`BlurPlan`), a hundredth of a pixel early, so the placeholder is never read.
+  - (g) A half-size texel is the mean of its four, each read at its own centre with the key, Color and
+    the cursor applied. Both textures are 16-bit float whatever the source is, and the cost follows
+    the size of the clip's file (WF-5's risk).
+  - (h) A texture that cannot be made fails the frame, as WF-5 (e) has it (`-RCDevBlurFault YES`).
+  - (i) The band is (b)'s, 2.25 to 2.75 pixels (9.4 to 11.5 %). The two passes are given 1.0 texel²
+    less than the spread wanted: what halving and the one read add, averaged over an edge's two places.
+  - (j) A video's texture is its coded frame, on its side for a turned video and narrower or wider than
+    the picture for pixels that are not square. So each pass's width is worked out along its own side
+    of the texture, and a texel's place from the texture alone.
+  - (k) **As first built, half size from the band up, an edge's softness depended on the column it fell
+    on**, even or odd: at 12 % it spread 1.11 or 1.48 pixels (1.30 wanted), at 15 % 1.46 or 1.79, at 25 %
+    2.61 or 2.79, and by 50 % they are a fiftieth apart. Half size does that. Small text was uneven, and
+    shimmered as it moved: with the one-pixel movement lined up, a frame differed from the one before by
+    up to 47 of 255 at 12 % and 12 at 20 %, where the thirteen samples differed by 1 and 0 (W1 and B5, from
+    rendered frames). The second answer is about this; at full size it is 0.
+  - (l) **"One-pixel stripes lose contrast steadily" does not hold between 9 and 9.5 %**, in this build or
+    any like it: the thirteen samples alone rise there, 57 to 67 of 255 across and 11 to 21 down (B4). At
+    9.5 % the mix has begun, and this build draws 57 to 63 and 11 to 19 (S1). A mix from just past 9 %
+    would hold the rise to 6 of 255 and not to 0. From 11.5 % up, where BLUR draws alone, contrast only
+    falls.
+
+  **Slight Blurs at full size, 2026-12-31 and 2027-01-01**, amending (a), (b), (g) and (i) for a Blur
+  reaching less than 8 pixels. Each is the building agent's but where it says the owner:
+  - (m) **The sizes meet at 8 pixels of reach, a Blur of 33 %** (`BlurPlan.fullSizeTo`): below it BLUR is
+    the texture's own size, from it up half. Of 6, 7 and 8 pixels (25, 29 and 33 %) it is the lowest at
+    which half size's own shimmer on a sliding picture of the editor is at most 3 of 255: 6, 4 and 3 (W1).
+    That is above the "about 25 %" of the second answer; the owner was told and accepted it (the third).
+  - (n) **The sizes meet with no mix.** Both have the same mean softness, so the step between them is half
+    the difference of (k). From one pixel in it is at most 3 of 255 on a still picture of the editor and on
+    three-pixel stripes (J1), and 5 on one-pixel strokes every 7 pixels, which half size draws 6 and 8
+    pixels apart. **On the clip's outermost pixel it is up to 11 of 255, a limit the owner accepted
+    (2027-01-01):** half size's outermost texel is two pixels wide and is read no nearer the edge than its
+    middle, so that row is drawn half a pixel from its place at every strength from 33 % up. Correcting it
+    would change the 50 % and 100 % pictures the owner approved.
+  - (o) No uniform and no shader constant is added. The layer pass tells the size from BLUR's texture, the
+    source's own size or not, so no rounding can have the two sides disagree.
+  - (p) A full-size copy is two 16-bit-float textures the source's size: 133 MB for a 4K clip against 33
+    at half size, and 166 while an action crosses 33 %. Each is kept for 30 frames after the last that used
+    it, for each blurred clip drawn in a frame.
+  - (q) Its time at 4K (the design, §10.2): on the bench it adds 0.8 to 1.9 ms, the old 1.9. In the app it adds
+    3.0 to 3.9 ms, the old 3.1 to 3.6, but 4.7 just under 33 %.
 
 - **WF-8 — The file is one text, `<name>.fjfilter`, format 1: a JSON block and WGSL; its marks
   belong to the clip.** Takes #119's clock and seed, and replaces its screen grain.

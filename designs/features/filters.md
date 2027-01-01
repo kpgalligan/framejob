@@ -8,7 +8,7 @@ on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d
 how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-4, the
 rules the trial of written filters is judged by, on its bench and inside a copy of the app, and the
 choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
-WF-6, hide first, is built);
+WF-6, hide first, and WF-7, the smooth Blur, are built);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
 `effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
@@ -64,11 +64,23 @@ look are not recorded; see Open.
 - P29 [owner 2026-12-31, #704] The Blur filter is to draw a smooth blur, for the filter only: the
   hidden-region blur stays as the owner chose on 2026-12-22 (`spotlight-and-obscure.md` L1). Its
   drawing speed is measured first and brought back to the owner if it is too slow. A project
-  that already uses a Blur filter changes picture. (Not yet built.)
+  that already uses a Blur filter changes picture. (Built, as P40 and P41 have it; its speed is still
+  to be measured.)
 - P30 [owner 2026-12-31, #704] At 100 % the smooth Blur is about as soft as today's, everywhere,
   new blurred backgrounds included. The owner sees it on real footage before it is final, and may
-  still change this until then. (Not yet built.)
-- P31 [agent, WF-7] A Blur of about 9 % or less keeps the picture it has today. (Not yet built.)
+  still change this until then. (Built; the owner approved the 50 % and 100 % pictures on
+  2026-12-31.)
+- P31 [agent, WF-7] A Blur of about 9 % or less keeps the picture it has today. (Built: from there to
+  about 11.5 % the old drawing gives way to the new, at full size.)
+- P40 [owner 2026-12-31, #704] A slight Blur, from about 9 % to about 25 %, is drawn at full size, and
+  half size is kept above that. It should remove the uneven text and the shimmer; what it costs in
+  speed is measured. (Built; the speed is still to be measured, and the new pictures wait for the
+  owner.)
+- P41 [measured, WF-7] The two sizes meet at about 33 %, the lowest of the three strengths tried (25, 29
+  and 33 %) at which half size's shimmer on a sliding picture of a screen is at most 3 levels of 255,
+  and the step between the sizes is at most 3 on a picture of a screen and on fine stripes, but for
+  the clip's outermost pixel (L4). (Above the owner's "about 25 %"; the owner was told and accepted it on
+  2027-01-01, and has yet to see its pictures.)
 - P14 [inferred] At 100 % Blur reaches a radius of 24 pixels, Sharpen an unsharp gain of 2 and
   Pixelate blocks 64 pixels across; Vignette's corners are black. Sepia, Noir and Invert mix from
   the original picture to their full effect as Amount rises.
@@ -155,15 +167,21 @@ carries the stack with the rest of the picture, `grading.md` P57; a clip filmed 
 effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.md` P39.)
 
 ## Accepted limits
-- L1 [agent, #724] Blur softens; it is not a smooth blur at every size. It reads thirteen samples
-  of the picture, so a strong Blur keeps a faint sharp copy and large text reads through it. The
-  owner kept that for an Obscure region's Blur on 2026-12-22 (`spotlight-and-obscure.md` L1). For
-  the filter it is no longer accepted: it stands until P29 is built.
 - L2 [agent, spec §6c] An action's end is not checked as the clip is. From an agent's
   `set_action_end`, an Amount outside 0 to 1 is moved into range as it plays, and a filter past
   the fourth is never drawn, with nothing said. (Until P27 is built.)
 - L3 [inferred] A filter covers the whole picture for the whole clip. Hiding one region is
   Obscure's job, and a colour treatment is a look's.
+- L4 [owner 2027-01-01, #704] Where a Blur passes 33 % the clip's outermost row of pixels changes by up to
+  11 levels of 255, because half size draws that edge half a pixel off at every strength. Accepted so
+  that the approved pictures stay as they are.
+- L5 [agent, WF-7] From about 33 % up an edge comes out a little softer or sharper by whether it falls on
+  an even or an odd column of the clip's own pixels: spread over 3.59 or 3.74 pixels at 34 %, 5.38 or 5.49
+  at 50 %. At 34 % a screen sliding a pixel a frame shimmers by at most 3 levels of 255, and where the
+  sizes meet, lines one pixel wide change by 5.
+
+(The number L1 is retired: the faint sharp copies it accepted went with P29. An Obscure region's Blur
+keeps them, `spotlight-and-obscure.md` L1.)
 
 ## Not wanted
 - N1 [agent, spec §5.2] Filters drawn by Core Image, or by any second renderer: it "would be a
@@ -186,7 +204,8 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
-  WF-15; only its phase FE1, hide first, is approved for building, and built; no written filter is.)
+  WF-15; only its phases FE1, hide first, and FE2, the smooth Blur, are approved for building, and
+  both are built; no written filter is.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant
@@ -208,8 +227,9 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   darkened edge) without learning the Color tab, and who must see in the preview exactly what
   exports. Is that right, and are the seven the right seven?
 - For #704's fix, not decided: how slow is "too slow" for the smooth blur. How soft it is at 100 %,
-  blurred backgrounds included, was answered on 2026-12-31 (the P30 line); the look on real footage
-  is still to come.
+  blurred backgrounds included, was answered on 2026-12-31 (the P30 line). It is built, and
+  the owner approved its pictures (2026-12-31 and 2027-01-01). At 4K it adds 0.8 to 1.9 ms on the
+  bench, inside their 2 ms line, and 3.0 to 4.7 ms in the app, where the old Blur added 3.1 to 3.6.
 - For #119 and #903: the survey's sentence "true motion blur stays out" needs rewording, since a
   clip's Motion Blur row now exists. N1 (no second renderer) stands, and the design keeps it: a
   written filter is drawn by the one compositor (WF-5).
@@ -217,8 +237,6 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   pixels, a gain of 2, 64-pixel blocks, the vignette's shape, the fixed order, how filters of one
   kind combine, and a new filter starting at 50 % (the lines tagged inferred). Nobody was asked
   about any of them.
-- `effects/filters` says Blur "softens the picture" and says nothing of the faint copy a strong
-  Blur keeps; `effects/obscure` does say it of a region.
 - `effects/filters` says Frame Job has no film grain, no video noise reduction, no stabilising
   and loads no third-party effect. Since CJ-1 none of those is a non-goal, grain is part of the
   deferred E4, and no record says whether the others are wanted.

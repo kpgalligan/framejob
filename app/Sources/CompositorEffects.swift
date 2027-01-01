@@ -443,8 +443,8 @@ extension MetalRenderer {
         }
         return PreparedLayer(
             uniforms: uniforms, texture: texture, original: texture, hidden: placeholder,
-            pixelHidden: texture, look: look ?? looks.placeholder, curves: curves,
-            cursor: cursor, cutout: cutout)
+            pixelHidden: texture, blurred: placeholder, look: look ?? looks.placeholder,
+            curves: curves, cursor: cursor, cutout: cutout)
     }
 
     /// True only when the buffer's `kCVImageBufferAlphaChannelModeKey`
@@ -464,7 +464,8 @@ extension MetalRenderer {
 /// the texture it samples, its look's lattice, its curves' strip, its
 /// cursor's sprite and its cutout's mask (each the placeholder for none).
 /// `hideFirst` (`Compositor+Hide.swift`, spec §11 WF-6) then changes the four
-/// it writes for a layer it hides.
+/// it writes for a layer it hides, and `blurFirst` (`Compositor+Blur.swift`,
+/// WF-7) `blurred` for one it blurs.
 struct PreparedLayer {
     var uniforms: LayerUniforms
     /// What the plain sample, Blur, Sharpen and Pixelate read, at `texture(0)`:
@@ -477,6 +478,8 @@ struct PreparedLayer {
     /// The source, or HIDE's copy of it with only what Pixelate hides hidden,
     /// at `texture(8)`: what a Blur region gathers.
     var pixelHidden: MTLTexture
+    /// BLUR's picture, or the placeholder, at `texture(9)`.
+    var blurred: MTLTexture
     let look: MTLTexture
     let curves: MTLTexture
     let cursor: MTLTexture

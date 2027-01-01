@@ -152,6 +152,8 @@ either must feel, and who is expected to place them, are not recorded; see Open.
 - L10 [agent, #917] Where a Pixelate region with finer blocks lies beside one with coarser blocks, a
   finer block within half a block of the other can show one colour from under it. No filter is
   needed for it. (Read from the code, not measured.)
+- L11 [agent, WF-7] A region's own Blur keeps its thirteen samples, with the faint copies L1 accepts,
+  although the Blur filter is smooth since FE2: the owner's answer on #704 was for the filter alone.
 
 ## Not wanted
 - N1 [agent, #827] Moving the regions wherever a crop is written, the first fix for #827: its

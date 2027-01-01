@@ -3186,7 +3186,22 @@ the key map behind it.
   (`InputStage`'s policy, keyed by format and size). A texture it cannot have fails the frame
   (`HideError`), never draws unhidden. Every draw through the two layer fragments binds the original
   source at `texture(6)`, the cover (or the placeholder) at `texture(7)` and the Pixelate-hidden
-  copy at `texture(8)`; with `hideBound` 0 slots 0, 6 and 8 are one texture. **Nine pipelines from seven
+  copy at `texture(8)`; with `hideBound` 0 slots 0, 6 and 8 are one texture. A clip whose Blur
+  filters reach more than 2.25 source pixels (about 9 %) is then blurred
+  (`Compositor+Blur.swift`, spec §11 WF-7): `blurFirst`, which `encodeLayers` calls after
+  `hideFirst`, draws the picture at the texture's own size, or at half it from 8 pixels of reach up
+  (33 %, `BlurPlan.fullSizeTo`), with the key, Color and the cursor
+  applied, read from what HIDE left and never the original, and blurs it across and then down
+  (`framejob_blur_copy_fragment` or `framejob_blur_gather_fragment`, then
+  `framejob_blur_pass_fragment`; two `rgba16Float` textures from
+  `BlurPool`). The shader tells the size by comparing the two textures; `fullSizeTo` is never
+  mirrored there. Step 3 reads that once at `texture(9)`, mixed with the thirteen samples up to 2.75
+  pixels; at or below 2.25 they draw alone, and the bytes are what they were. `BlurPlan` mirrors the
+  shader's `filterPlan`, `kBlurSmoothFrom` and `kBlurSmoothFull`: change both. A texel's place and
+  BLUR's size come from the TEXTURE, a length in source pixels from the uniforms
+  (`BlurPlan.displayPerTexel`), because a video's texture is its coded frame. Every draw through the
+  two layer fragments binds `texture(9)`, the placeholder when BLUR did not run, and a texture it
+  cannot have fails the frame (`BlurError`). **Nine pipelines from seven
   fragment functions**, the sixth built at two coverage depths (the eighth,
   `Compositor+Adjustment.swift`'s, is an
   adjustment clip's full-frame pass reading the destination, blending off, its
@@ -3204,7 +3219,7 @@ the key map behind it.
   gather specialization without the blend (defensive, not load-bearing). Motion
   blur adds three more (`MotionBlurPipelines`, built in `MetalRenderer.init`: the two
   accumulates and the composite), and HIDE two for each source format, built when a clip first needs
-  them (`HidePipelines`); `MetalRenderer.swift`'s own doc counts fifteen from ten
+  them (`HidePipelines`), and BLUR three (`BlurPipelines`); `MetalRenderer.swift`'s own doc counts fifteen from ten
   fragment functions. A
   shadow's three passes and its canvas-sized pair are
   `Compositor+Shadow.swift`'s (`encodeShadow`); a layer's uniforms and source

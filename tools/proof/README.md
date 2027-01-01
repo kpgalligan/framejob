@@ -35380,3 +35380,62 @@ region are the ones that change. `make gate` PASS. `--timing`, 4K, by turns with
 frame, 4.41 to 4.55 by round (base 4.60, 4.49 to 4.72), a region alone 5.90 (5.95), a Blur alone 7.14 (7.23), a region and a Blur 9.55, a Pixelate
 region inside a Blur region 8.38. On a busy Mac the preview can compose nothing of a second,
 so a play that answers no frame is asked again.
+
+## The Blur filter is a smooth blur (`smooth_blur_proof.py`; twelve mutants; spec §11 WF-7, #704)
+
+`hide_first_proof.py`'s pattern and helpers, over `render_frame`'s PNGs at 1280 × 720. Softness is read as an edge's
+SPREAD: the root of the variance of a black-to-white step's own differences, which the thirteen samples leave at
+radius × √(9/44), 10.9 pixels at 100 %. Ghosts are read as the contrast of one- and three-pixel stripes.
+
+S0 the thirteen samples at 9 %, against what the script works out; S1 stripes from 9 to 100 % (none come back where BLUR
+draws alone; below 11.5 % at most 10/255, since the thirteen samples' own rise from 9 to 9.5 %); S2 the spread at eight
+strengths, each measured after an even and after an odd line, scored on the two together within 2 % and, below 33 %
+where BLUR is the picture's own size, as alike; E1 one-pixel strokes, whose gaps come out at one level; W1 the shimmer: a
+picture of the editor slides one of its own pixels a frame, and each frame is compared with the one before MOVED ONE
+PIXEL; J1 the two sizes either side of 33 %, from one pixel in (the clip's outermost pixel, up to 11/255, is recorded and
+accepted, WF-7 (n)); A1, A2 a video whose pixels are not square; O1 a picture of odd sides; K1–K3
+`hide_first_proof.py`'s pair at its three doors; P1, P2 a recorded pointer, P2's 1 px inside the region because a 20 %
+Blur reaches only 7; R1 a feathered Blur region; T1–T3 a video stored turned and mirrored; M1 an alpha matte; X1 Pixelate with Blur;
+D1–D6 Motion Blur, a shadow, a reflection, 3D, a nest and a nest's dissolve, each with its Blur-off CONTROL; F1 a
+texture that cannot be made (`-RCDevBlurFault YES`).
+
+`--base` builds the app of the commit before the change, keeps it at `work/smooth-blur/base`, and adds B1 to B5 (B5 is W1's
+shimmer beside the base's own). H1 compares with a second kept app, `work/smooth-blur/half` and its `half.json`: the change
+as first built, half size throughout, which no commit holds, so it cannot be built again. After the change is committed
+the base is the change itself: run it before. `--sheets` needs the kept base app of the same
+configuration, scores nothing, and writes the owner's before-and-after PNGs, a short movie and `sheets.md` to
+`work/smooth-blur/sheets/`; sheets 1 to 3, which the owner approved, are kept when they are there. **They show the owner's face: never commit or upload them.** `--timing` needs it too: run it
+alone on a quiet Mac (`--smoke` only shows that it runs). `smooth_blur_bench.swift` is its bench half, and
+`smooth_blur_sheet.swift` lays out the sheets.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `half-low` | W1, E1 | a slight Blur is drawn at half size again |
+| `pointer-kept-full` | P2 | the pointer is laid over a hidden sample the full-size copy reads |
+| `full-allowance` | S2 | full size is narrowed for a halving it does not do |
+| `reads-raw` | K1, K2, K3 | BLUR reads the original and not what HIDE left |
+| `pointer-kept` | P1 | the pointer is laid over a hidden sample BLUR reads |
+| `no-allowance` | S2 | the two passes are not narrowed for what halving adds |
+| `always-smooth` | S0 | the half-size picture is mixed in below 2.25 pixels |
+| `swift-late` | S1 | BLUR is not drawn inside the band, and the shader reads the placeholder |
+| `falls-back` | F1 | a texture that cannot be made draws the clip anyway |
+| `odd-unscaled` | O1 | BLUR is read as if it were exactly half the source |
+| `mask-placeholder` | D2 | the shadow's mask pass binds no BLUR |
+| `square-texels` | A1, A2 | both passes take a texel for one shown pixel |
+
+```sh
+make app-debug && python3 tools/proof/smooth_blur_proof.py [--only S1,S2]
+python3 tools/proof/smooth_blur_proof.py --base
+python3 tools/proof/smooth_blur_proof.py --sheets                    # after --base
+python3 tools/proof/smooth_blur_proof.py --timing                    # after --base, on a quiet Mac
+python3 tools/proof/smooth_blur_proof.py --mutant no-allowance
+```
+
+Recorded 2027-01-01 on Release: 28/28, and with `--base` 7/7 against 2e7a58a5 (51/51 untouched frames byte-equal; 71/71
+frames, 52 with a Blur of 34 % or more and 19 with none, byte-equal to the app first built, H1; the base's one-pixel stripes come back by 180/255 across and
+202 down). W1, of 255 at 12, 20, 25.5, 29.7, 33.8 and 50 %: 0, 0, 0, 0, 3, 1; with half size throughout (`half-low`) 47, 12,
+6, 4, 3, 1; the base 1, 0, 0, 0, 0, 0. J1 3 from one pixel in, 11 on the outermost. S2's two spreads, after an even line
+and an odd: alike at 12, 15, 20 and 32.8 %, 3.59 and 3.74 pixels at 33.8 %, 5.38 and 5.49 at 50 %. Eight mutants CAUGHT; the
+other four (`pointer-kept`, `always-smooth`, `swift-late`, `mask-placeholder`) were CAUGHT on 2026-12-31 and nothing they
+break has changed. `hide_first_proof.py` 28/28. The new sheets and the movie were made, and each picture checked not blank.
+`--timing` ran once on 2027-01-01 (`designs/filters-engine.md` §10.2). The owner approved the sheets.

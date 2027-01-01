@@ -89,6 +89,11 @@ constant int kMatteLumaInverted  = 4;
 // with the layer when the layer is scaled up.
 constant float kBlurMaxRadius    = 24.0;   // the outer tap ring at amount 1
 constant float kPixelateMaxBlock = 64.0;   // block side at amount 1
+// The reach of a Blur FILTER, in source pixels, at or below which its thirteen samples draw it alone
+// and at or above which BLUR's picture does (spec §11 WF-7); between, a linear mix. Mirrored by
+// `BlurPlan` in `Compositor+Blur.swift`.
+constant float kBlurSmoothFrom   = 2.25;
+constant float kBlurSmoothFull   = 2.75;
 constant float kSharpenRadius    = 1.5;    // unsharp low-pass reach
 // Unsharp gain at amount 1. Past about 2 the halo is louder than the detail.
 constant float kSharpenMaxGain   = 2.0;
@@ -1724,6 +1729,13 @@ static inline float3 gradeSteps(float3 rgb, constant LayerUniforms &u, texture2d
 //                              the original, at `texture(6)`, for Pixelate and
 //                              the copy only Pixelate hid, at `texture(8)`,
 //                              for Blur
+//  0c. blur                    nor in this one: `Compositor+Blur.swift`'s three
+//                              passes (spec §11 WF-7), only for a clip whose
+//                              Blur filters reach past `kBlurSmoothFrom`. They
+//                              leave the picture, at its own size for a slight
+//                              Blur and at half size for a stronger one, keyed
+//                              and coloured, blurred across and down, at
+//                              `texture(9)`, which step 4 reads once
 //   1. spotlight zoom remap    moves the sampling coordinate, so it can only
 //                              run BEFORE the sample
 //   2. pixelate                quantizes that same coordinate
@@ -1919,7 +1931,8 @@ static inline float cutoutCover(texture2d<float> mask, texture2d<float> source, 
 
 /// `picture` is what the plain sample and the three neighbourhood filters read, `source` always
 /// the original, `hidden` HIDE's cover and `pixelHidden` what step (4b)'s blur gathers: one
-/// texture in three of the four places unless HIDE ran (`hideBound`, step 0b above).
+/// texture in three of the four places unless HIDE ran (`hideBound`, step 0b above). `blurred` is
+/// BLUR's picture (step 0c), read only for a Blur filter reaching past `kBlurSmoothFrom`.
 static inline float4 layerColorPremultiplied(Varyings in,
                                              constant LayerUniforms &u,
                                              texture2d<float> picture,
@@ -1931,7 +1944,8 @@ static inline float4 layerColorPremultiplied(Varyings in,
                                              texture2d<float> cutout,
                                              texture2d<float> source,
                                              texture2d<float> hidden,
-                                             texture2d<float> pixelHidden) {
+                                             texture2d<float> pixelHidden,
+                                             texture2d<float> blurred) {
     float2 srcSize = max(float2(u.sourceWidth, u.sourceHeight), float2(1.0));
     float2 cropped = max(srcSize - float2(u.cropL + u.cropR, u.cropT + u.cropB), float2(1.0));
 
@@ -2006,8 +2020,31 @@ static inline float4 layerColorPremultiplied(Varyings in,
     if (u.slate > 0.5) {
         base = gradeSample(slateColor(localPx), 1.0, u);
     } else if (kGatherFilters && plan.blurRadius > 0.0) {
-        base = gatherBlur(picture, samp, uv, srcSize, plan.blurRadius, u, cursor, hidden,
-                          pictureBound);
+        // The thirteen samples, BLUR's picture, or from the one to the other a mix (spec §11 WF-7).
+        // One call for both arms that take the samples: a second copy of them costs every Blur.
+        float t = clamp((plan.blurRadius - kBlurSmoothFrom) / (kBlurSmoothFull - kBlurSmoothFrom),
+                        0.0, 1.0);
+        if (t < 1.0) {
+            base = gatherBlur(picture, samp, uv, srcSize, plan.blurRadius, u, cursor, hidden,
+                              pictureBound);
+        }
+        if (t > 0.0) {
+            // BLUR of the source's own size lies on it texel for texel. At half size BLUR's texel p
+            // holds the source's texels 2p and 2p + 1, so a source of an odd size is half a texel
+            // short of BLUR's far edge. The textures say which, never the reach: a threshold here
+            // could round the other way from `BlurPlan`'s.
+            bool fullSize = blurred.get_width() == picture.get_width()
+                && blurred.get_height() == picture.get_height();
+            float2 scale = fullSize ? float2(1.0) : float2(picture.get_width(), picture.get_height())
+                / (2.0 * float2(blurred.get_width(), blurred.get_height()));
+            float4 soft = blurred.sample(
+                samp, orientedUV(uv, u.sourceQuarterTurns, u.sourceMirrored) * scale);
+            if (t < 1.0) {
+                soft = mix(float4(base.rgb * base.alpha, base.alpha), soft, t);
+            }
+            base.rgb = soft.rgb / max(soft.a, 1e-4);
+            base.alpha = soft.a;
+        }
     } else {
         base = layerSample(picture, samp, uv, u, cursor, hidden, pictureBound);
     }
@@ -2325,9 +2362,10 @@ fragment float4 framejob_layer_fragment(Varyings in [[stage_in]],
                                        texture2d<float> cursor [[texture(5)]],
                                        texture2d<float> source [[texture(6)]],
                                        texture2d<float> hidden [[texture(7)]],
-                                       texture2d<float> pixelHidden [[texture(8)]]) {
+                                       texture2d<float> pixelHidden [[texture(8)]],
+                                       texture2d<float> blurred [[texture(9)]]) {
     return layerColorPremultiplied(in, u, picture, samp, matte, look, curves, cursor, cutout,
-                                   source, hidden, pixelHidden);
+                                   source, hidden, pixelHidden, blurred);
 }
 
 /// Step 11: one layer's colour combined with the destination under a
@@ -2455,9 +2493,10 @@ fragment float4 framejob_layer_blend_fragment(Varyings in [[stage_in]],
                                              texture2d<float> cursor [[texture(5)]],
                                              texture2d<float> source [[texture(6)]],
                                              texture2d<float> hidden [[texture(7)]],
-                                             texture2d<float> pixelHidden [[texture(8)]]) {
+                                             texture2d<float> pixelHidden [[texture(8)]],
+                                             texture2d<float> blurred [[texture(9)]]) {
     float4 src = layerColorPremultiplied(in, u, picture, samp, matte, look, curves, cursor,
-                                         cutout, source, hidden, pixelHidden);
+                                         cutout, source, hidden, pixelHidden, blurred);
     // Clamped, because the 16-bit-float canvas keeps whatever is returned
     // and a blend can step past 1 or below 0 (spec §11 PR-1).
     return saturate(blendPremultiplied(int(u.blendMode + 0.5), src, dst));
@@ -2626,6 +2665,97 @@ fragment HideOut framejob_hide_blur_fragment(ShadowVaryings in [[stage_in]],
     out.picture = hideWrite(texel, hidden / 22.0, winner.cover, u);
     out.cover = float4(winner.cover, 0.0, 0.0, 0.0);
     return out;
+}
+
+// MARK: - BLUR, a clip's picture blurred at its own size or at half (spec §11 WF-7)
+
+// Three full-texture passes encoded by `MetalRenderer.blurFirst` (`Compositor+Blur.swift`) before
+// the layer is drawn, into two 16-bit-float textures the source TEXTURE's size below
+// `BlurPlan.fullSizeTo` and half it from there up; a turned or a non-square-pixel video's
+// `sourceWidth` × `sourceHeight` is not that size. The first takes the picture as it is, or down to
+// half, with the key, Color and the cursor applied to every texel it reads; the second blurs that
+// across the texture, the third down it. PREMULTIPLIED, so clear picture leaves no colour, and
+// unclamped, as `gatherBlur`'s sum is.
+
+/// Scalars only, 4 floats, 16 bytes; mirrored by `BlurUniforms` in `Compositor+Blur.swift`.
+struct BlurUniforms {
+    float variance;  // BLUR's texels²: the kernel's own below 0.5, else the Gaussian's it is cut from
+    float stepX;     // one of BLUR's texels along the pass, in uv
+    float stepY;
+    float reach;     // BLUR's texels to each side
+};
+
+/// One full-size texel: the source's own, read at its centre.
+fragment float4 framejob_blur_copy_fragment(ShadowVaryings in [[stage_in]],
+                                            constant LayerUniforms &u [[buffer(0)]],
+                                            texture2d<float> picture [[texture(0)]],
+                                            sampler samp [[sampler(0)]],
+                                            texture2d<float> cursor [[texture(5)]],
+                                            texture2d<float> hidden [[texture(7)]]) {
+    float2 coded = in.position.xy / float2(picture.get_width(), picture.get_height());
+    float coverBound = u.hideBound > 1.5 ? 1.0 : 0.0;
+    LayerSample s = layerSample(picture, samp,
+                                displayUV(coded, u.sourceQuarterTurns, u.sourceMirrored), u, cursor,
+                                hidden, coverBound);
+    return float4(s.rgb * s.alpha, s.alpha);
+}
+
+/// One half-size texel: the mean of the source's four, each read at its own centre.
+fragment float4 framejob_blur_gather_fragment(ShadowVaryings in [[stage_in]],
+                                              constant LayerUniforms &u [[buffer(0)]],
+                                              texture2d<float> picture [[texture(0)]],
+                                              sampler samp [[sampler(0)]],
+                                              texture2d<float> cursor [[texture(5)]],
+                                              texture2d<float> hidden [[texture(7)]]) {
+    float2 size = float2(picture.get_width(), picture.get_height());
+    float2 corner = 2.0 * floor(in.position.xy);
+    float bound = u.hideBound > 1.5 ? 1.0 : 0.0;
+    float4 sum = float4(0.0);
+    #pragma nounroll  // one copy of `layerSample`, not four
+    for (int i = 0; i < 4; ++i) {
+        float2 coded = (corner + float2(i & 1, i >> 1) + 0.5) / size;
+        LayerSample s = layerSample(picture, samp,
+                                    displayUV(coded, u.sourceQuarterTurns, u.sourceMirrored), u,
+                                    cursor, hidden, bound);
+        sum += float4(s.rgb * s.alpha, s.alpha);
+    }
+    return sum * 0.25;
+}
+
+/// One way of the blur: a normalised kernel, two neighbours to a read, so at most 35 reads.
+fragment float4 framejob_blur_pass_fragment(ShadowVaryings in [[stage_in]],
+                                            constant BlurUniforms &b [[buffer(0)]],
+                                            texture2d<float> picture [[texture(0)]],
+                                            sampler samp [[sampler(0)]]) {
+    float2 uv = in.position.xy / float2(picture.get_width(), picture.get_height());
+    float2 along = float2(b.stepX, b.stepY);
+    float4 centre = picture.sample(samp, uv);
+    if (b.variance < 0.5) {
+        // A Gaussian this narrow falls between texels; three weights hold the variance exactly.
+        float side = 0.5 * b.variance;
+        return centre * (1.0 - b.variance)
+            + (picture.sample(samp, uv - along) + picture.sample(samp, uv + along)) * side;
+    }
+    // e^(−i² / 2v) by multiplying on: each weight is the last times `ratio`, and `ratio` shrinks.
+    float shrink = exp(-1.0 / b.variance);
+    float ratio = exp(-0.5 / b.variance);
+    float weight = 1.0;
+    float total = 1.0;
+    float4 sum = centre;
+    int reach = int(b.reach + 0.5);
+    for (int i = 1; i <= reach; i += 2) {
+        weight *= ratio;
+        ratio *= shrink;
+        float near = weight;
+        weight *= ratio;
+        ratio *= shrink;
+        float far = i < reach ? weight : 0.0;
+        float pair = near + far;
+        float2 offset = along * (float(i) + far / max(pair, 1e-20));
+        sum += (picture.sample(samp, uv - offset) + picture.sample(samp, uv + offset)) * pair;
+        total += 2.0 * pair;
+    }
+    return sum / total;
 }
 
 // MARK: - The matte resolve pass (spec §11 MT-3, MT-6)

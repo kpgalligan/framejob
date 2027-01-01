@@ -35,7 +35,8 @@ final class MetalRenderer {
     /// three — accumulates over the layer fragment and its composite (spec §11
     /// CU-117) — and Film in 3D's decode, film and composite (`StagePipelines`).
     /// HIDE's two are built beside them, per source format, when a clip first
-    /// needs them (`HidePipelines`, spec §11 WF-6).
+    /// needs them (`HidePipelines`, spec §11 WF-6), and BLUR's three with the
+    /// eighteen (`BlurPipelines`, spec §11 WF-7).
     private let blendPipeline: MTLRenderPipelineState
     private let blendGatherPipeline: MTLRenderPipelineState
     /// The full-canvas quad that draws one blurred mask as a shadow (§7.5).
@@ -72,6 +73,9 @@ final class MetalRenderer {
     /// HIDE's passes and its textures (spec §11 WF-6, `Compositor+Hide.swift`).
     let hidePipelines: HidePipelines
     let hidePool: HidePool
+    /// BLUR's passes and its textures (spec §11 WF-7, `Compositor+Blur.swift`).
+    let blurPipelines: BlurPipelines
+    let blurPool: BlurPool
     let sampler: MTLSamplerState
     let textureCache: CVMetalTextureCache
     /// Bound where the shader ignores the texture (the slate): an unbound draw is undefined.
@@ -191,6 +195,7 @@ final class MetalRenderer {
             let motionBlur = MotionBlurPipelines(device: device, library: library),
             let stage = StagePipelines(device: device, library: library),
             let hidePipelines = HidePipelines(device: device, library: library),
+            let blurPipelines = BlurPipelines(device: device, library: library),
             let cutoutGuide = CutoutGuide(device: device, library: library)
         else { return nil }
 
@@ -246,6 +251,8 @@ final class MetalRenderer {
         self.stage = stage
         self.hidePipelines = hidePipelines
         self.hidePool = HidePool(device: device)
+        self.blurPipelines = blurPipelines
+        self.blurPool = BlurPool(device: device)
         self.sampler = sampler
         self.textureCache = cache
         self.placeholder = placeholder
@@ -371,9 +378,11 @@ final class MetalRenderer {
                 layers: recipe.layers, request: request, buffer: buffer, live: &live,
                 output: canvas.output)
         }
-        // Each layer that needs HIDE takes its textures as it is drawn (WF-6).
+        // Each layer that needs HIDE or BLUR takes its textures as it is drawn (WF-6, WF-7).
         hidePool.beginFrame()
         defer { hidePool.endFrame() }
+        blurPool.beginFrame()
+        defer { blurPool.endFrame() }
         // The cut-out videos' masks, before anything draws a layer (CO-44).
         cutoutGuide.beginFrame()
         defer { cutoutGuide.endFrame() }

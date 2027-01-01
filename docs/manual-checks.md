@@ -372,6 +372,13 @@ script's score and never on its own judgement.
 - **Source:** #917, spec §11 WF-6 (`hide_first_proof.py` holds that no pixel outside depends on what is hidden, on noise; never how a real face's surroundings look).
 - **Last run:**
 
+**JOB-74 — A Blur filter is smooth on real footage, still and playing**
+- **Do:** 1. On real footage with a face and on a screen recording with text, add a Blur at 100 %, then 50 %; look close, still and playing. 2. Clip ▸ Add Blurred Background on a clip that doesn't fill the canvas, and play. 3. On a screen recording that scrolls slowly, set the Blur to 12 % and play it at 100 % zoom. 4. Drag Amount slowly from 0 to 40 %. 5. Animate a Blur from 0 to 100 % in an action and play it.
+- **Expect:** no ghost copies, rings or honeycomb in 1 and 2; the background's large shapes can still be made out; in 3 the text stays evenly soft, with no shimmer as it moves; in 4 and 5 the picture softens steadily, with no jump at about 9 to 12 % and no step at about 33 % (the clip's outermost row of pixels does step there, which is accepted).
+- **Answer:** is a Blur at 100 % as soft as you want it, and do you see any shimmer in 3, or any step in 4 or 5?
+- **Source:** #704, spec §11 WF-7 (`smooth_blur_proof.py` measures edges and stripes on still pictures, and a shimmer on one sliding picture of a screen; never footage).
+- **Last run:**
+
 ## Timeline, canvas and keys
 
 **TL-1 — Timeline basics**

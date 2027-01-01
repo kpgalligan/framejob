@@ -125,6 +125,8 @@ extension MetalRenderer {
                 }
                 // What its regions hide, hidden before a filter reads it (WF-6).
                 try hideFirst(layer, &prepared, pass: &pass)
+                // Then its Blur, read from what that left (WF-7).
+                try blurFirst(layer, &prepared, pass: &pass)
                 try drawLayer(layer, prepared, matte: matte, canvas: canvas, pass: &pass)
                 continue
             }
@@ -231,13 +233,15 @@ extension MetalRenderer {
         // or the placeholder, at `texture(4)` (spec §11 CO-27); the cursor's
         // sprite, or the placeholder, at `texture(5)` (spec §11 CU-33 (g)); and
         // the source, HIDE's cover and its Pixelate-hidden copy at `texture(6)`
-        // to `(8)` (spec §11 WF-6).
+        // to `(8)` (spec §11 WF-6); and BLUR's picture, or the placeholder, at
+        // `texture(9)` (spec §11 WF-7).
         let look = prepared.look
         if let shadow = layer.shadow {
             encodeShadow(
                 shadow, uniforms: uniforms, texture: prepared.texture,
                 original: prepared.original, hidden: prepared.hidden,
-                pixelHidden: prepared.pixelHidden, matte: matte, look: look,
+                pixelHidden: prepared.pixelHidden, blurred: prepared.blurred, matte: matte,
+                look: look,
                 curves: prepared.curves, cutout: prepared.cutout, cursor: prepared.cursor,
                 canvas: canvas,
                 maskState: pipelineState(gather: layer.needsGather, blend: false), pass: &pass)
@@ -252,6 +256,7 @@ extension MetalRenderer {
         encoder.setFragmentTexture(prepared.original, index: 6)
         encoder.setFragmentTexture(prepared.hidden, index: 7)
         encoder.setFragmentTexture(prepared.pixelHidden, index: 8)
+        encoder.setFragmentTexture(prepared.blurred, index: 9)
         if layer.reflection != nil {
             encodeReflection(uniforms: uniforms, texture: prepared.texture, encoder: encoder)
         }

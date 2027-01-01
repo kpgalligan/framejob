@@ -92,8 +92,8 @@ extension MetalRenderer {
     /// and inherits the blend — `encodeReflection` says why.)
     func encodeShadow(
         _ shadow: ShadowProps, uniforms: LayerUniforms, texture: MTLTexture,
-        original: MTLTexture, hidden: MTLTexture, pixelHidden: MTLTexture, matte: MTLTexture,
-        look: MTLTexture, curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture,
+        original: MTLTexture, hidden: MTLTexture, pixelHidden: MTLTexture, blurred: MTLTexture,
+        matte: MTLTexture, look: MTLTexture, curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture,
         canvas: RecipeCanvas, maskState: MTLRenderPipelineState, pass: inout DestinationPass
     ) {
         func component(_ index: Int) -> Float {
@@ -119,8 +119,8 @@ extension MetalRenderer {
         guard
             let silhouette = shadowSilhouette(
                 uniforms: uniforms, texture: texture, original: original, hidden: hidden,
-                pixelHidden: pixelHidden, matte: matte, look: look, curves: curves,
-                cutout: cutout, cursor: cursor, sigma: sigma, canvas: canvas,
+                pixelHidden: pixelHidden, blurred: blurred, matte: matte, look: look,
+                curves: curves, cutout: cutout, cursor: cursor, sigma: sigma, canvas: canvas,
                 maskState: maskState, pass: &pass),
             let encoder = pass.open()
         else { return }
@@ -185,8 +185,8 @@ extension MetalRenderer {
     /// the reason `DestinationPass` exists.
     private func shadowSilhouette(
         uniforms: LayerUniforms, texture: MTLTexture, original: MTLTexture,
-        hidden: MTLTexture, pixelHidden: MTLTexture, matte: MTLTexture, look: MTLTexture,
-        curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture, sigma: Float,
+        hidden: MTLTexture, pixelHidden: MTLTexture, blurred: MTLTexture, matte: MTLTexture,
+        look: MTLTexture, curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture, sigma: Float,
         canvas: RecipeCanvas,
         maskState: MTLRenderPipelineState,
         pass: inout DestinationPass
@@ -244,6 +244,8 @@ extension MetalRenderer {
         encoder.setFragmentTexture(original, index: 6)
         encoder.setFragmentTexture(hidden, index: 7)
         encoder.setFragmentTexture(pixelHidden, index: 8)
+        // BLUR's picture (spec §11 WF-7): a blurred layer's silhouette is its blurred outline.
+        encoder.setFragmentTexture(blurred, index: 9)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
 

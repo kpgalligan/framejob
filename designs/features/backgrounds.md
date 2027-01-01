@@ -6,7 +6,7 @@ Decision records: `designs/spec/06b-edit-operations-clips.md` (the `add_backgrou
 nest refusal); `designs/spec/11-decisions/deepening.md` (D4-4), `deepening-6.md` (#825),
 `deepening-7.md` (#827 (e), #735), `creator-jobs-3b.md` (CO-20), `creator-jobs-5.md` (CO-52),
 `creator-jobs-8.md` (CU-113), `creator-jobs-8b.md` (CO-92), `creator-jobs-9.md` (VR-25),
-`audio-3.md` (AU-96), `hdr-3.md` (#487), `written-filters.md` (WF-7, the smooth Blur; not built);
+`audio-3.md` (AU-96), `hdr-3.md` (#487), `written-filters.md` (WF-7, the smooth Blur);
 `designs/adr/roadmap-02-ten-phases.md` (phase 6),
 `core-file-history.md`, `roadmap-05-transitions-motion.md`; issues #705 and #872 (the owner's
 answers of 2026-12-30) and #704 (the owner, 2026-12-31)
@@ -99,7 +99,8 @@ asked for backgrounds and how they must feel are not recorded; see Open.
   recommended). (Not yet built.)
 - P31 [owner 2026-12-31, #704] Once the Blur filter is smooth, a new blurred background is about as
   soft as today's, like every Blur at 100 %: large shapes can still be made out, without the ghost
-  copies. The owner sees it on real footage before it is final. (Not yet built.)
+  copies. The owner sees it on real footage before it is final. (Built; the owner approved the 50 % and
+  100 % pictures on 2026-12-31.)
 - P28 [agent, VR-25] The blurred copy that `reframe_clip`, Follow Subject and Make Vertical
   Version put behind a clip is this same copy, so a change here changes theirs
   (`follow-subject.md` P30 to P32, `make-vertical-version.md` P14 and P15). Make Vertical Version
@@ -135,8 +136,7 @@ asked for backgrounds and how they must feel are not recorded; see Open.
   reading: someone with a screen recording or a phone clip that does not fill the frame, who
   wants the empty canvas gone in one command and the result right without tuning. Is that right?
 - The blur's strength was answered on 2026-12-31 (the P31 line), and the honeycomb of ghost copies
-  that the 100 % blur draws at fill scale (#704) is to go (`filters.md` P29, not yet built). Still to
-  come: `docs/manual-checks.md` SE-4, "is the blurred background's default look (blur 1.0) right?",
+  that the 100 % blur drew at fill scale (#704) is gone (`filters.md` P29). Still to come: `docs/manual-checks.md` SE-4, "is the blurred background's default look (blur 1.0) right?",
   asked of the smooth blur on real footage.
 - Page against the tree: `canvas/backgrounds` and `reference/clip-menu` send the reader to "the
   Fill row of the Shape sub-tab"; the tree has a Fill section, shut by default, whose Color row

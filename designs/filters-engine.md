@@ -1,7 +1,9 @@
 # Filters a person can write: the engine (#903)
 
 **Status, 2026-12-31: the owner has answered the design's six questions ("A for all") and approved
-building FE1, which is built (§10.1). Every later phase waits for the owner's word.**
+building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
+pictures, and had slight Blurs drawn at full size instead of half.
+Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -36,7 +38,7 @@ Three pieces, built one at a time. Each is used only by a clip that needs it.
 | Piece | What it makes | Who uses it | Phase |
 |---|---|---|---|
 | **HIDE** | A copy of the clip's source with its hidden regions already hidden | A clip with a region and a Blur, Sharpen or Pixelate | FE1 |
-| **BLUR** | A half-size blurred copy of the clip's picture | A clip with a Blur | FE2 |
+| **BLUR** | A blurred copy of the clip's picture: full size for a slight Blur, half size above 33 % | A clip with a Blur | FE2 |
 | **PREPARE** | The clip's own finished picture, flat, which written filters then work on | A clip with a written filter | FE3b |
 
 ```
@@ -71,7 +73,7 @@ corner costs as much as a full-screen one.
 result for `prepare` (`CompositorEffects.swift:368`). The recipe gives each such layer an id, because one clip
 can be two layers (a subject copy, a nest used twice).
 
-**What the layer pass reads.** Today its samples all come from one texture. It gets these places to read (as FE1 built them):
+**What the layer pass reads.** Today its samples all come from one texture. It gets these places to read (as FE1 and FE2 built them):
 
 | Slot | Holds | Read by |
 |---|---|---|
@@ -79,7 +81,7 @@ can be two layers (a subject copy, a nest used twice).
 | `texture(6)` | Always the original source | A Pixelate region's own hiding (4b) and the cut-out's guide (1749-1753) |
 | `texture(7)` | HIDE's cover, or a placeholder | The recorded cursor, to leave it out of a hidden sample |
 | `texture(8)` | The original, or HIDE's copy with only what Pixelate regions hide hidden | A Blur region's own hiding (4b) |
-| `texture(9)` | BLUR's picture, or a placeholder (FE2) | A Blur's sample, in the gathering pipelines only |
+| `texture(9)` | BLUR's picture, or a placeholder | A Blur's sample above about 9 %, in the gathering pipelines only |
 
 With no HIDE, slots 0, 6 and 8 hold the same texture, so nothing changes. Every draw that binds the layer's
 textures binds the new ones too: the layer, its shadow, its reflection and Motion Blur.
@@ -201,14 +203,18 @@ some. A written filter that sharpens could make soft text clearer. Pixelate is t
 middle, one-pixel stripes keep a quarter of their contrast at most. Further apart they come back: 40 % at 3.4 pixels and
 80 % at 4, where a true soft blur keeps none.
 
-**The answer.** BLUR makes the picture at half size, with the key, Color and the cursor applied to every pixel it
-reads, blurs it across and down, and the layer pass reads it once where it used to read 13 times.
+**The answer.** BLUR makes the picture, at its own size for a slight Blur and at half size above, with the key, Color
+and the cursor applied to every pixel it reads, blurs it across and down, and the layer pass reads it once where it
+used to read 13 times.
 
 - **Up to 2.25 pixels of reach (a Blur of about 9 % or less): today's 13 samples, unchanged.**
 - From 2.25 to 2.75 pixels (about 9 to 11 %) the two are mixed, before the copies come back. Both are equally soft,
-  so no sharp picture shows through. That was the trial's fault at low strength. Half size can only just be this
-  slight: its own softness is about 1 pixel, and the spread wanted is 1.02. FE2 measures the exact figures.
-- Above that, the half-size blur alone. It allows for the softness that halving itself adds.
+  so no sharp picture shows through. That was the trial's fault at low strength.
+- From 2.75 to 8 pixels (33 %), the full-size blur alone. Half size can only just be this slight: its own softness is
+  about 1 pixel, and small text came out uneven and shimmered as it moved, so on 2026-12-31 the owner had slight
+  Blurs, "from about 9 % to about 25 %", drawn at full size. Measured, the two sizes meet at 33 %, which the owner
+  accepted on 2027-01-01 (§10.2).
+- From there up, the half-size blur alone. It allows for the softness that halving itself adds.
 
 **How strong (Q2).** Today's 13 samples at 100 % have a spread of about 10.9 pixels (worked out from their
 weights). The trial's Smooth Blur had 24, more than twice as soft. The owner chose today's, for every Blur and for new
@@ -395,8 +401,9 @@ At 4K, graphics-card time:
 | One light filter's own pass, bench | 0.26 to 0.35 ms | The same |
 | PREPARE, a full-size pass of the layer stage | The like step: 0.274 ms bench, 2.370 ms in the app (steps overlap, so these do not add up) | One, for a written filter. None for HIDE or BLUR |
 | The route's three extra steps together | 0.448 ms bench, 2.968 ms in the app | Two extra. The trial's share for the export's buffer (0.976 ms) should go; its share for slow frames (1.214 ms) stays (estimate) |
-| The half-size blur | 1.203 ms bench, 51 half-size reads | About 0.9 ms at 100 %, with 38; about 1.6 at the widest, with 70 (estimates). It replaces 13 full-size samples |
-| Today's Blur | Adds 2.210 ms in the app | To be timed beside the new one in FE2. Slower in the app is possible, and is brought to the owner |
+| The full-size blur, 9 to 33 % | Not tried | Two passes over every pixel, at most 11 texels a side. Adds 1.23 to 1.91 ms on the bench (§10.2) |
+| The half-size blur | 1.203 ms bench, 51 half-size reads | About 0.9 ms at 100 %, with 38; about 1.6 at the widest, with 70 (estimates). Adds 1.03 ms at 100 %, 1.43 at the widest (§10.2). It replaces 13 full-size samples |
+| Today's Blur | Adds 2.210 ms in the app | Timed beside the new one (§10.2): 1.94 ms on the bench; in the app alike, but for full size near 33 % |
 | HIDE | Not tried | A straight copy and the regions' boxes. Not timed |
 | VHS, Glow, bench | 1.0, 1.2 ms | VHS as is; Glow less, with the blur step |
 
@@ -407,11 +414,11 @@ phase reports both, bench and app, and the owner reads them against the lines.
 
 | | At 4K |
 |---|---|
-| A clip with HIDE | 66 MB, until the frame ends |
-| A clip with a Blur | 33 MB, for two half-size textures |
+| A clip with HIDE | 66 MB, kept until 30 frames pass without it |
+| A clip with a Blur | 33 MB, for two half-size textures; 133 MB below 33 %, for two full-size ones; 166 MB while an action crosses 33 % |
 | A clip with written filters | 66 MB, and up to 200 MB borrowed while it is filtered, shared by all clips |
 | Four clips with written filters in one frame | About 460 MB |
-| A 48-megapixel photo | 384 MB for HIDE and 192 MB for a Blur, on top of its own 384 |
+| A 48-megapixel photo | 384 MB for HIDE and 192 MB for a Blur, 768 below 33 %, on top of its own 384 |
 
 The pool keeps what the last 30 frames needed. A 6K clip needs about two and a half times as much. FE1 and FE2
 measure the photo, and FE3b the filters, on an 8 GB Mac if there is one to hand.
@@ -480,13 +487,14 @@ rules for links and for names already taken (G-47, G-49). The sheet shows the fi
 
 ## 10. Phases
 
-**Only FE1 is approved for building (the owner, 2026-12-31), and it is built (§10.1).** Each lands alone, with `make gate`, its own proof, its pages and
+**Only FE1 and FE2 are approved for building (the owner, 2026-12-31). Both are built (§10.1, §10.2); the
+owner approved FE2's before-and-after pictures on 2026-12-31 and 2027-01-01.** Each lands alone, with `make gate`, its own proof, its pages and
 its record here. The first two need no new format and fix things the owner has already asked about.
 
 | Phase | What the owner sees | Lands | Risk |
 |---|---|---|---|
 | **FE1 Hide first** | Nothing leaks past an Obscure region | HIDE, for Blur, Sharpen and Pixelate. #917 | Low. Few clips meet it, and only a strip beside what the region hides changes |
-| **FE2 Smooth Blur** | Blurred backgrounds are smooth, with no ghosts | BLUR, for the Blur filter. #704 | Medium. Nearly every project with a Blur changes. Needs the owner's eye on real footage |
+| **FE2 Smooth Blur** | Blurred backgrounds are smooth, with no ghosts | BLUR, for the Blur filter, full size while slight and half size above. #704 | Medium. Nearly every project with a Blur changes. Needs the owner's eye on real footage |
 | **FE3a The checker** | Nothing | `filter/`, every limit, the exports. The format is whole, blur step included | Low. Nothing is drawn |
 | **FE3b The engine, with bundled filters only** | Posterize, Threshold and Solarize in Add Filter, with settings that animate | The model and its format version, ops, recipe, the folder and everything that carries it, PREPARE and PLACE, the frame's limit, inspector rows, the export's refusal; `list_filters`; the Filters page. #904 to #906, part of #886 | **Highest.** The saved format is fixed here. The only programs drawn are Frame Job's own |
 | **FE4a Write your own** | Open a filter in an editor, save, and see it change. Errors on the row | Files anyone wrote are drawn. Kept texts and restore, live reload, the card-error switch; `write_filter`, `get_filter`, `filter_reference`, `render_filter`, `restore_filter`, `turn_on_filters`; the reference and the "Write a filter" page | **High.** The first programs Frame Job did not ship reach the card |
@@ -518,7 +526,8 @@ frame and an export. "The base" is the build before the phase.
   since regions are placed as shown and HIDE is laid out as stored. A Pixelate region over a Blur region: HIDE picks
   the winner step 4b picks. A 48-megapixel photo draws, and its memory is recorded.
 - **FE2.** At 9 % the base's bytes. From there up, one-pixel and three-pixel stripes lose contrast steadily, with no
-  rise between 9 and 17 %. A picture of odd width and height does not shift, as half size could move it half a pixel.
+  rise between 9 and 17 %. Below where full size gives way to half, small text is evenly soft and a picture sliding a
+  pixel a frame does not shimmer; the two sizes meet with no visible step. A picture of odd width and height does not shift, as half size could move it half a pixel.
   FE1's leak tests again, Zoom included. A blurred clip on a matte track makes the softened cut. Pixelate with Blur keeps one colour a block. The outline of a cut-out, cropped and not, is the base's.
   Today's Blur and the new one timed in turn, bench and app, at 4K. Before-and-after sheets on `samples/` footage for
   the owner. A `docs/manual-checks.md` row.
@@ -593,6 +602,103 @@ textures. No saved format, core, recipe, op or agent tool changed.
   code, not measured; no filter is part of it and #917 does not raise it (`spotlight-and-obscure.md` L10).
 - How it looks on real footage: `docs/manual-checks.md` JOB-73.
 
+### 10.2 FE2's record (2026-12-31)
+
+**What landed.** `Compositor+Blur.swift` and three fragment functions. A clip whose Blur filters reach more than 2.25
+source pixels together is drawn from BLUR, its picture blurred across and then down, and is as soft as it
+was with no ghost copies. At or below that it draws today's bytes, and a clip with no Blur binds one more texture. No
+saved format, core, recipe, op or agent tool changed. The owner approved the sheets before it was committed.
+
+**It was first built at half size throughout.** On 2026-12-31 the owner approved the 50 % and 100 % pictures and
+agreed to slight Blurs, "from about 9 % to about 25 %", at full size. So below 8 pixels of reach, a Blur of 33 %, the
+third function draws BLUR at the picture's own size, and from there up every byte is what it was. The owner accepted
+33 %, and the edge step below, on 2027-01-01.
+
+**Where it differs from §2, §4 and §8**, each the building agent's (WF-7 (e) to (q)):
+
+- **BLUR is encoded where the layer is drawn**, straight after HIDE, as HIDE is, and not in a walk before the frame.
+- **Halving and the one read add 1.0 pixel² of their own**, as §4 reckoned, and the two passes are given that much less.
+- **A texture is not always the picture's size.** A video's is its coded frame: on its side when the video is turned,
+  and narrower or wider than the picture when its pixels are not square. Each pass's width is worked out along its own
+  side of the texture, or such a video would be a third softer one way than the other.
+- **Half size has a cost §4 did not name**: an edge's softness depends on whether it falls on an even or an odd column,
+  by less the stronger the Blur. That is why slight Blurs are drawn at full size, where it does not.
+- **The two sizes meet with no mix**, at the lowest of 25, 29 and 33 % where half size's shimmer is at most 3 of 255.
+- **The clip's outermost pixel steps there by up to 11 of 255**, a limit the owner accepted: half size draws that row
+  half a pixel from its place, at every strength.
+- **§10's "one-pixel and three-pixel stripes lose contrast steadily, with no rise between 9 and 17 %" does not hold
+  between 9 and 9.5 %, and no band would make it.** The thirteen samples alone rise there, 57 to 67 of 255
+  across and 11 to 21 down (B4). At 9.5 % the mix has begun and this build draws 57 to 63 and 11 to 19. A mix that
+  began just past 9 % would bring that 8 down to 6 (worked out). So the proof asks for no rise from 11.5 % up, where BLUR draws alone, and
+  for at most 10 of 255 below. Without BLUR they come back by 180 of 255.
+
+**Measured** (`tools/proof/smooth_blur_proof.py`, against the base 2e7a58a5; the run is in `tools/proof/README.md`):
+
+| Blur | Wanted spread | After an even line | After an odd line | The two together | The base |
+|---|---|---|---|---|---|
+| 12 % | 1.30 | 1.31 | 1.31 | 1.31 | 1.35 |
+| 15 % | 1.63 | 1.64 | 1.64 | 1.64 | 1.66 |
+| 20 % | 2.17 | 2.17 | 2.17 | 2.17 | 2.20 |
+| 32.8 % | 3.56 | 3.57 | 3.57 | 3.57 | 3.56 |
+| 33.8 % | 3.67 | 3.59 | 3.74 | 3.66 | 3.68 |
+| 50 % | 5.43 | 5.38 | 5.49 | 5.44 | 5.42 |
+| 100 % | 10.85 | 10.82 | 10.87 | 10.85 | 10.83 |
+| four at 100 % | 21.71 | 21.73 | 21.74 | 21.74 | 21.65 |
+
+- Each is the root of an edge's variance, in the clip's own pixels, across; down is within 0.04 in this build. At full size, the
+  first four rows, the two places are alike. At half size they are a fiftieth apart by 50 %.
+- One-pixel strokes every 7 pixels have the same lightest level between each pair at 12 and at 20 % (E1). At half size it
+  went 244, 252, 244, which is how "00:00:00" came to look like "00:08:00".
+- **Shimmer** (W1): a picture of the editor slides one of its own pixels a frame, and each frame is compared with the one
+  before moved one pixel. The largest difference, of 255:
+
+  | | 12 % | 20 % | 25.5 % | 29.7 % | 33.8 % | 50 % |
+  |---|---|---|---|---|---|---|
+  | This build | 0 | 0 | 0 | 0 | 3 | 1 |
+  | Half size throughout, as first built | 47 | 12 | 6 | 4 | 3 | 1 |
+  | The base's thirteen samples | 1 | 0 | 0 | 0 | 0 | 0 |
+
+- **Where the sizes meet** (J1), 33.1 against 33.5 %: from one pixel in, at most 3 of 255 on the picture of the editor
+  and on three-pixel stripes, and 5 on the strokes. On the clip's outermost pixel, 11, 10 and 5. One more 1 % step of
+  Amount changes the picture of the editor by 5.
+- **The approved pictures did not change** (H1): 71 frames are the bytes of the app kept before this change, 52 of them
+  blurred at 34 %, 50 %, 100 % and four at 100 % and drawn every way, a blurred background among them.
+- A video stored 960 × 720 with 4:3 pixels is as soft across as down at 50 %, and 2.5 % softer across at 20 % (its
+  stretch to the picture's width adds that). A 1279 × 719 picture's centre line moves 0.03
+  pixels, and a video stored turned or mirrored is within one level of its upright twin.
+- What a Pixelate region hides is in no byte of a frame, the preview or a ProRes 4444 export under one Blur, four, or one
+  of 20 %, and a recorded pointer inside one changes nothing outside it at either size. A Blur region with a feather changes nothing past it.
+- Moving with Motion Blur, in a shadow, a reflection, 3D, a nest and a nest's dissolve, the clip is the blurred
+  picture. On an alpha matte track the cut is the blurred clip's own coverage. Pixelate with a Blur keeps one colour a block.
+- 51 frames of clips with no Blur, and with one of 9 % or two of 6 % drawn every way, are the base's bytes. A cut-out's
+  outline under a Blur at 50 %, and what a Blur region covers whole, are within one level of the base's.
+- Memory, worked out: two textures, for a 4K clip 33 MB at half size and 133 MB at full, 166 while an action crosses
+  33 %. They are kept for 30 frames after the last that used them, for each blurred clip drawn in a frame.
+
+**The times** (2027-01-01, Apple M6, 3840 × 2160, `--timing`, three rounds by turns with 2e7a58a5; the other session
+paused; macOS's `duetexpertd` held about one processor core throughout). Milliseconds added over a plain clip:
+
+| | Bench, new | Bench, old | App, new | App, old |
+|---|---|---|---|---|
+| A plain clip, in all | 0.42 | 0.42 | 4.58 | 4.63 |
+| 9 % (today's drawing) | 1.98 | 1.94 | 3.35 | 3.14 |
+| 12 %, full size | 1.23 | 1.94 | 3.00 | 3.19 |
+| 20 %, full size | 1.54 | 1.94 | 3.87 | 3.44 |
+| 32.3 %, full size's widest | 1.91 | 1.94 | 4.73 | 3.58 |
+| 50 %, half size | 0.83 | 1.94 | 3.48 | 3.27 |
+| 100 %, half size | 1.03 | 1.95 | 3.33 | 3.40 |
+| Four at 100 %, half size | 1.43 | 1.95 | 3.83 | 3.48 |
+
+On the bench every Blur is inside the owner's 2 ms and four are inside 8 ms; the rounds agree within 0.003 ms. In the
+app one Blur is over 2 ms, as the old one is, and four are inside 8. The app's rounds differ by up to 1.1 ms, so its
+only difference that stands out is just under 33 %: about 1.1 ms more than the old Blur, larger in every round.
+
+**Owed.**
+
+- **Put to the owner 2027-01-01, no answer recorded:** a 48-megapixel photo with a slight Blur takes 768 MB (worked
+  out), against 192 at half size. Nothing caps it.
+- How it looks on real footage: `docs/manual-checks.md` JOB-74.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -611,7 +717,8 @@ None of these is the owner's decision. They were settled here so the owner need 
 9. A bundled filter is copied into the project, so it never changes underneath it.
 10. Twelve settings, five types; the file ending `.fjfilter`; a blur step reaches at most 120 units.
 11. Blur is a step Frame Job supplies, drawn at half size. The owner looked at the trial's pictures and preferred half
-    to quarter (#903); that was not one of the six answers.
+    to quarter (#903); that was not one of the six answers. The Blur filter is at full size below 33 % (the owner,
+    2026-12-31 and 2027-01-01, WF-7).
 12. A Blur of about 9 % or less keeps today's drawing, so those pictures do not change.
 13. Files are not undo steps; the last 10 texts are kept.
 14. No code editor in Frame Job: a filter opens in the person's own, as a graphic does.
@@ -629,7 +736,8 @@ Each entry marks what the owner chose and what is a default. A phase that measur
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left
   Pixelate's snap alone, and (d)'s, on Blur; `spotlight-and-obscure.md` L2)
-- **WF-7** the Blur, its width (Q2), its half size and what stays at 9 %; closes #704 (`filters.md` L1, P29)
+- **WF-7** the Blur, its width (Q2), its two sizes and where they meet, and what stays at 9 %; closes #704 (`filters.md`
+  L1, retired, and P29)
 - **WF-8** the file format, version 1, and what `frame` holds (takes #119's clock and seed; Q3 replaces its screen grain)
 - **WF-9** the check, its limits, the blur step's price, the work count's rule, the frame's limit, raise-only
 - **WF-10** what a filter that cannot draw does in the preview, a rendered frame and an export (Q6); the card-error switch
@@ -643,13 +751,12 @@ Pixelate's leak (§3) is already on #917.
 
 ## 13. Not verified
 
-- Every estimate in §8, and every change listed in §4. They are worked out from the shader, not run. (§3's were
-  held against the base in FE1, §10.1.)
+- Every estimate in §8. They are worked out from the shader, not run. (§3's distances were held against the base in
+  FE1, §10.1, and §4's changes in FE2, §10.2, with its times.)
 - The work limit's number, how many steps the trial's twenty files take, and how much slower an M1 is.
 - The app's growth in size.
 - Whether naga's later steps stay safe on deeply nested text.
 - Whether a value that is not a number is always caught, given how Metal may optimise the test.
-- How the half-size blur looks on real footage.
 - Any Mac but the trial's.
 - Whether the layer pass with everything off returns its input exactly (FE3b's do-nothing filter tests it).
 - How a filter's clock reads across a transition's overlap.
