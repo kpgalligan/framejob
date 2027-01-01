@@ -49,7 +49,7 @@ PATCH = HERE / "app_patch"
 PROBE = HERE / "in_app/size_probe.fjfilter"
 BUILD_BOUND = 1500
 
-# The copy's two edits: (path, anchor, replacement), each anchor once in its file.
+# The copy's three edits: (path, anchor, replacement), each anchor once in its file.
 EDITS = [
     ("app/Sources/Compositor+Dissolve.swift",
      "try drawLayer(layer, prepared, matte: matte, canvas: canvas, pass: &pass)",
@@ -67,7 +67,12 @@ EDITS = [
      "        WrittenTrial.shared.rendered(\n"
      "            key: instruction?.recipeKey ?? 0,\n"
      "            ticks: CompositionBuilder.ticks(request.compositionTime), canvas: canvas,\n"
-     "            destination: destination, gpuSeconds: buffer.gpuEndTime - buffer.gpuStartTime)"),
+     "            destination: destination, buffer: buffer)"),
+    # Every pass the canvas or a written filter's scratch opens, timed when the job asks (WF-4).
+    ("app/Sources/DestinationPass.swift",
+     "descriptor.colorAttachments[0].clearColor = clear",
+     "descriptor.colorAttachments[0].clearColor = clear\n"
+     "        WrittenTrial.shared.sample(descriptor, on: buffer)"),
 ]
 
 SMALL, LARGE = (960, 540), (3840, 2160)
@@ -426,15 +431,16 @@ class Project:
                 raise mcp.ToolError(f"{self.name}: {key} is at {placed.get(clip['id'])}, not {want}")
         self.call("save_project", path=str(self.path))
 
-    def job(self, raws=False, digest=True):
-        """The job for this project, written whole and renamed into place while the app is idle."""
+    def job(self, raws=False, digest=True, passes=False):
+        """The job for this project, written whole and renamed into place while the app is idle.
+        `passes` times every render pass (WF-4); without it the key is not there at all."""
         trial = self.trial
         path = trial.folder / "job.json"
         part = path.with_suffix(".part")
         part.write_text(json.dumps({
             "log": str(trial.log), "raw_dir": str(trial.folder / "raw") if raws else None,
             "raw_n": [FRAME], "digest": digest, "frame_ticks": TICK, "clip_frames": self.clip_frames,
-            "mutant": trial.mutant,
+            "mutant": trial.mutant, **({"passes": True} if passes else {}),
             "clips": {str(c["id"]): {"start": c["start"], "seed": c["seed"],
                                      "stack": [trial.written[name] for name in c["stack"]]}
                       for c in self.clips.values()}}, indent=1))
@@ -451,9 +457,9 @@ class Broken(Exception):
 
 
 class Trial:
-    def __init__(self, tag, only=None, mutant=None):
+    def __init__(self, tag, only=None, mutant=None, work=WORK):
         self.tag, self.only, self.mutant = tag, only, mutant
-        self.folder = WORK / tag
+        self.folder = work / tag
         shutil.rmtree(self.folder, ignore_errors=True)
         for name in ("metal", "raw", "out", "home"):
             (self.folder / name).mkdir(parents=True, exist_ok=True)

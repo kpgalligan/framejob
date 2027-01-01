@@ -65,10 +65,11 @@ pub struct Accepted {
     pub costs: Vec<Cost>,
     pub wgsl: String,
     pub metal: String,
+    pub loop_bounding: bool,
     pub ms: Timings,
 }
 
-pub fn run(text: &str, mutant: Option<Mutant>) -> Result<Accepted, Stop> {
+pub fn run(text: &str, mutant: Option<Mutant>, loop_bounding: bool) -> Result<Accepted, Stop> {
     let mut ms = Timings::default();
     let manifest = manifest::read(text)?;
     if mutant != Some(Mutant::ReservedAllowed) {
@@ -85,7 +86,8 @@ pub fn run(text: &str, mutant: Option<Mutant>) -> Result<Accepted, Stop> {
     let costs = limits::check(&module, &wgsl, manifest.passes.len(), mutant)?;
     ms.limits = milliseconds(started);
     let started = Instant::now();
-    let written = msl::write(&module, &info, manifest.passes.len()).map_err(Stop::Broken)?;
+    let written =
+        msl::write(&module, &info, manifest.passes.len(), loop_bounding).map_err(Stop::Broken)?;
     ms.msl = milliseconds(started);
     Ok(Accepted {
         manifest,
@@ -94,6 +96,7 @@ pub fn run(text: &str, mutant: Option<Mutant>) -> Result<Accepted, Stop> {
         costs,
         wgsl,
         metal: written.text,
+        loop_bounding,
         ms,
     })
 }

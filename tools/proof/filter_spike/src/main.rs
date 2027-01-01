@@ -2,12 +2,13 @@
 //!
 //! ```text
 //! filter_spike check <file.fjfilter>
-//! filter_spike translate <file.fjfilter> --out <dir>
+//! filter_spike translate <file.fjfilter> --out <dir> [--unbounded-loops]
 //! filter_spike postlude <file.fjfilter>
 //! ```
 //!
 //! `check` and `translate` print one JSON object and exit 0 for a file they accept and one they
 //! refuse alike; 2 for a file they cannot read, 1 when the instrument itself failed.
+//! `--unbounded-loops` leaves naga's hidden counter out of every loop of the Metal (spec §11 WF-4).
 
 mod check;
 mod limits;
@@ -72,6 +73,7 @@ fn accepted(answer: &Accepted, metal: Option<&Path>) -> Value {
         "ok": true, "name": answer.manifest.name, "author": answer.manifest.author,
         "settings": settings.collect::<Vec<_>>(), "vertex": answer.vertex,
         "passes": passes.collect::<Vec<_>>(), "naga": naga_version(),
+        "loop_bounding": answer.loop_bounding,
         "ms": {"parse": ms(took.parse), "validate": ms(took.validate),
                "limits": ms(took.limits), "msl": ms(took.msl)},
     });
@@ -81,8 +83,8 @@ fn accepted(answer: &Accepted, metal: Option<&Path>) -> Value {
     value
 }
 
-fn answer(text: &str, out: Option<(&Path, &str)>) -> Result<Value, String> {
-    match check::run(text, mutant()?) {
+fn answer(text: &str, out: Option<(&Path, &str)>, loop_bounding: bool) -> Result<Value, String> {
+    match check::run(text, mutant()?, loop_bounding) {
         Ok(found) => {
             let Some((folder, stem)) = out else {
                 return Ok(accepted(&found, None));
@@ -107,11 +109,17 @@ fn answer(text: &str, out: Option<(&Path, &str)>) -> Result<Value, String> {
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let (command, file, out) = match words[..] {
-        [command @ ("check" | "postlude"), file] => (command, file, None),
-        ["translate", file, "--out", folder] => ("translate", file, Some(folder)),
+    let (command, file, out, bounding) = match words[..] {
+        [command @ ("check" | "postlude"), file] => (command, file, None, true),
+        ["translate", file, "--out", folder] => ("translate", file, Some(folder), true),
+        ["translate", file, "--out", folder, "--unbounded-loops"] => {
+            ("translate", file, Some(folder), false)
+        }
         _ => {
-            eprintln!("usage: filter_spike check|postlude <file> | translate <file> --out <dir>");
+            eprintln!(
+                "usage: filter_spike check|postlude <file> | translate <file> --out <dir> \
+                 [--unbounded-loops]"
+            );
             return ExitCode::from(2);
         }
     };
@@ -139,7 +147,8 @@ fn main() -> ExitCode {
             }
         };
     }
-    match answer(&text, out.map(|folder| (Path::new(folder), stem.as_str()))) {
+    let out = out.map(|folder| (Path::new(folder), stem.as_str()));
+    match answer(&text, out, bounding) {
         Ok(value) => {
             println!("{value}");
             ExitCode::SUCCESS

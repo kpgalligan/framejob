@@ -56,6 +56,7 @@ RULES = {
     "camera_spike --format": ("CAM-2", "CAM-3"),
     "filter_spike": ("WF-1",),
     "filter_in_app": ("WF-1", "WF-2"),
+    "filter_speed": ("WF-1", "WF-2", "WF-4"),
 }
 SPIKES = {
     "ramp_spike": "ramp_spike/ramp_spike.py",
@@ -63,6 +64,7 @@ SPIKES = {
     "camera_spike": "camera_spike/camera_spike.py",
     "filter_spike": "filter_spike/filter_spike.py",
     "filter_in_app": "filter_spike/filter_in_app.py",
+    "filter_speed": "filter_spike/filter_speed.py",
 }
 
 # The mutants, as `mutant_anchors.py` reads them: switches on MUTANT, no tree text.

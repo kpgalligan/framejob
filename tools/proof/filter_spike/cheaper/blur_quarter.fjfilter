@@ -1,0 +1,43 @@
+/*filter
+{"name": "Smooth Blur, quarter size", "author": "trial-agent",
+ "settings": [{"name": "amount", "min": 0, "max": 1, "default": 0.5}],
+ "passes": [{"fn": "shrink", "scale": 0.25}, {"fn": "across", "scale": 0.25},
+            {"fn": "down", "scale": 0.25}, {"fn": "enlarge"}]}
+*/
+
+const TAPS = 6;
+const GAP = 10.0;
+
+// Four reads, each between four pixels: the mean of sixteen.
+fn shrink(uv: vec2f) -> vec4f {
+    let a = vec2f(1.0, 1.0) / frame.size;
+    let b = vec2f(1.0, -1.0) / frame.size;
+    return (picture(uv + a) + picture(uv - a) + picture(uv + b) + picture(uv - b)) * 0.25;
+}
+
+// 13 samples, 2.5 standard deviations at the ends; the gap is in the full picture's pixels.
+fn spread(uv: vec2f, direction: vec2f) -> vec4f {
+    let gap = direction * settings.amount * GAP / frame.size;
+    var sum = vec4f(0.0);
+    var weights = 0.0;
+    for (var i = -6; i <= TAPS; i++) {
+        let deviations = f32(i) / f32(TAPS) * 2.5;
+        let weight = exp(-0.5 * deviations * deviations);
+        sum += previous(uv + gap * f32(i)) * weight;
+        weights += weight;
+    }
+    return sum / weights;
+}
+
+fn across(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(1.0, 0.0));
+}
+
+fn down(uv: vec2f) -> vec4f {
+    return spread(uv, vec2f(0.0, 1.0));
+}
+
+// The small picture enlarged; a slight blur keeps some of the sharp one, so 0 changes nothing.
+fn enlarge(uv: vec2f) -> vec4f {
+    return mix(picture(uv), previous(uv), clamp(3.0 * settings.amount, 0.0, 1.0));
+}

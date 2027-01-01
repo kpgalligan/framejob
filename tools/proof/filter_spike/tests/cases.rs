@@ -1,4 +1,4 @@
-//! The checker over every file of `filters/`, `converted/` and `refused/`, through the binary.
+//! The checker over every file of `filters/`, `converted/`, `cheaper/` and `refused/`, through the binary.
 //! No graphics card: nothing here is handed to Metal.
 
 use std::collections::BTreeSet;
@@ -83,6 +83,51 @@ fn every_filter_and_conversion_is_accepted_within_the_limits() {
         seen += 1;
     }
     assert_eq!(seen, 18);
+}
+
+#[test]
+fn every_cheaper_candidate_is_accepted_within_the_limits() {
+    let mut seen = 0;
+    for path in files("cheaper") {
+        let answer = check(&path);
+        assert_eq!(answer["ok"], true, "{}: {answer}", path.display());
+        for pass in answer["passes"].as_array().unwrap() {
+            assert!(
+                (1..=64).contains(&pass["reads"].as_u64().unwrap()),
+                "{answer}"
+            );
+            assert!(pass["steps"].as_u64().unwrap() <= 1_024, "{answer}");
+        }
+        seen += 1;
+    }
+    assert_eq!(seen, 5);
+}
+
+#[test]
+fn unbounded_loops_leave_the_counter_out_and_refuse_what_they_refused() {
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("loops");
+    let _ = std::fs::remove_dir_all(&out);
+    let translate = |path: &Path, flag: Option<&str>| -> Value {
+        let mut arguments = vec!["translate", path.to_str().unwrap(), "--out"];
+        arguments.push(out.to_str().unwrap());
+        arguments.extend(flag);
+        let ran = run(&arguments, "");
+        assert!(ran.status.success(), "{}", path.display());
+        serde_json::from_slice(&ran.stdout).unwrap()
+    };
+    for name in ["glow", "directional_blur", "vhs", "blur"] {
+        let path = folder("filters").join(format!("{name}.fjfilter"));
+        for (flag, bounding) in [(None, true), (Some("--unbounded-loops"), false)] {
+            let answer = translate(&path, flag);
+            assert_eq!(answer["loop_bounding"], bounding, "{name}: {answer}");
+            let metal = std::fs::read_to_string(answer["msl"].as_str().unwrap()).unwrap();
+            assert_eq!(metal.contains("loop_bound"), bounding, "{name}");
+        }
+    }
+    let endless = folder("refused").join("loop_forever.fjfilter");
+    let answer = translate(&endless, Some("--unbounded-loops"));
+    assert_eq!(answer["stage"], "limits", "{answer}");
+    assert!(!out.join("loop_forever.metal").exists());
 }
 
 #[test]

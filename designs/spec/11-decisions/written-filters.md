@@ -152,6 +152,87 @@ the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's w
 - **WF-3 — The language of a written filter is WGSL (the owner, 2026-12-31, #903).** "Go with WGSL",
   said after WF-1's and WF-2's runs. It settles the language only. The file's format, the engine,
   how a filter is fitted into the compositor and the thirteen kinds (#904 to #916) still wait for
-  the owner's word, and R5-1 is amended for filters by the decision that starts the engine. Owed
-  first, on an idle Mac: where the in-app route's cost goes, a cheaper blur, WF-2's timings again
-  and WF-1's one stall run. The Assistant's paid part is on hold.
+  the owner's word, and R5-1 is amended for filters by the decision that starts the engine. WF-2's
+  timings again and WF-1's one stall run were made on 2026-12-31, on a quieter Mac. WF-4's three
+  recorded runs (where the in-app route's cost goes, what the hidden loop counter costs, a cheaper
+  blur) were made that day too; the result is on #903. The Assistant's paid part is on hold.
+
+- **WF-4 — The written-filter trial's speed follow-up (#903), fixed before its run.**
+  `tools/proof/filter_spike/filter_speed.py` asks three questions WF-1's and WF-2's runs left open,
+  one command each: what naga's hidden loop counter costs and whether the picture survives turning
+  it off (`--loops`), what a cheaper Blur and Directional Blur cost and how far their pictures are
+  from the present ones (`--cheaper`), and where the 2.568 ms goes that a filter which does nothing
+  adds in the app, against 0.267 ms on the bench (`--where`). `results.json` pins WF-1, WF-2 and
+  this entry. Each command prints one line. No line has an overall word, and no word fails the trial
+  or chooses anything for the owner. Every threshold here is the trial's; the 2.00 ms and 8.00 ms
+  lines are WF-1's, the owner's. All timings are at 3840×2160. The gate is WF-2's Q0, read before
+  each of three runs and after the last: a run it closes on is dropped, and fewer than two clean
+  runs make every word `unmeasured`. A word that reads badly is a result: no filter, threshold or
+  decider is changed to move one.
+  - **`LOOPS counter=all|part|none pictures=same|differ:<rows>`.** WF-1's sample rule. The series
+    are `copy` twice (C0, their difference) and `glow`, `directional_blur`, `vhs` and `blur` three
+    ways each: as translated today (bounded), translated with `--unbounded-loops`, and the Metal
+    twin. For each filter gain = bounded − unbounded, and left = unbounded − twin. The words are
+    tested in this order. `none` iff every gain is at most C0: a gain within C0 for every filter
+    names nothing, whatever is left. Else `all` iff every left is at most the larger of C0 and
+    0.05 × the twin. Else `part`; each filter's gain ÷ (bounded − twin) is recorded.
+    `pictures` is `same` iff the bounded and the unbounded draw have one SHA-256 for each of the
+    fifteen files of `filters/` and the five candidates below at 960×540 (frame 12, seed 4242,
+    `detail`; at defaults and at every setting's maximum), and for the four timed filters at
+    3840×2160 too. Recorded with it, why the counter may be turned off: it guards against an
+    infinite loop, and the checker refuses every loop without a fixed count before anything is
+    translated, so such a loop cannot reach Metal. That is an argument plus twenty filters' bytes,
+    not a proof about Metal's compiler. The counter stays on wherever the flag is absent; turning it
+    off for good is the engine's decision.
+  - **`CHEAPER blur=fits:<names>|none directional_blur=fits:<names>|none heavy4=fits:<names>|none`.**
+    WF-1's sample rule. Five candidates in WGSL, in today's file format, each with exactly the
+    settings of the filter it stands for. `blur_paired`: the present blur's 49 weights read as the
+    centre and twelve pairs a side, a pair being one read at its weight-mean place through the
+    linear sampler. `blur_half` and `blur_quarter`: the same bell drawn at half and at quarter size
+    with 25 and 13 reads a pass, enlarged, and mixed with the untouched picture by 6 × and 3 × the
+    amount up to 1, so an amount of 0 changes nothing. `directional_blur_paired`: the present 33
+    taps as 17 reads. `directional_blur_half`: those 17 reads at half size, mixed in by 8 × the
+    amount up to 1. A candidate fits iff it takes at most 2.00 ms at its defaults. A `heavy4`
+    variant is WF-1's stack with its two blurs replaced (`paired`: `blur_paired` and
+    `directional_blur_paired`; `half`: `blur_half` and `directional_blur_half`; `quarter`:
+    `blur_quarter` and `directional_blur_half`) and fits iff it takes at most 8.00 ms. Recorded,
+    with no word: each candidate at every setting's maximum and with `--unbounded-loops`; its
+    distance from the present filter (the largest and the mean difference over all four channels in
+    units of 1/1023, and the share of pixels whose largest channel differs by more than 2/1023 and
+    8/1023) at amounts 0, 0.125, 0.25, 0.5 and 1 at 960×540, for the directional ones also at angle
+    30, and at defaults at 3840×2160; and for each a sheet a person can look at: the present picture,
+    the candidate's, and their difference times 16. **Whether a picture is close enough is the
+    owner's eye; no figure decides it.**
+  - **`WHERE cost=<parts joined by +>|unexplained reproduced=<b11 ÷ A>
+    passes_timed=yes|no|disturbed`.** In the app, WF-2's sample, but each run is TWO `hevc_10bit`
+    exports of one project whose clips are `plain`, `copy`, `blur`, `copy_b`, `plain_b` in that
+    order, a clip's frames 5…204: the first with no `passes` key in the job, the second with
+    `"passes": true`, which puts a timestamp on every render pass; the job is rewritten between them
+    while the app is idle. **Every figure a part is named on is taken with pass sampling OFF.** From
+    the first export: A = `copy` − `plain`, and the floor N, the larger of |`copy` − `copy_b`| and
+    |`plain` − `plain_b`|. On the bench, with no `passes` key, WF-1's sample and a route that
+    imitates the copy's pass for pass, added = `copy` − `plain` in the same cell, four cells: b00
+    back to back into a private texture, b01 back to back into a pixel buffer's surface, b10 paced
+    at g into a private texture, b11 paced at g into a surface. From the second export only: g, the
+    median step of `wall_ms` between `copy`'s frames (a pace handed to the bench, never a compared
+    figure); A_s, its own `copy` − `plain`; `between`, the sum of `copy`'s gaps between passes;
+    and `edges` = `copy`'s head and tail less `plain`'s, the head being the time from the buffer's
+    start to its first pass and the tail from its last pass to the buffer's end.
+    A part is named iff its figure is at least 0.25 × A AND above N: `passes` (b00: the extra passes
+    themselves), `surface` (b01 − b00: drawing into a pixel buffer), `clock` (b10 − b00: the card
+    between frames that come slowly), `switching` (`between`) and `window` (`edges`). It is
+    `unexplained` alone when none is named, and `+unexplained` is added when b11 is under 0.75 × A.
+    `switching` and `window` can be named only when `passes_timed=yes`: the device has counters at
+    the stage boundaries (else `no`) AND |A_s − A| ≤ N (else `disturbed`). A `copy` frame carries
+    four sampled passes to a `plain` frame's one, so sampling that moves A by more than the floor has
+    changed the cost it was to split, and `between` and `edges` are then recorded with no word.
+    Recorded, with no word: A_s − A, what sampling costs; what `blur` adds in the app and in each
+    cell; b00 and b11 once more with `"passes": true`, each pass's own time there beside the same
+    pass in the app; `kernel_ms`; and WF-1's one-pass `copy`.
+
+  **Risk accepted.** The bench's route imitates the copy's: its layer pass is one read, not the app's
+  layer shader; its sleep idles the card where an export keeps an encoder running; its surfaces come
+  from a pool of its own and no encoder takes or returns one, so a cost tied to a buffer the encoder
+  still holds reads as `unexplained`, never `surface`. g and the split by pass come from sampled
+  exports. The candidates were written by the agent that built the trial. The ramp that mixes the
+  enlarged picture in is one choice among several. One Mac.

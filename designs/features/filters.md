@@ -5,7 +5,7 @@ Decision records: no series of its own. The rules are spec §4.3b (the Filters s
 (`video.filters`), §5.4 (how a list animates), §6c (an action's end) and §6e (`set_video`'s
 patch); in `designs/spec/11-decisions/`, `effects-motion.md` (R5-1), `grading.md` (GR-6, a filter
 on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d), which records
-how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-3, the
+how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-4, the
 rules the trial of written filters is judged by, on its bench and inside a copy of the app);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and

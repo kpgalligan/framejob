@@ -1,4 +1,4 @@
-// The written-filter trial's bench (#903, spec §11 WF-1), compiled as main.swift:
+// The written-filter trial's bench (#903, spec §11 WF-1 and WF-4), compiled as main.swift:
 //
 //     filter_bench <job.json>
 //
@@ -6,6 +6,7 @@
 // The job's keys and the answer's are in this folder's README.md. It never waits on the graphics
 // card without a bound: a frame gets 20 s, the stall mode's one buffer 30 s.
 
+import CoreVideo
 import CryptoKit
 import Foundation
 import ImageIO
@@ -47,8 +48,19 @@ struct BenchJob: Decodable {
     /// The names of what `render` writes under `out`: `<name>.raw`, and `<name>.png` with `png`.
     var name: String?
     var png: Bool?
-    /// `Baseline.metal`, for the region pass of a route.
+    /// `Baseline.metal`, for the region pass of a route; `Route.metal` for the route `app`.
     var host: String?
+    /// `time`: a frame is committed no sooner than this after the one before it (WF-4).
+    var pace_ms: Double?
+    /// Route `app`: what it draws into, `private` or `surface`, a new pixel buffer a frame.
+    var destination: String?
+    /// `time`: a timestamp at each render pass's stage boundaries.
+    var passes: Bool?
+    /// `compare`: two raw files, the difference's gain, and where the sheet goes.
+    var a: String?
+    var b: String?
+    var gain: Double?
+    var sheet: String?
 }
 
 struct FrameUniform { var size: SIMD2<Float>; var frame: Float; var seed: Float }
@@ -64,6 +76,76 @@ struct BenchLoaded {
     var pipelineMs: Double
 }
 
+/// Timestamps at the fragment stage's start and end of every render pass of a frame, placed on
+/// the clock of `gpuStartTime`. One frame at a time: `begin`, the passes, `read`.
+final class BenchCounters {
+    static let most = 32
+
+    struct Frame {
+        var fragments: [(start: Double, end: Double)]
+        var window: Double
+    }
+
+    let device: MTLDevice
+    let samples: MTLCounterSampleBuffer
+    let first: (cpu: MTLTimestamp, gpu: MTLTimestamp)
+    var names: [String] = []
+
+    /// Throws why this device cannot time a pass.
+    init(_ device: MTLDevice) throws {
+        guard device.supportsCounterSampling(.atStageBoundary) else {
+            throw BenchError(description: "\(device.name) has no counters at the stage boundaries")
+        }
+        guard let set = device.counterSets?.first(where: { $0.name == MTLCommonCounterSet.timestamp.rawValue })
+        else { throw BenchError(description: "\(device.name) has no timestamp counter set") }
+        let d = MTLCounterSampleBufferDescriptor()
+        d.counterSet = set
+        d.storageMode = .shared
+        d.sampleCount = 2 * Self.most
+        self.device = device
+        samples = try device.makeCounterSampleBuffer(descriptor: d)
+        first = device.sampleTimestamps()
+        // `gpuStartTime` is host time; the counters' processor clock has to be the same one.
+        var base = mach_timebase_info_data_t()
+        mach_timebase_info(&base)
+        let host = Double(mach_absolute_time()) * Double(base.numer) / Double(base.denom)
+        guard abs(host - Double(first.cpu)) < 1e9 else {
+            throw BenchError(description: "the counters' clock is not the host's")
+        }
+    }
+
+    func begin() { names = [] }
+
+    func attach(_ descriptor: MTLRenderPassDescriptor, _ name: String) throws {
+        guard names.count < Self.most, let slot = descriptor.sampleBufferAttachments[0] else {
+            throw BenchError(description: "more than \(Self.most) passes to time")
+        }
+        slot.sampleBuffer = samples
+        slot.startOfVertexSampleIndex = MTLCounterDontSample
+        slot.endOfVertexSampleIndex = MTLCounterDontSample
+        slot.startOfFragmentSampleIndex = 2 * names.count
+        slot.endOfFragmentSampleIndex = 2 * names.count + 1
+        names.append(name)
+    }
+
+    /// The finished frame's passes in milliseconds from `gpuStartTime`, or nil when a sample failed.
+    func read(_ buffer: MTLCommandBuffer) -> Frame? {
+        let now = device.sampleTimestamps()
+        guard !names.isEmpty, now.gpu > first.gpu,
+              let data = try? samples.resolveCounterRange(0..<(2 * names.count)) else { return nil }
+        let found = data.withUnsafeBytes { Array($0.bindMemory(to: MTLCounterResultTimestamp.self)) }
+        guard found.count >= 2 * names.count,
+              !found.contains(where: { $0.timestamp == MTLCounterErrorValue || $0.timestamp == 0 }) else { return nil }
+        let rate = Double(now.cpu - first.cpu) / Double(now.gpu - first.gpu)
+        func place(_ sample: MTLCounterResultTimestamp) -> Double {
+            let cpu = Double(now.cpu) - (Double(now.gpu) - Double(sample.timestamp)) * rate
+            return (cpu / 1e9 - buffer.gpuStartTime) * 1000
+        }
+        return Frame(fragments: names.indices.map { (place(found[2 * $0]), place(found[2 * $0 + 1])) },
+                     window: (buffer.gpuEndTime - buffer.gpuStartTime) * 1000)
+    }
+}
+
 final class Bench {
     let device: MTLDevice
     let queue: MTLCommandQueue
@@ -74,6 +156,15 @@ final class Bench {
     var pool: [String: [MTLTexture]] = [:]
     var filters: [BenchLoaded] = []
     var obscure: MTLRenderPipelineState?
+    // The route `app`: its two pipelines, what it draws into, and the surfaces it has drawn into.
+    var layer: MTLRenderPipelineState?
+    var composite: MTLRenderPipelineState?
+    var canvas: MTLTexture?
+    var surfaces: (pool: CVPixelBufferPool, cache: CVMetalTextureCache)?
+    var drawing: (pixels: CVPixelBuffer, wrapper: CVMetalTexture)?
+    var composed: CVPixelBuffer?
+    var drawnInto: Set<IOSurfaceID> = []
+    var counters: BenchCounters?
 
     init(_ job: BenchJob) throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -152,7 +243,20 @@ final class Bench {
 
     func loadAll() throws {
         filters = try job.stack.map(load)
-        if (job.route ?? "none") != "none" {
+        if job.route != "app" && job.destination != nil {
+            throw BenchError(description: "only the route app has a destination")
+        }
+        if job.route == "app" {
+            guard let host = job.host else { throw BenchError(description: "a route needs the job's host") }
+            let library = try device.makeLibrary(source: String(contentsOfFile: host, encoding: .utf8), options: nil)
+            layer = try pipeline(library, vertex: "route_vertex", fragment: "route_layer")
+            composite = try pipeline(library, vertex: "route_vertex", fragment: "route_composite")
+            switch job.destination ?? "private" {
+            case "private": canvas = try Bench.texture(device, job.width, job.height, target: true)
+            case "surface": surfaces = try surfacePool()
+            case let other: throw BenchError(description: "no such destination: \(other)")
+            }
+        } else if (job.route ?? "none") != "none" {
             guard let host = job.host else { throw BenchError(description: "a route needs the job's host") }
             let library = try device.makeLibrary(source: String(contentsOfFile: host, encoding: .utf8), options: nil)
             obscure = try pipeline(library, vertex: "base_vertex", fragment: "host_obscure")
@@ -170,27 +274,32 @@ final class Bench {
         return made
     }
 
-    func draw(_ buffer: MTLCommandBuffer, _ state: MTLRenderPipelineState, into target: MTLTexture,
-              _ bind: (MTLRenderCommandEncoder) -> Void) throws {
+    /// One pass. With no `state` nothing is drawn: the target is cleared and stored.
+    func draw(_ buffer: MTLCommandBuffer, _ state: MTLRenderPipelineState?, into target: MTLTexture,
+              name: String, load: MTLLoadAction = .clear, opaque: Bool = false,
+              _ bind: (MTLRenderCommandEncoder) -> Void = { _ in }) throws {
         let d = MTLRenderPassDescriptor()
         d.colorAttachments[0].texture = target
-        d.colorAttachments[0].loadAction = .clear
-        d.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        d.colorAttachments[0].loadAction = load
+        d.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: opaque ? 1 : 0)
         d.colorAttachments[0].storeAction = .store
+        try counters?.attach(d, name)
         guard let encoder = buffer.makeRenderCommandEncoder(descriptor: d) else {
             throw BenchError(description: "no render encoder")
         }
-        encoder.setRenderPipelineState(state)
-        encoder.setFragmentSamplerState(sampler, index: 0)
-        bind(encoder)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        if let state {
+            encoder.setRenderPipelineState(state)
+            encoder.setFragmentSamplerState(sampler, index: 0)
+            bind(encoder)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
         encoder.endEncoding()
     }
 
     func hide(_ buffer: MTLCommandBuffer, _ input: MTLTexture) throws -> MTLTexture {
         let output = try target(job.width, job.height, not: [input])
         var region = benchRegion(width: job.width, height: job.height)
-        try draw(buffer, obscure!, into: output) {
+        try draw(buffer, obscure!, into: output, name: "region") {
             $0.setFragmentTexture(input, index: 0)
             $0.setFragmentBytes(&region, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 0)
         }
@@ -200,18 +309,27 @@ final class Bench {
     /// The whole stack for one frame; answers the texture that holds the picture.
     func encode(_ buffer: MTLCommandBuffer, frame: Int) throws -> MTLTexture {
         let route = job.route ?? "none"
+        if route == "app" { return try encodeApp(buffer, frame: frame) }
+        var input = source
+        if route == "regions_first" || route == "both" { input = try hide(buffer, input) }
+        input = try encodeStack(buffer, over: input, frame: frame)
+        if route == "filter_first" || route == "both" { input = try hide(buffer, input) }
+        return input
+    }
+
+    /// The stack's passes over `picture`; answers the texture that holds what they made.
+    func encodeStack(_ buffer: MTLCommandBuffer, over picture: MTLTexture, frame: Int) throws -> MTLTexture {
         var uniform = FrameUniform(
             size: SIMD2(Float(clip.width), Float(clip.height)),
             frame: Float(job.mutant == "time-clock" ? benchClock : frame), seed: Float(job.seed ?? 0))
-        var input = source
-        if route == "regions_first" || route == "both" { input = try hide(buffer, input) }
-        for filter in filters {
+        var input = picture
+        for (i, filter) in filters.enumerated() {
             var previous = input
-            for (state, scale) in zip(filter.states, filter.scales) {
+            for (n, (state, scale)) in zip(filter.states, filter.scales).enumerated() {
                 let output = try target(max(1, Int((Double(job.width) * scale).rounded(.up))),
                                         max(1, Int((Double(job.height) * scale).rounded(.up))),
                                         not: [input, previous])
-                try draw(buffer, state, into: output) {
+                try draw(buffer, state, into: output, name: "filter:\(i):\(n)") {
                     $0.setFragmentTexture(input, index: 0)
                     $0.setFragmentTexture(previous, index: 1)
                     $0.setFragmentBytes(&uniform, length: MemoryLayout<FrameUniform>.stride, index: 0)
@@ -221,8 +339,76 @@ final class Bench {
             }
             input = previous
         }
-        if route == "filter_first" || route == "both" { input = try hide(buffer, input) }
         return input
+    }
+
+    /// The copy's route (WF-4): with no stack, the clip drawn into the cleared destination. With
+    /// one: the destination cleared, the clip into a scratch, the stack, and the result laid on
+    /// the destination.
+    func encodeApp(_ buffer: MTLCommandBuffer, frame: Int) throws -> MTLTexture {
+        let destination = try nextDestination()
+        func place(into target: MTLTexture, opaque: Bool) throws {
+            try draw(buffer, layer!, into: target, name: "layer", opaque: opaque) {
+                $0.setFragmentTexture(source, index: 0)
+            }
+        }
+        if filters.isEmpty {
+            try place(into: destination, opaque: true)
+            return destination
+        }
+        try draw(buffer, nil, into: destination, name: "canvas", opaque: true)
+        let scratch = try target(job.width, job.height, not: [])
+        try place(into: scratch, opaque: false)
+        let result = try encodeStack(buffer, over: scratch, frame: frame)
+        try draw(buffer, composite!, into: destination, name: "composite", load: .load) {
+            $0.setFragmentTexture(result, index: 0)
+        }
+        return destination
+    }
+
+    /// A pool of 64RGBAHalf pixel buffers and the cache that wraps them, as the app has.
+    func surfacePool() throws -> (pool: CVPixelBufferPool, cache: CVMetalTextureCache) {
+        let buffers: [String: Any] = [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_64RGBAHalf),
+            kCVPixelBufferWidthKey as String: job.width, kCVPixelBufferHeightKey as String: job.height,
+            kCVPixelBufferMetalCompatibilityKey as String: true,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+        ]
+        var pool: CVPixelBufferPool?
+        CVPixelBufferPoolCreate(nil, nil, buffers as CFDictionary, &pool)
+        var cache: CVMetalTextureCache?
+        let usage = MTLTextureUsage([.shaderRead, .renderTarget]).rawValue
+        CVMetalTextureCacheCreate(nil, [kCVMetalTextureUsage: usage] as CFDictionary, device, nil, &cache)
+        guard let pool, let cache else { throw BenchError(description: "no pixel buffer pool") }
+        return (pool, cache)
+    }
+
+    /// The private texture, or a new pixel buffer wrapped for this frame.
+    func nextDestination() throws -> MTLTexture {
+        guard let surfaces else { return canvas! }
+        var pixels: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(nil, surfaces.pool, &pixels)
+        guard let pixels, let surface = CVPixelBufferGetIOSurface(pixels)?.takeUnretainedValue() else {
+            throw BenchError(description: "no pixel buffer with a surface")
+        }
+        var wrapper: CVMetalTexture?
+        CVMetalTextureCacheCreateTextureFromImage(nil, surfaces.cache, pixels, nil, .rgba16Float,
+                                                  job.width, job.height, 0, &wrapper)
+        guard let wrapper, let texture = CVMetalTextureGetTexture(wrapper) else {
+            throw BenchError(description: "a pixel buffer did not wrap as a texture")
+        }
+        drawing = (pixels, wrapper)
+        drawnInto.insert(IOSurfaceGetID(surface))
+        return texture
+    }
+
+    /// Commits a frame and waits for it. Its wrapper lives until it is done, and its pixel buffer
+    /// until the next frame is, as the compositor's `composed` keeps it: two frames in a row never
+    /// draw into one surface.
+    func finish(_ buffer: MTLCommandBuffer) throws {
+        try benchFinish(buffer)
+        composed = drawing?.pixels
+        drawing = nil
     }
 
     func commandBuffer() throws -> MTLCommandBuffer {
@@ -258,7 +444,7 @@ final class Bench {
                       destinationOffset: 0, destinationBytesPerRow: picture.width * 8,
                       destinationBytesPerImage: length)
             blit.endEncoding()
-            try benchFinish(buffer)
+            try finish(buffer)
             if frame == last { bytes = Data(bytes: back.contents(), count: length) }
         }
         var answer: [String: Any] = ["compile_ms": filters.map(benchCompileRow),
@@ -281,22 +467,70 @@ final class Bench {
 
     func time() throws -> [String: Any] {
         try loadAll()
+        var unsupported: String?
+        if job.passes == true {
+            do { counters = try BenchCounters(device) } catch { unsupported = "\(error)" }
+        }
         let first = job.frame ?? 0
-        func sample(_ frame: Int) throws -> Double {
+        let pace = job.mutant == "pace-ignored" ? 0 : (job.pace_ms ?? 0) / 1000
+        var committed = -Double.infinity
+        var timed: [BenchCounters.Frame] = [], failed = 0
+        func sample(_ frame: Int, kept: Bool = true) throws -> Double {
             let buffer = try commandBuffer()
+            counters?.begin()
             _ = try encode(buffer, frame: frame)
-            try benchFinish(buffer)
+            benchSleep(until: committed + pace)
+            committed = benchNow()
+            try finish(buffer)
+            if kept, let counters {
+                if let read = counters.read(buffer) { timed.append(read) } else { failed += 1 }
+            }
             return (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
         }
-        var medians: [Double] = [], all: [Double] = []
+        var medians: [Double] = [], all: [Double] = [], steps: [Double] = []
         for _ in 0..<(job.runs ?? 1) {
-            for k in 0..<(job.warmup ?? 5) { _ = try sample(first + k) }
-            let times = try (0..<(job.frames ?? 200)).map { try sample(first + $0) }
+            for k in 0..<(job.warmup ?? 5) { _ = try sample(first + k, kept: false) }
+            var times: [Double] = []
+            for k in 0..<(job.frames ?? 200) {
+                let before = committed
+                times.append(try sample(first + k))
+                if before.isFinite { steps.append((committed - before) * 1000) }
+            }
             medians.append(benchMedian(times))
             all += times
         }
-        return ["compile_ms": filters.map(benchCompileRow),
-                "gpu_ms": ["runs": medians, "median": benchMedian(medians), "min": all.min()!, "max": all.max()!]]
+        var answer: [String: Any] = [
+            "compile_ms": filters.map(benchCompileRow),
+            "gpu_ms": ["runs": medians, "median": benchMedian(medians), "min": all.min()!, "max": all.max()!],
+            "interval_ms": steps.isEmpty ? NSNull() : benchMedian(steps)]
+        if surfaces != nil { answer["surfaces"] = drawnInto.count }
+        if job.passes == true {
+            answer["pass_ms"] = passTimes(timed, failed: failed, unsupported: unsupported)
+        }
+        return answer
+    }
+
+    /// The timed frames' passes: the medians, or why there are none.
+    func passTimes(_ timed: [BenchCounters.Frame], failed: Int, unsupported: String?) -> [String: Any] {
+        guard let counters, !timed.isEmpty else {
+            let why = unsupported ?? "every timestamp of \(failed) frames failed"
+            return ["supported": false, "why": why, "names": [String](), "own": [Double](), "gap": [Double](),
+                    "tail": NSNull(), "window": NSNull(), "inside": NSNull()]
+        }
+        let passes = counters.names.indices
+        let near = 0.05
+        let inside = timed.filter { frame in
+            frame.fragments.allSatisfy { $0.start >= -near && $0.end <= frame.window + near && $0.end >= $0.start }
+        }.count
+        return ["supported": true, "why": failed == 0 ? NSNull() : "\(failed) frames' timestamps failed",
+                "names": counters.names,
+                "own": passes.map { k in benchMedian(timed.map { $0.fragments[k].end - $0.fragments[k].start }) },
+                "gap": passes.map { k in
+                    benchMedian(timed.map { $0.fragments[k].start - (k == 0 ? 0 : $0.fragments[k - 1].end) })
+                },
+                "tail": benchMedian(timed.map { $0.window - $0.fragments.last!.end }),
+                "window": benchMedian(timed.map(\.window)),
+                "inside": Double(inside) / Double(timed.count + failed)]
     }
 
     /// One command buffer, waited on for at most 30 s and never with `waitUntilCompleted`.
@@ -341,6 +575,17 @@ func benchFinish(_ buffer: MTLCommandBuffer) throws {
         throw BenchError(description: "a command buffer ran past 20 s (\(benchStatus(buffer.status)))")
     }
     if let error = buffer.error { throw BenchError(description: "a command buffer failed: \(error)") }
+}
+
+/// Seconds on the monotonic clock.
+func benchNow() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+
+/// Sleeps to a moment of `benchNow`'s clock; one that has passed is no sleep at all. The system
+/// lets a sleep run late by a share of its length, so it goes in steps, each most of what is left.
+func benchSleep(until moment: Double) {
+    while case let left = moment - benchNow(), left > 0 {
+        Thread.sleep(forTimeInterval: left > 0.0002 ? left * 0.7 : left)
+    }
 }
 
 func benchMedian(_ values: [Double]) -> Double {
@@ -433,6 +678,49 @@ func benchPNG(_ bytes: Data, width: Int, height: Int, to url: URL) throws {
     guard CGImageDestinationFinalize(file) else { throw BenchError(description: "could not write \(url.path)") }
 }
 
+/// `compare`: how far two raw pictures are apart, and a sheet of both beside their difference.
+func benchCompare(_ job: BenchJob) throws -> [String: Any] {
+    guard let first = job.a, let second = job.b else { throw BenchError(description: "compare needs a and b") }
+    let count = job.width * job.height
+    let (a, b) = (try Data(contentsOf: URL(fileURLWithPath: first)), try Data(contentsOf: URL(fileURLWithPath: second)))
+    guard count > 0, a.count == count * 8, b.count == count * 8 else {
+        throw BenchError(description: "a and b are not \(job.width)x\(job.height) rgba16Float")
+    }
+    let gain = Float(job.gain ?? 1)
+    var largest: Float = 0, total = 0.0, over2 = 0, over8 = 0
+    var sheet = [Float16](repeating: 1, count: job.sheet == nil ? 0 : count * 3 * 4)
+    try a.withUnsafeBytes { rawA in
+        try b.withUnsafeBytes { rawB in
+            let ours = rawA.bindMemory(to: Float16.self), theirs = rawB.bindMemory(to: Float16.self)
+            for i in 0..<count {
+                var worst: Float = 0
+                let row = i / job.width, column = i % job.width
+                for c in 0..<4 {
+                    let one = Float(ours[4 * i + c]), two = Float(theirs[4 * i + c]), gap = abs(one - two)
+                    guard gap.isFinite else { throw BenchError(description: "a value is not finite") }
+                    worst = max(worst, gap)
+                    total += Double(gap)
+                    guard job.sheet != nil else { continue }
+                    let line = row * job.width * 3
+                    sheet[4 * (line + column) + c] = ours[4 * i + c]
+                    sheet[4 * (line + job.width + column) + c] = theirs[4 * i + c]
+                    if c < 3 { sheet[4 * (line + 2 * job.width + column) + c] = Float16(min(1, gap * gain)) }
+                }
+                largest = max(largest, worst)
+                if worst * 1023 > 2 { over2 += 1 }
+                if worst * 1023 > 8 { over8 += 1 }
+            }
+        }
+    }
+    if let path = job.sheet {
+        try benchPNG(sheet.withUnsafeBytes { Data($0) }, width: job.width * 3, height: job.height,
+                     to: URL(fileURLWithPath: path))
+    }
+    return ["largest": Double(largest) * 1023, "mean": total / Double(4 * count) * 1023,
+            "over_2": Double(over2) / Double(count), "over_8": Double(over8) / Double(count),
+            "sheet": job.sheet ?? NSNull()]
+}
+
 // ---- main ----
 
 func benchMain() -> Int32 {
@@ -443,15 +731,19 @@ func benchMain() -> Int32 {
         }
         let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
         let job = try JSONDecoder().decode(BenchJob.self, from: data)
-        let bench = try Bench(job)
-        answer["device"] = bench.device.name
         let found: [String: Any]
-        switch job.mode {
-        case "compile": found = try bench.compile()
-        case "render": found = try bench.render()
-        case "time": found = try bench.time()
-        case "stall": found = try bench.stall()
-        default: throw BenchError(description: "no such mode: \(job.mode)")
+        if job.mode == "compare" {
+            found = try benchCompare(job)
+        } else {
+            let bench = try Bench(job)
+            answer["device"] = bench.device.name
+            switch job.mode {
+            case "compile": found = try bench.compile()
+            case "render": found = try bench.render()
+            case "time": found = try bench.time()
+            case "stall": found = try bench.stall()
+            default: throw BenchError(description: "no such mode: \(job.mode)")
+            }
         }
         answer.merge(found) { _, new in new }
         answer["ok"] = true

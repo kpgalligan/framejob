@@ -1,4 +1,4 @@
-# The written-filter trial (#903, spec §11 WF-1)
+# The written-filter trial (#903, spec §11 WF-1, WF-2, WF-4)
 
 Can a person write a filter as one small text file and have it drawn fast, safely and the same
 everywhere? A filter here is WGSL with a block naming its settings and passes
@@ -60,7 +60,7 @@ median of 200 after 5, and of three runs with every series in turn.
 
 `src/` the crate: `manifest.rs` the block, `postlude.rs` what is added after the file's text,
 `check.rs` the steps in order, `limits.rs` the loop and read counts, `msl.rs` naga's Metal writer,
-`main.rs` the commands (`check`, `translate --out`, `postlude`). `tests/cases.rs` runs it over every
+`main.rs` the commands (`check`, `translate --out`, `postlude`; `--unbounded-loops` is WF-4's). `tests/cases.rs` runs it over every
 file. `bench.swift` the bench; `Baseline.metal` the twins and the host's region pass. `filters/`
 #119's thirteen, `blur` and `copy`; `refused/` eighteen files that each break one rule; `glsl/` three
 samples written for the trial and `converted/` the same three as filters. `filter_spike.py` runs it all.
@@ -77,7 +77,7 @@ WF-1's hash, the host and every figure), `summary.md`, `pictures/<filter>.png`, 
 ## Inside a copy of the app (WF-2)
 
 `filter_in_app.py` copies the tree to `work/filter_in_app/tree/`, adds `app_patch/WrittenTrial.swift`
-and two edits (`EDITS`) to the COPY's compositor, builds it with `make app-debug`, and drives it over
+and three edits (`EDITS`) to the COPY's compositor, builds it with `make app-debug`, and drives it over
 MCP. The tree's `app/`, `core/` and `graphic/` are never edited. The copy is reused while its stamp
 matches (the tree's `app/`, `project.yml` and the patch) and the launcher's own freshness test passes;
 otherwise it is made again. WF-2 fixes what each word of `IN_APP picture=… region=… speed=…` means.
@@ -140,6 +140,63 @@ bench does not. Nor can H see a leak near the region's edge: `region_a` and `reg
 pixels or more inside it, today's Blur reaches 24 and Sharpen 1.5, and Pixelate's 64-pixel blocks line up
 with its edges. So an `H:today` count of 0 does not say today's filters leak nothing: today's Blur is known
 to spread up to 24 pixels of hidden picture past the edge (`designs/features/spotlight-and-obscure.md`, L2).
+
+## The speed follow-up (WF-4)
+
+`filter_speed.py` asks three questions the two runs above left open. WF-4 fixes what each word means.
+
+```sh
+python3 tools/proof/filter_spike/filter_speed.py --selftest         # the deciders; no graphics card
+python3 tools/proof/filter_spike/filter_speed.py --check            # everything that is not a timing, about 20 s
+python3 tools/proof/filter_spike/filter_speed.py --loops            # LOOPS: naga's hidden loop counter, about 30 s
+python3 tools/proof/filter_spike/filter_speed.py --cheaper          # CHEAPER: five cheaper blurs, about 1 minute
+python3 tools/proof/filter_spike/filter_speed.py --where            # WHERE: where the in-app route's cost goes, about 2.5 minutes
+python3 tools/proof/filter_spike/filter_speed.py --mutant NAME      # exit 0 when killed
+```
+
+The three timing modes want the Mac to themselves and run one after another, never two at once.
+`--smoke` after one runs it once with 20 frames a series, whatever else is running: it shows that the
+mode works, every word of its line is `unmeasured`, and its figures are not measurements. Exit 0 when the
+instruments worked, whatever a line says; 1 when one failed; 2 when a timing mode found the quiet gate shut
+or had fewer than two clean runs. A picture the loop counter changes (L1) is a finding and exits 0.
+
+| Row | What it asks |
+|---|---|
+| B0, B1 | the crate and the bench build |
+| B2, B3, B4 | the bench's imitation of the copy's route draws the picture, into a new surface each frame; a paced series is as slow as asked; every pass is timed (SKIP by name where the device cannot) |
+| W, Z, D0, D | each candidate is accepted with its filter's own settings; changes nothing at amount 0; differs from the present filter; how far, at each amount, recorded with a sheet |
+| L0, L1 | no loop counter with `--unbounded-loops`, one in each looped filter as translated today; one SHA-256 with it and without it, and how far apart where not |
+| Q0, C0 | the quiet gate; the noise floor |
+| T, T4 | with `--loops`: each looped filter with the counter, without it and by hand; with `--cheaper`: each blur, and `heavy4` with its blurs replaced |
+| C0–C3, F0 | with `--where`: `filter_in_app.py`'s own rows (its C0 is the copy of the tree) |
+| I0, I1, I2 | the sampled export has 1, 4 and 5 passes a `plain`, `copy` and `blur` frame, all inside the buffer's window; the unsampled one logs none of it. When I0 or I1 fails, every word of WHERE is `unmeasured` |
+| A, N, g, b00–b11, part, sampling, own, kernel, one pass | what `copy` adds in the app, the floor, the pace, the four bench cells, each part, what sampling costs, each pass beside the bench's |
+
+| Mutant | Rows |
+|---|---|
+| `counter-kept` · `self-compared` · `pace-ignored` | L0 · D0, all five · B3 |
+| `share-any` · `floor-off` · `line-off` · `gain-any` · `none-last` · `sampling-any` | S1 · S2 · S3 · S4 · S7 · S8 |
+
+`cheaper/` holds the five candidates and `Route.metal` the bench's imitation of the copy's route: the
+destination cleared, the clip drawn into a scratch, the filter's passes, and the result laid on the
+destination. The crate's `translate … --unbounded-loops` leaves naga's counter out; without the flag
+nothing changes, and the answer's `loop_bounding` says which it was.
+
+The bench's job gains `pace_ms` (a frame is committed no sooner than this after the last), `route: "app"`
+with `host` = `Route.metal`, `destination` (`private`, or `surface`: a new pixel buffer a frame from a pool,
+the last one held as the compositor holds it), `passes` (a timestamp at each pass's fragment stage, answered
+as `pass_ms`), and the mode `compare` (`a`, `b`, `gain`, `sheet`). A `time` answer gains `interval_ms`, and
+`surfaces` on a surface. The in-app job gains `passes`; with it a log line gains `wall_ms`, `kernel_ms` and
+`passes`, or `passes_why` in their place. With none of these keys both draw and answer as they did.
+
+Output is under `work/filter_speed/<check|loops|cheaper|where|MODE-smoke|mutant-NAME>/`: `results.json` (with
+the hash of WF-1, WF-2 and WF-4), `summary.md`, `pictures/<candidate>@<amount>.png` (the present picture, the
+candidate's, their difference × 16) and, for `--where`, `app/`.
+
+What it does not measure: whether a cheaper blur looks close enough, which is for a person to say; what
+Metal's compiler does with a loop that has no counter, beyond twenty filters' bytes; the app's own layer
+shader on the bench, whose route reads the clip once in its place; an encoder that holds or returns a surface,
+which reads as `unexplained`; footage; and another Mac.
 
 ## What it does not measure
 

@@ -131,6 +131,8 @@ SWITCHES = {
     "filter_spike/filter_spike.py": {"MUTANTS": 7},
     # Three keys of the job the copy's patch reads, and `MUTANT` in the runner's deciders.
     "filter_spike/filter_in_app.py": {"MUTANTS": 7},
+    # The crate's flag left out, a file compared with itself, a job key of the bench, and `MUTANT` in the deciders.
+    "filter_spike/filter_speed.py": {"MUTANTS": 9},
     # `MUTANT` in the gate's own input classes, fingerprint, stamp rule and warning baseline.
     "gate.py": {"MUTANTS": 4},
     # MUTANT_EDITS edits the spike's own patch text, never a file of the tree.

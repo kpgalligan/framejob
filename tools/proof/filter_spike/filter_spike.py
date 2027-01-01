@@ -188,9 +188,9 @@ def head():
 # ---- one run ----------------------------------------------------------------------------------
 
 class Trial:
-    def __init__(self, tag, only=None):
+    def __init__(self, tag, only=None, work=WORK):
         self.tag = tag
-        self.folder = WORK / tag
+        self.folder = work / tag
         if tag != "stall":
             shutil.rmtree(self.folder, ignore_errors=True)
         for name in ("metal", "raw", "pictures"):

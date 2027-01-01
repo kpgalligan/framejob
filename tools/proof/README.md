@@ -35278,7 +35278,7 @@ spring in, not 20, and touch no template's layout. Red without the change too: `
 `graphics_menu_proof.py` 42/44 and `graphics_store_probe.py` 40/45 (all #833). The twenty mutants CAUGHT.
 `make gate` PASS.
 
-## Filters a person can write — the trial (`filter_spike/filter_spike.py`, seven mutants, and `filter_in_app.py`, seven mutants; spec §11 WF-1, WF-2, #903)
+## Filters a person can write — the trial (`filter_spike/filter_spike.py`, seven mutants, `filter_in_app.py`, seven mutants, and `filter_speed.py`, nine mutants; spec §11 WF-1, WF-2, WF-4, #903)
 
 Before any engine: a filter as one text file (WGSL and a list of its settings), checked and translated to
 Metal by naga in a scratch crate, and drawn at 16-bit float on a bench of its own beside the same filter
@@ -35313,3 +35313,18 @@ python3 tools/proof/filter_spike/filter_in_app.py --clean     # removes the copy
 ```
 
 `--measure` times nothing while another build, proof, video job or publish run is on the Mac.
+
+The speed follow-up (WF-4) asks what naga's hidden loop counter costs and whether the pictures survive
+turning it off, what five cheaper blurs cost and how far their pictures are from the present ones, and where
+the time goes that a filter which does nothing adds in the app. One command each, one after another, on a
+Mac with nothing else running; `--smoke` runs one short and measures nothing. Whether a cheaper blur looks
+close enough is for a person, from the sheets under `work/filter_speed/`.
+
+```sh
+python3 tools/proof/filter_spike/filter_speed.py --selftest
+python3 tools/proof/filter_spike/filter_speed.py --check      # the pictures and the instruments, no timing
+python3 tools/proof/filter_spike/filter_speed.py --loops      # about 30 s; exit 2 when the Mac is busy
+python3 tools/proof/filter_spike/filter_speed.py --cheaper    # about 1 minute
+python3 tools/proof/filter_spike/filter_speed.py --where      # about 2.5 minutes, after the copy's build
+python3 tools/proof/filter_spike/filter_speed.py --mutant counter-kept
+```

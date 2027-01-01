@@ -1,6 +1,6 @@
-//! naga's Metal, with every index and texture read kept in bounds and every loop bounded, on
-//! the bench's slots: texture(0) the picture, texture(1) the pass before, sampler(0), buffer(0)
-//! the frame, buffer(1) the settings.
+//! naga's Metal, with every index and texture read kept in bounds and every loop bounded (unless
+//! `--unbounded-loops` asks for no counter, spec §11 WF-4), on the bench's slots: texture(0) the
+//! picture, texture(1) the pass before, sampler(0), buffer(0) the frame, buffer(1) the settings.
 
 use naga::back::msl::{
     write_string, BindSamplerTarget, BindTarget, EntryPointResources, Options, PipelineOptions,
@@ -53,7 +53,12 @@ fn resources() -> EntryPointResources {
     }
 }
 
-pub fn write(module: &Module, info: &ModuleInfo, passes: usize) -> Result<Written, String> {
+pub fn write(
+    module: &Module,
+    info: &ModuleInfo,
+    passes: usize,
+    loop_bounding: bool,
+) -> Result<Written, String> {
     let options = Options {
         lang_version: LANGUAGE,
         per_entry_point_map: module
@@ -68,7 +73,7 @@ pub fn write(module: &Module, info: &ModuleInfo, passes: usize) -> Result<Writte
             image_load: BoundsCheckPolicy::Restrict,
             binding_array: BoundsCheckPolicy::Restrict,
         },
-        force_loop_bounding: true,
+        force_loop_bounding: loop_bounding,
         ..Default::default()
     };
     let (text, translated) = write_string(module, info, &options, &PipelineOptions::default())

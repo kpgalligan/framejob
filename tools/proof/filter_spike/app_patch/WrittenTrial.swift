@@ -4,12 +4,13 @@ import CryptoKit
 import Foundation
 import Metal
 
-/// The written-filter trial inside a COPY of the app (#903, spec §11 WF-2). This file is copied into
+/// The written-filter trial inside a COPY of the app (#903, spec §11 WF-2, WF-4). This file is copied into
 /// the copy's `app/Sources/` by `tools/proof/filter_spike/filter_in_app.py` and is never compiled in
 /// the tree. A job, one JSON file named by the launch argument `-FJWrittenTrialJob`, lists for each
 /// clip a stack of filters that part 1's crate translated to Metal; `drawWritten` draws them after
-/// the layer's own pass, and `rendered` logs every frame the compositor finishes. With no job both
-/// calls do nothing and the copy draws as the tree does.
+/// the layer's own pass, `rendered` logs every frame the compositor finishes, and with the job's
+/// `passes` every render pass `sample` is handed carries a timestamp at its fragment stage's start
+/// and end. With no job every call does nothing and the copy draws as the tree does.
 
 /// The wall clock's whole milliseconds when the trial was first asked, below 2^24: what the
 /// `time-clock` mutant hands a filter in place of the frame number.
@@ -71,8 +72,24 @@ final class WrittenTrial: @unchecked Sendable {
         let frame_ticks: Ticks
         let clip_frames: Ticks
         let mutant: String?
+        let passes: Bool?
         let clips: [String: Clip]
     }
+
+    /// One frame's sampled passes, kept by command buffer: two renderers' frames may interleave.
+    /// It holds the buffer, so no other can take its identity meanwhile.
+    private struct Sampled {
+        struct Pass {
+            let width: Int
+            let height: Int
+            let load: String
+        }
+        let buffer: MTLCommandBuffer
+        let samples: MTLCounterSampleBuffer?
+        var passes: [Pass] = []
+        var why: String?
+    }
+    private static let mostPasses = 32
 
     /// Everything below is guarded by `lock`.
     private let lock = NSLock()
@@ -82,6 +99,10 @@ final class WrittenTrial: @unchecked Sendable {
     private var stacks: [UInt32: WrittenStack] = [:]
     private var pipelines: [String: [MTLRenderPipelineState]] = [:]
     private var sequence = 0
+    private var sampled: [ObjectIdentifier: Sampled] = [:]
+    private var spare: [MTLCounterSampleBuffer] = []
+    /// The two clocks when a pass was first sampled, the base every later reading is scaled from.
+    private var clocks: (cpu: MTLTimestamp, gpu: MTLTimestamp)?
 
     private init() {}
 
@@ -95,11 +116,101 @@ final class WrittenTrial: @unchecked Sendable {
         return job?.mutant == "stack-ignored" ? nil : stacks[clip]
     }
 
+    /// A pass about to be encoded on `buffer`: nothing at all unless the job says `passes`.
+    func sample(_ descriptor: MTLRenderPassDescriptor, on buffer: MTLCommandBuffer) {
+        guard path != nil else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        reload(buffer.device)
+        guard job?.passes == true else { return }
+        let id = ObjectIdentifier(buffer)
+        var frame = sampled[id] ?? begin(buffer)
+        defer { sampled[id] = frame }
+        guard let samples = frame.samples else { return }
+        guard frame.passes.count < Self.mostPasses, let slot = descriptor.sampleBufferAttachments[0],
+            let target = descriptor.colorAttachments[0].texture
+        else {
+            frame.why = "more than \(Self.mostPasses) passes, or one with no target"
+            return
+        }
+        slot.sampleBuffer = samples
+        slot.startOfVertexSampleIndex = MTLCounterDontSample
+        slot.endOfVertexSampleIndex = MTLCounterDontSample
+        slot.startOfFragmentSampleIndex = 2 * frame.passes.count
+        slot.endOfFragmentSampleIndex = 2 * frame.passes.count + 1
+        let load: String
+        switch descriptor.colorAttachments[0].loadAction {
+        case .clear: load = "clear"
+        case .load: load = "load"
+        default: load = "dontCare"
+        }
+        frame.passes.append(Sampled.Pass(width: target.width, height: target.height, load: load))
+    }
+
+    /// A frame's first pass: a sample buffer of its own, or why there is none. Under `lock`.
+    private func begin(_ buffer: MTLCommandBuffer) -> Sampled {
+        func none(_ why: String) -> Sampled { Sampled(buffer: buffer, samples: nil, why: why) }
+        let device = buffer.device
+        guard device.supportsCounterSampling(.atStageBoundary) else {
+            return none("\(device.name) has no counters at the stage boundaries")
+        }
+        guard let set = device.counterSets?.first(where: { $0.name == MTLCommonCounterSet.timestamp.rawValue })
+        else { return none("\(device.name) has no timestamp counter set") }
+        if clocks == nil { clocks = device.sampleTimestamps() }
+        if let samples = spare.popLast() { return Sampled(buffer: buffer, samples: samples) }
+        let wanted = MTLCounterSampleBufferDescriptor()
+        wanted.counterSet = set
+        wanted.storageMode = .shared
+        wanted.sampleCount = 2 * Self.mostPasses
+        do {
+            return Sampled(buffer: buffer, samples: try device.makeCounterSampleBuffer(descriptor: wanted))
+        } catch {
+            return none("no counter sample buffer: \(error)")
+        }
+    }
+
+    /// The finished frame's passes for the log, or why there are none. Under `lock`.
+    private func timed(_ buffer: MTLCommandBuffer) -> (passes: [[String: Any]]?, why: String?) {
+        guard let frame = sampled.removeValue(forKey: ObjectIdentifier(buffer)) else {
+            return (nil, "no pass of this frame was sampled")
+        }
+        guard let samples = frame.samples else { return (nil, frame.why) }
+        defer { spare.append(samples) }
+        if let why = frame.why { return (nil, why) }
+        let now = buffer.device.sampleTimestamps()
+        guard let clocks, now.gpu > clocks.gpu else { return (nil, "the counters' clock did not move") }
+        // `gpuStartTime` is host time; the counters' processor clock has to be the same one.
+        guard abs(Double(DispatchTime.now().uptimeNanoseconds) - Double(now.cpu)) < 1e9 else {
+            return (nil, "the counters' clock is not the host's")
+        }
+        guard let data = try? samples.resolveCounterRange(0..<(2 * frame.passes.count)) else {
+            return (nil, "the samples did not resolve")
+        }
+        let found = data.withUnsafeBytes { Array($0.bindMemory(to: MTLCounterResultTimestamp.self)) }
+        guard found.count >= 2 * frame.passes.count,
+            !found.contains(where: { $0.timestamp == MTLCounterErrorValue || $0.timestamp == 0 })
+        else { return (nil, "a sample failed") }
+        let rate = Double(now.cpu - clocks.cpu) / Double(now.gpu - clocks.gpu)
+        func place(_ sample: MTLCounterResultTimestamp) -> Double {
+            let cpu = Double(now.cpu) - (Double(now.gpu) - Double(sample.timestamp)) * rate
+            return (cpu / 1e9 - buffer.gpuStartTime) * 1000
+        }
+        return (
+            frame.passes.enumerated().map { index, pass in
+                [
+                    "width": pass.width, "height": pass.height, "load": pass.load,
+                    "fragment": [place(found[2 * index]), place(found[2 * index + 1])],
+                ]
+            }, nil
+        )
+    }
+
     /// One frame `render` finished: one line of the log.
     func rendered(
-        key: Int, ticks: Ticks, canvas: RecipeCanvas, destination: CVPixelBuffer, gpuSeconds: Double
+        key: Int, ticks: Ticks, canvas: RecipeCanvas, destination: CVPixelBuffer, buffer: MTLCommandBuffer
     ) {
         guard path != nil else { return }
+        let wall = Double(DispatchTime.now().uptimeNanoseconds) / 1e6
         lock.lock()
         reload(nil)
         guard let job else {
@@ -108,6 +219,7 @@ final class WrittenTrial: @unchecked Sendable {
         }
         sequence += 1
         let number = sequence
+        let split = job.passes == true ? timed(buffer) : nil
         lock.unlock()
 
         let pid = ProcessInfo.processInfo.processIdentifier
@@ -116,8 +228,14 @@ final class WrittenTrial: @unchecked Sendable {
             "n": NSNull(), "width": CVPixelBufferGetWidth(destination),
             "height": CVPixelBufferGetHeight(destination),
             "arm": "\(String(describing: canvas.output))/\(String(describing: canvas.dynamicRange))",
-            "sha256": NSNull(), "gpu_ms": gpuSeconds * 1000, "raw": NSNull(),
+            "sha256": NSNull(), "gpu_ms": (buffer.gpuEndTime - buffer.gpuStartTime) * 1000, "raw": NSNull(),
         ]
+        if let split {
+            line["wall_ms"] = wall
+            line["kernel_ms"] = (buffer.kernelEndTime - buffer.kernelStartTime) * 1000
+            line["passes"] = split.passes ?? NSNull()
+            if let why = split.why { line["passes_why"] = why }
+        }
         var wanted = false
         if let (id, clip) = job.clips.first(where: {
             ticks >= $0.value.start && ticks < $0.value.start + job.clip_frames * job.frame_ticks
@@ -305,6 +423,7 @@ extension MetalRenderer {
                 descriptor.colorAttachments[0].clearColor = MTLClearColor(
                     red: 0, green: 0, blue: 0, alpha: 0)
                 descriptor.colorAttachments[0].storeAction = .store
+                WrittenTrial.shared.sample(descriptor, on: pass.buffer)
                 guard let draw = pass.buffer.makeRenderCommandEncoder(descriptor: descriptor)
                 else { throw MotionBlurError.noTarget }
                 draw.setRenderPipelineState(one.state)
