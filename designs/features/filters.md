@@ -6,13 +6,16 @@ Decision records: no series of its own. The rules are spec §4.3b (the Filters s
 patch); in `designs/spec/11-decisions/`, `effects-motion.md` (R5-1), `grading.md` (GR-6, a filter
 on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d), which records
 how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-4, the
-rules the trial of written filters is judged by, on its bench and inside a copy of the app);
+rules the trial of written filters is judged by, on its bench and inside a copy of the app, and the
+choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which nothing
+is built);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
 `effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
 as they were put to the owner on 2026-10-10); issues #704, #886 and #879 (the owner's answers of
 2026-12-31), and #903 (filters a person can write) with #904 to #916 (the thirteen kinds), the
-owner's decisions of the same day. MT-4 is Matte tracks' and #877 is Nests'; each is cited once below.
+owner's decisions of the same day, the six answers on the design and #917 (hide first) among
+them. MT-4 is Matte tracks' and #877 is Nests'; each is cited once below.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) changes how a
@@ -62,6 +65,10 @@ look are not recorded; see Open.
   hidden-region blur stays as the owner chose on 2026-12-22 (`spotlight-and-obscure.md` L1). Its
   drawing speed is measured first and brought back to the owner if it is too slow. A project
   that already uses a Blur filter changes picture. (Not yet built.)
+- P30 [owner 2026-12-31, #704] At 100 % the smooth Blur is about as soft as today's, everywhere,
+  new blurred backgrounds included. The owner sees it on real footage before it is final, and may
+  still change this until then. (Not yet built.)
+- P31 [agent, WF-7] A Blur of about 9 % or less keeps the picture it has today. (Not yet built.)
 - P14 [inferred] At 100 % Blur reaches a radius of 24 pixels, Sharpen an unsharp gain of 2 and
   Pixelate blocks 64 pixels across; Vignette's corners are black. Sepia, Noir and Invert mix from
   the original picture to their full effect as Amount rises.
@@ -77,9 +84,13 @@ look are not recorded; see Open.
   in the order of their places. So a place changes the picture only among those last four.
 - P18 [inferred] Filters of one kind combine: two Blurs make one wider blur (two at 100 % reach
   about 34 pixels, four reach 48), two Sharpens add up, and two Pixelates give the coarser.
+- P32 [owner 2026-12-31, #917] A clip's hidden regions are covered first and its filters run after,
+  for Blur, Sharpen, Pixelate and every new filter, so none carries hidden picture past a region's
+  edge. In a project that has a region and one of these on the same clip, a strip beside the region
+  changes. (Not yet built: today's leak is `spotlight-and-obscure.md` L2 and L9.)
 
 (The grade's own order and where it meets the filters: `grading.md` P42, P45. A hidden region
-under a filter: `spotlight-and-obscure.md` P22, L2, L3.)
+under a filter: `spotlight-and-obscure.md` P22, P32, L2, L3, L9.)
 
 *In an action*
 - P19 [inferred] With an action selected, a filter's Amount ramps across the action. A changed
@@ -107,14 +118,35 @@ Clear: `actions.md` P24.)
   behind it. Blur, Sharpen and Pixelate are refused there, since it has no picture of its own
   (the refusal is the owner's of 2026-10-09, `adjustment-clips.md` P25).
 - P28 [owner 2026-10-10, GR-6] The refusal's sentence is "clip 12 is an adjustment clip and cannot
-  take the blur filter" (or sharpen, pixelate). (GR4's choice 10, accepted as recommended.)
+  take the blur filter" (or sharpen, pixelate). (GR4's choice 10, accepted as recommended. Until
+  P33 is built.)
 - P24 [owner 2026-10-10, GR-6] An adjustment clip has no Filters section. Its filters come from an
   agent or from Paste Attributes, and a paste from a clip that holds Blur, Sharpen or Pixelate is
-  refused whole. (GR4's choices 6 and 9, accepted as recommended.)
+  refused whole. (GR4's choices 6 and 9, accepted as recommended. Until P33 is built.)
 - P25 [agent, MT-4] On a matte track a clip's filters shape the cut it makes. (An agent's default,
   left as such by the owner on 2026-12-30, #862.)
+- P33 [owner 2026-12-31, #903] An adjustment clip takes every filter, old and new, and gets a
+  Filters section, in the last phase of the written filters' road map. This reverses the owner's
+  choices of 2026-10-09 (the refusal) and 2026-10-10 (no section). (Not yet built: until then P23,
+  P24 and P28 stand.)
 - P26 [inferred] Under Alpha and Inverted Alpha a matte reads only transparency, so Sharpen,
   Sepia, Noir, Vignette and Invert change nothing there.
+
+*Filters a person writes (none of it built; the design is `designs/filters-engine.md`)*
+- P34 [owner 2026-12-31, #903] A clip takes four filters in all, old and new together. (Not yet
+  built: today P1's four are of the seven kinds.)
+- P35 [owner 2026-12-31, #903] Grain and lines belong to the clip: they shrink with it and grow
+  when it is zoomed, as if they were in the footage. This changes #119's shared plan, which tied
+  grain to the screen. (Not yet built.)
+- P36 [owner 2026-12-31, #903] An export stops, and says why, when a filter cannot be drawn. (Not
+  yet built.)
+- P37 [agent, WF-10] The preview shows such a clip without the filter, with the reason in the
+  inspector. (Not yet built.)
+- P38 [agent, WF-10] A graphics-card error turns off every filter that was drawing, in every
+  window, until someone turns it on again. (Shown to the owner on 2026-12-31 with no objection, not
+  chosen by them. Not yet built.)
+- P39 [agent, WF-12] Today's seven filters cannot be opened and edited; a written one opens in the
+  person's own editor. (Shown to the owner in the same way. Not yet built.)
 
 (Held by neighbours: a nest clip's filters do nothing and are to be refused, `nests.md` L2 and
 P47; Add Blurred Background's one Blur at 100 %, and the inspector opening Filters on the copy,
@@ -146,13 +178,15 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   import, but not now"). It waits on a road map taking it up (#119).
 - D3 [owner 2026-12-31, #119] The thirteen kinds are wanted, each with an issue of its own (#904
   to #916): "We should add issues to implement each, with any necessary design." This replaces
-  the owner's "We can keep it deferred" of earlier the same day. They wait on #903's trial, which
-  decides how each is built. (Not yet built; nothing starts until the owner says.)
+  the owner's "We can keep it deferred" of earlier the same day. They waited on #903's trial, now
+  run; the design builds them as its first bundled filters (`designs/filters-engine.md` §10). (Not
+  yet built; nothing starts until the owner says.)
 - D4 [owner 2026-12-31, #903] A person can write their own filters: "Filters just seems like
   something that users will want to extend and it'll be really difficult to try to build all of
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
-  first bundled filters in that format. (Not yet built.)
+  first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
+  WF-15; no phase has been started or approved. Not yet built.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant
@@ -166,20 +200,19 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
 - D2 [agent, effects-survey] What E4 designed, as a proposal only: posterize, threshold, solarize,
   emboss, edges, glow, directional blur, fisheye, mirror, chromatic aberration, grain, scanlines
   and VHS; an angle on a filter; grain and the like as a pure function of the clip and the frame.
-  None of it is in spec §11.
+  The design has since taken its clock and seed (WF-8) and replaced its screen grain (P35).
 
 ## Open
 - Intent: no record says who reaches for a filter or what the seven are for. Best reading: a
   creator who wants a quick, whole-clip treatment (a soft backdrop, a black and white passage, a
   darkened edge) without learning the Color tab, and who must see in the preview exactly what
   exports. Is that right, and are the seven the right seven?
-- For #704's fix, not decided: how slow is "too slow" for the smooth blur, and whether Add
-  Blurred Background's 100 % stays its starting strength once the blur is smooth
-  (`docs/manual-checks.md` SE-4 still asks whether 100 % is right).
+- For #704's fix, not decided: how slow is "too slow" for the smooth blur. How soft it is at 100 %,
+  blurred backgrounds included, was answered on 2026-12-31 (the P30 line); the look on real footage
+  is still to come.
 - For #119 and #903: the survey's sentence "true motion blur stays out" needs rewording, since a
-  clip's Motion Blur row now exists. N1 (no second renderer) stands, and the trial must keep it:
-  a written filter is drawn by the one compositor. How today's seven filters and the limit of
-  four sit beside written ones is for the design.
+  clip's Motion Blur row now exists. N1 (no second renderer) stands, and the design keeps it: a
+  written filter is drawn by the one compositor (WF-5).
 - The numbers a person sees rest on the page and the code alone, with no decision record: 24
   pixels, a gain of 2, 64-pixel blocks, the vignette's shape, the fixed order, how filters of one
   kind combine, and a new filter starting at 50 % (the lines tagged inferred). Nobody was asked

@@ -3,11 +3,12 @@
 Covers: Adjustment clips
 Decision records: `designs/spec/11-decisions/grading.md` (GR-1, GR-6; GR-7 for the look),
 `grading-2.md` (GR-11, GR-12 and GR-13 as they amend GR-6), `grading-4.md` (GR-32, the same),
-`deepening-5.md` (#536), `deepening-7.md` (#740); `designs/adr/grading.md`, and the original it
+`deepening-5.md` (#536), `deepening-7.md` (#740), `written-filters.md` (WF-15, every filter and a
+Filters section; not built); `designs/adr/grading.md`, and the original it
 points at, `archive/grading.md` ("The owner's choices", and the records of GR4a and GR4b), for
 which choices were the owner's, and `archive/grading-owner-choices.md` (GR4's twelve choices as
 they were put to the owner on 2026-10-10); `docs/manual-checks.md` GRD-3, GRD-7, GRD-9; issues
-#879 (the owner's answers of 2026-12-31) and #886
+#879 (the owner's answers of 2026-12-31), #886 and #903 (the same day's answers on filters)
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner, 2026-12-29) grades a whole
@@ -34,6 +35,7 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 - P4 [agent, GR-6] What it applies is the grade a picture clip has (Light, Color, Wheels, Curves
   with the hue curves, and a look; `grading.md`) and the four point filters (`filters.md` P23).
   With no grade and no point filter it changes nothing: the frame is the one drawn without it.
+  (The filters are to be all of them: P38, not yet built.)
 - P5 [owner 2026-10-10, GR-6] Split, trim to any length, move, ripple, insert time, close gap and
   duplicate work on it on the main timeline (copy and paste:
   `copy-paste-and-paste-attributes.md` P13); a split gives two adjustment clips and divides the
@@ -60,7 +62,8 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
 
 *In the inspector*
 - P12 [owner 2026-10-09, archive/grading.md] With an adjustment clip selected the Clip tab shows
-  only Color and Clip. (The road map's choice 4b, accepted as recommended.)
+  only Color and Clip. (The road map's choice 4b, accepted as recommended. A Filters section is to
+  join them: P38, not yet built.)
 - P13 [owner 2026-10-10, GR-6] Color opens with an Adjustment section holding one row, Strength,
   from 0 to 100 %, which is the clip's opacity. (One of GR4's choices, accepted as recommended.)
 - P14 [owner 2026-10-10, GR-6] A selection that mixes an adjustment clip with picture clips gets
@@ -105,7 +108,12 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
   transition, to be faded with its opacity instead, and it refuses the blur, sharpen and pixelate
   filters and any blend mode. (Choice 7. The sentences and the doors: `nests.md` P7 and P43,
   `copy-paste-and-paste-attributes.md` P13 and P29, `transitions.md` P23, which also holds the
-  overlap on its track, `filters.md` P23 and P24, `blend-modes.md` P23.)
+  overlap on its track, `filters.md` P23 and P24, `blend-modes.md` P23. The three filters are
+  refused until P38 is built; the rest is not touched by it.)
+- P38 [owner 2026-12-31, #903] It takes every filter, old and new, and gets a Filters section, in
+  the last phase of the written filters' road map. This reverses the owner's choices of 2026-10-09
+  (Blur, Sharpen and Pixelate refused, the P25 line) and 2026-10-10 (no Filters section,
+  `filters.md` P24). (Not yet built: until then P4, P12, P25 and P30 describe it.)
 - P26 [inferred] Also held by neighbours: no crop, corner radius or chroma key (the owner, #536:
   `picture-layout.md` P7, `chroma-key.md` P20 and P22, `copy-paste-and-paste-attributes.md` P26);
   no motion blur (`motion-blur.md` P26); no Remove Background, Behind Subject or 3D
@@ -125,10 +133,12 @@ that use it (`designs/adr/grading.md`). How it must feel is not recorded; see Op
   with a clip already there is refused by the overlap rule (`transitions.md` P23).
 - P30 [agent, GR-6] To an agent Strength is the clip's `opacity`, 0 to 1, set by `set_video` and
   animated by `set_action_end`. `set_video` also gives it the point filters, which the inspector
-  cannot (`filters.md` P24).
+  cannot (`filters.md` P24; until P38 is built).
 - P37 [owner 2026-12-31, #886] At an action's end a blur, sharpen or pixelate filter or a blend
   mode on an adjustment clip is refused in a sentence. (An agent's case; accepted as
   recommended. Not yet built: today's behaviour is the L2 line.)
+- P39 [owner 2026-12-31, #903] The filter half of the P37 line lasts until P38 is built, and goes
+  with the clip's own refusal. The blend half stays. (Not yet built.)
 
 ## Accepted limits
 - L1 [owner 2026-10-10, GR-6] Position, scale, rotation, shadow, reflection, spotlight, hidden

@@ -1,0 +1,647 @@
+# Filters a person can write: the engine (#903)
+
+**Status, 2026-12-31: the owner has answered the design's six questions ("A for all"). Nothing is
+built yet. The owner approved building FE1 the same day; every later phase waits for the owner's word.**
+Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
+WF-15 (§12).
+
+**What the owner decided**, each marked **(Q1)** to **(Q6)** where it applies below:
+
+| | The owner's answer, 2026-12-31 |
+|---|---|
+| **Q1** | Hide regions first, then filter: Blur, Sharpen, Pixelate and every new filter. A strip beside the region changes in old projects (#917) |
+| **Q2** | At 100 % the smooth Blur is about as soft as today's, everywhere, new blurred backgrounds included (#704) |
+| **Q3** | Grain and lines belong to the clip and shrink with it. This changes #119's shared plan |
+| **Q4** | Four filters on a clip in all, old and new together |
+| **Q5** | An adjustment clip takes every filter, old and new, and gets a Filters section, in the last phase. This reverses the choices of 2026-10-09 (Blur, Sharpen and Pixelate refused there) and 2026-10-10 (no Filters section). Until that phase today's behaviour stands |
+| **Q6** | An export stops, and says why, when a filter cannot be drawn |
+
+**Everything else is still an agent's default**, listed in §11. Two of them were shown to the owner,
+who did not object and did not choose them: today's seven filters cannot be opened and edited, and a
+graphics-card error turns off every filter that was drawing (§11, 8 and 15).
+
+Settled before this design, and not reopened: a person can write filters (`designs/features/filters.md`
+D4); the language is WGSL (WF-3); the one compositor draws them (N1); they are shared as a graphic is
+and an agent can write one (D6); the thirteen kinds (#904 to #916) are the first bundled ones; the
+speed lines are 2 ms for one filter and 8 ms for four on a clip at 4K, and over a line is discussed,
+not failed.
+
+"Measured" below means a figure on #903. **"Estimate" means worked out on paper and never run.**
+Shader lines are `app/Resources/Shaders/Compositor.metal`'s.
+
+## 1. The idea
+
+Three pieces, built one at a time. Each is used only by a clip that needs it.
+
+| Piece | What it makes | Who uses it | Phase |
+|---|---|---|---|
+| **HIDE** | A copy of the clip's source with its hidden regions already hidden | A clip with a region and a Blur, Sharpen or Pixelate | FE1 |
+| **BLUR** | A half-size blurred copy of the clip's picture | A clip with a Blur | FE2 |
+| **PREPARE** | The clip's own finished picture, flat, which written filters then work on | A clip with a written filter | FE3b |
+
+```
+today's clips:     source → HIDE? → BLUR? → today's layer pass
+a written filter:  source → HIDE? → BLUR? → PREPARE → filter → filter → PLACE
+```
+
+HIDE and BLUR are extra textures beside the clip's source. They have its layout, and the layer pass reads them
+at the coordinates it uses today. So the crop, the lens, Pixelate's blocks and Remove Background work as they
+do now, and old projects change as little as they can (§3, §4).
+
+PREPARE is for written filters only, so no old project meets it. It is today's layer pass drawn flat at the
+clip's own size. PLACE is today's layer pass again, putting the filtered result on the canvas. Step 0 already
+works like this (`Compositor+Input.swift:20-41`).
+
+The trial drew a filter after the clip was placed, on the whole canvas. This is better:
+
+- **Hiding comes first by construction.** No filter, old or new, reads what a region hides.
+- **Placing a clip keeps working**, because it happens afterwards, in today's code.
+- **Linear-light projects need nothing special.** The decode to linear is in the placing pass (line 2045), so a
+  filter always gets the encoded values its contract promises.
+
+What it gives up: a filter works at the size of the clip's file, not the size it is shown. A 4K clip in a small
+corner costs as much as a full-screen one.
+
+## 2. The stage
+
+**When it runs.** Only for the clips in the table above. Any other clip draws the same bytes as today (P4).
+
+**Where it is encoded.** In `MetalRenderer.render`, after the cut-out masks (line 370) and before the mattes
+(377), so no render pass is open. A new `Compositor+Filters.swift` walks the recipe's layers and records each
+result for `prepare` (`CompositorEffects.swift:368`). The recipe gives each such layer an id, because one clip
+can be two layers (a subject copy, a nest used twice).
+
+**What the layer pass reads.** Today its samples all come from one texture. It gets three places to read:
+
+| Slot | Holds | Read by |
+|---|---|---|
+| `texture(0)` | The source, or HIDE's copy | The plain sample, Pixelate, today's blur samples, Sharpen |
+| `texture(6)` | Always the original source | The regions' own hiding (4b) and the cut-out's guide (1749-1753) |
+| `texture(7)` | BLUR's picture, or a placeholder | A Blur's sample, in the gathering pipelines only |
+
+With no HIDE, slots 0 and 6 hold the same texture, so nothing changes. Every draw that binds the layer's
+textures binds the new ones too: the layer, its shadow, its reflection and Motion Blur.
+
+**If a texture cannot be made, the frame fails**, as Motion Blur's does (`Compositor+MotionBlur.swift:106`). It
+never falls back to drawing without HIDE, which would bring the leak back.
+
+### PREPARE, the filters, PLACE
+
+**PREPARE** runs the layer pass at scale 1: steps 1 to 5 and the cut-out (7b) on, the rest off. It reads the
+three slots at today's coordinates, so Remove Background is right on a cropped clip too.
+
+**PLACE** runs it again with those steps off. It keeps the spotlight's dim (1992), the nest clip, the linear
+decode, corners, mattes, transitions, opacity and blend. One flag in the layer's block, read by both stages,
+says the texture is a prepared one. In the vertex stage the coordinate becomes the prepared corner's, not line
+564's. In the fragment stage the sample is held half a pixel inside that corner. The gathering samples, the key,
+Color, the regions, the grade, the lens, the cursor and the cut-out are all off, so nothing in PLACE divides a
+reach by the uncropped size.
+
+**Order.** Today's rule stays (P17): Pixelate, Color, Blur and Sharpen, the grade. After that the list's order
+holds: Sepia, Noir, Vignette, Invert and every written filter. So VHS then Noir is a black and white tape. Point
+filters before the first written one join PREPARE. Those after the last join PLACE. One caught between two
+written filters costs a small pass of its own.
+
+**Size.** The texture is made at the **uncropped** picture's size, which does not change while a clip plays. The
+crop is drawn into its corner. An action that moves the crop therefore makes no new textures, and
+`frame.origin` (§5) keeps grain and lines still while the crop moves. What lies outside the corner is left over from
+earlier use, so **every** read, by a filter's pass, a blur step or PLACE, stops at the corner. A text clip whose font
+size is animated does change size each frame, so sizes are rounded up to steps of 64 pixels. The longer side is held to 6,144 pixels:
+a 5K or 6K screen recording keeps every pixel, and a larger photo or graphic is softened a little by a written
+filter. At Preview Quality Half or Quarter the texture is a half or a quarter of that. HIDE and BLUR ignore
+Preview Quality. Exports and `render_frame` never see it (`EditorViewController+PreviewQuality.swift:37-39`).
+
+**Format.** PREPARE and the filters use `rgba16Float`, premultiplied. The pool follows `InputStage`'s rule
+(`Compositor+Input.swift:200-206`). §8 has the memory.
+
+**Values.** A filter is handed 0 to 1. Between its own passes values may go over or under. Its result is cut to
+0 to 1, and a value that is not a number becomes 0, before the next filter or PLACE reads it. The layer stage
+cuts there anyway (1006, 2172). In an HDR project 1 is the brightest value the project can hold, so nothing of
+the picture itself is lost (WF-2).
+
+**A light filter does not join the clip's own pass.** That would compile the whole layer stage again for each
+filter, in each of its forms, to save about a quarter of a millisecond (one bench pass: 0.25 to 0.35 ms,
+measured). Looked at again only if FE3b's figures ask.
+
+### What each feature does with a written filter
+
+| On the clip | What happens |
+|---|---|
+| Crop | The filter sees only what the crop leaves. Past the edge it reads the edge's colour |
+| Chroma key, Remove Background | Cut first; the filter bends or softens the cut-out with the picture |
+| Corners, opacity, blend, nest clip edge | Applied after; corners stay crisp |
+| Shadow, reflection | Follow the filtered picture: both draw from the layer's texture |
+| Spotlight | The lens is before the filter, the dim after, as for today's filters |
+| Motion Blur | The filter runs once; its picture is drawn at each sub-frame place (`Compositor+MotionBlur.swift:121`) |
+| Recorded cursor | Part of the picture, so filtered with it. Under Motion Blur it is averaged along its path in PREPARE |
+| Dissolve and other transitions | Each clip is filtered, then mixed |
+| Matte track | The filtered clip makes the cut (P25) |
+| Film in 3D | The filtered picture is what is on the card |
+| Clip inside a nest | Works |
+| Nest clip itself | Refused: `clip 12 shows a nest and cannot take a filter; put it on the clips inside`. The same answer as #877 |
+| Adjustment clip | Refused until FE7 **(Q5)**: `clip 12 is an adjustment clip and cannot take the Grain filter` |
+| Missing media (the slate) | The filter is skipped |
+| HDR (HLG) project | Works on the HLG signal. `frame.white` says where ordinary white sits |
+| Linear-light project | Works, on encoded values |
+
+A filter cannot draw outside the clip's own frame, so a glow stops at the clip's edge (#119's limit).
+
+## 3. FE1: hide first (#917)
+
+**Three filters leak today**, not one:
+
+- **Blur.** Its samples read the raw source with no test for a region (1100-1115, called at 1865).
+- **Sharpen.** The same, 1.5 pixels out (1895-1902).
+- **Pixelate.** It moves the sample to the centre of a block (1847-1853), and the region is tested only where
+  the pixel is and where the lens reads (1918). So a block that lies across a region's edge with its centre
+  inside shows one raw hidden colour outside the region. #917 does not mention this one.
+
+**The fix (Q1).** HIDE copies the source exactly, in its own pixel format, then redraws only the regions' boxes
+with their hidden content. Blur, Sharpen and Pixelate read that copy. A region's own inside is still drawn by
+step 4b from the original, as today. The recorded cursor is added to each sample as today, and left out of a
+sample that is hidden.
+
+**With a spotlight's Zoom.** A region hides by where things are drawn, and the lens draws part of the source
+somewhere else. Today a pixel is hidden when its own place or the place the lens reads is in a region (1302-1307,
+#724 (a)). HIDE uses that same test, run backwards: for each source pixel it finds where the lens draws it, and
+hides it when either place is in a region. The answer is always one place. The lens moves a point along the line to
+its centre, by a factor that only grows outward (1816-1841, 1173-1190), and by at most the Zoom, which is 2. So a
+fixed search of about 18 halvings finds it to a fraction of a pixel. HIDE then calls step 4b's own `obscurePlan`
+with the two places, so the two always agree, Pixelate against Blur included (1957-1976). With a Zoom, HIDE redraws
+the area from each region to the spotlight's centre. Blur, Pixelate, Sharpen and written filters all read the result.
+
+**What is left.** Nothing in these three filters, with or without a Zoom. Two limits stand as they are today: inside
+its feather a region hides only in part, and a region set to Blur softens and does not fully hide.
+
+**Every way an old picture changes.** Only a clip with a region **and** one of the three filters, and only here
+(worked out from the shader, not run):
+
+| Filter on the clip | What changes | How far from the region, in the file's pixels |
+|---|---|---|
+| Blur | The fringe is mixed from hidden content, not from what it hides | Up to 24 for one at 100 %, 48 for four |
+| Sharpen | The same | 2 |
+| Pixelate | Blocks across the edge take the hidden colour | Up to half a block, 32 at 100 %, measured across or down |
+| Any of them | A region's own soft edge (Feather) hides a little more | Inside the feather |
+| Any of them, with a spotlight's Zoom | The same strip, wider, beside everything the region hides through the lens | These distances times the Zoom, so at most double |
+
+Two filters' distances add up. The clip's shadow, reflection and matte cut follow in the same places. Nothing else
+moves: not the rest of the clip, a region's inside, Pixelate's blocks elsewhere, cropped edges, the lens, a cut-out's outline or any large
+photo. A pixelated region is still not softened by a Blur (`spotlight-and-obscure.md` L3 stays), and Sharpen
+still cannot bring back what a region hides (P22 stays).
+
+**A limit to state on the page.** A filter can only work with what hiding left, but a region set to Blur leaves
+some. A written filter that sharpens could make soft text clearer. Pixelate is the kind that hides.
+
+## 4. FE2: a smooth Blur (#704)
+
+**Why today's Blur shows ghosts.** It reads 13 places. Worked out on paper: while they are about 2 pixels from the
+middle, one-pixel stripes keep a quarter of their contrast at most. Further apart they come back: 40 % at 3.4 pixels and
+80 % at 4, where a true soft blur keeps none.
+
+**The answer.** BLUR makes the picture at half size, with the key, Color and the cursor applied to every pixel it
+reads, blurs it across and down, and the layer pass reads it once where it used to read 13 times.
+
+- **Up to 2.25 pixels of reach (a Blur of about 9 % or less): today's 13 samples, unchanged.**
+- From 2.25 to 2.75 pixels (about 9 to 11 %) the two are mixed, before the copies come back. Both are equally soft,
+  so no sharp picture shows through. That was the trial's fault at low strength. Half size can only just be this
+  slight: its own softness is about 1 pixel, and the spread wanted is 1.02. FE2 measures the exact figures.
+- Above that, the half-size blur alone. It allows for the softness that halving itself adds.
+
+**How strong (Q2).** Today's 13 samples at 100 % have a spread of about 10.9 pixels (worked out from their
+weights). The trial's Smooth Blur had 24, more than twice as soft. The owner chose today's, for every Blur and for new
+blurred backgrounds. They see it on real footage before it is final (FE2), and may change their mind until then. Blur
+still grows with the clip, and two Blurs still combine (P15, P18). If they then pick the trial's strength, 9 % and below
+cannot stay as they are, or the slider would jump: every Blur would change.
+
+**Every way an old picture changes:**
+
+| Clip | What changes |
+|---|---|
+| A Blur above about 9 %, or several that add up to it | The whole blurred picture: as soft as today, with the ghosts and streaks gone. Its shadow and reflection too, where its edge is soft |
+| The same, on a matte track | The cut it makes, where its edge is soft; and anywhere, for a matte read by brightness |
+| The same, with a region | Also the region's feathered edge |
+| The same, with a recorded cursor and Motion Blur | The moving pointer is averaged along its path, then blurred |
+| An action that ramps a Blur | The same, from the frame where it passes 9 % |
+| Every blurred background | The first row. It is one Blur at 100 % (`core/src/edit_background.rs:123-127`) |
+
+What does not change, because BLUR has the source's layout and is read at today's coordinate: Pixelate with Blur
+keeps its flat, hard-edged blocks; a cropped clip still blurs in what lies past the crop; the spotlight's lens
+still magnifies the blur; a cut-out's outline stays crisp; Sharpen still takes its detail from the unblurred
+picture; a region's own Blur stays as the owner chose. A slightly blurred large photo is not resized.
+
+**For written filters** the same blur is a **blur step** (§5). It can also run along a line, which is Directional
+Blur: always at half size, in one or two passes, with neighbouring reads no more than two pixels apart, so fine
+patterns do not turn inside out as they did in the trial.
+
+## 5. The file
+
+One text file, `<name>.fjfilter`: the trial's format (`tools/proof/filter_spike/CONTRACT.md`) with these
+changes.
+
+```wgsl
+/*filter
+{"format": 1, "name": "Soft Glow", "author": "…", "description": "Bright parts bleed light.",
+ "settings": [{"name": "amount", "label": "Amount", "min": 0, "max": 1, "default": 0.5},
+              {"name": "level",  "label": "From",   "min": 0, "max": 1, "default": 0.6}],
+ "passes": [{"fn": "bright", "scale": 0.5},
+            {"blur": {"reach": 24, "by": "amount"}},
+            {"fn": "combine"}]}
+*/
+```
+
+**Settings**, at most 12. Each has a `label` and optional `help`. Types: `number` (the default type),
+`angle` (degrees), `switch`, `choice` (a list of names) and `color`. In WGSL a switch is 0 or 1, a choice
+is its place in the list, and a colour is a `vec4f` already in the project's own colour space.
+
+**`amount`.** A filter that lists a setting called `amount` is skipped when it is 0. So 0 always means
+"unchanged" and costs nothing.
+
+**Passes**, 1 to 4, each a function or a blur step. A blur step blurs what came before. `reach` is its
+size in `frame.unit`s, at most 120, when the `by` setting is at its maximum; `angle` names an angle setting and
+makes it a streak. The last pass is a function at full size, or a blur step.
+
+**What a pass can read.** `picture`, `previous`, `settings`, and `frame`:
+
+| Field | Meaning |
+|---|---|
+| `frame.size` | The cropped picture's size in the file's own pixels, the same at every Preview Quality |
+| `frame.origin` | The crop's corner in the whole picture, in the same pixels. `pixel(uv)` is `uv * frame.size + frame.origin` |
+| `frame.unit` | One 1080th of the picture's shorter side, uncropped. For text, shapes and graphics, of the canvas's **(Q3)** |
+| `frame.frame`, `frame.time` | Frames and seconds since the clip's first frame |
+| `frame.seed` | A whole number below 2^24 that differs from clip to clip |
+| `frame.white` | Where ordinary white sits: 1, or HLG's lifted white in an HDR project |
+
+`frame.unit` is how grain looks the same on a 4K clip and an HD one; today's Blur does not (P15). Because
+`frame.size` is the clip's, a filter's marks ride with the clip when it is scaled or zoomed. Grain and lines are
+placed by `pixel(uv)`, so they stay put while an action moves the crop. A fisheye follows the crop's centre, as
+today's Vignette does (P16).
+
+**Time** is a pure function of the clip and the frame (#119). The core computes the count, the seconds
+and the seed (a hash of the clip's id, and the nest clip's for one inside a nest) and writes them in the
+recipe. Nothing reads a clock. A split starts the right half's count again and gives it a new seed, so a
+rolling line can jump at a cut. That is an accepted limit.
+
+## 6. Safety
+
+**The rule.** No WGSL reaches the graphics card except through one check, and only the check's own output
+is ever compiled. The translated Metal is never saved in a project and never read from one.
+
+Why it must be strict: the stall run showed that one runaway filter can disturb other apps' drawing, and
+macOS named the wrong program. An error afterwards cannot be trusted to say which filter did it.
+
+**What the check adds to the trial's:**
+
+| Gap | Answer |
+|---|---|
+| Arithmetic and call depth | Count the **work** of one pixel: every expression and statement, times its loops, added up through every call. It saturates, so a 2^60 file is refused at once. Functions like `pow` and `exp` count more |
+| Local arrays | At most 4,096 bytes of a file's own variables alive at once along any chain of calls, and no type larger than that |
+| `override` | Refused by name, before translation |
+| `discard`, `dpdx` and its family, workgroup and storage memory, atomics | Refused by name: each leaves a pixel undefined or differs between Macs |
+
+The trial's other limits stay: 65,536 bytes, 64 reads and 1,024 loop steps for a pixel of a pass.
+
+**A blur step is limited and counted.** Its reach is at most 120 units. It makes at most two passes of 35 reads
+each, whatever the file says: a wider soft blur is drawn smaller (a quarter, an eighth and so on), never with more
+reads, and a longer streak uses its second pass. It is counted in the filter's work at that full price. The Blur
+filter itself never needs less than half size.
+
+**The work limit's number is set in FE3a, by rule.** It covers a whole filter, all passes, by area.
+
+- It is at least four times the heaviest of the trial's twenty files.
+- One filter at the limit takes at most 100 ms at 4K on the slowest Mac Frame Job runs on, an M1 (macOS 26, Apple
+  silicon: `project.yml:4-5,65`). The test Mac is an M6. Until someone runs it on an M1, the limit assumes an M1
+  is four times slower, so 25 ms here. That factor is a guess.
+- If no number does both, that goes to the owner. Limits may later be raised, never lowered, so a filter that
+  works keeps working. So it starts low.
+
+**A limit for the whole frame.** Many filtered clips can meet in one frame. The work of each is known before
+drawing. In the preview, when the total passes four filters at the limit, the filters nearest the back are
+skipped, and the Filters section says `Too many filters at this moment to preview. The export draws them all.` An
+export and `render_frame` skip nothing. Their passes are handed to the card in pieces, one filter at most in each,
+so no single piece is long.
+
+**naga's hidden loop counter stays on.** It is a second guard behind the check. With the blurs moved out
+of the format it costs little (VHS 0.997 against 0.910 ms, measured). Turning it off later would change
+pictures by up to half a 10-bit step (measured), so it is fixed from the first day.
+
+**When, and what a person sees:**
+
+| Door | What happens |
+|---|---|
+| Open a project | Every file in `filters/` is checked. The project always opens |
+| A file changes on disk | Checked again. A bad one stops drawing at once; the last good picture is never kept, as it would hide the mistake |
+| Import (Finder, From File…, a link) | Checked before anything is copied. Bad: `x.fjfilter cannot be imported: line 13: …`, and nothing is copied |
+| Paste from another project | The filter's text travels with the clip and is checked. Bad: the clip lands, the filter does not draw, and its row says why |
+| An agent's `write_filter` | Checked before writing. Bad: refused in the sentence, and the file keeps its old text |
+
+**A project holding a filter that cannot draw**, because it is bad or missing: the clip shows without it, as
+a clip does without a missing LUT (`looks-and-luts.md` P44). Its row says `This filter does not draw: line
+13: this loop has no fixed count…`, or `This project has no filter named "warm-fade".` `render_frame` says
+so beside the picture. An export stops and says why **(Q6)**, as for a broken graphic (G-8): `Clip 12's filter
+"warm-fade" cannot be drawn: … Fix it, or take it off the clip.`
+
+**New sentences** (the trial's stay as they are):
+
+- `pass 1 does up to 1,048,576 steps of work for one pixel; at most N`
+- `fn mix_all keeps 65,536 bytes of its own; at most 4,096`
+- `a filter declares no override: strength; list it as a setting`
+- `a filter does not use discard` · `a filter does not use dpdx`
+- `pass 2 blurs by 1,000,000 units; at most 120`
+- `pass 2 blurs by "glow", which is not one of its number settings`
+
+**If the card still fails.** Today nothing reads a finished frame's status (`MetalRenderer.swift:405-410`).
+With a written filter in the frame it will be read. On an error, every filter that was in that frame stops
+drawing, in every window, until someone turns them on or Frame Job is opened again. An export in progress stops.
+The cost is a false alarm when another app caused the error; the other choice is to hand the same filter to the
+card again. The Filters section says: `The graphics card reported an error while filters were drawing, so these
+filters are off. Another app may have caused it. Turn On`. This is a state of the app, not an edit: nothing is
+saved and there is no undo step. But while they are off those filters cannot be drawn, so an export that
+needs one is refused and says why (the design's reading of Q6, which did not name this case). So an agent gets the same switch, `turn_on_filters`, and `list_filters` says
+when they are off.
+
+## 7. naga, Metal and the crate
+
+- **Crate.** A new `filter/` at the repo root, beside `graphic/` and under the same rule (G-2): bytes in,
+  text out, no files, no clock. `core/src/ffi_filter.rs` is the only file that names it. It starts from the
+  trial's `src/`, tidied.
+- **Exports.** `rc_filter_compile(text, len, diag_out)` answers a handle; `rc_filter_describe` its JSON (the
+  block, each pass's entry name, each setting's offset, reads, work); `rc_filter_metal` the Metal text;
+  `rc_filter_free`. Rust, header and `ReelCore+Filters.swift` in lockstep. Work runs off the main thread.
+- **naga 31.0.1**, pinned exactly. Licence: MIT or Apache-2.0. Its crates in the trial's build are MIT,
+  Apache-2.0, Zlib, Unlicense or MIT, BSD, and Unicode-3.0 (one, for building); none is copyleft.
+  `tools/licenses/acknowledgements.py` lists the core's crates by itself. It needs `filter` added to
+  `FIRST_PARTY`, and a licence text for any crate that ships none (not checked).
+- **Size.** The trial's whole command-line tool is 2.7 MB, so the app should grow by less. Not measured.
+- **Deep nesting.** naga stops parsing at 200 levels, so nesting in the text cannot crash the parser. Its
+  later steps were not read for the same guard; FE3a tests them.
+- **Metal is compiled in the app**, on a background queue, when a file is first seen: at open, on a change,
+  on an import. About 95 to 110 ms the first time and under 1 ms after (measured); macOS keeps that cache.
+  Frame Job keeps the pipelines in memory by the SHA-256 of the text.
+- **Waiting.** The preview draws the clip without the filter until it is ready, then repaints. An export and
+  `render_frame` wait for it, up to 10 s, then refuse.
+- **One text for an export.** An export pins the filters as they stood when it was asked for (G-13).
+- **Upgrades.** A new naga may move pictures slightly, so a few pinned pictures guard it, as
+  `graphic/tests/pins.json` does.
+
+## 8. Speed and memory
+
+At 4K, graphics-card time:
+
+| | Measured in the trial | Here |
+|---|---|---|
+| One light filter's own pass, bench | 0.26 to 0.35 ms | The same |
+| PREPARE, a full-size pass of the layer stage | The like step: 0.274 ms bench, 2.370 ms in the app (steps overlap, so these do not add up) | One, for a written filter. None for HIDE or BLUR |
+| The route's three extra steps together | 0.448 ms bench, 2.968 ms in the app | Two extra. The trial's share for the export's buffer (0.976 ms) should go; its share for slow frames (1.214 ms) stays (estimate) |
+| The half-size blur | 1.203 ms bench, 51 half-size reads | About 0.9 ms at 100 %, with 38; about 1.6 at the widest, with 70 (estimates). It replaces 13 full-size samples |
+| Today's Blur | Adds 2.210 ms in the app | To be timed beside the new one in FE2. Slower in the app is possible, and is brought to the owner |
+| HIDE | Not tried | A straight copy and the regions' boxes. Not timed |
+| VHS, Glow, bench | 1.0, 1.2 ms | VHS as is; Glow less, with the blur step |
+
+So a light filter **may be over 2 ms as the app reports it** while its own work is a third of a millisecond. Each
+phase reports both, bench and app, and the owner reads them against the lines.
+
+**Memory** (worked out). A full 4K texture at 16-bit float is 66 MB.
+
+| | At 4K |
+|---|---|
+| A clip with HIDE | 66 MB, until the frame ends |
+| A clip with a Blur | 33 MB, for two half-size textures |
+| A clip with written filters | 66 MB, and up to 200 MB borrowed while it is filtered, shared by all clips |
+| Four clips with written filters in one frame | About 460 MB |
+| A 48-megapixel photo | 384 MB for HIDE and 192 MB for a Blur, on top of its own 384 |
+
+The pool keeps what the last 30 frames needed. A 6K clip needs about two and a half times as much. FE1 and FE2
+measure the photo, and FE3b the filters, on an 8 GB Mac if there is one to hand.
+
+## 9. The model and the product
+
+**The list.** Written filters join `video.filters`, with the seven, as one stack:
+
+```json
+{"kind": "custom", "filter": "warm-fade", "settings": {"amount": 0.5}}
+```
+
+The seven stay built in and keep `{kind, amount}`, so their part of a project file does not change. Only
+Blur's drawing changes (§4). The limit stays **four in all (Q4)**. It is now about speed: only the seven
+still need the four slots `MAX_FILTERS` is about (`model_props.rs:432-439`).
+
+**Files.** In the package, `filters/<name>.fjfilter`, named and kept as graphics are: not an undo step, watched
+for changes, the last 10 texts kept (G-3, G-14, G-29). A bundled filter is **copied into the project** when it
+is added, so a later Frame Job never changes an old project's picture. If the project already has a file of that
+name, the same text is used as it is; a different one is left alone and the copy is named `posterize-2` (G-16 (b)).
+The folder is carried by every save, Save
+As and Duplicate, by an untitled project's first save and its autosave (G-14), and by New Project from Range and
+Make Vertical's copy. All of that is in FE3b, because the next save deletes a folder missing from the save's list
+(`ProjectDocument.swift:638-643`).
+
+**Format.** The next version with FE3b (49 if it landed today; it is 48, `format.rs:19`), and another with FE7,
+which saves a filter where FE3b refuses one. FE1 and FE2 need none. Older files load unchanged. An older Frame Job
+refuses a newer file, as it does now. Loading checks shape only: the name, at most 12 settings, sane values.
+
+**Ops.** `set_video` and `set_action_end` carry the filters' declared settings, filled in by the app and never
+by a caller, as a graphic's `schema` is (G-4). The core checks name, type and range in its own words. When
+`set_video` names a bundled filter the project lacks, the app copies it in first; a name the project has always means
+the project's own. A new `rename_filter` op changes
+the name in every clip **and every action's end**, in nests too, as one step. Deleting a filter is refused while a
+clip or an action's end names it, and the sentence names them (G-27).
+
+**Actions.** A list already ramps entry by entry, and an entry that names a different thing switches at the end
+(`actions.rs:182-240`). `filter` joins `ENTRY_DISCRIMINANTS` (195). Numbers and angles then ramp; switches and
+choices change at the end; colours blend as every colour does (G-43). An end's fifth filter and out-of-range
+strength are refused (P27), which is **part of #886**. Its adjustment clip, ducking and zoom parts stay with that
+issue. One of them meets Q5: #886 has an action's end refuse Blur, Sharpen and Pixelate on an adjustment clip, which
+after FE7 takes them. That refusal stands until FE7 and goes there (the owner, 2026-12-31, WF-15 (c)). A project already saved with such an end still opens, and draws as it does now.
+
+**Drawing is lenient.** A setting the file no longer has is ignored; a missing one takes its default. The row
+says so.
+
+**Inspector.** In Clip ▸ Picture ▸ Filters, Add Filter becomes a menu: the seven, the bundled ones, This
+Project, From File…. Each filter's rows are made from its settings, as a graphic's are
+(`GraphicSchemaRows.swift:191`), with Reset and mixed values. A written filter's row also has Open in Editor,
+Duplicate as New Filter… and Show in Finder, and a line for its error.
+
+**Agent tools**, each mirroring a control: `list_filters`, `write_filter`, `get_filter`, `filter_reference`,
+`render_filter` (a clip's frame at several settings, with reads, work and milliseconds), `restore_filter`,
+`turn_on_filters`, `delete_filter`, `rename_filter`, `export_filter`, `import_filter`. `set_video` puts one on a
+clip. Each tool lands with its heading on the site's agent pages, or `make test` fails
+(`tools/proof/docs_site_proof.py`, D4). In the Assistant, `export_filter` asks first, as `export_graphic` does. The
+Assistant's paid test stays on hold; no phase needs it.
+
+**Sharing.** The `.fjfilter` is the whole filter, so there is no package to build: Export… writes the file. The
+Finder, From File… and a `framejob://filter?src=…` link open an import sheet like a graphic's, with the same
+rules for links and for names already taken (G-47, G-49). The sheet shows the filter on the clip's own frame.
+
+**Documents.** `docs/filters-api.md`, one reference in three places, with every example run by a test
+(as `docs/graphics-api.md`); the site's Filters page and a new "Write a filter" page; `features.json`; spec
+§4.3b, §5.2, §5.4, §5.6, §6, §7.1, §7.3, §7.5b, §7.9; the crate's own `CLAUDE.md`; the features book.
+
+## 10. Phases
+
+**Only FE1 is approved for building (the owner, 2026-12-31).** Each lands alone, with `make gate`, its own proof, its pages and
+its record here. The first two need no new format and fix things the owner has already asked about.
+
+| Phase | What the owner sees | Lands | Risk |
+|---|---|---|---|
+| **FE1 Hide first** | Nothing leaks past an Obscure region | HIDE, for Blur, Sharpen and Pixelate. #917 | Low. Few clips meet it, and only a strip beside what the region hides changes |
+| **FE2 Smooth Blur** | Blurred backgrounds are smooth, with no ghosts | BLUR, for the Blur filter. #704 | Medium. Nearly every project with a Blur changes. Needs the owner's eye on real footage |
+| **FE3a The checker** | Nothing | `filter/`, every limit, the exports. The format is whole, blur step included | Low. Nothing is drawn |
+| **FE3b The engine, with bundled filters only** | Posterize, Threshold and Solarize in Add Filter, with settings that animate | The model and its format version, ops, recipe, the folder and everything that carries it, PREPARE and PLACE, the frame's limit, inspector rows, the export's refusal; `list_filters`; the Filters page. #904 to #906, part of #886 | **Highest.** The saved format is fixed here. The only programs drawn are Frame Job's own |
+| **FE4a Write your own** | Open a filter in an editor, save, and see it change. Errors on the row | Files anyone wrote are drawn. Kept texts and restore, live reload, the card-error switch; `write_filter`, `get_filter`, `filter_reference`, `render_filter`, `restore_filter`, `turn_on_filters`; the reference and the "Write a filter" page | **High.** The first programs Frame Job did not ship reach the card |
+| **FE4b Look after them** | Rename, delete, duplicate; a pasted clip brings its filter | `rename_filter`, `delete_filter`, paste between projects | Low. The graphics' ways again |
+| **FE5a Seven more** | Emboss, Edges, Fisheye, Mirror, Chromatic Aberration, Grain, Scanlines | #907, #908, #911 to #915 | Low, one by one |
+| **FE5b The blurred three** | Glow, Directional Blur, VHS | The blur step is drawn. #909, #910, #916 | Medium. The speed risk |
+| **FE6 Share** | Export…, the Finder, a link; a sheet of filters drawn on your own clip | The file type, the import sheet, `export_filter`, `import_filter` | Medium. Files from strangers; the check is proven by then |
+| **FE7 The whole video (Q5)** | One grain or VHS over everything | Filters on an adjustment clip: what is behind it is copied, filtered, and mixed back by its strength and matte. A Filters section there, and a format version | Medium. It interrupts the frame's main pass |
+
+**What holds between phases:**
+
+- From FE3b to FE4a only a text that is byte for byte one of Frame Job's own is drawn. Any other file says `This
+  version of Frame Job draws only its own filters.` So no one can lose a text before kept texts exist.
+- Until FE4b, a clip pasted into a project without its written filter shows `This project has no filter named …`,
+  as a pasted graphic does today (`copy-paste-and-paste-attributes.md` P19). A bundled filter is simply copied in.
+- Until FE5b a file with a blur step says `This version of Frame Job does not draw a blur step yet.`
+
+**Proofs** (in `tools/proof/`, over MCP, byte or pixel comparisons). "Every door" means the preview, a rendered
+frame and an export. "The base" is the build before the phase.
+
+- **FE1.** Two pictures that differ right up to a region's inside edge, Feather 0: 0 pixels differ outside it, for
+  Blur at 100 %, four Blurs, Sharpen, and Pixelate at 10 and 100 %, at every door. With Feather, 0 differ where the
+  pictures differ only under full cover. A recorded pointer under a region does not show outside it. Against the
+  base: no pixel differs beyond §3's distances, on a cropped clip, one with a lens, one with Pixelate and Blur, one
+  over 4,096 pixels wide, and a video and a still with Remove Background, each cropped and not. Every clip without
+  both is the base's bytes. A texture that cannot be made drops the frame. **The leak test again with a spotlight at
+  Zoom 2×**, the region half on the lens's slope, rectangle and ellipse, for all three filters: the pictures differ
+  only in what the region hides on screen, and 0 pixels differ outside it. And again on turned and mirrored video,
+  since regions are placed as shown and HIDE is laid out as stored. A Pixelate region over a Blur region: HIDE picks
+  the winner step 4b picks. A 48-megapixel photo draws, and its memory is recorded.
+- **FE2.** At 9 % the base's bytes. From there up, one-pixel and three-pixel stripes lose contrast steadily, with no
+  rise between 9 and 17 %. A picture of odd width and height does not shift, as half size could move it half a pixel.
+  FE1's leak tests again, Zoom included. A blurred clip on a matte track makes the softened cut. Pixelate with Blur keeps one colour a block. The outline of a cut-out, cropped and not, is the base's.
+  Today's Blur and the new one timed in turn, bench and app, at 4K. Before-and-after sheets on `samples/` footage for
+  the owner. A `docs/manual-checks.md` row.
+- **FE3a.** The trial's eighteen bad files, and one for each new limit, refused in their exact sentences: the 2^60
+  file, the huge array and a blur step with a reach of 1,000,000 among them, none ever given to Metal. The twenty
+  good files pass.
+- **FE3b.** A project with no filter is the base's bytes. A do-nothing test filter, with no `amount`, is the
+  unfiltered clip at scale 1, cropped and not. One picture at every door, SDR and HDR. Every row of §2's table. The
+  region tests again, Zoom included. Old pixels left outside the crop's corner never show, in a filter's pass, a blur
+  step or PLACE. Animated text makes few texture sizes. A one-second crop action makes one texture size, and a test grain stays put under it. A filter
+  whose values are not numbers draws finite ones. Every save and copy keeps the folder. An end with five filters,
+  saved by an older build, opens.
+- **FE4a, FE4b.** Each door's sentences. An overwritten text comes back. A forced card error turns the filters off,
+  and both switches turn them on. Rename and delete find a filter named only at an action's end, and one in a nest.
+- **FE5 to FE7.** Speed against both lines with the four-filter stacks. A link's refusals. An adjustment clip against
+  the same filter on a flattened clip.
+
+Mutants: hide after the filter, test the region only where the pixel is, leave the lens out of HIDE, fall back when a texture fails, skip the
+work count, count a blur step as nothing, size the texture by the crop, miss an action's end, read the wall clock.
+
+**The thirteen** start from the trial's files and settings. Changes: Mirror gains its `amount` and which way
+(#912); lengths move to `frame.unit` and places to `pixel(uv)`; brightness levels are read against `frame.white`; rolling and noise use
+`frame.time`. Each filter's settings go to the owner as pictures in its phase. #119's refusal of Blur beside
+Directional Blur is dropped: each now has passes of its own.
+
+## 11. The agent's defaults
+
+None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
+15 were shown to the owner on 2026-12-31 with no objection, and stay defaults.
+
+1. A written filter runs on the clip's own picture before it is placed, after the grade (§1, §2).
+2. Hidden regions, the crop and the cut-out come before every written filter.
+3. A filter cannot draw outside its clip or read anything but the clip.
+4. Results are cut to 0 to 1 between filters. Nothing brighter is carried to the canvas.
+5. A light filter keeps its own pass. The hidden loop counter stays on.
+6. A written filter works on at most 6,144 pixels a side. A 5K or 6K screen recording is untouched; a larger photo or
+   graphic softens a little. Today's seven never do that to a picture they leave sharp.
+7. Preview Quality makes written filters cheaper and only approximate. At Half or Quarter a zoomed-in clip with one
+   looks softer than the same clip without. Exports are exact.
+8. The seven stay built in. A person cannot open and change them.
+9. A bundled filter is copied into the project, so it never changes underneath it.
+10. Twelve settings, five types; the file ending `.fjfilter`; a blur step reaches at most 120 units.
+11. Blur is a step Frame Job supplies, drawn at half size. The owner looked at the trial's pictures and preferred half
+    to quarter (#903); that was not one of the six answers.
+12. A Blur of about 9 % or less keeps today's drawing, so those pictures do not change.
+13. Files are not undo steps; the last 10 texts are kept.
+14. No code editor in Frame Job: a filter opens in the person's own, as a graphic does.
+15. A graphics-card error turns off the filters that were drawing, in every window, even if another app caused it (§6).
+16. A preview with too much filter work at once skips some and says so. An export never does.
+17. A light filter's speed is reported both ways (§8).
+
+**Not in this road map:** filters that see earlier frames (trails, echo), more than one picture, sound, a
+person's own pictures inside a filter, a gallery, and filters on transitions.
+
+## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
+
+Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
+
+- **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
+- **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left
+  Pixelate's snap alone, and (d)'s, on Blur; `spotlight-and-obscure.md` L2)
+- **WF-7** the Blur, its width (Q2), its half size and what stays at 9 %; closes #704 (`filters.md` L1, P29)
+- **WF-8** the file format, version 1, and what `frame` holds (takes #119's clock and seed; Q3 replaces its screen grain)
+- **WF-9** the check, its limits, the blur step's price, the work count's rule, the frame's limit, raise-only
+- **WF-10** what a filter that cannot draw does in the preview, a rendered frame and an export (Q6); the card-error switch
+- **WF-11** the `filter/` crate, naga's pin and upgrades (extends G-2)
+- **WF-12** the model, the format version, the four (Q4), and the actions
+- **WF-13** the files, their names, history and copies (G-3, G-14, G-27 to G-29 for filters)
+- **WF-14** sharing: the file, the sheet, the link (G-47, G-49 for filters)
+- **WF-15** filters on an adjustment clip (Q5; amends GR-6's filter rule and its inspector, choice 4b)
+
+Pixelate's leak (§3) is already on #917.
+
+## 13. Not verified
+
+- Every estimate in §8, and every change listed in §3 and §4. They are worked out from the shader, not run.
+- Whether two more texture slots cost a clip with no filter anything. FE1 times it.
+- The work limit's number, how many steps the trial's twenty files take, and how much slower an M1 is.
+- The app's growth in size.
+- Whether naga's later steps stay safe on deeply nested text.
+- Whether a value that is not a number is always caught, given how Metal may optimise the test.
+- How the half-size blur looks on real footage.
+- Any Mac but the trial's.
+- Whether the layer pass with everything off returns its input exactly (FE3b's do-nothing filter tests it).
+- How a filter's clock reads across a transition's overlap.
+
+## 14. Objections answered
+
+The independent review's 22 findings, each checked against the code. None is declined whole. Where the answer is not
+the one the review proposed, the table says so.
+
+| Finding | Answer | Where |
+|---|---|---|
+| S1 Remove Background beside a Blur | Accepted. The cut-out reads the original source at today's coordinate, from FE1. No second coordinate is needed, because HIDE and BLUR keep the source's layout | §1, §2, §10 |
+| S2 Pixelate leaks too | Accepted; confirmed at 1847-1853 and 1918. HIDE covers it | §3, §10 |
+| S3 Old pictures change more than was said | Accepted. The design changed so that the three cases no longer change, and what does is listed | §3, §4, Q1, Q2 |
+| S4 The 4,096 cap softens photos and recordings | Accepted. FE1 and FE2 resize nothing. Written filters: 6,144, in place of the review's 4,096 | §2, §11 |
+| S5 A blur step with no limit | Accepted. Most reach, most reads, and counted. One part differs: a long streak uses a second pass and not a smaller size, which would soften it sideways | §5, §6, §10 |
+| S6 A moving crop makes new textures | Accepted, with the review's fix | §2, §5, §10 |
+| S7 Q5 reverses a choice of the owner's | Accepted | Q5, §10, §12 |
+| S8 FE3b cannot land alone | Accepted. It ships bundled filters only, and the folder everywhere; writing is FE4a, with kept texts | §10 |
+| M1 One flag in the vertex stage is not enough | Accepted. FE1 no longer needs the flag; for PLACE both stages read it | §2 |
+| M2 The work limit fits one fast Mac | Accepted. An M1 target and a limit for the frame. The M1's speed is a guess | §6, §13 |
+| M3 Q1 lacks two options | Accepted | Q1 |
+| M4 Q6 gives one precedent | Accepted. Both are named and the line is gone | Q6 |
+| M5 Costs understated | Accepted. BLUR no longer needs PREPARE; totals given; both Blurs timed | §8, §10 |
+| M6 Only part of #886 | Accepted | §9, §10 |
+| M7 Add Blurred Background's strength | Accepted | Q2 |
+| M8 Names at an action's end | Accepted | §9, §10 |
+| M9 The card-error switch is a silent choice | Accepted. Narrowed to the filters in that frame, listed, and given a tool | §6, §11 |
+| N1 A failed texture | Accepted. The frame fails | §2, §10 |
+| N2 FE7's own format version | Accepted | §9, §10 |
+| N3 Q3 reverses #119 | Accepted | Q3, §12 |
+| N4 Preview Quality and zooms | Accepted | §11 |
+| N5 Q2's answer and its deadline | Accepted | Q2 |
+
+**The second review** (R1 to R3, a missing entry, and notes for the phases). All accepted. I worked
+both calculations out again: the lens example agrees, and so do the stripes, except that upright ones keep 25 % at 9 %
+where the review's level ones keep 7 %.
+
+| Finding | Answer | Where |
+|---|---|---|
+| R1 A spotlight's Zoom lets hidden picture out | HIDE runs the lens backwards and uses step 4b's own test. No case is left over | §3, §10, Q1 |
+| R2 Q2 is untrue for the trial's strength | Said of A and B only; C changes every Blur | §4, Q2 |
+| R3 The switch-over is too high | Moved from 12 to 17 % down to 9 to 11 % | §4, §10, §11, Q2 |
+| The matte track was missing from FE2's list | Added | §4 |
+| Notes for FE1: #724 (a), large photos, turned video, the same winner | Added | §3, §8, §10, §12 |
+| Note for FE2: odd sizes | Added | §10 |
+| Notes for FE3b: old pixels, animated text, a name already taken | Added | §2, §9, §10 |

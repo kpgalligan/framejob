@@ -252,6 +252,10 @@ Frame Job's own numbers, and nothing of Concat is opened, at design time or buil
   **Amended by GR-32** (grading-4 T4-2): the adjustment pass runs the hue curves after the
   channel curves, as the layer stage does, and a neutral adjustment clip is one whose six curves
   are the identity.
+  **Amended by WF-15** (the owner, 2026-12-31, #903; `written-filters.md`): it is to take every
+  filter, blur, sharpen and pixelate included, and to get a Filters section. This reverses the
+  refusal of 2026-10-09 and the 2026-10-10 choice of no section. Not yet built, and the last phase
+  of its road map: until it lands this entry stands. The blend refusal is not touched.
 - **GR-7 — Looks: `video.look {kind, amount}`, eight built-ins defined in the core as data,
   baked on the GPU into a 33³ `rgba16Float` lattice and mixed at step 4d.** The owner's thirteen
   choices of 2026-10-10, each as recommended, the eighth look Black & White (not Night) (the list as it was put, and GR5b's four points: `archive/grading-owner-choices.md`, copied in on 2026-12-31, #879); GR5a

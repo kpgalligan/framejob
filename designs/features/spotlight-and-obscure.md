@@ -5,11 +5,12 @@ Decision records: no series of its own. The rules are spec §4.2 (the region mod
 the canvas), §4.3b (the two sections), §5.2 (`video.spotlight`, `video.obscure`), §5.3 (the region
 frame), §5.4 (how each animates) and §6e (`set_video`); in `designs/spec/11-decisions/`,
 `chrome-inspector-keys-2.md` (CI-16), `deepening-6.md` (#724, #725), `deepening-7.md` (#827) and
-`deepening-8.md` (#781, shared with Zoom to Region); `designs/adr/roadmap-02-ten-phases.md`
+`deepening-8.md` (#781, shared with Zoom to Region) and `written-filters.md` (WF-6, hide first,
+then filter; not built); `designs/adr/roadmap-02-ten-phases.md`
 (phase 3, where Obscure was built) and `milestones-record.md` (its known limits); issues #712 and
-#868 (the owner, 2026-12-30). #723 (a list edited inside an action) is Actions'; #825 (the
-blurred backdrop) is Backgrounds'; ST-15 (a clip filmed in 3D) is Film in 3D's; MT-4 is Matte
-tracks' and is cited once below.
+#868 (the owner, 2026-12-30) and #917 (the owner, 2026-12-31). #723 (a list edited inside an
+action) is Actions'; #825 (the blurred backdrop) is Backgrounds'; ST-15 (a clip filmed in 3D) is
+Film in 3D's; MT-4 is Matte tracks' and is cited once below.
 
 ## Intent
 Someone who publishes video and is not an editor (MAP.md, the owner 2026-12-29) points at one part
@@ -93,6 +94,11 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   matter.
 - P22 [agent, roadmap-02-ten-phases] A region is graded and filtered like the picture around it,
   and a Sharpen filter cannot bring back what it hides.
+- P32 [owner 2026-12-31, #917] The regions are hidden first and the clip's filters run after, so a
+  Blur, a Sharpen, a Pixelate or any new filter carries nothing out past a region's edge. In a
+  project that has a region and one of these on the same clip, a strip beside the region changes:
+  up to 24 pixels for one Blur at 100 %, up to 32 for Pixelate, and up to twice that under a
+  spotlight's Zoom. (Not yet built: today's behaviour is the L2 and L9 lines.)
 
 *Where a spotlight and a region sit*
 - P23 [agent, spec §5.3] A spotlight and a region are placed and sized in the clip's own pixels,
@@ -122,6 +128,7 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   instead.
 - L2 [agent, #724] A cut-out's own mask and a corner radius still shape the clip inside a region.
   A Blur filter on the clip spreads up to its own radius of hidden picture past a region's edge.
+  (The Blur filter's part until P32 is built.)
 - L3 [agent, milestones-record] Under a Blur filter on the clip a pixelated region's blocks are
   not blurred. While a clip's file is missing its slate shows without the regions.
 - L4 [agent, #827] An agent's `x` and `y` mean another place on an off-centre crop than they did
@@ -139,6 +146,9 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   footage: a shorter one takes a split, a moving one an action. Letters much taller than a
   64-pixel block can be made out through Pixelate. On a nest clip both sections show and neither
   has any effect (until `nests.md` P47 is built).
+- L9 [agent, WF-6] Two other filters leak past a region's edge as Blur does: Sharpen by about 1.5
+  pixels, and Pixelate by up to half a block, 32 pixels at 100 %, where a block lies across the edge
+  with its centre under the region. (Read from the code, not measured. Until P32 is built.)
 
 ## Not wanted
 - N1 [agent, #827] Moving the regions wherever a crop is written, the first fix for #827: its

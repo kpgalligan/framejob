@@ -7,7 +7,8 @@ The owner decided on 2026-12-31 that a person should be able to write their own 
 trial comes before any engine, and leaned to WGSL as the language (`designs/features/filters.md`
 D3–D6; #903). WF-1 is recorded before the trial's code and before its run. It decides no
 product: the decision that would replace R5-1 for filters, the file's format, the engine and
-the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's word.
+the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's word. Those
+decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 
 - **WF-1 — The written-filter trial's rule (#903), fixed before its run.**
   `tools/proof/filter_spike/` takes a filter as one text file (WGSL and a block naming its
@@ -156,6 +157,8 @@ the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's w
   timings again and WF-1's one stall run were made on 2026-12-31, on a quieter Mac. WF-4's three
   recorded runs (where the in-app route's cost goes, what the hidden loop counter costs, a cheaper
   blur) were made that day too; the result is on #903. The Assistant's paid part is on hold.
+  **Followed by WF-5 to WF-15** (2026-12-31): the file's format, the engine and how a filter is
+  fitted in are decided there, and WF-5 amends R5-1. Building still waits for the owner's word.
 
 - **WF-4 — The written-filter trial's speed follow-up (#903), fixed before its run.**
   `tools/proof/filter_spike/filter_speed.py` asks three questions WF-1's and WF-2's runs left open,
@@ -236,3 +239,211 @@ the thirteen kinds (#904 to #916) wait for the trial's figures and the owner's w
   still holds reads as `unexplained`, never `surface`. g and the split by pass come from sampled
   exports. The candidates were written by the agent that built the trial. The ramp that mixes the
   enlarged picture in is one choice among several. One Mac.
+
+## The engine (from 2026-12-31)
+
+WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
+design"), before any of its code. **Nothing here is built, and no phase has been started or
+approved for building: that waits for the owner's word.** Until a phase lands, what Frame Job does
+today stands.
+
+On 2026-12-31 the owner answered the design's six questions, "A for all". Each answer is marked
+**The owner (Q1)** to **(Q6)** where it is recorded below, and is the owner's alone. Everything
+else in these entries is a **default of the design**, chosen by the agent that wrote it, and may be
+changed by the phase that builds it, in an amendment here. Two of the defaults were shown to the
+owner, who did not object and did not choose them; they are still defaults (WF-10 (d), WF-12 (b)).
+A figure marked "worked out" comes from reading the shader and was never run.
+
+- **WF-5 — Three pieces draw filters, each only for a clip that needs it: HIDE, BLUR and PREPARE;
+  a written filter works on the clip's own finished picture before the clip is placed.** Amends
+  R5-1 for filters. All of it is the design's default (§1, §2 there); that a person can write a
+  filter at all is the owner's (#903, `designs/features/filters.md` D4).
+  - (a) HIDE is a copy of the clip's source with its hidden regions already hidden (WF-6). BLUR is
+    a half-size blurred copy (WF-7). Both keep the source's layout and are read by the layer pass
+    at the coordinates it uses today. PREPARE is the layer pass drawn flat at the clip's own size,
+    for a clip with a written filter only; the filters run on it in turn, and the layer pass then
+    places the result on the canvas.
+  - (b) A clip with none of them draws the bytes it draws today.
+  - (c) The crop, the chroma key, Remove Background, the hidden regions and the grade come before
+    a written filter. Corners, opacity, blend, mattes, transitions, shadow, reflection, a
+    spotlight's dim and Film in 3D come after it. Pixelate, Color, Blur and Sharpen and the grade
+    keep their order; after them the list's order holds.
+  - (d) A filter reads nothing but its clip's picture and cannot draw outside the clip's frame.
+    Its result is cut to 0…1 before the next filter or the canvas reads it. It works on at most
+    6,144 pixels a side.
+  - (e) A texture that cannot be made fails the frame. Drawing on without HIDE would bring the leak
+    back.
+  - (f) **R5-1, for filters:** a filter may be a program a person wrote, in one text file, checked
+    (WF-9) and drawn by the one compositor. Transitions and motion presets stay closed
+    vocabularies. No second renderer.
+
+  **Risk accepted:** a filter's cost follows the size of the clip's file and not its size on
+  screen, so a 4K clip in a small corner costs a full-screen one's. A light filter may be over the
+  owner's 2 ms as the app reports it (WF-1, WF-2); each phase reports it both ways.
+
+- **WF-6 — Hide first, then filter: Blur, Sharpen, Pixelate and every written filter read a
+  picture whose hidden regions are already hidden.** Settles #917. Amends #724 (a)'s last sentence
+  and (d)'s on a Blur filter.
+  - **The owner (Q1), 2026-12-31, #917:** hide the regions first, then filter, for Blur, Sharpen,
+    Pixelate and every new filter; a strip beside the region changes in old projects.
+  - (a) Three filters leak today, by the code and not by a measurement: Blur up to its own radius,
+    Sharpen about 1.5 pixels, and Pixelate where a block lies across a region's edge with its
+    centre inside. #724 (a) left Pixelate's snap alone because it "shows one sample a block"; that
+    sample can be a hidden one.
+  - (b) The defaults. HIDE copies the source and redraws only the regions' boxes, by step 4b's own
+    test. Under a spotlight's Zoom it runs the lens backwards, so a source pixel is hidden when its
+    own place or the place the lens draws it is in a region, #724 (a)'s rule.
+  - (c) What changes in an old project, worked out: only a clip with a region and one of the three,
+    and only beside what the region hides. Up to 24 of the file's pixels for one Blur at 100 % and
+    48 for four, 2 for Sharpen, 32 for Pixelate at 100 %, added up when two meet, and up to double
+    under a Zoom. A region's own feather hides a little more.
+  - (d) What stands: inside its feather a region hides only in part; a region set to Blur softens
+    and does not fully hide (#724 (d), the owner, 2026-12-22); a pixelated region is not softened
+    by a Blur filter.
+
+  **Risk accepted:** a region set to Blur leaves something for a written filter to sharpen. The
+  page is to say that Pixelate is the kind that hides.
+
+- **WF-7 — The Blur filter is a smooth blur, drawn at half size, about as soft as today's at the
+  same Amount.** Settles #704, whose smooth blur for the filter alone the owner had already chosen
+  (2026-12-31).
+  - **The owner (Q2), 2026-12-31, #704:** at 100 % the smooth Blur is about as soft as today's,
+    everywhere, new blurred backgrounds included. The question told the owner they would see it on
+    real footage before it is final and could change their mind until then, so that showing is part
+    of the phase.
+  - (a) The defaults. BLUR applies the key, Color and the cursor at half size, blurs across and
+    then down, and is read once where 13 samples were read. Today's 13 have a spread of about 10.9
+    pixels at 100 % (worked out), and that is the spread kept.
+  - (b) A Blur reaching 2.25 pixels or less, about 9 %, keeps today's drawing and its picture. From
+    2.25 to 2.75 pixels the two are mixed; above, the half-size blur alone. The phase measures the
+    exact figures.
+  - (c) Blur still grows with the clip, two still combine, a clip's crop, lens and cut-out outline
+    stay as they are, and a hidden region's own Blur is untouched.
+  - (d) Today's Blur and the new one are timed side by side. Slower in the app is possible, and is
+    brought to the owner (#704).
+
+  **Risk accepted:** every Blur above about 9 % in an old project changes picture once. Changing
+  what 100 % means afterwards would change them a second time.
+
+- **WF-8 — The file is one text, `<name>.fjfilter`, format 1: a JSON block and WGSL; its marks
+  belong to the clip.** Takes #119's clock and seed, and replaces its screen grain.
+  - **The owner (Q3), 2026-12-31, #903:** grain and lines belong to the clip and shrink with it.
+    This changes #119's shared plan, which tied grain to the screen.
+  - (a) The defaults. At most 12 settings, each a number, an angle, a switch, a choice or a colour,
+    with a label. A setting called `amount` at 0 skips the filter. One to four passes, each a
+    function or a blur step, which Frame Job draws: a reach of at most 120 units, along a line when
+    it names an angle.
+  - (b) A pass reads `picture`, `previous`, `settings` and `frame`: `size` and `origin` in the
+    file's own pixels, `unit` (one 1080th of the uncropped picture's shorter side; of the canvas's
+    for text, shapes and graphics), `frame` and `time` since the clip's first frame, `seed` (under
+    2^24, a hash of the clip's id and its nest clip's) and `white`. `unit` is what makes grain look
+    the same on an HD and a 4K clip.
+  - (c) Time is a pure function of the clip and the frame, computed by the core and written in the
+    recipe. Nothing reads a clock.
+
+  **Risk accepted:** a split starts the right half's count again with a new seed, so a rolling line
+  can jump at a cut. Grain for the whole screen waits for WF-15.
+
+- **WF-9 — No WGSL reaches the graphics card except through one check, and only the check's output
+  is compiled.** The design's defaults (§6 there), after WF-1's limits and the holes it reported.
+  - (a) WF-1's limits stay (65,536 bytes, 64 reads and 1,024 loop steps for a pixel of a pass),
+    with the settings raised to 12. Added: the WORK of one pixel, every expression and statement
+    times its loops through every call, saturating; at most 4,096 bytes of a file's own variables
+    alive at once; and refusals by name of `override`, `discard`, `dpdx` and its family, workgroup
+    and storage memory, and atomics.
+  - (b) A blur step is counted at its full price, at most two passes of 35 reads: a wider one is
+    drawn smaller, never with more reads.
+  - (c) The work limit's number is set by the phase that builds the check, by rule: at least four
+    times the heaviest of the trial's twenty files, and at most 100 ms for one filter at 4K on an
+    M1, taken as four times slower than the trial's Mac, which is a guess. If no number does both,
+    that goes to the owner.
+  - (d) Limits are raised later, never lowered, so a filter that works keeps working.
+  - (e) A limit for the whole frame: past four filters' worth at the limit the preview skips those
+    nearest the back and says so. An export and `render_frame` skip nothing, and hand their passes
+    to the card in pieces.
+  - (f) naga's hidden loop counter stays on (WF-4): turning it off later would change pictures.
+  - (g) The translated Metal is never saved in a project and never read from one.
+
+- **WF-10 — A filter that cannot be drawn: the preview shows the clip without it and says why, and
+  an export stops and says why.**
+  - **The owner (Q6), 2026-12-31, #903:** an export stops, and says why, when a filter cannot be
+    drawn. This is a graphic's rule (G-8) and not a missing LUT's.
+  - (a) The defaults. In the preview the clip is drawn without the filter, its row in the inspector
+    gives the reason, and the last good picture is never kept. `render_frame` says it beside the
+    picture. A project always opens.
+  - (b) The export's sentence: `Clip 12's filter "warm-fade" cannot be drawn: … Fix it, or take it
+    off the clip.` An export and `render_frame` wait up to 10 s for a filter being compiled, then
+    refuse.
+  - (c) A bad file is refused before an import copies it and before `write_filter` writes it. One
+    pasted from another project lands with its clip and does not draw.
+  - (d) With a written filter in a frame, the frame's status is read. On a graphics-card error every
+    filter that was in that frame is off, in every window, until someone turns it on or Frame Job is
+    opened again; an export under way stops. Shown to the owner, not chosen by them. It is a state
+    of the app: nothing is saved and there is no undo step. An agent has the same switch,
+    `turn_on_filters`. While they are off such a filter cannot be drawn, so an export that needs one
+    is refused: the design's reading of Q6, which did not name this case.
+
+  **Risk accepted:** another app's error can turn a good filter off.
+
+- **WF-11 — The check and the translator are a second crate, `filter/`, under G-2's rule.** The
+  design's default (§7 there). Extends G-2.
+  - (a) `filter/` sits beside `graphic/`: bytes in, text out, no files, no clock, no pixels.
+    `core/src/ffi_filter.rs` is the only file that names it, through `rc_filter_compile`,
+    `rc_filter_describe`, `rc_filter_metal` and `rc_filter_free`.
+  - (b) naga is pinned exactly, at 31.0.1. An upgrade may move pictures slightly, so a few pinned
+    pictures guard it, as `graphic/tests/pins.json` does. Its licences in the trial's build are
+    permissive and none is copyleft; they are listed in the acknowledgements (PUB-10).
+  - (c) Metal is compiled in the app, off the main thread, when a file is first seen, and the
+    pipelines are kept by the SHA-256 of the text. An export pins the texts it was asked for with
+    (G-13).
+
+- **WF-12 — Written filters join `video.filters` as one stack with today's seven, four on a clip in
+  all.**
+  - **The owner (Q4), 2026-12-31, #903:** four filters on a clip in all, old and new together.
+  - (a) The defaults. An entry is `{"kind": "custom", "filter": "<name>", "settings": {…}}`. The
+    limit is now about speed, and can be raised later; lowering it would break projects.
+  - (b) The seven stay built in, keep `{kind, amount}`, and cannot be opened and edited. Shown to
+    the owner, not chosen by them.
+  - (c) The format version goes up with the engine's phase and again with WF-15's. Hiding first and
+    the smooth Blur need none.
+  - (d) The app fills in a filter's declared settings on `set_video` and `set_action_end`, as it
+    does a graphic's schema (G-4); the core checks name, type and range. Drawing is lenient: a
+    setting the file no longer has is ignored and a missing one takes its default.
+  - (e) In an action numbers, angles and colours ramp (G-43), switches and choices change at the
+    end, and an entry naming another filter switches at the end. An end's fifth filter and a
+    strength out of range are refused (the owner, #886).
+
+- **WF-13 — A filter is a file in the package, `filters/<name>.fjfilter`, kept as a graphic is.**
+  The design's default (§9 there); G-3, G-14, G-16 (b) and G-27 to G-29 for filters.
+  - (a) Not an undo step and never dirty; watched for changes; the last 10 texts kept; created at
+    the app's first write; carried by every save, Save As and Duplicate, an untitled project's first
+    save and autosave, New Project from Range and Make Vertical Version's copy.
+  - (b) A bundled filter is COPIED into the project when it is added, so a later Frame Job never
+    changes an old project's picture. A different text already under that name is left alone and the
+    copy is numbered.
+  - (c) `rename_filter` changes the name in every clip and every action's end, nests included, as
+    one step. Deleting is refused while a clip or an action's end names the filter, naming them.
+  - (d) No code editor in Frame Job: a filter opens in the person's own.
+
+- **WF-14 — A filter is shared as its own file.** The design's default (§9 there); G-47 and G-49 for
+  filters.
+  - (a) Export… writes the `.fjfilter`; there is no package to build. The Finder, From File… and a
+    `framejob://filter?src=…` link open an import sheet with a graphic's rules for links and for
+    names already taken. The check (WF-9) runs before anything is copied.
+  - (b) In the Assistant `export_filter` asks first, as `export_graphic` does (AI-7).
+
+- **WF-15 — An adjustment clip takes every filter, old and new, and gets a Filters section; the last
+  phase.** Amends GR-6.
+  - **The owner (Q5), 2026-12-31, #903:** an adjustment clip takes every filter, old and new, and
+    gets a Filters section, in the last phase. It reverses two of the owner's own choices: that of
+    2026-10-09, by which it refuses Blur, Sharpen and Pixelate, and that of 2026-10-10, by which it
+    has no Filters section and takes filters only from an agent or Paste Attributes. **Until that
+    phase lands GR-6 stands as built.**
+  - (a) The defaults. What is drawn behind the clip is copied, filtered, and mixed back by its
+    Strength and its matte. Until the phase a written filter there is refused: `clip 12 is an
+    adjustment clip and cannot take the Grain filter`. Its format version is its own (WF-12 (c)).
+  - (b) What GR-6 keeps: the refusals of a blend mode, a nest, a transition and an overlap, and
+    being inert on a matte track.
+  - (c) **The owner, 2026-12-31:** the refusal of a blur, sharpen or pixelate filter at an action's
+    end on an adjustment clip (#886, `designs/features/adjustment-clips.md` P37) stands until this
+    phase, and goes with the clip's own refusal. The blend half of P37 is untouched.

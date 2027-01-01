@@ -15,6 +15,11 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
   to go: a person is to be able to write their own. A trial comes first,
   and the decision that replaces this entry for filters is recorded here
   before any engine code. Transitions and motion presets are not touched.
+  **Amended by WF-5** (2026-12-31, #903; `written-filters.md`): that
+  decision. For filters, "no package format, no user shader" is replaced: a
+  filter may be a program a person wrote, in one checked text file, drawn
+  by the one compositor. Not yet built: until it is, filters are the seven
+  kinds this entry describes.
 - **R5-2 — A transition's sound is a constant-power crossfade, on by
   default for NEW transitions and absent from old files.** The overlap a
   person adds a transition at is two different moments — a Remove Silences

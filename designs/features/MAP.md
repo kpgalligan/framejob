@@ -197,7 +197,7 @@ Put a colour, a picture or a blurred copy behind a clip that does not fill the c
 - pages: canvas/backgrounds
 - tools: add_background, add_blurred_background
 - menus: Add Background, Add Blurred Background, Solid Color, Image…
-- decisions: spec §6b (add_background, add_blurred_background), §9, §5.3; deepening (D4-4), deepening-6 (#825), deepening-7 (#827, #735); CO-20 (creator-jobs-3b), CO-52 (creator-jobs-5), CU-113 (creator-jobs-8), CO-92 (creator-jobs-8b), VR-25 (creator-jobs-9), AU-96 (audio-3), #487 (hdr-3); ADR roadmap-02, core-file-history; #705; #872
+- decisions: spec §6b (add_background, add_blurred_background), §9, §5.3; deepening (D4-4), deepening-6 (#825), deepening-7 (#827, #735); CO-20 (creator-jobs-3b), CO-52 (creator-jobs-5), CU-113 (creator-jobs-8), CO-92 (creator-jobs-8b), VR-25 (creator-jobs-9), AU-96 (audio-3), #487 (hdr-3), WF-7 (written-filters, not built); ADR roadmap-02, core-file-history; #704, #705; #872
 
 ### Matte tracks · standard
 A track that cuts the shape of the track behind it.
@@ -255,12 +255,12 @@ A drop shadow or a mirrored reflection under a picture.
 ### Filters · standard
 Blur, sharpen and the other picture filters.
 - pages: effects/filters
-- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1, WF-2, WF-3, WF-4); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916; archive/grading-owner-choices.md
+- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1..WF-15; WF-5 on not built); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); road map designs/filters-engine.md (no phase started); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916, #917; archive/grading-owner-choices.md
 
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.
 - pages: effects/spotlight, effects/obscure
-- decisions: no series of its own (spec §4.2, §4.3b, §5.2, §5.3, §5.4, §6e); chrome-inspector-keys-2 (CI-16); deepening-6 (#724, #725); deepening-7 (#827); deepening-8 (#781); #712 (owner 2026-12-30); ADR roadmap-02, milestones-record; #868
+- decisions: no series of its own (spec §4.2, §4.3b, §5.2, §5.3, §5.4, §6e); chrome-inspector-keys-2 (CI-16); deepening-6 (#724, #725); deepening-7 (#827); deepening-8 (#781); written-filters (WF-6, not built); #712 (owner 2026-12-30); ADR roadmap-02, milestones-record; #868, #917 (owner 2026-12-31)
 
 ### Hide While Silent · standard
 Show a picture only while its sound is speaking.
@@ -474,7 +474,7 @@ A clip that grades everything under it.
 - pages: color/adjustment-clips
 - tools: add_adjustment_clip
 - menus: Adjustment Clip
-- decisions: GR-1, GR-6, GR-7 for the look (grading), as amended by GR-11..GR-13 (grading-2) and GR-32 (grading-4); #536 (deepening-5), #740 (deepening-7); ADR grading; archive/grading.md ("The owner's choices", GR4a, GR4b) for which choices were the owner's; manual checks GRD-3, GRD-7, GRD-9; archive/grading-owner-choices.md; #879, #886
+- decisions: GR-1, GR-6, GR-7 for the look (grading), as amended by GR-11..GR-13 (grading-2) and GR-32 (grading-4); #536 (deepening-5), #740 (deepening-7); WF-15 (written-filters, owner 2026-12-31, not built); ADR grading; archive/grading.md ("The owner's choices", GR4a, GR4b) for which choices were the owner's; manual checks GRD-3, GRD-7, GRD-9; archive/grading-owner-choices.md; #879, #886, #903
 
 ### Qualifiers · standard
 Grade only a chosen colour range, picked from the canvas.
