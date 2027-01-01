@@ -429,24 +429,34 @@ impl Default for Chroma {
     }
 }
 
-/// The most filters one layer may carry.
+/// The most filters one layer may carry, the seven and written ones together
+/// (the owner, spec §11 WF-12).
 ///
-/// A SHADER BUDGET, not taste: the compositor's uniform block carries four
+/// A SHADER BUDGET for the seven: the compositor's uniform block carries four
 /// `(kind, amount)` pairs and the fragment shader applies them in a fixed
-/// unrolled order, so a fifth filter has nowhere to go. `set_video` names
-/// the overflow rather than dropping it — a silently ignored filter is a
-/// user staring at a control that does nothing.
+/// unrolled order, so a fifth has nowhere to go; for written ones it is
+/// about speed. `set_video` and `set_action_end` name the overflow rather
+/// than dropping it — a silently ignored filter is a user staring at a
+/// control that does nothing.
 pub const MAX_FILTERS: usize = 4;
 
 /// One image filter and how much of it (M3). Sepia, noir, vignette and
 /// invert apply in the order they appear in `video.filters`; blur, sharpen
 /// and pixelate always apply first, wherever they sit (`Compositor.metal`).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+///
+/// Its JSON is `model_filter.rs`'s: the seven are `{kind, amount}` and a
+/// written one `{kind: "custom", filter, settings}` (format version 49, spec
+/// §11 WF-16).
+#[derive(Debug, Clone, PartialEq)]
 pub struct Filter {
     pub kind: FilterKind,
-    /// 0 = the filter is present but does nothing, 1 = its full effect.
+    /// 0 = the filter is present but does nothing, 1 = its full effect. A
+    /// written filter has none and holds 0.
     pub amount: f64,
+    /// A written filter's name, the stem of its file in `filters/`.
+    pub filter: Option<String>,
+    /// A written filter's settings by name, in the order they are written.
+    pub settings: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 impl Default for Filter {
@@ -457,13 +467,17 @@ impl Default for Filter {
         Filter {
             kind: FilterKind::Blur,
             amount: 0.5,
+            filter: None,
+            settings: None,
         }
     }
 }
 
 /// The filter set of spec §4.2. Deliberately closed and small: every one is
 /// a handful of lines in `Compositor.metal`'s single pass (spec §7.5), and
-/// a filter that needs its own render target is not one of these.
+/// a filter that needs its own render target is not one of these, but for
+/// `Custom`, a filter in a file of its own (spec §11 WF-12). The order is the
+/// shader's code for each of the seven: append, never reorder.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterKind {
@@ -475,6 +489,7 @@ pub enum FilterKind {
     Noir,
     Vignette,
     Invert,
+    Custom,
 }
 
 /// A mirrored copy of the layer drawn below it, fading out (M3).

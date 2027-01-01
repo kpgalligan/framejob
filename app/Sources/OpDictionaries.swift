@@ -104,7 +104,14 @@ extension ChromaProps {
 }
 
 extension FilterProps {
-    var dictionary: [String: Any] { ["kind": kind.rawValue, "amount": amount] }
+    /// Either shape of an entry, whole (spec §11 WF-16).
+    var dictionary: [String: Any] {
+        guard kind == .custom else { return ["kind": kind.rawValue, "amount": amount] }
+        return [
+            "kind": kind.rawValue, "filter": filter ?? "",
+            "settings": (settings ?? [:]).mapValues { $0.json },
+        ]
+    }
 }
 
 extension ReflectionProps {

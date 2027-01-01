@@ -243,8 +243,10 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 ## The engine (from 2026-12-31)
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
-design"), before any of its code. **Of its phases only FE1, FE2 and FE3a are approved for building (the
-owner, 2026-12-31 and 2027-01-01), and all three are built: FE1 and FE2 as WF-6, WF-7, and WF-5's (b) and (e) as they
+design"), before any of its code. **Of its phases only FE1, FE2, FE3a and FE3b are approved for building (the
+owner, 2026-12-31 and 2027-01-01). FE3b is being built in three parts (WF-20): of the first, saving, how a filter is saved
+in a project is built (WF-12 and WF-15 (a)'s refusal as WF-16 to WF-19 have them, in
+[`written-filters-2.md`](written-filters-2.md)), and no written filter is drawn. The first three are built: FE1 and FE2 as WF-6, WF-7, and WF-5's (b) and (e) as they
 bear on them; FE3a as WF-8, WF-9 (a) to (d) and (f) to (x), and WF-11 but its (c) and its pinned pictures. FE3a draws
 nothing. The owner approved FE2's before-and-after pictures, the 50 % and 100 % ones on 2026-12-31 and those at 9 to 34 %
 on 2027-01-01.** Until a phase lands, what Frame Job does today stands.

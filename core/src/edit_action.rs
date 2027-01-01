@@ -20,10 +20,12 @@
 //! LENIENT is the VALUE, because the state a clip interpolates toward may
 //! name something no stored group could hold, and because a half-written
 //! animation must stay editable. The evaluator is the line of defence for
-//! that — it clamps every value it produces (spec §5.4). The one exception
+//! that — it clamps every value it produces (spec §5.4). One exception
 //! is a graphic prop's end (spec §11 G-34 (c)), checked against the op's
 //! `schema`: nothing clamps a prop, and a curve between two in-range ends
-//! stays in range. The forward
+//! stays in range. `video.filters` is the other (spec §11 WF-18, #886): four
+//! at most, a strength in range, and a written filter's settings checked and
+//! completed against the op's `filters`. The forward
 //! compatibility the old leniency was for lives in the FILE reader, which
 //! keeps an `end` object exactly as it found it.
 //!
@@ -46,6 +48,7 @@ use crate::edit_action_end::{
 };
 use crate::edit_action_graphic::{read_graphic_end, write_graphic_end};
 use crate::edit_action_speed::{read_speed_end, SMOOTH_SPEED_REFUSAL};
+use crate::edit_filter::{check_declared, settle_end_filters};
 use crate::export::describe;
 use crate::model::{Action, Curve, Project};
 use crate::model_graphic::{check_count, check_schema};
@@ -261,8 +264,9 @@ impl Project {
     /// range-check — the state a clip interpolates toward may legitimately
     /// name a value no stored group could hold, and `actions_clamp.rs`'s
     /// `clamp_video`, `clamp_audio` and `clamp_text` bound the evaluated
-    /// value instead (spec §5.4); a graphic prop's end is the exception,
-    /// checked against the op's `schema` (G-34 (c)).
+    /// value instead (spec §5.4); a graphic prop's end is one exception,
+    /// checked against the op's `schema` (G-34 (c)), and `video.filters` the
+    /// other (WF-18).
     ///
     /// A `null` is the one value the walk lets past at any depth, because
     /// here it is a REMOVAL rather than a clear.
@@ -291,6 +295,9 @@ impl Project {
     /// A crop, corner radius or chroma key the end would put on a clip
     /// `set_video` refuses it on is an `Err` (`check_end_pixel_keys`, spec
     /// §11 #535, #536).
+    ///
+    /// `filters` is what each written filter in the patch declares, which
+    /// `edit_filter.rs`'s `settle_end_filters` holds the patch's list to.
     pub fn set_action_end(
         &self,
         clip: u32,
@@ -298,6 +305,7 @@ impl Project {
         patch: &Value,
         off: &[String],
         schema: Option<&Value>,
+        filters: Option<&Value>,
     ) -> Result<Outcome, String> {
         let target = self.require_clip(clip)?;
         let existing = target
@@ -314,6 +322,7 @@ impl Project {
         if let Some(schema) = schema {
             check_schema(schema)?;
         }
+        filters.map(check_declared).transpose()?;
         // Present at all — a `null` included, since writing `motion: null`
         // into an end patch is still asking an action to decide a preset.
         for (group, key) in [
@@ -328,6 +337,8 @@ impl Project {
         check_cutout_end(patch)?;
         check_stage_end(patch)?;
         check_end_patch(patch)?;
+        let mut rest = patch.clone();
+        settle_end_filters(target, &existing.end, &mut rest, filters)?;
         let graphic = match patch.get("graphic") {
             Some(body) => Some(read_graphic_end(target, body, schema)?),
             None => None,
@@ -337,7 +348,6 @@ impl Project {
             None => None,
         };
         let off = check_off(patch, off)?;
-        let mut rest = patch.clone();
         if let Value::Object(groups) = &mut rest {
             groups.shift_remove("graphic");
             // The CLAMPED rate is what is stored (SR-10).

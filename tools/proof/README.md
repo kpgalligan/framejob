@@ -35487,3 +35487,34 @@ Recorded 2027-01-01: 12/12; the ten mutants each failed exactly their rows. Sett
 touches: the four of the weights, `work-unlimited` and `blur-step-free`. `cu7_proof.py --mutant merge-gap-ignored` CAUGHT, with `filter/` linked beside its copy of `core/` as in the thirteen other proofs that link one. `--smoke` drew
 its five files with no stop, and its picks are 4 × 64 reads (11,916 of work), `arithmetic` 4 (17,800), `math` 7 (17,384)
 and `memory` 2 (16,706). `--measure` CONFIRMED the limit the same day, in 7 s (§10.3).
+
+## A written filter saved on a clip (`filter_saving_proof.py`, four mutants; `filter_saving_probe.swift`; `core/tests/written_filters.rs`, `written_filter_actions.rs`, `schema_v49.rs`; spec §11 WF-16…WF-20, #903)
+
+FE3b's first part, phase 1a (`designs/filters-engine.md` §10.4). The core's rules are the three test files'. This script
+drives its own instance on a scratch home over two packages it writes, a full-canvas rectangle with a Sepia an action
+ramps, with a written filter beside the Sepia on the clip and at the action's end, and without. G1 and G2: `set_video` and
+`paste` of one answer the gate's sentence and change nothing. O1: the package opens with both entries whole. O2: its recipe
+is the other project's text and its frames are the other's bytes. O3: an edit and a save leave both in `project.json` as
+they were written, keys' order and numbers' spelling included. P1: the probe's fourteen checks of `FilterProps`, the
+shader's codes and the gate's walk. L1: no `Frame Job: ` line.
+
+O2 reads the recipe as well as the picture because the picture could not fail: an entry the compositor has no code for
+draws nothing, so the frame is the same whether the recipe leaves it out or not.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `gate-off` | G1, G2 | no op is refused |
+| `gate-shallow` | G2, P1 | the gate looks no deeper than an op's `patch` |
+| `recipe-keeps` | O2 | a layer's `filters` holds written filters |
+| `settings-dropped` | P1 | the app writes an entry back without its settings |
+
+A mutant builds a copy of the tree with its own core, runs every row on that copy's app and probe, and passes only when
+exactly its rows fail. Drawing (FE3b's second part) deletes the gate, and G1, G2, O2 and the first three mutants with it.
+
+```sh
+make app-debug && python3 tools/proof/filter_saving_proof.py [--only G1,O3]
+RC_PROOF_APP=release python3 tools/proof/filter_saving_proof.py
+python3 tools/proof/filter_saving_proof.py --mutant gate-shallow
+```
+
+Recorded 2027-01-01: 7/7 on Release; the four mutants, on Debug copies, each failed exactly their rows.

@@ -26,7 +26,8 @@
 //! two discriminant sets, a key the target lost held — with the number arm
 //! above. A neighbour's value counts only when its path exists in that
 //! neighbour's state through objects and equal-length lists with no
-//! discriminant disagreeing on the way; otherwise that tangent is 0.
+//! discriminant disagreeing on the way; otherwise that tangent is 0. Inside a
+//! written filter's `settings` no name is a discriminant, as in `lerp_keys`.
 //!
 //! **What blends by one progress number** — a colour in OKLab, the hue
 //! centre, a curve blend — takes [`smooth_progress`]: the Hermite of the
@@ -36,7 +37,7 @@
 use serde_json::{Map, Number, Value};
 
 use crate::actions::{
-    ease, number_between, ENTRY_DISCRIMINANTS, MAX_PATCH_DEPTH, OBJECT_DISCRIMINANTS,
+    ease, number_between, ENTRY_DISCRIMINANTS, MAX_PATCH_DEPTH, OBJECT_DISCRIMINANTS, SETTINGS_KEY,
 };
 use crate::model::{Action, Curve};
 use crate::time::Ticks;
@@ -249,22 +250,39 @@ impl Walk {
             (Value::Object(a), Value::Object(b)) => {
                 let before = agreeing(before, a, b, &OBJECT_DISCRIMINANTS);
                 let after = agreeing(after, a, b, &OBJECT_DISCRIMINANTS);
-                let mut out = Map::new();
-                for (key, from_value) in a {
-                    let value = match b.get(key) {
-                        Some(to_value) => {
-                            let near = |n| down(n, |far: &'a Value| far.get(key));
-                            self.at(from_value, to_value, near(before), near(after), depth + 1)
-                        }
-                        // A key the target lost: nothing to move toward.
-                        None => from_value.clone(),
-                    };
-                    out.insert(key.clone(), value);
-                }
-                Value::Object(out)
+                self.keys(a, b, before, after, depth)
             }
             _ => from.clone(),
         }
+    }
+
+    /// The object arm past the discriminants' test, as `actions.rs`'s
+    /// `lerp_keys`.
+    fn keys<'a>(
+        &self,
+        a: &Map<String, Value>,
+        b: &Map<String, Value>,
+        before: Option<Neighbour<'a>>,
+        after: Option<Neighbour<'a>>,
+        depth: u32,
+    ) -> Value {
+        let mut out = Map::new();
+        for (key, from_value) in a {
+            let near = |n| down(n, |far: &'a Value| far.get(key));
+            let (before, after) = (near(before), near(after));
+            let value = match (from_value, b.get(key)) {
+                (Value::Object(x), Some(Value::Object(y)))
+                    if key == SETTINGS_KEY && depth + 1 < MAX_PATCH_DEPTH =>
+                {
+                    self.keys(x, y, before, after, depth + 1)
+                }
+                (_, Some(to_value)) => self.at(from_value, to_value, before, after, depth + 1),
+                // A key the target lost: nothing to move toward.
+                (_, None) => from_value.clone(),
+            };
+            out.insert(key.clone(), value);
+        }
+        Value::Object(out)
     }
 
     /// One list entry, under [`ENTRY_DISCRIMINANTS`] as `lerp_entry` is.

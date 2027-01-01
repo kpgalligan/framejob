@@ -34,7 +34,7 @@ use serde_json::{Map, Number, Value};
 
 use crate::actions_audio::{audio_json, hold_audio_steps};
 use crate::actions_clamp::{clamp_audio, clamp_text, clamp_video};
-use crate::actions_color::blend_colors;
+use crate::actions_color::{blend_colors, blend_filter_colors};
 use crate::actions_curves::{align_identity_curves, blended_curves_json, curve_blends, CurveBlend};
 use crate::actions_graphic::evaluate_graphic;
 pub(crate) use crate::actions_json::{color_json, video_json, wheels_json};
@@ -177,7 +177,8 @@ fn lerp(from: &Value, to: &Value, u: f64) -> Value {
 }
 
 /// The keys that name WHAT a list entry is rather than how much of it there
-/// is: a filter's `kind`, an obscure region's `kind` and its `shape`.
+/// is: a filter's `kind` and, of a written one, its `filter` (spec §11
+/// WF-18); an obscure region's `kind` and its `shape`.
 ///
 /// The wider set is deliberately confined to LIST ENTRIES; the object rule
 /// in [`lerp_at`] still knows `kind` alone. That is not a compromise, it is
@@ -192,7 +193,7 @@ fn lerp(from: &Value, to: &Value, u: f64) -> Value {
 /// every such animation until the last instant and then jumped it: a silent
 /// change to shipped behaviour, in a feature phase 3 has nothing to do
 /// with. `core/tests/schema_v2.rs` pins both halves.
-pub(crate) const ENTRY_DISCRIMINANTS: [&str; 2] = ["kind", "shape"];
+pub(crate) const ENTRY_DISCRIMINANTS: [&str; 3] = ["kind", "shape", "filter"];
 
 /// The keys that name WHAT a named object is: `kind` (a filter's, a
 /// shape's, a transition's, a look's) and `media`, a LUT look's file (spec
@@ -203,6 +204,12 @@ pub(crate) const ENTRY_DISCRIMINANTS: [&str; 2] = ["kind", "shape"];
 /// the only object with a `media` key today, so a group that adds one
 /// switches it at the end too.
 pub(crate) const OBJECT_DISCRIMINANTS: [&str; 2] = ["kind", "media"];
+
+/// The key a written filter's settings are under (spec §11 WF-18 (b)). Their
+/// names are the filter's own words, `kind` and `media` among them, so an
+/// object under it is walked key by key and [`OBJECT_DISCRIMINANTS`] is not
+/// asked of it. No other object of the model has the key.
+pub(crate) const SETTINGS_KEY: &str = "settings";
 
 /// One entry of a list toward the entry at the same index —
 /// [`lerp_at`] under the wider [`ENTRY_DISCRIMINANTS`] set.
@@ -269,20 +276,28 @@ fn lerp_at(from: &Value, to: &Value, u: f64, depth: u32) -> Value {
         {
             from.clone()
         }
-        (Value::Object(a), Value::Object(b)) => {
-            let mut out = Map::new();
-            for (key, from_value) in a {
-                let value = match b.get(key) {
-                    Some(to_value) => lerp_at(from_value, to_value, u, depth + 1),
-                    // A key the target lost: nothing to move toward.
-                    None => from_value.clone(),
-                };
-                out.insert(key.clone(), value);
-            }
-            Value::Object(out)
-        }
+        (Value::Object(a), Value::Object(b)) => lerp_keys(a, b, u, depth),
         _ => from.clone(),
     }
+}
+
+/// [`lerp_at`]'s object arm, past the discriminants' test.
+fn lerp_keys(a: &Map<String, Value>, b: &Map<String, Value>, u: f64, depth: u32) -> Value {
+    let mut out = Map::new();
+    for (key, from_value) in a {
+        let value = match (from_value, b.get(key)) {
+            (Value::Object(x), Some(Value::Object(y)))
+                if key == SETTINGS_KEY && depth + 1 < MAX_PATCH_DEPTH =>
+            {
+                lerp_keys(x, y, u, depth + 1)
+            }
+            (_, Some(to_value)) => lerp_at(from_value, to_value, u, depth + 1),
+            // A key the target lost: nothing to move toward.
+            (_, None) => from_value.clone(),
+        };
+        out.insert(key.clone(), value);
+    }
+    Value::Object(out)
 }
 
 /// One number toward another.
@@ -425,6 +440,7 @@ impl Project {
             };
             // The colours in OKLab from the two ends (spec §11 G-43).
             blend_colors(&state, &target, eased, &mut lerped);
+            blend_filter_colors(&state, &target, eased, &mut lerped);
             if smooth {
                 lerp_hue_center(&state, &target, eased, &mut lerped);
             }

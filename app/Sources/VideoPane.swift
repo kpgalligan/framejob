@@ -58,7 +58,9 @@ final class VideoPane: InspectorPaneView {
         // filter has to rebuild the pane, while re-ordering or re-dialling
         // one only refreshes it (the rows read by index, so the values
         // simply move).
-        parts.append("f\(binding.videoProps.filters.count)")
+        // A written filter's row is its name and no Amount, so which places hold one counts too.
+        let filters = binding.videoProps.filters
+        parts.append("f\(filters.count):" + filters.map { $0.filter ?? "" }.joined(separator: ","))
         // The obscure list is the second one, and for the same reason: Add,
         // Remove and "Place on Canvas" all change how many rows the section
         // has, while dialling a region's amount only changes what they read.

@@ -3,7 +3,9 @@
 **Status, 2026-12-31: the owner has answered the design's six questions ("A for all") and approved
 building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
-FE3a, which is built (§10.3): it checks a file and draws nothing. Every later phase waits for the owner's word.**
+FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
+parts: saving, drawing, controls; how a filter is saved in a project is built (§10.4), and none is drawn. Every later
+phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -143,7 +145,7 @@ measured). Looked at again only if FE3b's figures ask.
 | Film in 3D | The filtered picture is what is on the card |
 | Clip inside a nest | Works |
 | Nest clip itself | Refused: `clip 12 shows a nest and cannot take a filter; put it on the clips inside`. The same answer as #877 |
-| Adjustment clip | Refused until FE7 **(Q5)**: `clip 12 is an adjustment clip and cannot take the Grain filter` |
+| Adjustment clip | Refused until FE7 **(Q5)**, by the saved name (WF-19): `clip 12 is an adjustment clip and cannot take the grain filter` |
 | Missing media (the slate) | The filter is skipped |
 | HDR (HLG) project | Works on the HLG signal. `frame.white` says where ordinary white sits |
 | Linear-light project | Works, on encoded values |
@@ -436,6 +438,9 @@ measure the photo, and FE3b the filters, on an 8 GB Mac if there is one to hand.
 {"kind": "custom", "filter": "warm-fade", "settings": {"amount": 0.5}}
 ```
 
+A choice is saved by its option's name, a colour as four numbers from 0 to 1, and **every number in `settings`
+as a float** (WF-16): a pair of whole numbers ramps in whole numbers (`actions.rs`), and Swift writes `1.0` as `1`.
+
 The seven stay built in and keep `{kind, amount}`, so their part of a project file does not change. Only
 Blur's drawing changes (§4). The limit stays **four in all (Q4)**. It is now about speed: only the seven
 still need the four slots `MAX_FILTERS` is about (`model_props.rs:432-439`).
@@ -454,7 +459,9 @@ which saves a filter where FE3b refuses one. FE1 and FE2 need none. Older files 
 refuses a newer file, as it does now. Loading checks shape only: the name, at most 12 settings, sane values.
 
 **Ops.** `set_video` and `set_action_end` carry the filters' declared settings, filled in by the app and never
-by a caller, as a graphic's `schema` is (G-4). The core checks name, type and range in its own words. When
+by a caller, as a graphic's `schema` is (G-4). The core checks name, type and range in its own words, and stores the
+entry with every declared setting, one left out at its default. An entry whose filter was not declared passes only when
+it is already there unchanged, so a clip whose filter's file is gone keeps its other edits (WF-17). When
 `set_video` names a bundled filter the project lacks, the app copies it in first; a name the project has always means
 the project's own. A new `rename_filter` op changes
 the name in every clip **and every action's end**, in nests too, as one step. Deleting a filter is refused while a
@@ -462,7 +469,9 @@ clip or an action's end names it, and the sentence names them (G-27).
 
 **Actions.** A list already ramps entry by entry, and an entry that names a different thing switches at the end
 (`actions.rs:182-240`). `filter` joins `ENTRY_DISCRIMINANTS` (195). Numbers and angles then ramp; switches and
-choices change at the end; colours blend as every colour does (G-43). An end's fifth filter and out-of-range
+choices change at the end; colours blend as every colour does (G-43). That alone was not enough: an object whose `kind` or
+`media` changes is held whole, and both are legal names for a setting, so inside `settings` that rule is not asked
+(WF-18). An end's fifth filter and out-of-range
 strength are refused (P27), which is **part of #886**. Its adjustment clip, ducking and zoom parts stay with that
 issue. One of them meets Q5: #886 has an action's end refuse Blur, Sharpen and Pixelate on an adjustment clip, which
 after FE7 takes them. That refusal stands until FE7 and goes there (the owner, 2026-12-31, WF-15 (c)). A project already saved with such an end still opens, and draws as it does now.
@@ -492,8 +501,8 @@ rules for links and for names already taken (G-47, G-49). The sheet shows the fi
 
 ## 10. Phases
 
-**Only FE1, FE2 and FE3a are approved for building (the owner, 2026-12-31 and 2027-01-01). All three are built
-(§10.1, §10.2, §10.3); the
+**Only FE1, FE2, FE3a and FE3b are approved for building (the owner, 2026-12-31 and 2027-01-01). The first three are
+built (§10.1, §10.2, §10.3); FE3b is being built in three parts, saving, drawing and controls, each checked alone; the
 owner approved FE2's before-and-after pictures on 2026-12-31 and 2027-01-01.** Each lands alone, with `make gate`, its own proof, its pages and
 its record here. The first two need no new format and fix things the owner has already asked about.
 
@@ -784,6 +793,51 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 - `clean.rs`, `scan.rs`, `types.rs` and `values.rs` have tests and no mutant: with one of their rules out, a test ends
   the process or takes 1 GB, so it names no row.
 
+### 10.4 FE3b's record
+
+**FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
+clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
+decisions are WF-16 to WF-20.
+
+#### Part 1, phase 1a: how a filter is saved (2027-01-01)
+
+**What landed.** Format 49: a `video.filters` entry may be `{"kind": "custom", "filter", "settings"}`. The core reads, writes,
+checks and animates it. `set_video` and `set_action_end` have an argument, `filters`, for what each filter declares; no tool
+publishes it and the app does not fill it yet. #886's two refusals: an action's end takes at most four filters, and a
+strength from 0 to 1. The app reads the entry and writes it back whole, and its row in the inspector shows the saved name,
+no Amount, and Remove. `FilterKind` and `FilterProps` moved to a file of their own first, as a pure move gated alone.
+
+**Nothing a person or an agent can do puts one on a clip** (WF-20). `WrittenFilterGate` refuses any op that carries one, and
+the recipe leaves one out of a layer. Drawing, part 2, removes both. A file made by hand with one opens, keeps it and draws
+without it; an edit that sends that clip's whole filter list is refused.
+
+**What is now permanent**, once committed. A project saved by this build has to be read by every later one:
+
+- the word `custom`, the keys `kind`, `filter` and `settings`, and their order;
+- a filter's name: lowercase letters, digits and `-`, starting with a letter or a digit, at most 63 characters, the name of its
+  file;
+- a setting's name: a letter, then letters, digits and `_`, at most 32 characters; at most 12 settings (the number can be
+  raised later, never lowered);
+- how a value is saved: a number or an angle as a number with a decimal point, a switch as true or false, a choice as its
+  option's name, a colour as red, green, blue and opacity from 0 to 1;
+- that a clip holds every setting its filter had when it was set, so a later version's defaults do not reach it. An option or
+  a setting a filter renames is a different one to the clips that have it.
+
+Not fixed yet: what the three bundled filters and their settings are called. That is phase 1b.
+
+**Where it differs from §9**, each now said there: numbers saved as floats; the entry stored complete; what passes with no
+declaration; `settings` walked with no discriminants; the saved name in the adjustment clip's refusal.
+
+**Measured.** Three test files, 25 tests, in `core/tests/`: `written_filters.rs`, `written_filter_actions.rs`, `schema_v49.rs`.
+`filter_saving_proof.py`: seven rows, four mutants (the run is in `tools/proof/README.md`).
+
+**Accepted.** An end that no op wrote is evaluated as it is spelled, so two whole numbers there step in whole numbers.
+
+**Owed.**
+
+- Phase 1b: the folder, the bundled files, the app's filling of `filters`, and every save and copy that carries them.
+- `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again at the end of FE3b.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -817,6 +871,7 @@ person's own pictures inside a filter, a gallery, and filters on transitions.
 ## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
 
 Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
+FE3b's are WF-16 to WF-20, in `written-filters-2.md` (§10.4).
 
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left

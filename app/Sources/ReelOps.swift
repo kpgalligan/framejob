@@ -813,10 +813,14 @@ extension ReelOp {
     /// keep is the point of putting this here: the op table stays the ONLY
     /// place in the app where an op is spelled, raw patch or not. #5's and
     /// #6's doors copy this shape.
-    static func setVideoRaw(clips: [UInt32], patch: Any) -> ReelOp {
+    ///
+    /// `filters` is what each written filter in the patch declares, which only
+    /// the app can read (spec §11 WF-17); nil writes no key.
+    static func setVideoRaw(clips: [UInt32], patch: Any, filters: Any? = nil) -> ReelOp {
         var a = OpArgs()
         a.put("clips", clips)
         a.put("patch", patch)
+        a.put("filters", filters)
         return ReelOp(name: "set_video", args: a.values)
     }
 
@@ -1282,8 +1286,10 @@ extension ReelOp {
     /// always was. A null in `patch` stays a REMOVAL (`clearOps`, agents).
     /// `schema` is the module's current revision, which the agent door fills
     /// when the patch names `graphic` (spec §11 G-34); nil writes no key.
+    /// `filters` is `setVideoRaw`'s.
     static func setActionEndRaw(
-        clip: UInt32, action: UInt32, patch: Any, off: [String] = [], schema: Any? = nil
+        clip: UInt32, action: UInt32, patch: Any, off: [String] = [], schema: Any? = nil,
+        filters: Any? = nil
     ) -> ReelOp {
         var a = OpArgs()
         a.put("clip", clip)
@@ -1291,6 +1297,7 @@ extension ReelOp {
         a.put("patch", patch)
         if !off.isEmpty { a.put("off", off) }
         a.put("schema", schema)
+        a.put("filters", filters)
         return ReelOp(name: "set_action_end", args: a.values)
     }
 

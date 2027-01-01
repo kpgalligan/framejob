@@ -123,9 +123,12 @@ pub(crate) fn check_adjustment_video(clip: &Clip, props: &VideoProps) -> Result<
             FilterKind::Blur => "blur",
             FilterKind::Sharpen => "sharpen",
             FilterKind::Pixelate => "pixelate",
-            FilterKind::Sepia | FilterKind::Noir | FilterKind::Vignette | FilterKind::Invert => {
-                continue
-            }
+            // A written filter's refusal is `edit_filter.rs`'s, by its own name.
+            FilterKind::Sepia
+            | FilterKind::Noir
+            | FilterKind::Vignette
+            | FilterKind::Invert
+            | FilterKind::Custom => continue,
         };
         return Err(format!(
             "clip {} is an adjustment clip and cannot take the {name} filter",
@@ -202,13 +205,14 @@ pub(crate) fn adjustment_cannot_nest(clip: u32) -> String {
 
 /// The evaluator's last line of defence for an adjustment clip (an
 /// action's end is checked against the vocabulary, never the clip): a
-/// blend forced to `normal` and the neighbourhood filters dropped.
+/// blend forced to `normal` and the neighbourhood filters and written ones
+/// (spec §11 WF-19) dropped.
 pub(crate) fn clamp_adjustment(mut props: VideoProps) -> VideoProps {
     props.blend = BlendMode::Normal;
     props.filters.retain(|filter| {
         !matches!(
             filter.kind,
-            FilterKind::Blur | FilterKind::Sharpen | FilterKind::Pixelate
+            FilterKind::Blur | FilterKind::Sharpen | FilterKind::Pixelate | FilterKind::Custom
         )
     });
     props

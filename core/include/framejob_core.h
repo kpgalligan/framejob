@@ -275,9 +275,12 @@ extern "C" {
  *
  * Version 48 measures `video.obscure` and `video.spotlight` from the centre of
  * the whole picture, not the cropped one (spec §11 #827); no key changes, and
- * an older file's numbers are converted on read. 49 and above, 1014 included,
- * are newer. */
-#define RC_FORMAT_VERSION 48
+ * an older file's numbers are converted on read.
+ *
+ * Version 49 is a written filter on a clip (spec §11 WF-16): a `video.filters`
+ * entry may be `{kind: "custom", filter, settings}`; no migration step. 50 and
+ * above, 1014 included, are newer. */
+#define RC_FORMAT_VERSION 49
 
 /* Reader caps enforced by the writer, so every file this build produces can
  * be read back (the `MAX_*` constants in core/src/format.rs). A nest's tracks and clips

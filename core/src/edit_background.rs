@@ -460,6 +460,8 @@ impl Project {
             filters: vec![Filter {
                 kind: FilterKind::Blur,
                 amount: 1.0,
+                filter: None,
+                settings: None,
             }],
             // A plate composites with the CANVAS, never with a mode chosen
             // for the picture in front of it — over the default black that

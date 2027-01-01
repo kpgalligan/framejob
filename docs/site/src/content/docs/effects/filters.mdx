@@ -144,7 +144,7 @@ Paste Attributes replaces the target's picture settings, not only its filters. P
 
 An agent sets a clip's filters with `set_video`, as a list of kinds and amounts, with each amount from 0 to 1. The list replaces the old one whole, so it sends every filter it wants to keep, and an empty list clears the stack. A fifth filter is an error, and nothing changes. It can put Sepia, Noir, Vignette or Invert straight onto an adjustment clip, with no paste. See [Tools: picture and grade](/mcp/tools-set-video/#filters).
 
-With `set_action_end`, an agent can give an action a list of a different length, which switches at the action's end rather than ramping. See [Tools: animation](/mcp/tools-animation/#set_action_end).
+With `set_action_end`, an agent can give an action a list of a different length, which switches at the action's end rather than ramping. A fifth filter, or an amount outside 0 to 1, is an error there too. See [Tools: animation](/mcp/tools-animation/#set_action_end).
 
 ## Related
 

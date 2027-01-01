@@ -243,6 +243,7 @@ final class ReelProject {
     /// own message: that is the fourth answer, and the only one that is about
     /// the request rather than about the project.
     func applying(_ op: ReelOp) throws -> ReelEdit {
+        if let refusal = WrittenFilterGate.refusal(for: op) { return .refused(refusal) }
         var err: UnsafeMutablePointer<CChar>? = nil
         var reason: UnsafeMutablePointer<CChar>? = nil
         guard let handle = rc_project_apply(ptr, op.json, &err, &reason) else {

@@ -61,7 +61,8 @@ Who it is for and how it must feel are not recorded; see Open.
   `video.hide_silent`, `text.words`, `video.cutout.subject`, `.quality` and a `shape` by name.
 - P15 [agent, roadmap-07-deepening] An end value is not range-checked when it is set: an agent may
   aim past a property's range, the value is kept as written and held to the range as the clip is
-  drawn. A graphic property and a rate are checked when set. An unknown key or a value of the wrong
+  drawn. A graphic property, a rate and the filters (how many, and how strong: `filters.md` P27) are
+  checked when set. An unknown key or a value of the wrong
   kind is refused naming its path.
 - P16 [owner 2026-11-07, #535] An action's end is refused a crop, corner radius or chroma key on a
   clip `set_video` refuses them on, in the same sentences. Removing one, ending it at neutral and

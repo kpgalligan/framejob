@@ -149,4 +149,10 @@
 //! changes; `format_regions.rs` rewrites the numbers of an older file. The
 //! bump is so an older build refuses the file instead of drawing a region off
 //! what it hides on a cropped clip.
-//! Every number from 49 up, 1014 included, is newer than this build.
+//!
+//! Version 49 is a written filter on a clip (spec §11 WF-16): a `video.filters`
+//! entry may be `{kind: "custom", filter, settings}` beside the seven's
+//! `{kind, amount}`, every number in `settings` written as a float; no
+//! migration. The bump is so an older build refuses the file instead of
+//! failing to read the kind.
+//! Every number from 50 up, 1014 included, is newer than this build.

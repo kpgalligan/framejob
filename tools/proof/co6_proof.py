@@ -111,7 +111,10 @@ MUTANTS = {
     "first-frame-marker-dropped": (["a_first_frame_switch"], [(
         SWITCH,
         "                step!(next, next.add_action(id, 0, Some(frame)));\n"
-        "                step!(next, next.set_action_end(id, action, &patch, &[], None));\n",
+        "                step!(\n"
+        "                    next,\n"
+        "                    next.set_action_end(id, action, &patch, &[], None, None)\n"
+        "                );\n",
         "                let _ = (action, &patch);\n")], "core"),
     "through-ignored": (["through_ends_the_reach"], [(
         REACH, "        if let Some(through) = through {",

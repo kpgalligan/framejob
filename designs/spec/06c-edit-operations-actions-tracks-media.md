@@ -244,7 +244,7 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   the end of its media; the latest clip end that fits is {end} ticks`. The app's doors append, in
   the same step, the re-time of the caption clips over a clip with sound (§11 SR-27, #341: the
   tool's answer adds `captions_retimed` / `captions_removed`); the op itself moves no caption.
-- **`set_action_end {clip, action, patch, off?, schema?}`** — Merges into the end patch; a key set to `null`
+- **`set_action_end {clip, action, patch, off?, schema?, filters?}`** — Merges into the end patch; a key set to `null`
   removes it, at any depth. `off` — a list of `"group.key"` paths, `group` one of `video`, `audio`,
   `text` and `key` a top-level key of it — writes a `null` at each AFTER the merge, which keys that
   optional property OFF at the end (§5.4, §11 CI-14), and `audio.eq.<slot>` — `high_pass`,
@@ -265,8 +265,15 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   value of the wrong JSON kind or a misspelt variant anywhere in it is an **error** naming the
   dotted path with the group in it — `unknown key "video.filters[1].kindd" in an action end patch` —
   and a `shape` object is an unknown key, because a shape is not animatable and the key would be
-  stored, reported as success and animate nothing. VALUES are not range-checked (except a graphic prop's end, §11 G-34 (c)), so an end state may
-  name what no stored group could hold and the evaluator clamps it (§5.4's `clamp_video`). One
+  stored, reported as success and animate nothing. VALUES are not range-checked (except a graphic prop's end, §11 G-34 (c), and `video.filters`), so an end state may
+  name what no stored group could hold and the evaluator clamps it (§5.4's `clamp_video`).
+  `video.filters` is checked as `set_video` checks it (§11 WF-18, #886): a fifth filter is an **error**
+  (`video.filters must hold at most 4 filters, not 5`), and so are an `amount` outside 0 to 1
+  (`video.filters[1].amount must be between 0 and 1, not 1.5`) and a written filter on an adjustment
+  or a nest clip; a written filter's settings are checked and completed against `filters`, which the
+  app fills, and one it does not declare passes only when the action's stored end or the clip's own
+  list holds an equal entry. An end saved before with five, or out of range, still opens and is
+  clamped as it plays. One
   refusal is about the op rather than the vocabulary: a `video` object naming `motion` is an
   **error** (format version 8, §5.4), because a preset is anchored to the clip's two ends rather
   than being a value to ramp between two states, and the evaluator would restore the base value

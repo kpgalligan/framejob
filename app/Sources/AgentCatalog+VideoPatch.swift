@@ -9,7 +9,7 @@ import Foundation
 /// `propertyTools(clipsDescription:)` reads `videoPatchDescription`; that
 /// one lost `private` to be read from there.
 extension AgentServer {
-    private static let filterNames: [String] = FilterKind.allCases.map { $0.rawValue }
+    private static let filterNames: [String] = FilterKind.builtIn.map { $0.rawValue }
     private static let obscureNames: [String] = ObscureKind.allCases.map { $0.rawValue }
     // The obscure list's clause, kept as its own explicitly-typed local
     // rather than spliced into the video chain below: that chain already

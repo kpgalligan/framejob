@@ -29,7 +29,7 @@ pub use msl::MAX_METAL_BYTES;
 pub use postlude::KEPT;
 pub use refusal::{Refusal, Stage};
 pub use scan::{MAX_BLOCKS, MAX_BRACKETS, MAX_ELSE, MAX_FILE_OPERATORS, MAX_OPERATORS};
-pub use settings::{MAX_HELP, MAX_NAME, MAX_OPTIONS, MAX_SETTINGS};
+pub use settings::{MAX_HELP, MAX_IDENTIFIER, MAX_NAME, MAX_OPTIONS, MAX_SETTINGS};
 pub use values::{MAX_TYPE_VALUES, MAX_VALUES};
 pub use weight::{BUILTIN_WORK, DIVIDE_WORK, MATH_WORK, POW_WORK, READ_WORK, TRIG_WORK};
 pub use work::{

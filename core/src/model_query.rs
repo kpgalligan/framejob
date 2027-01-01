@@ -25,6 +25,7 @@ use std::collections::{HashMap, HashSet};
 use crate::edit_clip_timing::{SPEED_MAX, SPEED_MIN};
 use crate::format::{self, RC_FORMAT_VERSION};
 use crate::model::{Canvas, Clip, Marker, Media, Nest, Project, Source, Track, TrackMatte};
+use crate::model_filter::check_stored_filters;
 use crate::model_graphic::{check_name, NAME_RULE};
 use crate::time::{Fps, Ticks};
 
@@ -438,6 +439,8 @@ impl Project {
                     ));
                 }
             }
+            // A written filter's entry, by its shape (spec §11 WF-16 (f)).
+            check_stored_filters(clip, whose)?;
             // An absent description is tolerated as an absent `text` is
             // (spec §11 G-18(c)); a present one names a module, and a name
             // that could not be a file in `graphics/` is a corrupt clip (G-3).

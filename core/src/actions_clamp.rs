@@ -8,7 +8,9 @@
 
 use crate::actions_clamp_grade::{clamp_curves, clamp_qualifier, clamp_wheels};
 use crate::audio::MAX_GAIN;
-use crate::model::{AudioProps, BlendMode, Color, TextProps, VideoProps, MAX_FILTERS, MAX_OBSCURE};
+use crate::model::{
+    AudioProps, BlendMode, Color, FilterKind, TextProps, VideoProps, MAX_FILTERS, MAX_OBSCURE,
+};
 use crate::props_check::{
     COMPRESSOR_MAKEUP_MAX_DB, COMPRESSOR_RATIO_MAX, COMPRESSOR_THRESHOLD_MIN_DB, EXPOSURE_MAX,
     LIMITER_CEILING_MIN_DB, LIMITER_RELEASE_MAX, LIMITER_RELEASE_MIN, SCALE_MAX, SCALE_MIN,
@@ -104,7 +106,11 @@ pub(crate) fn clamp_video(mut props: VideoProps, is_nest: bool) -> VideoProps {
     // dropped from the END so the ones the user put first survive.
     props.filters.truncate(MAX_FILTERS);
     for filter in props.filters.iter_mut() {
-        filter.amount = bounded(filter.amount, 0.0, 1.0, 0.0);
+        // A written filter's settings are its file's to bound, and no file is
+        // at hand here (spec §11 WF-18).
+        if filter.kind != FilterKind::Custom {
+            filter.amount = bounded(filter.amount, 0.0, 1.0, 0.0);
+        }
     }
     if let Some(reflection) = props.reflection.as_mut() {
         reflection.opacity = bounded(reflection.opacity, 0.0, 1.0, 0.35);

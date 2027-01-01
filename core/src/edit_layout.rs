@@ -294,10 +294,13 @@ impl Project {
             }
             if t == 0 {
                 // A cut: the base, and a one-frame action ending at it.
-                step!(next, next.set_video(&[id], &video));
+                step!(next, next.set_video(&[id], &video, None));
                 let action = next.next_id;
                 step!(next, next.add_action(id, 0, Some(frame)));
-                step!(next, next.set_action_end(id, action, &patch, &[], None));
+                step!(
+                    next,
+                    next.set_action_end(id, action, &patch, &[], None, None)
+                );
             } else {
                 let mut length = duration.min(clip.duration - t);
                 if let Some(later) = clip
@@ -313,10 +316,13 @@ impl Project {
                 let action = next.next_id;
                 step!(next, next.add_action(id, t, Some(length)));
                 step!(next, next.set_action(id, action, None, None, Some(curve)));
-                step!(next, next.set_action_end(id, action, &patch, &[], None));
+                step!(
+                    next,
+                    next.set_action_end(id, action, &patch, &[], None, None)
+                );
             }
             for (later, base) in bases {
-                step!(next, next.set_video(&[*later], &base.to_json()));
+                step!(next, next.set_video(&[*later], &base.to_json(), None));
             }
         }
         self.finish(next)

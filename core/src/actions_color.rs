@@ -27,6 +27,11 @@
 //!   end.
 //! - A non-finite result leaves the lerped value alone.
 //!
+//! A written filter's colours are the one family in a list, with no fixed path,
+//! so [`blend_filter_colors`] finds them by an entry's own shape: in
+//! `settings` a list is a colour and nothing else is (spec §11 WF-16 (c), WF-18
+//! (c)).
+//!
 //! **The invariant that makes this sound:** no object on a pointer's path
 //! carries `kind` or `media` (`actions.rs`'s `OBJECT_DISCRIMINANTS`), and
 //! none sits in a list, so `lerp_at` always walks to each colour (depth
@@ -35,6 +40,7 @@
 
 use serde_json::{Number, Value};
 
+use crate::actions::SETTINGS_KEY;
 use crate::model_color::{oklab_mix_rgb, oklab_mix_unit};
 
 /// Every four-channel colour an action's state holds, by key (spec §11 G-43;
@@ -68,6 +74,37 @@ pub(crate) fn blend_colors(from: &Value, to: &Value, u: f64, out: &mut Value) {
     }
     if let Some((a, b)) = ends::<3>(from, to, CHROMA_KEY_POINTER) {
         write(out, CHROMA_KEY_POINTER, &oklab_mix_rgb(a, b, u));
+    }
+}
+
+/// The same for each colour among written filters' settings (spec §11 WF-18 (c)):
+/// with the two `video.filters` lists of one length, at each index where both
+/// hold a written filter of one name, a setting that is four numbers at both
+/// ends. Anywhere else the lists have switched or been held.
+pub(crate) fn blend_filter_colors(from: &Value, to: &Value, u: f64, out: &mut Value) {
+    const LIST: &str = "/video/filters";
+    let inside = u > 0.0 && u < 1.0;
+    let (Some(Value::Array(a)), Some(Value::Array(b))) = (from.pointer(LIST), to.pointer(LIST))
+    else {
+        return;
+    };
+    if !inside || a.len() != b.len() {
+        return;
+    }
+    for (index, (x, y)) in a.iter().zip(b).enumerate() {
+        let written = x["kind"] == "custom" && y["kind"] == "custom";
+        let Some(settings) = x[SETTINGS_KEY].as_object() else {
+            continue;
+        };
+        if !written || x["filter"] != y["filter"] {
+            continue;
+        }
+        for name in settings.keys() {
+            let pointer = format!("{LIST}/{index}/{SETTINGS_KEY}/{name}");
+            if let Some((a, b)) = ends::<4>(from, to, &pointer) {
+                write(out, &pointer, &oklab_mix_unit(a, b, u));
+            }
+        }
     }
 }
 

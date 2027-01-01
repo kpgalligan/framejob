@@ -24,13 +24,14 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::actions::{self, MAX_PATCH_DEPTH};
+use crate::actions::{self, MAX_PATCH_DEPTH, SETTINGS_KEY};
 use crate::export::describe;
 use crate::model::{
-    AudioProps, Chroma, Compressor, CursorProps, Cutout, Filter, HueRange, LevelRange, Limiter,
-    Look, LookKind, Motion, ObscureRegion, Qualifier, Reflection, Shadow, ShapeProps, Spotlight,
+    AudioProps, Chroma, Compressor, CursorProps, Cutout, HueRange, LevelRange, Limiter, Look,
+    LookKind, Motion, ObscureRegion, Qualifier, Reflection, Shadow, ShapeProps, Spotlight,
     TextProps, VideoProps, LOOK_DEFAULT_AMOUNT, QUALIFIER_BLUR_MAX,
 };
+use crate::model_filter::{check_entry_keys, template_entry};
 
 // ---- property groups -----------------------------------------------------
 
@@ -95,10 +96,9 @@ impl Group {
         match self {
             // `video_json`: tone's neutral keys are left out of `to_json`
             // and would read as unknown here (spec §11 GR-2).
-            Group::Video => actions::video_json(&VideoProps {
+            Group::Video => with_filter_entry(actions::video_json(&VideoProps {
                 shadow: Some(Shadow::default()),
                 chroma: Some(Chroma::default()),
-                filters: vec![Filter::default()],
                 reflection: Some(Reflection::default()),
                 spotlight: Some(Spotlight::default()),
                 obscure: vec![ObscureRegion::default()],
@@ -140,7 +140,7 @@ impl Group {
                     ..crate::model::Stage::default()
                 }),
                 ..VideoProps::default()
-            }),
+            })),
             // Format 29's and 31's keys are left out of `to_json` at their
             // defaults (spec §11 AU-116, AU-50), so the template holds other
             // values to show the key check every one of them.
@@ -204,6 +204,15 @@ impl Group {
     }
 }
 
+/// The video template with its one `filters` entry, which has the keys of
+/// both an entry's shapes (`model_filter.rs`), as no one `Filter` has.
+fn with_filter_entry(mut video: Value) -> Value {
+    if let Value::Object(fields) = &mut video {
+        fields.insert("filters".to_string(), Value::from(vec![template_entry()]));
+    }
+    video
+}
+
 /// Rejects any key in `patch` the group's schema does not have, and any
 /// value whose JSON kind is not the one the schema has there, naming the
 /// dotted path to it — array indices included, so `filters[1].kindd` says
@@ -232,6 +241,11 @@ fn check_keys(
             describe(patch)
         ));
     }
+    // A written filter's settings are its own file's words, which no template
+    // has: `edit_filter.rs` checks each against what the filter declares.
+    if last_segment(path) == SETTINGS_KEY {
+        return Ok(());
+    }
     // An array of objects — `video.filters`, and from format version 4
     // `video.obscure` — is where the schema puts keys inside an array, and
     // every element has the SAME shape, so the template's first entry
@@ -243,15 +257,19 @@ fn check_keys(
     if let (Value::Array(given), Value::Array(known)) = (patch, template) {
         if depth < MAX_PATCH_DEPTH {
             if let Some(reference) = known.first() {
+                let list = last_segment(path);
                 let required = COMPLETE_ENTRIES
                     .iter()
-                    .find(|(key, _)| *key == last_segment(path))
+                    .find(|(key, _)| *key == list)
                     .map(|(_, keys)| *keys);
                 for (index, value) in given.iter().enumerate() {
                     let here = format!("{path}[{index}]");
                     check_keys(value, reference, subject, &here, depth + 1)?;
                     if let Some(required) = required {
                         check_complete(value, required, subject, &here)?;
+                    }
+                    if list == "filters" {
+                        check_entry_keys(value, subject, &here)?;
                     }
                 }
             }
@@ -289,33 +307,31 @@ fn check_keys(
 /// nobody asked for: `{"filters": [{"amount": 1}]}` reads as "the same
 /// filter, more of it", which is what it means while an action interpolates
 /// it, and lands as a half-strength BLUR — the two keys ARE the filter, and
-/// neither has a defensible default when the other is named.
+/// neither has a defensible default when the other is named. That list has two
+/// shapes of entry, so its rule is `model_filter.rs`'s [`check_entry_keys`].
 ///
 /// The schema's other two lists of objects are deliberately NOT here:
 /// `video.obscure` is a box whose six geometry defaults are a real, centred
 /// region and `shape.gradient.stops` is a position and a colour, so in both
 /// an omitted key leaves the entry recognisably the thing the caller named.
-/// The match is on the LAST segment of the path, so the rule holds at
+/// The match is on the LAST segment of the path, so a rule holds at
 /// `filters` in a group patch and at `video.filters` in an end patch
 /// without being written twice.
 ///
 /// The required keys are SPELLED rather than taken from the template's own
 /// entry, and the difference only shows up later: a field added to
-/// [`crate::model::Filter`] would otherwise join the requirement the day it
+/// the entry's type would otherwise join the requirement the day it
 /// landed and refuse every patch every agent had already learnt to write —
 /// where a new field's serde default is, by construction, the value every
 /// older project already has.
 ///
-/// `text.words` (format version 9) is the second entry, for the filter's
+/// `text.words` (format version 9) is the one entry, for the filter's
 /// reason read on a clock: a word IS its two times, and a `{"start": …}`
 /// whose `end` came from the type's default would be a word that ends at
 /// clip time 0 — before it starts, which `check_text` would then refuse in
 /// a sentence about an `end` the caller never sent. Naming the missing key
 /// is the refusal that tells the caller what to fix.
-const COMPLETE_ENTRIES: [(&str, &[&str]); 2] = [
-    ("filters", &["kind", "amount"]),
-    ("words", &["start", "end"]),
-];
+const COMPLETE_ENTRIES: [(&str, &[&str]); 1] = [("words", &["start", "end"])];
 
 /// The last dotted segment of `path` — the key an array is held under,
 /// which is what [`COMPLETE_ENTRIES`] is matched against.

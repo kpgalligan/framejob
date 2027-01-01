@@ -134,6 +134,17 @@ governs a module now.
   STORED). **A props map is changed only by `insert` and
   `shift_remove`**: under `preserve_order`, `Map::remove` is `swap_remove`,
   and `Project ==` cannot see the reorder.
+- `model_filter.rs` — a `video.filters` entry as JSON (format 49, spec §11
+  WF-16): `Filter`'s hand-written serde (the seven's `{kind, amount}`; a written
+  filter's `{kind: "custom", filter, settings}`, `Filter` and `FilterKind`
+  staying in `model_props.rs`), **`float_spelled`, the one rule that every
+  number in `settings` is written as a float**, run as an entry is read, as it
+  is completed and on an end's patch; `check_filter_shape` (`check_video`'s and,
+  through `check_stored_filters`, `validate`'s, nests included; never an
+  action's end), and the patch walk's `template_entry` and `check_entry_keys`.
+  Its four `FILTER_*` limits restate the `filter` crate's
+  (`filter_ffi.rs` holds them equal, G-2). A `settings` map is changed by
+  `insert` and `shift_remove` only.
 - `model_look.rs` — the look vocabulary (spec §11 GR-7): `Look {kind, amount}`
   (the FIELD `VideoProps.look`, optional, written only when set) and the eight
   built-in looks' definitions as data — Color's four, Light's nine and a split
@@ -619,6 +630,16 @@ governs a module now.
   `set_graphic`'s patch reader takes `name`, `width`, `height`, `length`,
   `props` and refuses `in` by name. With a `schema`, a `null` for a prop
   an action on the clip names stores the schema's default (G-34 (d)).
+- `edit_filter.rs` — written filters in `set_video` and `set_action_end` (spec
+  §11 WF-17, WF-18, WF-19): `check_declared` (the op's `filters`,
+  `rc_filter_describe`'s settings by filter, filled by the app),
+  `settle_filters` (a declared entry checked and stored COMPLETE, in declared
+  order; an undeclared one only when the stored list holds an equal entry,
+  which is then the one stored), `check_filter_clip` (an adjustment and a nest
+  clip take none; one line in `settle_video`) and `settle_end_filters` (an end's
+  count and strengths, #886, its clip, its entries; "stored" is the action's
+  end and the clip's own list). A wrong kind is a patch path's sentence, a range
+  one under `video.filters[i].settings.<name>`.
 - `edit_clip.rs` — clip construction and placement callers: `add_clip`, move,
   duplicate, delete, join (the described clips are `edit_described.rs`'s), and
   `default_length`, which every length nobody gave goes through (spec §11 #740);
@@ -958,6 +979,7 @@ governs a module now.
   key — a `null` that REMOVES at every depth rather than clearing, and
   `patch.rs`'s walk and read per group; values deliberately not range-checked,
   except a graphic prop's end, G-34 (c), `edit_action_graphic.rs`, and
+  `video.filters`, WF-18, `edit_filter.rs`, and
   `actions_clamp.rs`'s `clamp_video` is the last line of defence),
   `prune_removed`, `not_a_target` (`video.motion`, `text.words`, and `off`'s
   `video.cutout`, spec §11 CO-20; `video.hide_silent` in a patch and in `off`, CO-92),
@@ -1115,7 +1137,10 @@ governs a module now.
   and `clip_state`'s `graphic`. **The LIST rule is stated here once as the
   crate's**: an end patch interpolates a list per index when the lengths
   match and each pair of entries agrees on its discrete fields (`kind`,
-  `shape`), and switches at the end otherwise; `video.filters` and `video.obscure` are both governed by it and carry no code of their own.
+  `shape`, a written filter's `filter`), and switches at the end otherwise; `video.filters` and `video.obscure` are both governed by it and carry no code of their own.
+  An object under `SETTINGS_KEY` (`settings`, a written filter's, spec §11
+  WF-18) is walked key by key with no discriminant test, here and in
+  `actions_smooth.rs`: its names are the filter's own words.
   A `smooth` spanning action (format 44, spec §11 ST-9) keeps the state
   before its before-neighbour's end and calls `actions_smooth.rs`'s
   `smooth_lerp` and `smooth_progress` on the ONE spanning path every curve
@@ -1188,6 +1213,9 @@ governs a module now.
   action's two ends (`oklab_mix_unit` / `oklab_mix_rgb`), only strictly
   inside the action and only where the ends differ, so an untouched colour
   stays exact; an end of the wrong arity keeps §5.4's hold-then-switch.
+  `blend_filter_colors`, called beside it, does the same for a written
+  filter's colours, found by index, one `filter` and four numbers at both ends
+  (spec §11 WF-18 (c)).
 - `actions_graphic.rs` — a graphic clip's props at a clip time (format
   version 13, spec §11 G-34): finished actions' `end.graphic.props` laid
   over the clip's map by `insert`, the spanning one interpolated — a number

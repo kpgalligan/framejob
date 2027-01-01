@@ -15,7 +15,8 @@ pub const MAX_NAME: usize = 64;
 /// The most characters of a filter's description and a setting's help.
 pub const MAX_HELP: usize = 256;
 
-const MAX_IDENTIFIER: usize = 32;
+/// The most characters of a setting's name.
+pub const MAX_IDENTIFIER: usize = 32;
 const LEAST_OPTIONS: usize = 2;
 const TURN: f64 = 360.0;
 /// The setting a filter is skipped by at 0.

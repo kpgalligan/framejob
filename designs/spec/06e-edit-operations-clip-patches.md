@@ -5,7 +5,7 @@ Continues §6b: the patch ops (`set_video`, `set_audio`, `set_text`, `set_shape`
 rule (#548, 2026-11-11). They were §6b's until then, so an older citation of §6b for one of them
 means this file. The rules every op shares are §6a.
 
-- **`set_video {clips, patch}` / `set_audio` / `set_text` / `set_shape`** — Merge the patch into the
+- **`set_video {clips, patch, filters?}` / `set_audio` / `set_text` / `set_shape`** — Merge the patch into the
   base props. Refuses if nothing changes. `set_audio` refuses a patch that ITSELF sets
   `duck.mode` to `speech` on a clip that is not a media clip or whose media has no `speech`
   (`audio.duck.mode speech needs the clip's media to carry speech spans (set_media_speech)`,
@@ -34,7 +34,17 @@ means this file. The rules every op shares are §6a.
   BOTH `kind` and `amount` — `missing key "filters[0].kind" in a video patch` — because a list
   replaces whole, so an entry is merged over nothing and the keys it leaves out would be completed
   from the type's defaults into a half-strength blur nobody asked for; the file reader keeps that
-  completion, so an older file still opens with the defaults it always had. `video.obscure` and
+  completion, so an older file still opens with the defaults it always had. A written filter's entry
+  (`kind` `custom`, format version 49, §11 WF-16, WF-17) names `filter` in `amount`'s place — either
+  shape's key in the other is an unknown key — and its `settings` are checked against `filters`,
+  `{"<name>": [<setting>, …]}` with each setting as `rc_filter_describe` answers it, which the app fills
+  and never takes from a caller: a setting the filter lacks, a value of the wrong kind, one out of
+  range and a choice not among the options are each an **error** under
+  `video.filters[0].settings.<name>`, and the entry is stored with every declared setting, one left out
+  at its default. One whose filter was not declared passes only when the clip already holds an equal
+  entry (`video.filters[0] names the filter "posterize", whose settings did not come with the op`).
+  An adjustment clip and a nest clip take none (§11 WF-19). Until written filters are drawn the app
+  refuses every op that carries one (§11 WF-20). `video.obscure` and
   `shape.gradient.stops` entries are NOT held to it: their omitted keys leave the entry recognisably
   the thing the caller named. `video.motion` (format version 8) deep-merges like every other nested
   object — `{"motion": {"in": …}}` keeps a stored `out`, and `{"motion": {"in": null}}` clears that

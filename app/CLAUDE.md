@@ -164,6 +164,10 @@ detail there.
   `ReelEdit?` too for the `try?` probes. In the fold **a refusal does not
   stop the list** — a later op still runs after one, exactly as after an
   identity — and the FIRST refusal is answered only when nothing applied.
+- `WrittenFilterGate.swift` — the one refusal between saving a written filter and drawing one (spec
+  §11 WF-20): an op whose arguments hold a `custom` entry in a list under `filters`, at any depth, is
+  refused before the core sees it. Its one line is the first in `ReelProject.applying(_:)`, the only
+  caller of `rc_project_apply`. FE3b's drawing part deletes both.
 - `ProjectSnapshot.swift` · `VideoProps.swift` · `ClipSnapshot.swift` ·
   `TrackSnapshot.swift` · `TextProps.swift` · `MotionProps.swift` ·
   `WordProps.swift` · `MediaSnapshot.swift` · `ActionSnapshot.swift` · `ShapeProps.swift` · `CompositionPlan.swift` · `GradeProps.swift` · `CurveProps.swift` · `AudioProps.swift` · `CursorProps.swift` · `CutoutProps.swift` · `CanvasSnapshot.swift` · `FilterProps.swift` — the `Codable`, READ-ONLY mirror
@@ -217,7 +221,10 @@ detail there.
   `ProjectSnapshot.swift` (road map creator-jobs CJ0d, T11–T13), and `CanvasSnapshot.swift`
   (`CanvasSnapshot`) is a pure move out of `ProjectSnapshot.swift` (road map stage-3d ST1,
   toll T3). `FilterProps.swift` (a pure move out of `ProjectSnapshot.swift`, filters-engine FE3b)
-  holds `FilterKind` and `FilterProps`. `ShapeProps.swift` (a pure
+  holds `FilterKind` and `FilterProps`, in both shapes of a `video.filters` entry since format 49
+  (spec §11 WF-16): `FilterKind.custom` is a written filter, in no pop-up and with no shader code
+  (`builtIn` is the seven, in the shader's order), and `filter` and `settings` (`FilterSetting`) are
+  read and written back whole, since the inspector sends the list whole. `ShapeProps.swift` (a pure
   move out of `ProjectSnapshot.swift`, grading L3) holds the shape group: `StrokeProps`,
   `GradientStop`, `Gradient` and `ShapeProps`. `GradeProps.swift` holds `ColorAdjust` (a pure move out of `ProjectSnapshot.swift`, grading-2 G2-0) beside grading's other value types. `ActionSnapshot.swift` (a pure move out of
   `ProjectSnapshot.swift`, B87) holds `ActionPatch`, `ActionSnapshot` and `ActionGraphicPatch` — an

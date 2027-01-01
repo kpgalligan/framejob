@@ -35,7 +35,8 @@ extension ListProperty where Entry == FilterProps {
     static var filters: Self {
         .init(
             base: { $0.filters }, end: { $0.filters }, patch: { VideoPatch(filters: $0) },
-            kind: { $0.kind.rawValue }, max: FilterProps.max)
+            // Two written filters are one kind only when they are one filter.
+            kind: { $0.filter.map { "custom \($0)" } ?? $0.kind.rawValue }, max: FilterProps.max)
     }
 }
 

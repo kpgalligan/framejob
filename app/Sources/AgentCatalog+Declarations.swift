@@ -338,6 +338,16 @@ extension AgentServer {
                 + "a caller's own could only disagree with the module, so the tool does not "
                 + "publish it and the gate refuses one as a stranger."),
         AgentDeclaration(
+            .argument("filters", of: "set_video"), requirement: .filledByTheApp,
+            why: "WF-17, G-4's shape: what a written filter's settings are is read by the app "
+                + "from the filter's own file and sent with the op, so a caller's own could only "
+                + "disagree with the file; the tool does not publish it and the gate refuses one "
+                + "as a stranger."),
+        AgentDeclaration(
+            .argument("filters", of: "set_action_end"), requirement: .filledByTheApp,
+            why: "set_video's reason (WF-17): an end's written filters are checked against what "
+                + "their files declare, which only the app can read."),
+        AgentDeclaration(
             .argument("probe", of: "relink_media"), requirement: .filledByTheApp,
             why: "G-4's shape (spec §11, #63): the host probes `path` as import_media does "
                 + "and sends the descriptor with the op, so a caller's own probe could only "

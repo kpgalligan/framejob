@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::actions::{color_json, wheels_json};
 use crate::actions_curves::{blended_curves_json, CurveBlend};
 use crate::evaluate::{json, number};
-use crate::model::{BlendMode, Clip, Look, Project, Source, VideoProps};
+use crate::model::{BlendMode, Clip, FilterKind, Look, Project, Source, VideoProps};
 use crate::nest::Frame;
 
 /// The THIRTY-ONE keys of a recipe layer (spec §7.3), and the one place they
@@ -160,7 +160,13 @@ impl RecipeLayer<'_> {
         out.insert("look".to_string(), look_json(video.look));
         out.insert("input".to_string(), self.input);
         out.insert("chroma".to_string(), json(&video.chroma));
-        out.insert("filters".to_string(), json(&video.filters));
+        // A written filter is left out until the compositor draws one (spec
+        // §11 WF-20 (c)): part 2 of FE3b writes what it needs here instead.
+        let drawn = video
+            .filters
+            .iter()
+            .filter(|f| f.kind != FilterKind::Custom);
+        out.insert("filters".to_string(), json(&drawn.collect::<Vec<_>>()));
         out.insert("reflection".to_string(), json(&video.reflection));
         out.insert("spotlight".to_string(), json(&video.spotlight));
         out.insert("obscure".to_string(), json(&video.obscure));

@@ -41,6 +41,7 @@ use serde_json::Value;
 
 use crate::edit_adjustment::{check_adjustment_video, check_qualifier_clip};
 use crate::edit_clip_timing::{SPEED_MAX, SPEED_MIN};
+use crate::edit_filter::{check_declared, check_filter_clip, settle_filters};
 use crate::export::describe;
 use crate::lut::normalise_look;
 use crate::model::{BlendMode, Clip, Crop, Project, Source, TextProps, VideoProps};
@@ -152,16 +153,23 @@ fn sets_speech_duck(patch: &Value) -> bool {
 impl Project {
     /// Merges `patch` into every named clip's video props (spec §6).
     /// An identity when nothing changes; `Err` for an unknown clip, a clip
-    /// with no video props, an unknown key, or a value out of range.
-    pub fn set_video(&self, clips: &[u32], patch: &Value) -> Result<Outcome, String> {
-        self.patch_clips(clips, patch, Group::Video)
+    /// with no video props, an unknown key, or a value out of range. `filters`: `edit_filter.rs`.
+    pub fn set_video(
+        &self,
+        clips: &[u32],
+        patch: &Value,
+        filters: Option<&Value>,
+    ) -> Result<Outcome, String> {
+        filters.map(check_declared).transpose()?;
+        let filters = filters.filter(|_| patch.get("filters").is_some());
+        self.patch_clips(clips, patch, Group::Video, filters)
     }
 
     /// Merges `patch` into every named clip's audio props (spec §6). A patch
     /// setting `duck.mode` to `speech` is refused on a clip that is not a
     /// media clip or whose media has no `speech` (spec §11 AU-111).
     pub fn set_audio(&self, clips: &[u32], patch: &Value) -> Result<Outcome, String> {
-        self.patch_clips(clips, patch, Group::Audio)
+        self.patch_clips(clips, patch, Group::Audio, None)
     }
 
     /// The one refusal of a crop, corner radius or chroma key on a
@@ -260,12 +268,12 @@ impl Project {
 
     /// Merges `patch` into every named text clip's text props (spec §6).
     pub fn set_text(&self, clips: &[u32], patch: &Value) -> Result<Outcome, String> {
-        self.patch_clips(clips, patch, Group::Text)
+        self.patch_clips(clips, patch, Group::Text, None)
     }
 
     /// Merges `patch` into every named shape clip's shape props (spec §6).
     pub fn set_shape(&self, clips: &[u32], patch: &Value) -> Result<Outcome, String> {
-        self.patch_clips(clips, patch, Group::Shape)
+        self.patch_clips(clips, patch, Group::Shape, None)
     }
 
     /// Sets or clears every named clip's own name and label (spec §6) — the
@@ -421,6 +429,7 @@ impl Project {
         props.curves.drop_identities();
         check_blend(clip, props)?;
         check_adjustment_video(clip, props)?;
+        check_filter_clip(clip, &props.filters)?;
         check_qualifier_clip(clip, props)?;
         crate::cutout_check::check_cutout_clip(clip, props)?;
         crate::cutout_check::check_behind_subject_clip(clip, props)?;
@@ -507,7 +516,13 @@ impl Project {
     /// A clip that does not HAVE the group is an error, not a silent skip:
     /// the group's presence is what "this clip has audio" / "this is a text
     /// clip" means, and inventing it would put text props on a video clip.
-    fn patch_clips(&self, clips: &[u32], patch: &Value, group: Group) -> Result<Outcome, String> {
+    fn patch_clips(
+        &self,
+        clips: &[u32],
+        patch: &Value,
+        group: Group,
+        filters: Option<&Value>,
+    ) -> Result<Outcome, String> {
         if !patch.is_object() {
             return Err(format!(
                 "{} patch must be a json object, not {}",
@@ -533,6 +548,7 @@ impl Project {
                         .clone()
                         .ok_or_else(|| format!("clip {id} has no video properties"))?;
                     let mut props = merge_group(&base, patch, group)?;
+                    settle_filters(&mut props.filters, &base.filters, filters, "video.filters")?;
                     normalise_look(&mut props, patch)?;
                     crate::motion_blur::drop_unfilmed_nest_blur(&clip, patch, &mut props);
                     self.settle_video(&clip, &mut props)?;

@@ -28,12 +28,15 @@ extension VideoPane {
     /// every action end that names one of the same length, so the entries go
     /// on pairing and ramping (`InspectorBinding+Lists.swift`, spec §11 #723).
     ///
+    /// A written filter's entry (spec §11 WF-16), which only a hand-made file can
+    /// hold yet, has its name where the kind pop-up is, no Amount, and Remove.
+    ///
     /// **A row READS the evaluated stack and WRITES the one it is replacing**,
     /// which are the same array everywhere except inside an action —
     /// `writeList()` below, and `InspectorBinding.editedList`, which argues it.
     func filtersSection() -> InspectorSection {
         let binding = self.binding
-        let kinds = FilterKind.allCases
+        let kinds = FilterKind.builtIn
         func list() -> [FilterProps] { binding.videoProps.filters }
         func at(_ index: Int) -> FilterProps? {
             let filters = list()
@@ -91,7 +94,9 @@ extension VideoPane {
                 onEdit: { binding.edited() })
             order.toolTip = "Where this filter sits in the stack. Sepia, Noir, Vignette and "
                 + "Invert apply in stack order; Blur, Sharpen and Pixelate always apply first."
-            let kind = OptionPopupControl(
+            // A written filter is its saved name: it is no kind to change to or from.
+            let written = at(index)?.filter.map { InspectorRowLabel($0) }
+            let kind: NSView = written ?? OptionPopupControl(
                 width: 92, items: kinds.map { $0.displayName },
                 read: { kinds.firstIndex(of: at(index)?.kind ?? .blur) ?? 0 },
                 write: { choice in
@@ -121,7 +126,7 @@ extension VideoPane {
                 nil, [order, kind, remove, InspectorClipTag(binding: binding, lists: true)],
                 mixed: {
                     binding.mixedVideo { props in
-                        props.filters.indices.contains(index) ? props.filters[index].kind : nil
+                        props.filters.indices.contains(index) ? props.filters[index].title : nil
                     }
                 }, binding: binding, writes: ops(writeList()))
         }
@@ -129,6 +134,8 @@ extension VideoPane {
         var rows: [NSView] = []
         for index in 0..<count {
             rows.append(row(index))
+            // A written filter has no Amount; its settings' rows come with drawing (WF-20).
+            if at(index)?.kind == .custom { continue }
             rows.append(
                 inspectorValueRow(
                     "Amount", binding, name: "Filter Amount", unit: "%", decimals: 0, min: 0,
@@ -173,7 +180,7 @@ extension VideoPane {
                 let stack = list()
                 guard !stack.isEmpty else { return "none" }
                 return stack.count == 1
-                    ? stack[0].kind.displayName.lowercased() : "\(stack.count) filters"
+                    ? stack[0].title.lowercased() : "\(stack.count) filters"
             },
             reset: { binding.apply("Filters", binding.ops(.clear, in: .filters)) },
             differs: { binding.anyClip { !list().isEmpty } },

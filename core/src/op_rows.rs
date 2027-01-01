@@ -67,7 +67,7 @@ pub const OP_TABLE: [OpRow; OP_COUNT] = [
          opt("skip_missing", Boolean)]),
     op("nest", &[req("clips", Ids), opt("name", Text)]),
     op("unnest", &[req("clip", Id)]),
-    op("set_video", &[req("clips", Ids), req("patch", Object)]),
+    op("set_video", &[req("clips", Ids), req("patch", Object), opt("filters", Object)]),
     op("set_audio", &[req("clips", Ids), req("patch", Object)]),
     op("set_text", &[req("clips", Ids), req("patch", Object)]),
     op("set_shape", &[req("clips", Ids), req("patch", Object)]),
@@ -108,7 +108,7 @@ pub const OP_TABLE: [OpRow; OP_COUNT] = [
          opt("curve", Curve)]),
     op("set_action_end",
        &[req("clip", Id), req("action", Id), req("patch", Object), opt("off", Texts),
-         opt("schema", Object)]),
+         opt("schema", Object), opt("filters", Object)]),
     op("remove_action", &[req("clip", Id), req("action", Id)]),
 
     // ---- tracks, markers, canvas, media ---------------------------------

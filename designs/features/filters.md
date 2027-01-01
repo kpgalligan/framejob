@@ -9,8 +9,9 @@ how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 
 rules the trial of written filters is judged by, on its bench and inside a copy of the app, and the
 choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
 WF-6, hide first, WF-7, the smooth Blur, and the checker are built: WF-8's file format, WF-9's
-check without its limit for a whole frame, and WF-11's crate and exports; no written filter is
-drawn);
+check without its limit for a whole frame, and WF-11's crate and exports) and
+`written-filters-2.md` (WF-16 to WF-20, how a written filter is saved on a clip, which is built; no
+written filter is drawn, and until one is the app puts none on a clip);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
 `effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
@@ -124,8 +125,8 @@ Clear: `actions.md` P24.)
 - P22 [agent, spec §6e] An `amount` outside 0 to 1, an unknown kind or a misspelt key is an error
   that names the entry by its index, such as `video.filters[2].amount`, and nothing changes.
 - P27 [owner 2026-12-31, #886] At an action's end a fifth filter, and a filter strength out of
-  range, are each refused in a sentence. (An agent's case; accepted as recommended. Not yet
-  built: today's behaviour is the L2 line.)
+  range, are each refused in a sentence. (An agent's case; accepted as recommended. Built, with
+  `set_video`'s own sentences.)
 
 *On other kinds of clip*
 - P23 [agent, GR-6] On an adjustment clip Sepia, Noir, Vignette and Invert act on everything drawn
@@ -172,9 +173,9 @@ carries the stack with the rest of the picture, `grading.md` P57; a clip filmed 
 effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.md` P39.)
 
 ## Accepted limits
-- L2 [agent, spec §6c] An action's end is not checked as the clip is. From an agent's
-  `set_action_end`, an Amount outside 0 to 1 is moved into range as it plays, and a filter past
-  the fourth is never drawn, with nothing said. (Until P27 is built.)
+- L2 [agent, WF-18] A project saved before P27 was built may hold an action's end with an Amount
+  outside 0 to 1 or a fifth filter. It opens, the Amount is moved into range as it plays and the
+  filter past the fourth is never drawn, with nothing said.
 - L3 [inferred] A filter covers the whole picture for the whole clip. Hiding one region is
   Obscure's job, and a colour treatment is a look's.
 - L4 [owner 2027-01-01, #704] Where a Blur passes 33 % the clip's outermost row of pixels changes by up to
@@ -212,8 +213,9 @@ keeps them, `spotlight-and-obscure.md` L1.)
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
-  WF-15; only its phases FE1, hide first, FE2, the smooth Blur, and FE3a, the checker, are approved for
-  building, and all three are built; no written filter is drawn.)
+  WF-15; only its phases FE1, hide first, FE2, the smooth Blur, FE3a, the checker, and FE3b, the
+  first three bundled filters, are approved for building, and all but FE3b are built; no written
+  filter is drawn.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant

@@ -45,7 +45,7 @@ Each entry in `filters` must name both `kind` and `amount`, because a list repla
 | `set_clip` | `name` and `label` | Either key. An empty or blank name clears it too. |
 | `set_action_end` | What an action animates to: `video`, `audio`, `text`, `graphic` and `speed` | Removes the key from the end state, so that property stops animating |
 
-`set_action_end` differs in two ways. A null there means "stop animating this", so to switch something off at the end of an action, name it in `off` instead. And its values aren't range-checked, because an animation may aim past what a stored property can hold. Its keys and their kinds are still checked, and a graphic's props are held to their minimum and maximum as in `set_graphic`. See [Tools: animation](/mcp/tools-animation/).
+`set_action_end` differs in two ways. A null there means "stop animating this", so to switch something off at the end of an action, name it in `off` instead. And its values aren't range-checked, because an animation may aim past what a stored property can hold. Its keys and their kinds are still checked, a graphic's props are held to their minimum and maximum as in `set_graphic`, and `video.filters` is held to four filters with amounts from 0 to 1 as in `set_video`. See [Tools: animation](/mcp/tools-animation/).
 
 `set_graphic` has one exception to its null rule. If an action on the clip animates that prop, the prop is set to its default rather than removed, so the animation keeps its start.
 

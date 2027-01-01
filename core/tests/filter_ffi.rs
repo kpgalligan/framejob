@@ -16,6 +16,9 @@ use common::take_string;
 use framejob_core::ffi_filter::{
     rc_filter_compile, rc_filter_describe, rc_filter_free, rc_filter_metal, RcFilter,
 };
+use framejob_core::model_filter::{
+    FILTER_MAX_OPTIONS, FILTER_MAX_SETTINGS, FILTER_SETTING_NAME_MAX, FILTER_TEXT_MAX,
+};
 use serde_json::Value;
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../filter/tests/fixtures");
@@ -128,6 +131,15 @@ fn one_length_in_the_crate_and_the_header() {
         .find_map(|line| line.strip_prefix("#define RC_FILTER_MAX_BYTES "))
         .expect("the header has a `#define RC_FILTER_MAX_BYTES <n>` line");
     assert_eq!(stated.trim().parse::<usize>().ok(), Some(filter::MAX_BYTES));
+}
+
+#[test]
+fn one_of_each_limit_in_the_crate_and_the_core() {
+    // The model restates them, since none of its modules may name the crate (G-2).
+    assert_eq!(FILTER_MAX_SETTINGS, filter::MAX_SETTINGS);
+    assert_eq!(FILTER_MAX_OPTIONS, filter::MAX_OPTIONS);
+    assert_eq!(FILTER_TEXT_MAX, filter::MAX_NAME);
+    assert_eq!(FILTER_SETTING_NAME_MAX, filter::MAX_IDENTIFIER);
 }
 
 #[test]

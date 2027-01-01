@@ -99,11 +99,11 @@ fn every_optional_field_has_its_real_null_contract() {
             }
         }
     }
-    assert_eq!(seen.len(), 110, "optional inventory changed");
+    assert_eq!(seen.len(), 112, "optional inventory changed");
     for field in PLAIN {
         assert!(seen.contains(&field), "missing plain bool {field:?}");
     }
-    assert_eq!(seen.iter().filter(|x| !PLAIN.contains(x)).count(), 102);
+    assert_eq!(seen.iter().filter(|x| !PLAIN.contains(x)).count(), 104);
 }
 
 #[test]

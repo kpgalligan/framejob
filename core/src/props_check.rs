@@ -40,6 +40,7 @@ use crate::model::{
     AudioProps, Color, ShapeProps, TextProps, VideoProps, MAX_FILTERS, MAX_GRADIENT_STOPS,
     MAX_OBSCURE,
 };
+use crate::model_filter::check_filter_shape;
 use crate::model_words::token_count;
 use crate::time::Ticks;
 use crate::time_bounds::MAX_STORED_TICKS;
@@ -292,12 +293,10 @@ pub(crate) fn check_video(props: &VideoProps, size: Option<(f64, f64)>) -> Resul
         ));
     }
     for (i, filter) in props.filters.iter().enumerate() {
-        in_range(
-            &format!("video.filters[{i}].amount"),
-            filter.amount,
-            0.0,
-            1.0,
-        )?;
+        // A written filter has no amount and holds 0 (spec §11 WF-16).
+        let key = format!("video.filters[{i}]");
+        in_range(&format!("{key}.amount"), filter.amount, 0.0, 1.0)?;
+        check_filter_shape(&key, filter)?;
     }
     if let Some(reflection) = &props.reflection {
         in_range("video.reflection.opacity", reflection.opacity, 0.0, 1.0)?;
