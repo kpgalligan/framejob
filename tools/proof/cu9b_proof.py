@@ -40,8 +40,8 @@ Rows:
 - P1, P2 `cu9b_probe.swift` (built with `swift_build.build()`): the speech step's five answers;
   `gaveUp(waitingFor:)` false at 299 s, true at 300 s.
 
-`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside a
-link to `graphic/`) and runs `cargo test --release --test speed_up_typing`: CAUGHT when one
+`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside
+links to `graphic/` and `filter/`) and runs `cargo test --release --test speed_up_typing`: CAUGHT when one
 of its named tests fails. A probe mutant edits a copy of `app/Sources` and runs P1/P2 on it.
 `sheet-rate-not-passed` edits a `tree_copy.py` copy and runs R12 on its built app. CAUGHT
 exits 1, SURVIVED exits 0, a control that could not be performed exits 2.
@@ -563,6 +563,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edited(name, copy)
     if why:
         return None, why

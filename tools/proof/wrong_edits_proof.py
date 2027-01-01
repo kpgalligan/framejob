@@ -198,8 +198,9 @@ def mutate(name, here):
     edits = MUTANTS[name][1]
     top = "core" if edits[0][0].startswith("core/") else "app/Sources"
     shutil.copytree(ROOT / top, here / top, ignore=shutil.ignore_patterns("target"))
-    if top == "core":  # its path dependency
+    if top == "core":  # its two path dependencies
         (here / "graphic").symlink_to(ROOT / "graphic")
+        (here / "filter").symlink_to(ROOT / "filter")
     for file, before, after in edits:
         path = here / file
         text = path.read_text()

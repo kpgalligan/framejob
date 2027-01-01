@@ -8,7 +8,9 @@ on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d
 how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-4, the
 rules the trial of written filters is judged by, on its bench and inside a copy of the app, and the
 choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
-WF-6, hide first, and WF-7, the smooth Blur, are built);
+WF-6, hide first, WF-7, the smooth Blur, and the checker are built: WF-8's file format, WF-9's
+check without its limit for a whole frame, and WF-11's crate and exports; no written filter is
+drawn);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
 `effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
@@ -159,6 +161,9 @@ Clear: `actions.md` P24.)
   chosen by them. Not yet built.)
 - P39 [agent, WF-12] Today's seven filters cannot be opened and edited; a written one opens in the
   person's own editor. (Shown to the owner in the same way. Not yet built.)
+- P42 [owner 2027-01-01, WF-9] A written filter whose counted work for one pixel passes the limit is
+  refused before it is drawn. The limit is set where a filter takes about 25 ms at 4K on the trial's
+  Mac. (Not yet built: no written filter is drawn.)
 
 (Held by neighbours: a nest clip's filters do nothing and are to be refused, `nests.md` L2 and
 P47; Add Blurred Background's one Blur at 100 %, and the inspector opening Filters on the copy,
@@ -179,6 +184,9 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   an even or an odd column of the clip's own pixels: spread over 3.59 or 3.74 pixels at 34 %, 5.38 or 5.49
   at 50 %. At 34 % a screen sliding a pixel a frame shimmers by at most 3 levels of 255, and where the
   sizes meet, lines one pixel wide change by 5.
+- L6 [measured, WF-9] The count behind P42 is rough. A filter at the limit takes from about half of
+  25 ms to about twice, and one that reads the picture far apart as often as a filter may takes about
+  57 to 65 ms.
 
 (The number L1 is retired: the faint sharp copies it accepted went with P29. An Obscure region's Blur
 keeps them, `spotlight-and-obscure.md` L1.)
@@ -205,7 +213,7 @@ keeps them, `spotlight-and-obscure.md` L1.)
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
   WF-15; only its phases FE1, hide first, FE2, the smooth Blur, and FE3a, the checker, are approved for
-  building, and the first two are built; no written filter is.)
+  building, and all three are built; no written filter is drawn.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant

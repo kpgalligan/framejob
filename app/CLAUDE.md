@@ -40,7 +40,10 @@ detail there.
   wrappers (below), with `ReelGraphicPackage` (`rc_graphic_package_write`, G-46; `read`,
   `rc_graphic_package_read`, G-47), `GraphicLibrary.usage()` (`rc_graphic_library_usage`)
   and `GraphicLibrary.imageCache(limit:)` (`rc_graphic_image_cache`, G-39) — both pure moves
-  out of `ReelCore.swift` (road map creator-jobs CJ0d, T15); `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
+  out of `ReelCore.swift` (road map creator-jobs CJ0d, T15); `ReelCore+Filters.swift` holds
+  `ReelFilter` (`rc_filter_*`, the written filters' check, spec §11 WF-9, WF-11: `compile`
+  throws `FilterRefusal` and nothing else, and `metal()` is the only text of a filter's that
+  may be given to Metal), which nothing in the app calls yet; `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
   seconds conversions are `CoreValues.swift`'s (G6 phase 5's toll T2 and speed ramps SR4-0,
   pure moves); the typed patches are `TypedPatches.swift`'s (`VideoPatch`,
   `AudioPatch`, `ClipPatch`, the `ActionPatch` extension; a pure move, B73),

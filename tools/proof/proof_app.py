@@ -38,9 +38,10 @@ FOLDER = {"debug": "Debug", "release": "Release"}
 # Each configuration's product, and its executable's name (spec §11 NM-3).
 PRODUCTS = {"Debug": "Frame Job Debug", "Release": "Frame Job", "Distribution": "Frame Job"}
 FOLDER_TARGET = {"Debug": "app-debug", "Release": "app", "Distribution": "dist"}
-WALKED = ("app", "agent", "mcp-proxy/src", "core/src", "graphic/src", "graphic/vendor")
-LISTED = ("mcp-proxy/Cargo.*", "core/Cargo.*", "graphic/Cargo.*", "core/include/framejob_core.h",
-          "core/target/release/libframejob_core.a", "docs/graphics-api.md",
+WALKED = ("app", "agent", "mcp-proxy/src", "core/src", "graphic/src", "graphic/vendor",
+          "filter/src")
+LISTED = ("mcp-proxy/Cargo.*", "core/Cargo.*", "graphic/Cargo.*", "filter/Cargo.*",
+          "core/include/framejob_core.h", "core/target/release/libframejob_core.a", "docs/graphics-api.md",
           "docs/graphics-api.d.ts", "graphic/tests/graphics/*.js", "project.yml", "VERSION",
           "tools/codecs/build_codecs.py", "build/codecs/stamp.json",
           "tools/agent/build_helper.sh")
@@ -314,6 +315,8 @@ def selftest(mutant=None):
         row("F5", said is None, f"an app/CLAUDE.md newer than the marker: {said}")
         said = refusal(_tree("api-md", newer=[("docs/graphics-api.md", 200)])) or ""
         row("F6", "docs/graphics-api.md (modified" in said, said)
+        said = refusal(_tree("filter-crate", newer=[("filter/src/a.rs", 200)])) or ""
+        row("F7", f"filter/src/a.rs (modified {_when(BASE + 200)}) is newer" in said, said)
 
         exe = executable(_tree("running", exe=300, built=300))
         said = running_verdict(BASE + 200, exe, pid=4242)

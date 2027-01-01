@@ -244,8 +244,9 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
 design"), before any of its code. **Of its phases only FE1, FE2 and FE3a are approved for building (the
-owner, 2026-12-31 and 2027-01-01), and FE1 and FE2 are built: WF-6, WF-7, and WF-5's (b) and (e) as they bear on them. The owner
-approved FE2's before-and-after pictures, the 50 % and 100 % ones on 2026-12-31 and those at 9 to 34 %
+owner, 2026-12-31 and 2027-01-01), and all three are built: FE1 and FE2 as WF-6, WF-7, and WF-5's (b) and (e) as they
+bear on them; FE3a as WF-8, WF-9 (a) to (d) and (f) to (x), and WF-11 but its (c) and its pinned pictures. FE3a draws
+nothing. The owner approved FE2's before-and-after pictures, the 50 % and 100 % ones on 2026-12-31 and those at 9 to 34 %
 on 2027-01-01.** Until a phase lands, what Frame Job does today stands.
 
 On 2026-12-31 the owner answered the design's six questions, "A for all". Each answer is marked
@@ -467,7 +468,10 @@ A figure marked "worked out" comes from reading the shader and was never run.
     times the heaviest of the trial's twenty files, and at most 100 ms for one filter at 4K on an
     M1, taken as four times slower than the trial's Mac, which is a guess. If no number does both,
     that goes to the owner. **It did: the owner, 2027-01-01,** keeps the time, 25 ms on the trial's Mac for a filter at
-    the limit, and accepts about 3.8 times the heaviest in place of four.
+    the limit, and accepts about 3.8 times the heaviest in place of four. `MAX_WORK` is 18,000, those 25 ms in (x)'s
+    units. The heaviest, `blur`, takes 6.58 ms, so it fits about 3.8 times by time, the owner's figure. By count it fits
+    about 2.9 times (18,000 ÷ 6,270). That figure is the building agent's, reported to the owner on 2027-01-01 and not
+    a choice of theirs.
   - (d) Limits are raised later, never lowered, so a filter that works keeps working.
   - (e) A limit for the whole frame: past four filters' worth at the limit the preview skips those
     nearest the back and says so. An export and `render_frame` skip nothing, and hand their passes
@@ -496,8 +500,8 @@ A figure marked "worked out" comes from reading the shader and was never run.
     too, and a composed constant where its one use is, in a loop the constant stands outside of. So an index, an
     operator or a builtin that reads such a constant of more than 16 bytes counts it too. It is never counted for one
     the Metal has a name for, which is read in place: one a `let` holds, one used twice, the file's own `const`, an
-    argument, a call's result. A read counts 32 (`READ_WORK`), and `pow`, `exp`, `log`, the trigonometry and `sqrt` count 4 times over
-    (`MATH_WORK`).
+    argument, a call's result. What an expression itself counts, a read of the picture and the costly maths among them,
+    is (x)'s table.
   - (l) **The blur step's 35 reads a pass are the built Blur filter's own ceiling at either size**
     (`Compositor+Blur.swift`, `maxReach = 33`). The step is charged at full area, so a slight step drawn at full size,
     as WF-7 draws the Blur filter, is inside its price.
@@ -507,9 +511,10 @@ A figure marked "worked out" comes from reading the shader and was never run.
   - (n) **What a file's own 4,096 bytes are:** a function's variables, arguments and result and every array or struct
     it makes, an empty one at each use of it as (k) says, along the dearest chain of calls, and the file's
     `var<private>` globals.
-  - (o) **`MAX_WORK`, `READ_WORK` and `MATH_WORK` are provisional until FE3a's timing run.** `MAX_WORK` is for now
-    four times the heaviest of the trial's twenty files, rounded up to the next 1,000, until the timing
-    sets it by the owner's answer in (c). (d)'s raise-only starts when the number is settled.
+  - (o) **`MAX_WORK` has a settled rule:** the owner's 25 ms in (c), at the 1,350 ns a unit of (x) takes, rounded down
+    to the thousand. So it is 18,000, and it no longer follows the heaviest of the trial's twenty files. `filter_timing.py
+    --measure` confirmed it, as (w) says, so (d)'s raise-only has started.
+    The confirming run, 2027-01-01: arithmetic 24.8 ms, maths 21.9, memory 4.7, scattered reads 55.5, each within its bound; `blur` 6.50.
   - (p) The trial's sentence for too many settings becomes `a filter has at most 12 settings, not 13`. The trial's
     others stand.
 
@@ -542,6 +547,63 @@ A figure marked "worked out" comes from reading the shader and was never run.
     owner, 2027-01-01,** dropped it for now, to be looked at again when filters can be imported from others (FE6).
   - (v) **A pass names a function the file itself declares**, never `picture` or `previous`, which would bind a later
     format to keep them.
+
+  Added for FE3a's second part, 2027-01-01, before its code. The building agent's:
+  - (w) **The timing run that confirms (o) is one command, `tools/proof/filter_timing.py`.** It draws the trial's files
+    that cost most, the blur step's reference and four files it writes, each the heaviest of its kind the check accepts
+    (reads, plain arithmetic, `pow` and its family, a function's own memory), at 3840 × 2160, lightest first by counted
+    work. Each written kind has its own number of loop turns, so that its heaviest lands near the limit. For each of the
+    four it prints the card's time and whether that is within its bound: 65 ms for the reads, which `MAX_READS` holds and
+    not the work, and 50 ms for the other three, twice the 25. Then it prints one line, `CONFIRMED` or
+    `NOT CONFIRMED: <names>`, and exits 0 or 1. No price for a unit is worked out from them: the dearest would be the
+    scattered reads', which (x) counts low on purpose. **Its Metal comes only from the check**: the drawing half takes
+    paths, checks each file itself and compiles the text that check answered, so no other text can reach the card. It
+    ends at once, drawing nothing more, when the check refuses a file; when a first draw at a tenth of each side says the
+    whole would take over 100 ms; and when a frame fails, takes over 100 ms of the card's time or is not finished in
+    10 s. `--measure` is run once, by hand, on a quiet Mac; while a phase is built only `--smoke` is run, five light
+    files of the trial's, which confirms nothing.
+
+  Added when the work limit was settled, 2027-01-01, before its code. The building agent's but where it cites the owner:
+  - (x) **The work is counted by measured weights, in one short table (`filter/src/weight.rs`).** Counting every
+    expression once for each 16 bytes, as first built, made heavy arithmetic 12 times dearer a unit than the trial's Blur
+    and a large indexed array about 90 times. The unit is now one operation on one number, 1,350 ns of the card's time
+    for a 3840 × 2160 frame on the trial's Mac. An expression counts by the first row that fits:
+
+    | Expression | Work |
+    |---|---|
+    | a read of the picture | 20 (`READ_WORK`), whatever it answers, and one read |
+    | a swizzle, a member or a constant index | 0 |
+    | a variable loaded | 0 for 16 bytes or less, otherwise 1 for every 16 bytes |
+    | an index that is not a constant | 1 for every 16 bytes of the ARRAY indexed; 1 into a vector or a matrix |
+    | `/` and `%` | 5 a component (`DIVIDE_WORK`) |
+    | a matrix by a matrix | its multiplications: 64 for two `mat4x4f`, 8 for two `mat2x2f` |
+    | `sqrt`, `inverseSqrt`, `exp`, `exp2`, `log`, `log2` | 4 a component (`MATH_WORK`) |
+    | `pow` | 8 a component (`POW_WORK`) |
+    | the trigonometry, plain, inverse and hyperbolic | 20 a component (`TRIG_WORK`) |
+    | any other builtin | 2 a component (`BUILTIN_WORK`) |
+    | anything else | 1 a component |
+
+    A component is one number of a scalar, a vector or a matrix; any other type has 1 for every 16 bytes. An operator
+    takes the most among its result and both operands, a builtin the most of its result and its first argument.
+    - **What it rests on**, each measured alone on 2027-01-01, in units: an operation on a `vec4f` 4 to 5; division 5 a
+      component; `sqrt` 3; `exp` 4; `pow` 7 to 12; `sin` 20 to 23; `mix` with `clamp` 5; an index into a local array about
+      1 for each 16 bytes of the array. A whole file's time divided by its reads is about 50 for reads near the pixel
+      and about 145 for scattered ones.
+    - **`READ_WORK` is 20 and not that 50.** The 50 is all of `blur`'s 6.58 ms over its 98 reads, so it already holds the
+      loop and the arithmetic the table counts beside each read. At 20 `blur` counts 6,270 for the 4,874 units it drew and
+      the blur step's reference 3,478 for its 3,490, and a filter of near reads at the limit takes about 19 ms.
+    - **A scattered read is then counted at about a third of what it costs, and `MAX_READS` holds it, not the work.**
+      The check cannot tell it from a near one. The most a filter may read, 4 passes of 64, was measured at 57.3 ms and
+      counts 11,916; with the 6,084 left spent on arithmetic it would take about 65 ms.
+    - **The aim:** at the limit each measured kind is within about 2 times of 25 ms, and scattered reads take 57 to
+      65 ms. Small files of each kind, timed before and recounted, would take 24 to 33 ms there. The one that writes and
+      reads a large array would take about 10, a little outside the aim and on the strict side.
+    - A copy still counts 1 for every 16 bytes, as (k) has it: a store, a call's arguments, result and variables, a
+      constant the Metal makes anew, a load of more than 16 bytes. Only what an expression itself counts has changed. A
+      loop still counts 1 a turn and a call 1, so an empty one stays bounded.
+    - `BLUR_STEP_WORK` stays what the crate counts for the reference's two passes, 3,478.
+    - It is a guard against runaways and not a model of the card: **the owner, 2027-01-01,** "I don't want to be overly
+      cautious here."
 
 - **WF-10 — A filter that cannot be drawn: the preview shows the clip without it and says why, and
   an export stops and says why.**
@@ -582,6 +644,16 @@ A figure marked "worked out" comes from reading the shader and was never run.
   - (e) naga is given one text, the blanked one (WF-9 (i)), in one place. An upgrade of naga re-reads the facts of
     its lexer and parser that WF-8 (i) and WF-9 (h), (i), (k) and (m) cite.
   - (f) The crate is built and tested first, with nothing linking it; (a)'s exports follow in FE3a's second part.
+
+  Added for FE3a's second part, 2027-01-01, before its code. The building agent's:
+  - (g) **(a)'s four exports are built in the app's process**, as (a) has them; a process of its own waits for FE6
+    (WF-9 (u)). `rc_filter_compile(text, len, diag_out)` answers an immutable handle, read and freed from any thread, or
+    NULL with `diag_out` one JSON object, `{"stage", "message", "line", "column"}` in that order: the crate's own
+    refusal unchanged, never written on success, and NULL when the caller wants no reason. `text` NULL with `len` 0 is
+    the empty file and gets the crate's refusal of one. NULL with a length, and a caught panic, are stage `internal`:
+    `this filter could not be checked: …`. `rc_filter_describe` and `rc_filter_metal` answer NULL for NULL, and
+    `rc_filter_free` takes it. `RC_FILTER_MAX_BYTES` is the crate's `MAX_BYTES`, held by a test. Nothing in the app
+    calls them until FE3b.
 
 - **WF-12 — Written filters join `video.filters` as one stack with today's seven, four on a clip in
   all.**

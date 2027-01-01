@@ -8,6 +8,11 @@ check and its limits) and WF-11 (the crate) in
 `designs/filters-engine.md` §5 to §7. Build commands are the root
 `CLAUDE.md`'s: `make test` and `make lint` run this crate after `graphic/`.
 
+`core/src/ffi_filter.rs` is the one file that names the crate (`rc_filter_*`),
+and `ReelFilter` in `app/Sources/ReelCore+Filters.swift` the one wrapper.
+`tools/proof/filter_check_proof.py` runs every fixture through that wrapper
+and holds the crate's mutants.
+
 ## Module map
 
 - `lib.rs` — `#![forbid(unsafe_code)]`, module declarations and re-exports
@@ -37,6 +42,8 @@ check and its limits) and WF-11 (the crate) in
 - `contract.rs` — no binding, no entry point, no call from the postlude into
   the file, and each pass's function of the one shape.
 - `loops.rs` — a loop's fixed count, or none.
+- `weight.rs` — the one table of weights: what one emitted expression counts, by
+  its kind and by the numbers it works on (spec §11 WF-9 (x)).
 - `work.rs` — the reads, steps and work of each pass, a large constant counted
   where the Metal makes it, the filter's work by area, the blur step's price,
   `MAX_WORK`.
@@ -84,12 +91,18 @@ check and its limits) and WF-11 (the crate) in
   a format 1 file may not declare, so it never grows (spec §11 WF-8 (i)).
 - **No file the check refuses is ever given to Metal**, by a test, a proof or
   a mutant. No test here compiles or draws a shader.
-- `MAX_WORK` is one literal under its rule, and one test,
-  `provisional_max_work_rule`, holds it there; every other test reaches it
-  through the constant. `BLUR_STEP_WORK` is pinned to
-  `tests/fixtures/blur_step_reference.fjfilter`. A change to what
-  `work.rs` counts moves both.
-- No mutant switch in `src/`: a proof's mutants are edits of its text.
+- `MAX_WORK` is one literal under its rule, 25 ms at 1,350 ns a unit of
+  `weight.rs`, down to the thousand (spec §11 WF-9 (c), (o), (x)), and one test,
+  `the_work_limit_is_25_ms_of_the_measured_unit`, holds it there; every other
+  test reaches it through the constant. `BLUR_STEP_WORK` is pinned to
+  `tests/fixtures/blur_step_reference.fjfilter`, so a change to a weight or to
+  what `work.rs` counts moves it. The weights are a few classes, each measured,
+  and never one a function: they catch runaways and do not model the card.
+  `tools/proof/filter_timing.py --measure` is what confirms them and the limit
+  (WF-9 (w)).
+- No mutant switch in `src/`: a proof's mutants are edits of its text. None is
+  of `clean.rs`, `scan.rs`, `types.rs` or `values.rs`, where one ends the test
+  process or takes 1 GB.
 
 ## Tests
 
@@ -115,7 +128,7 @@ sentence, an exact number or two answers compared.
   `msl-out`: WGSL parsed and validated, Metal written. Pinned exactly: an
   upgrade can move pictures, and it re-reads the facts of naga's lexer, its
   parser and its Metal writer that `clean.rs`, `scan.rs`, `types.rs`, `values.rs`,
-  `names.rs` and `work.rs` stand on
-  (spec §11 WF-8 (i), WF-9 (h), (i), (k), (m), (q) to (t)), then `NAGA`.
+  `names.rs`, `weight.rs` and `work.rs` stand on
+  (spec §11 WF-8 (i), WF-9 (h), (i), (k), (m), (q) to (t), (x)), then `NAGA`.
 - `serde_json` with `preserve_order`: the block, and the order of keys in the
   description and a refusal.

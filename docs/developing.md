@@ -90,6 +90,9 @@ core/            Rust staticlib: the project model, every edit, the composition
 graphic/         Rust crate (a path dependency of core): the graphics engine —
   src/ tests/      a JavaScript module in sandboxed QuickJS returns SVG per
                    frame, rasterized to BGRA.
+filter/          Rust crate (a path dependency of core): the checker of a filter
+  src/ tests/      a person writes — one WGSL text in, its description and its
+                   Metal out, or one refusal. Nothing in the app calls it yet.
 mcp-proxy/       Rust crate: framejob-mcp, the stdio MCP server bundled in
   src/ tests/      Contents/Helpers, which forwards to the app's socket and
                    launches the app on a tool call.

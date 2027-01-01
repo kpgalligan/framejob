@@ -64,8 +64,8 @@ Launch 3 (`-RCDevCaptureScale 5`):
 - C3 the log holds "RCDevCaptureScale must be 1, 2 or 3 (got \"5\"); captures keep the window's
   scale." and a capture answers the window's scale.
 Tree:
-- T1 (t) a literal scan of `app/Sources`, `core/src` and `graphic/src` (Swift `"…"`, `\"\"\"…\"\"\"`
-  and interpolations, Rust `"…"` and raw strings, JS quotes and templates; comments skipped)
+- T1 (t) a literal scan of `app/Sources`, `core/src`, `graphic/src` and `filter/src` (Swift `"…"`,
+  `\"\"\"…\"\"\"` and interpolations, Rust `"…"` and raw strings, JS quotes and templates; comments skipped)
   finds no map form, and no colour or centre form, outside the survivors spec §11 #526 keeps;
   and no `levell…` form that is not the key (#541), with the key still found.
 - T2 (t) the documentation site's pages, `sidebar.mjs` and `src/data/features.json`, and
@@ -585,6 +585,7 @@ def tree_scan():
     files = ([(p, "swift") for p in sorted((ROOT / "app/Sources").glob("*.swift"))]
              + [(p, "rust") for p in sorted((ROOT / "core/src").rglob("*.rs"))]
              + [(p, "rust") for p in sorted((ROOT / "graphic/src").rglob("*.rs"))]
+             + [(p, "rust") for p in sorted((ROOT / "filter/src").rglob("*.rs"))]
              + [(p, "js") for p in sorted((ROOT / "graphic/src").rglob("*.js"))])
     scanned = 0
     for path, lang in files:
@@ -669,6 +670,7 @@ def word_scan():
     files = ([(p, "swift") for p in sorted((ROOT / "app/Sources").glob("*.swift"))]
              + [(p, "rust") for p in sorted((ROOT / "core/src").rglob("*.rs"))]
              + [(p, "rust") for p in sorted((ROOT / "graphic/src").rglob("*.rs"))]
+             + [(p, "rust") for p in sorted((ROOT / "filter/src").rglob("*.rs"))]
              + [(p, "js") for p in sorted((ROOT / "graphic/src").rglob("*.js"))])
     scanned = 0
     for path, lang in files:

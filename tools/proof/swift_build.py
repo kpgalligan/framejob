@@ -47,7 +47,7 @@ KEEP_ENTRIES = 32
 BRIDGING = ROOT / "app/Bridging/FrameJob-Bridging-Header.h"
 LIBRARY = ROOT / "core/target/release/libframejob_core.a"
 # Cargo's dep-info for the library (Make syntax: `<target>: <prereq> …`, `\ ` a space): every
-# file cargo compiled into the core and `graphic` crates, `include_str!`'s files with the `*.rs`,
+# file cargo compiled into the `core`, `graphic` and `filter` crates, `include_str!`'s files with the `*.rs`,
 # and no manifest, lock or vendored example. Cargo rewrites the library only when it recompiles,
 # and it recompiles exactly when one of these (or the vendored source) moves, so `make rust`
 # always clears the stale-core refusal, and a manifest-only edit cargo ignores never trips it.

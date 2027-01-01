@@ -38,8 +38,8 @@ Rows:
   "left", `to` ≤ `from`) and a file with no shortcuts: the note, no undo step, no module file.
 - O9 is `core/tests/shortcut_overlays.rs`'s `o9_…` (through S, `from`/`to`).
 
-`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside a
-link to `graphic/`) and runs `cargo test --release --test shortcut_overlays`: CAUGHT when a
+`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside
+links to `graphic/` and `filter/`) and runs `cargo test --release --test shortcut_overlays`: CAUGHT when a
 test of its rows fails. `plus-not-mapped` edits a copy of `graphic/` and runs the templates
 test. `module-rewritten` edits a `tree_copy.py` copy and runs O4 on its built app. CAUGHT exits
 1, SURVIVED exits 0, a control that could not be performed exits 2.
@@ -567,6 +567,7 @@ def cargo_mutant(name):
     if kind == "core":
         shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
         os.symlink(ROOT / "graphic", copy / "graphic")
+        os.symlink(ROOT / "filter", copy / "filter")
         crate, test, target = "core", ["--test", "shortcut_overlays"], "mutant-target"
     else:
         shutil.copytree(ROOT / "graphic", copy / "graphic",

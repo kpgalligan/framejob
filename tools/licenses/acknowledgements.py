@@ -32,7 +32,7 @@ HERE = ROOT / "tools" / "licenses"
 sys.path.insert(0, str(ROOT / "tools" / "codecs"))
 import build_codecs  # noqa: E402  (PINS: the encoders, in order)
 
-FIRST_PARTY = ("framejob-core", "graphic", "framejob-mcp")
+FIRST_PARTY = ("framejob-core", "graphic", "filter", "framejob-mcp")
 CARGO_ROOTS = ("core", "mcp-proxy")
 TARGET = "aarch64-apple-darwin"
 LICENCE_PREFIXES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE")

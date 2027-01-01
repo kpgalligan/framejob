@@ -1,33 +1,30 @@
 //! What a filter may cost one pixel: the texture reads and loop steps of each pass, and its WORK,
-//! every expression and statement times its loops through every call, each count saturating (spec
-//! §11 WF-9 (a), (b), (j), (k)).
+//! every expression (`weight.rs`) and statement times its loops through every call, each count
+//! saturating (spec §11 WF-9 (a), (b), (j), (k), (x)).
 
 use std::collections::HashMap;
 
 use naga::proc::TypeResolution;
 use naga::valid::{FunctionInfo, ModuleInfo};
-use naga::{Block, Expression, Function, Handle, MathFunction, Module, Statement, Type, TypeInner};
+use naga::{Block, Expression, Function, Handle, Module, Statement, Type, TypeInner};
 
 use crate::loops::Loops;
 use crate::manifest::{Manifest, Pass};
 use crate::postlude::pass_entry;
 use crate::refusal::{grouped, place, Refusal, Stage};
+use crate::weight;
 
 pub const MAX_READS: u64 = 64;
 pub const MAX_STEPS: u64 = 1_024;
-/// One read of the picture, for every 16 bytes it answers.
-pub const READ_WORK: u64 = 32;
-/// How many times over `pow`, `exp`, the trigonometry and `sqrt` count.
-pub const MATH_WORK: u64 = 4;
 /// Where a count stops growing.
 pub const WORK_CEILING: u64 = 1_000_000_000_000;
 /// A blur step's two passes of 35 reads, whatever its reach.
 pub const BLUR_STEP_READS: u64 = 70;
 /// What the crate counts for `tests/fixtures/blur_step_reference.fjfilter`'s two passes.
-pub const BLUR_STEP_WORK: u64 = 4_234;
-/// PROVISIONAL, and so is its rule, which is before the owner (spec §11 WF-9 (o)): four times the
-/// heaviest of the trial's twenty files, rounded up to the next 1,000.
-pub const MAX_WORK: u64 = 29_000;
+pub const BLUR_STEP_WORK: u64 = 3_478;
+/// 25 ms of the card's time at 4K on the trial's Mac, the owner's figure, at the 1,350 ns a unit of
+/// `weight.rs` takes: 18,518, down to the thousand (spec §11 WF-9 (c), (o), (x)).
+pub const MAX_WORK: u64 = 18_000;
 
 /// The bytes of a value that count as one.
 const UNIT_BYTES: u64 = 16;
@@ -186,7 +183,7 @@ pub fn bytes(module: &Module, inner: &TypeInner) -> u64 {
 }
 
 /// What one value of a type counts, wherever it is made or copied.
-fn units(module: &Module, inner: &TypeInner) -> u64 {
+pub(crate) fn units(module: &Module, inner: &TypeInner) -> u64 {
     bytes(module, inner).div_ceil(UNIT_BYTES).max(1)
 }
 
@@ -224,12 +221,11 @@ impl<'a> Walk<'a> {
         for (index, (statement, span)) in block.span_iter().enumerate() {
             let cost = match statement {
                 Statement::Emit(range) => range.clone().fold(PassCost::default(), |sum, e| {
-                    let (reads, weight) = weight(&self.function.expressions[e]);
+                    let (reads, work) =
+                        weight::expression(self.module, self.function, self.info, e);
                     sum.add(PassCost {
                         reads,
-                        ..PassCost::work(
-                            (self.value(e).saturating_mul(weight)).saturating_add(self.copied(e)),
-                        )
+                        ..PassCost::work(work.saturating_add(self.copied(e)))
                     })
                 }),
                 Statement::Block(inner) => self.block(inner)?,
@@ -334,38 +330,5 @@ impl<'a> Walk<'a> {
              by a constant step"
         ))
         .at(source, start)
-    }
-}
-
-/// An expression's reads of the picture, and how many times over each of its units counts.
-fn weight(expression: &Expression) -> (u64, u64) {
-    use MathFunction as Math;
-    match expression {
-        Expression::ImageSample { .. } | Expression::ImageLoad { .. } => (1, READ_WORK),
-        Expression::Math {
-            fun:
-                Math::Pow
-                | Math::Exp
-                | Math::Exp2
-                | Math::Log
-                | Math::Log2
-                | Math::Sin
-                | Math::Cos
-                | Math::Tan
-                | Math::Asin
-                | Math::Acos
-                | Math::Atan
-                | Math::Atan2
-                | Math::Sinh
-                | Math::Cosh
-                | Math::Tanh
-                | Math::Asinh
-                | Math::Acosh
-                | Math::Atanh
-                | Math::Sqrt
-                | Math::InverseSqrt,
-            ..
-        } => (0, MATH_WORK),
-        _ => (0, 1),
     }
 }

@@ -282,7 +282,7 @@ def probe_rows(results, wanted, mutant=None):
 
 def core_row(results, mutant=None):
     """C1: `cargo test --release --test plan_instances`, in the tree or in a
-    copy of `core/` beside a link to `graphic/` with the mutant's edit."""
+    copy of `core/` beside links to `graphic/` and `filter/` with the mutant's edit."""
     if mutant is None:
         folder = ROOT / "core"
     else:
@@ -290,6 +290,7 @@ def core_row(results, mutant=None):
         shutil.rmtree(base, ignore_errors=True)
         base.mkdir(parents=True)
         os.symlink(ROOT / "graphic", base / "graphic")
+        os.symlink(ROOT / "filter", base / "filter")
         subprocess.run(["cp", "-cR", str(ROOT / "core"), str(base / "core")], check=True)
         why = apply_edits(MUTANTS[mutant][2], base / "core/src")
         if why:

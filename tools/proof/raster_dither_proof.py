@@ -296,7 +296,7 @@ copied (no `target`) to `work/raster-dither/mutant/` beside an `app`
 symlink, each anchor in the vendored crate replaced exactly once, then
 `cargo test --release --test dither` (PR-15's mutants: `--test deep`) with
 `CARGO_TARGET_DIR=work/raster-dither-target`. `core-unpatched` copies `core/`
-too, removes core's `[patch]` table and builds `cargo test --release --offline
+and `filter/` too, removes core's `[patch]` table and builds `cargo test --release --offline
 --test graphic_ffi`: since PR-15 the staticlib does not build against the
 registry's tiny-skia at all (`with_deep_pixmaps` is the vendored crate's), so
 the mutant is caught when the build fails naming it. MUTANT PASS when every
@@ -2380,7 +2380,7 @@ def run_mutant(name):
     edits, named = MUTANTS[name]
     print(f"#375 part 1 — the {name} MUTANT ({' '.join(named)} must FAIL)", flush=True)
     core = name == "core-unpatched"
-    copy_crate(["graphic", "core"] if core else ["graphic"])
+    copy_crate(["graphic", "core", "filter"] if core else ["graphic"])
     if core:
         manifest = MUTANT_DIR / "core/Cargo.toml"
         text = manifest.read_text()

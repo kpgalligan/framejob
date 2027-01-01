@@ -288,8 +288,9 @@ targets:
           - $(PROJECT_DIR)/build/codecs/lib/libSvtAv1Enc.a
           - $(PROJECT_DIR)/build/codecs/lib/libvpx.a
       - name: Build Rust Core
-        # cargo decides staleness, so the step runs every build (a no-op
-        # costs 0.1 s).
+        # Compiles core/ and its path crates, graphic/ and filter/. cargo
+        # decides staleness, so the step runs every build (a no-op costs
+        # 0.1 s).
         basedOnDependencyAnalysis: false
         script: |
           set -e

@@ -959,11 +959,11 @@ SP3/SP4's probe against commit `a0f39e04` (B46's parent), each with its own
 Until #528 the three were pipelines' working trees (`515e6a80`, `ef54f48e`,
 `c9b80435`), tree objects no commit held, and garbage collection took them;
 a baseline is a commit now. The id may name a commit or
-a tree object, and a tree that has `graphic/` gets it archived beside its
+a tree object, and a tree that has `graphic/` or `filter/` gets it archived beside its
 core, which names it as a path dependency.
 
 `reference_build.py` keeps each caller's archived `app/Sources`, `app/Bridging`,
-`core` (and `graphic` when the tree has it), Rust target, Swift/Clang modules,
+`core` (and `graphic` and `filter` when the tree has them), Rust target, Swift/Clang modules,
 binary, Fonts, compiler logs and atomic stamp under its own `before/`
 directory; no two callers share one, because a miss clears it. Its content
 key includes the resolved historical commit or tree; current sources, core
@@ -1887,7 +1887,7 @@ lstart=` its start, to the second), or whose product is refused, never by
 the executable's mtime ("relaunch pid N after `make app-debug`: <file>
 (modified …) is newer than the instance (started …)"). With no pid holding the socket it says so on
 stderr and does not refuse. The inputs are `app/`, `agent/`, `core/src`,
-`graphic/src`, `graphic/vendor` (the patched tiny-skia, spec §11 PR-13), `mcp-proxy/src`, each crate's `Cargo.*`, the C header, the
+`graphic/src`, `graphic/vendor` (the patched tiny-skia, spec §11 PR-13), `filter/src`, `mcp-proxy/src`, each crate's `Cargo.*`, the C header, the
 built staticlib, `docs/graphics-api.md` and `.d.ts`, the graphic templates,
 `project.yml` and `VERSION`, never `node_modules`, `target`, `build`, `.git`,
 `__pycache__`, a dot-file, the generated `app/Info.plist` and
@@ -27974,7 +27974,7 @@ inspector sends the tap keys to an action's end and `off` takes `audio.eq.<slot>
   is not".
 - **`audio_ap8b_proof.py --mutants`**: M4–M12, M14 and M15 each over its own copy of `app/Sources`, killed
   when its named row fails; M1–M3 and M13 in one copy of `core/` under
-  `work/audio_ap8b/core-mutants/` (`graphic/` beside it as a symlink, the target folder
+  `work/audio_ap8b/core-mutants/` (`graphic/` and `filter/` beside it as symlinks, the target folder
   `work/audio_ap8b-core-target/`, seeded from `core/target` by `cp -c` and kept), each file
   restored after its `cargo test --release --test <file>`, killed when its named test fails.
 
@@ -32031,8 +32031,8 @@ cache removed, `add_transition`'s no-room sentence, `render_graphic`'s `interpol
 S11 the control `export_status` `cancelled` / "Cancelled."; C4 the control that a plain capture's
 `scale` is its window's. Launch 2 (`-RCDevCaptureScale 3`) captures the inspector and the Export
 sheet at 3× (C1, C2: the answer, the dump and the PNG's IHDR); launch 3 (`-RCDevCaptureScale 5`)
-reads the stderr line and the window's scale (C3). T1 scans `app/Sources`, `core/src` and
-`graphic/src` string literals (comments skipped, Swift interpolations and JS substitutions read as
+reads the stderr line and the window's scale (C3). T1 scans `app/Sources`, `core/src`,
+`graphic/src` and `filter/src` string literals (comments skipped, Swift interpolations and JS substitutions read as
 code) for a map form outside spec §11 #526's survivors; I1 holds the eight recaptured webps to their
 siblings' sizes. Z1 is each launch's parity grep. The docstring lists every row and marks the
 controls and the tree rows; every other row is red on the frozen base app (`main` at `eab6adf2`),
@@ -32044,7 +32044,7 @@ with no word boundary, is a hit unless it is the JSON key `leveller`, which is t
 and never by its file (`level_forms`): a string that is only the key or a path through it, or the
 key written as `{leveller:`, `leveller (null or {` or in the list `gate, leveller, de_esser`. S12
 reads `tools/list` with it (no hit, `set_audio` says "after the leveler", and the key still occurs
-there); T1's second scan reads the same three trees' literals with it, and fails too when it finds
+there); T1's second scan reads the same four trees' literals with it, and fails too when it finds
 no key at all; T2 (a tree row) reads the site's pages, `sidebar.mjs`, `features.json` and
 `README.md`, where the word may stand only in a code span or a fenced block, or in an `"id"` value
 of `features.json`, and never in a page's path. The rows beside them are
@@ -35439,3 +35439,51 @@ and an odd: alike at 12, 15, 20 and 32.8 %, 3.59 and 3.74 pixels at 33.8 %, 5.38
 other four (`pointer-kept`, `always-smooth`, `swift-late`, `mask-placeholder`) were CAUGHT on 2026-12-31 and nothing they
 break has changed. `hide_first_proof.py` 28/28. The new sheets and the movie were made, and each picture checked not blank.
 `--timing` ran once on 2027-01-01 (`designs/filters-engine.md` §10.2). The owner approved the sheets.
+
+## The written filters' checker (`filter_check_proof.py`, ten mutants; `filter_timing.py`; `filter_check_probe.swift`; `core/tests/filter_ffi.rs`; spec §11 WF-8, WF-9, WF-11, #903)
+
+Phase FE3a of `designs/filters-engine.md` (§10.3). **No file the check refuses is ever given to Metal**, by either
+script. `filter_check_proof.py` launches no app and draws nothing. It builds one probe over `app/Sources` and hands
+every fixture of `filter/tests/fixtures/` to `ReelFilter`, the app's own wrapper, then scores the answers against
+`expect.json` and the numbers in the crate's source: P1 the probe; G1–G4 the 27 good files (accepted, the description's
+keys in order, the Metal's names and length, the blur step's price); R1, R2 the 48 bad ones, each at its stage in its
+sentence; N1 the empty file; N2 the length in its three places; B1 a type with no size; L1 naga's version in its four
+places; S1 one Swift file calling `rc_filter_*`.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `work-unlimited` | four of `limits.rs`, `refused.rs` | neither work limit refuses |
+| `blur-step-free` | one of `limits.rs` | a blur step counts as nothing |
+| `components-count-one` | three of `limits.rs`, `refused.rs` | a vector or a matrix counts as one number |
+| `kinds-count-one` | three of `limits.rs`, `refused.rs` | a division, `pow`, a sine and every other builtin count as a sum |
+| `index-counts-one` | three of `limits.rs` | an index into an array does not count the array |
+| `product-counts-cells` | one of `limits.rs` | a product of two matrices counts its numbers, not its multiplications |
+| `postlude-may-call-file` | `refused.rs` (`own_builtin`) | a file may have a `textureSampleLevel` of its own, which `picture` then calls |
+| `own-bytes-unlimited` | three of `limits.rs`, `refused.rs` | neither limit of a filter's own bytes refuses |
+| `metal-unlimited` | one of `limits.rs` | the Metal's writer is never stopped |
+| `refusal-unread` | R1, R2, N1, N2, B1 | the wrapper does not read `diag_out` |
+
+A mutant passes only when exactly its rows fail. All but the last edit a copy of `filter/` under `work/filter-check/` and
+run its own tests there; `refusal-unread` edits a copy of `app/Sources` and rebuilds the probe. `clean.rs`, `scan.rs`,
+`types.rs` and `values.rs` have none: with one of their rules out a test ends the process or takes 1 GB.
+
+**`filter_timing.py` is not a proof**: it scores no row. It draws filters at 3840 × 2160 for the one run that confirms
+`MAX_WORK` and the weights (WF-9 (o), (w), (x)). The probe's `draw` takes paths and checks each file itself, so the card
+is given only what the check answered. It ends at once when the check refuses a file, a first draw at a tenth of each
+side says the whole would take over 100 ms, or a frame fails, takes over 100 ms or is not finished in 10 s. It writes
+four kinds of file and keeps the heaviest the check accepts of each: for three of them within 15 % of `MAX_WORK`, each
+kind with its own number of loop turns, and for the reads 4 passes of 64, which `MAX_READS` holds. Every file's row is
+printed. `--measure` then says of each of the four whether its ms is within its bound, 65 for the reads and 50 for the
+others, and prints `CONFIRMED` or `NOT CONFIRMED: <names>`, exit 0 or 1. It is run once, by hand, on a quiet Mac.
+`--smoke`, five light files, shows that it works, and confirms nothing.
+
+```sh
+python3 tools/proof/filter_check_proof.py
+python3 tools/proof/filter_check_proof.py --mutant work-unlimited
+python3 tools/proof/filter_timing.py --smoke
+```
+
+Recorded 2027-01-01: 12/12; the ten mutants each failed exactly their rows. Settling the work limit ran the six it
+touches: the four of the weights, `work-unlimited` and `blur-step-free`. `cu7_proof.py --mutant merge-gap-ignored` CAUGHT, with `filter/` linked beside its copy of `core/` as in the thirteen other proofs that link one. `--smoke` drew
+its five files with no stop, and its picks are 4 × 64 reads (11,916 of work), `arithmetic` 4 (17,800), `math` 7 (17,384)
+and `memory` 2 (16,706). `--measure` CONFIRMED the limit the same day, in 7 s (§10.3).

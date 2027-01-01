@@ -435,6 +435,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edit(copy, name)
     if why:
         return None, why

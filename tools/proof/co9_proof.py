@@ -42,8 +42,8 @@ scratch `CFFIXED_USER_HOME`, each document closed after its rows:
   "has no sound, so a clip cannot hide while it is silent."
 - Z1 the launch's `grep "Frame Job: "` prints nothing.
 
-`--mutant NAME` (CO-95): M1–M5 and M7 edit a copy of `core/` (beside a link to `graphic/`) and
-run `cargo test --release --test hide_silent`, CAUGHT when a named test fails; M6 edits a
+`--mutant NAME` (CO-95): M1–M5 and M7 edit a copy of `core/` (beside links to `graphic/` and
+`filter/`) and run `cargo test --release --test hide_silent`, CAUGHT when a named test fails; M6 edits a
 `tree_copy.py` copy's `AgentServer+Properties.swift` and runs H8 on its built app. CAUGHT exits 1,
 SURVIVED exits 0, a control that could not be performed exits 2.
 """
@@ -466,6 +466,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edited(name, copy)
     if why:
         return None, why

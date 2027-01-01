@@ -789,6 +789,49 @@ char *rc_graphic_package_write(const char *path, const char *package_json, const
  * (spec §11 G-47 (c); core/src/graphic_package_read.rs). Writes nothing. */
 char *rc_graphic_package_read(const uint8_t *data, size_t len, char **err_out);
 
+/* ---------------------------------------------------------------- filter */
+
+/* The check of a written filter (spec §11 WF-9), linked from the `filter`
+ * crate through `core/src/ffi_filter.rs`, the one module that names it
+ * (WF-11). Nothing reaches the graphics card but what `rc_filter_metal`
+ * answers.
+ *
+ * `RcFilter` is one filter that passed every check. It is immutable: read it
+ * and free it from any thread.
+ *
+ * `diag_out` is NULL or ONE JSON object, {"stage","message","line","column"}
+ * in that order: written on every failure, never on success, and freed with
+ * `rc_string_free`. `stage` is "manifest", "contract", "parse", "validate",
+ * "limits" or "internal"; `message` is a sentence for a person; `line` and
+ * `column` count from 1 in the file's own text, the column in bytes, and are
+ * null where there is no one place. Stage "internal" is the check's own
+ * failure, never the file's: "this filter could not be checked: text is NULL"
+ * (a NULL `text` with a `len` above 0), or "…: internal error: checking a
+ * filter" for a caught panic. */
+typedef struct RcFilter RcFilter;
+
+/* The longest file the check reads, in bytes: the crate's `MAX_BYTES`, which
+ * core/tests/filter_ffi.rs pins equal to this. The app reads it as
+ * `ReelFilter.maxBytes`. */
+#define RC_FILTER_MAX_BYTES 65536
+
+/* Checks the `len` bytes at `text` as one `.fjfilter` file. NULL with the
+ * refusal through `diag_out`. NULL `text` with `len` 0 is the empty file,
+ * refused in the crate's own sentence. Any thread; the check runs on a 16 MiB
+ * thread of its own. Freed with `rc_filter_free`. */
+RcFilter *rc_filter_compile(const uint8_t *text, size_t len, char **diag_out);
+
+/* The description as JSON: {"format","name","author","description",
+ * "settings","settings_size","vertex","passes","work","bytes","naga"} in that
+ * order. NULL only for NULL. */
+char *rc_filter_describe(const RcFilter *filter);
+
+/* The filter's Metal text. NULL only for NULL. */
+char *rc_filter_metal(const RcFilter *filter);
+
+/* Releases a filter. NULL-tolerant. */
+void rc_filter_free(RcFilter *filter);
+
 /* ------------------------------------------------------------- container */
 
 /* A WebM or Matroska file being imported, read as an INDEX (spec §11

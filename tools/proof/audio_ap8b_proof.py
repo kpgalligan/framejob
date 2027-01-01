@@ -9,7 +9,7 @@ The caller owns the instance at that socket; nothing is launched or killed.
 Needs `ffmpeg` and numpy. `--probe` runs A1–A9 alone, with no instance;
 `--mutants` runs M1–M15: M4–M12, M14 and M15 each over its own copy of `app/Sources`,
 killed when its named probe row fails, and M1–M3 and M13 each in one copy of
-`core/` (`graphic/` beside it as a symlink, the target folder
+`core/` (`graphic/` and `filter/` beside it as symlinks, the target folder
 `work/audio_ap8b-core-target/`, seeded from `core/target` and kept), killed
 when its named test in `core/tests/` fails.
 
@@ -232,6 +232,7 @@ def core_mutants():
     base.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy, ignore=shutil.ignore_patterns("target"))
     (base / "graphic").symlink_to(ROOT / "graphic")
+    (base / "filter").symlink_to(ROOT / "filter")
     if not CORE_TARGET.exists() and (ROOT / "core/target").exists():
         subprocess.run(["cp", "-cR", str(ROOT / "core/target"), str(CORE_TARGET)], check=False)
     env = dict(os.environ, CARGO_TARGET_DIR=str(CORE_TARGET))

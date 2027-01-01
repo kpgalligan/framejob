@@ -55,15 +55,18 @@ def selftest(mutant=None):
         row("T1", "(identical to crate a 1.0's LICENSE, above)" in one
             and one.count("\ntext a\n") == 1, "a repeated text becomes the 'identical to' line")
 
-        ids = ("framejob-core", "graphic", "lib", "devonly", "buildonly", "devdeep")
+        ids = ("framejob-core", "graphic", "lib", "filter", "lib2", "devonly", "buildonly",
+               "devdeep")
         metadata = {"packages": [{"id": i, "name": i, "version": "1"} for i in ids],
                     "resolve": {"root": "framejob-core", "nodes": [
-                        node("framejob-core", ("graphic", None), ("devonly", "dev"),
-                             ("buildonly", "build")),
+                        node("framejob-core", ("graphic", None), ("filter", None),
+                             ("devonly", "dev"), ("buildonly", "build")),
                         node("graphic", ("lib", None)), node("lib"),
+                        node("filter", ("lib2", None)), node("lib2"),
                         node("devonly", ("devdeep", None)), node("buildonly"), node("devdeep")]}}
         names = {p["name"] for p in ack.cargo_packages(metadata)}
-        row("G1", not names & {"devonly", "devdeep", *ack.FIRST_PARTY} and "lib" in names,
+        row("G1", not names & {"devonly", "devdeep", "filter", *ack.FIRST_PARTY}
+            and {"lib", "lib2"} <= names,
             f"dev edges and first-party are excluded: {sorted(names)}")
         row("G2", "buildonly" in names, f"build edges are included: {sorted(names)}")
 

@@ -1699,6 +1699,16 @@ governs a module now.
   phase 5's toll T1): `FROZEN`, `Pending`, `lock`, `rc_graphic_library_new`
   and `rc_graphic_library_add_asset`, `pub(crate)` for `ffi_graphic.rs`;
   it names no `graphic` item (G-2).
+- `ffi_filter.rs` — the four `rc_filter_*` exports (spec §11 WF-11), the check
+  of a written filter: `rc_filter_compile` (an `RcFilter`, immutable, read and
+  freed from any thread), `rc_filter_describe`, `rc_filter_metal`,
+  `rc_filter_free`. The ONLY module of `core/src/` that names the `filter`
+  crate (`core/tests/filter_ffi.rs` reads `core/src/` to hold it, by
+  `use filter` and the crate's name before `::`, in a comment too).
+  `diag_out` is ONE JSON object, `{stage, message, line, column}`, the crate's
+  own refusal unchanged; a NULL `text` with a length and a caught panic are
+  stage `internal` here, through `fallible_op_wrapped`. The bytes are borrowed
+  for the call, never copied.
 
 ## Rules
 
@@ -1724,7 +1734,10 @@ names only the value. `graphic` (the path crate `../graphic`, road map
 10's motion-graphics engine), named by `ffi_graphic.rs` alone. It enables
 `serde_json`'s `preserve_order`, and a feature is unified across a path
 dependency, so the core's `serde_json` has it too; `Cargo.toml` spells it
-out. `svgtypes` 0.16.1 (usvg's own pin, already in the lock) for its
+out. `filter` (the path crate `../filter`, the written filters' checker),
+named by `ffi_filter.rs` alone; it brings naga, pinned at 31.0.1, whose version
+in `core/Cargo.lock` is the one that ships (`filter_ffi.rs` holds it to the
+crate's `NAGA`). `svgtypes` 0.16.1 (usvg's own pin, already in the lock) for its
 named-colour table only, so a stored name agrees with what usvg draws
 (`model_color.rs`). `sha2` for the `.fjgraphic` manifest's checksums
 (G-46; also `graphic_ffi.rs`'s revision oracle). `unicode-normalization`

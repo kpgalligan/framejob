@@ -61,7 +61,7 @@
  },
  "heavy_pass": {
   "stage": "limits",
-  "refusal": "pass 1 does up to 4,208,046 steps of work for one pixel; at most {MAX_WORK}"
+  "refusal": "pass 1 does up to 43,406,032 steps of work for one pixel; at most {MAX_WORK}"
  },
  "label_too_long": {
   "stage": "manifest",

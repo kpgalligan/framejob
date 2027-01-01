@@ -402,10 +402,11 @@ def mutant(name):
         core = os.path.join(temp, "core")
         shutil.copytree(os.path.join(ROOT, "core"), core,
                         ignore=shutil.ignore_patterns("target", ".git", ".DS_Store"))
-        # The core's one path dependency (`graphic = { path = "../graphic" }`,
-        # road map 10), linked beside the copy: read, never written — the
+        # The core's two path dependencies (`graphic` and `filter`, each
+        # `{ path = "../<name>" }`), linked beside the copy: read, never written — the
         # build goes to the copy's own CARGO_TARGET_DIR.
         os.symlink(os.path.join(ROOT, "graphic"), os.path.join(temp, "graphic"))
+        os.symlink(os.path.join(ROOT, "filter"), os.path.join(temp, "filter"))
         replace_once(os.path.join(core, "src", file), before, after)
         environment = dict(os.environ, CARGO_TARGET_DIR=os.path.join(temp, "target"))
         command = ["cargo", "test", "--release", "--test", suite, test]

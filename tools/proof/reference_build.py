@@ -192,7 +192,7 @@ def build_reference(*, root: str, before: str, commit: str,
         top = _run(["git", "-C", str(root), "ls-tree", "--name-only", sha], env=env).splitlines()
         archive = subprocess.run(["git", "-C", str(root), "archive", sha,
                                   "app/Sources", "app/Bridging", "core",
-                                  *(["graphic"] if "graphic" in top else [])],
+                                  *(name for name in ("graphic", "filter") if name in top)],
                                  capture_output=True, env=env)
         (before / "archive.log").write_bytes(archive.stderr)
         if archive.returncode:

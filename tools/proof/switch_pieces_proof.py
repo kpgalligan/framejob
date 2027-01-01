@@ -33,7 +33,7 @@ Rows:
 - P5 `copy_pieces` of 1,000 ranges of the two-hour angle: the median of five calls ≤ 0.5 s
   (over it, the figure is printed for the guide and a Performance candidate).
 
-`--mutant NAME`: a core mutant edits a copy of `core/` (beside a link to `graphic/`) and runs
+`--mutant NAME`: a core mutant edits a copy of `core/` (beside links to `graphic/` and `filter/`) and runs
 `cargo test --release --test copy_pieces`: CAUGHT when a test fails. An app mutant edits a
 `tree_copy.py` copy's Swift and runs its rows on the copy's built app. CAUGHT exits 1, SURVIVED
 exits 0, a control that could not be performed exits 2.
@@ -567,6 +567,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edited(name, copy)
     if why:
         return None, why

@@ -43,6 +43,9 @@ use framejob_core::ffi_container::{
 use framejob_core::ffi_cube::{rc_cube_copy_rgb, rc_cube_free, rc_cube_parse, rc_cube_size};
 use framejob_core::ffi_cursor::{rc_cursor_free, rc_cursor_open, rc_cursor_query};
 use framejob_core::ffi_edit::rc_project_apply;
+use framejob_core::ffi_filter::{
+    rc_filter_compile, rc_filter_describe, rc_filter_free, rc_filter_metal,
+};
 use framejob_core::ffi_graphic::{
     rc_graphic_compile, rc_graphic_describe, rc_graphic_free, rc_graphic_image_cache,
     rc_graphic_library_add_asset, rc_graphic_library_add_font, rc_graphic_library_families,
@@ -2465,6 +2468,28 @@ fn sweep_every_export_with_nulls() -> Vec<String> {
     cover("rc_cube_copy_rgb");
     unsafe { rc_cube_free(ptr::null_mut()) };
     cover("rc_cube_free");
+
+    // rc_filter_compile — NULL with no length is the empty file, refused by
+    // the crate; NULL with one is the shim's own refusal; both tolerated
+    // with no channel.
+    let empty = filter::check(b"").expect_err("the empty file is refused");
+    let mut diag: *mut c_char = ptr::null_mut();
+    assert!(unsafe { rc_filter_compile(ptr::null(), 0, &mut diag) }.is_null());
+    assert_eq!(take_string(diag), Some(empty.to_json()));
+    let mut diag: *mut c_char = ptr::null_mut();
+    assert!(unsafe { rc_filter_compile(ptr::null(), 1, &mut diag) }.is_null());
+    let said = take_string(diag).expect("a refusal writes diag_out");
+    assert_contains(&said, "\"stage\":\"internal\"");
+    for len in [0, 1] {
+        assert!(unsafe { rc_filter_compile(ptr::null(), len, ptr::null_mut()) }.is_null());
+    }
+    cover("rc_filter_compile");
+    assert!(unsafe { rc_filter_describe(ptr::null()) }.is_null());
+    cover("rc_filter_describe");
+    assert!(unsafe { rc_filter_metal(ptr::null()) }.is_null());
+    cover("rc_filter_metal");
+    unsafe { rc_filter_free(ptr::null_mut()) };
+    cover("rc_filter_free");
 
     let mut err: *mut c_char = ptr::null_mut();
     assert!(unsafe { rc_cursor_open(ptr::null(), 0, &mut err) }.is_null());

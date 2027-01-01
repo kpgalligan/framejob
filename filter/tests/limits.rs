@@ -1,10 +1,11 @@
 //! What a filter may cost: loops, reads, steps, work, bytes of its own, and the length of its
-//! Metal. Every test but `provisional_max_work_rule` reaches `MAX_WORK` through the constant.
+//! Metal. Every test but `the_work_limit_is_25_ms_of_the_measured_unit` reaches `MAX_WORK` through
+//! the constant.
 
 mod common;
 
 use common::{accepted, body, counted, file, fixture, grouped, one, refused, says};
-use filter::{Stage, BLUR_STEP_READS, BLUR_STEP_WORK, MAX_OWN_BYTES, MAX_WORK};
+use filter::{Stage, BLUR_STEP_READS, BLUR_STEP_WORK, MAX_OWN_BYTES, MAX_WORK, READ_WORK};
 
 fn steps(text: &str) -> u64 {
     accepted(text).passes()[0].steps
@@ -175,10 +176,12 @@ fn a_blur_step_is_priced_as_the_two_passes_it_stands_for() {
     );
 }
 
-/// The one test that holds `MAX_WORK` to its provisional rule: four times the heaviest of the
-/// trial's twenty files, rounded up to the next 1,000 (spec §11 WF-9 (o)).
+/// The one test that holds `MAX_WORK` to its rule: 25 ms at 1,350 ns a unit, down to the thousand,
+/// with the heaviest of the trial's twenty files inside it two and a half times (spec §11 WF-9
+/// (c), (o), (x)).
 #[test]
-fn provisional_max_work_rule() {
+fn the_work_limit_is_25_ms_of_the_measured_unit() {
+    assert_eq!(MAX_WORK, 25_000_000 / 1_350 / 1_000 * 1_000);
     let twenty = [
         "blur",
         "chromatic_aberration",
@@ -205,11 +208,8 @@ fn provisional_max_work_rule() {
     for (name, work) in twenty.iter().zip(works) {
         println!("{name}: {work}");
     }
-    let least = 4 * works.iter().max().unwrap();
-    assert!(
-        (least..least + 1_000).contains(&MAX_WORK),
-        "four times the heaviest is {least}"
-    );
+    let heaviest = works.iter().max().unwrap();
+    assert!(5 * heaviest <= 2 * MAX_WORK, "the heaviest is {heaviest}");
 }
 
 #[test]
@@ -231,27 +231,32 @@ fn a_large_value_counts_wherever_it_is_copied() {
         all - fewer
     };
     // 2,000 bytes stored whole, a constant no expression under the loop makes; and an argument, a
-    // result and a local of the function called. Each against 4 bytes, which count 1.
-    for (declared, locals, each) in [
+    // result and a local of the function called. Each against 4 bytes, which count 1. Last, how many
+    // times over the row counts its 2,000 bytes: the store, and the index into `x`; then the call.
+    for (declared, locals, each, times) in [
         (
             "",
             "var x: array<f32, N>;",
             "x = array<f32, N>(); x[i & 1] = s;",
+            2,
         ),
         (
             "fn take(a: array<f32, N>) -> f32 { return 1.0; }",
             "",
             "s += take(array<f32, N>());",
+            1,
         ),
         (
             "fn give() -> array<f32, N> { return array<f32, N>(); }",
             "",
             "{ let r = give(); }",
+            1,
         ),
         (
             "fn keep() -> f32 { var a: array<f32, N>; return 1.0; }",
             "",
             "s += keep();",
+            1,
         ),
     ] {
         let of = |n: &str| {
@@ -261,7 +266,9 @@ fn a_large_value_counts_wherever_it_is_copied() {
                 &each.replace('N', n),
             )
         };
-        assert_eq!(of("500") - of("1"), 124 * often as u64, "{declared}{each}");
+        let more = of("500") - of("1");
+        // 2,000 bytes count 125, and 4 count 1.
+        assert_eq!(more, times * 124 * often as u64, "{declared}{each}");
     }
 }
 
@@ -279,45 +286,55 @@ fn turn(declared: &str, before: &str, each: &str) -> u64 {
 #[test]
 fn a_constant_counts_wherever_the_metal_makes_it() {
     // naga writes an empty value (Z) out at each use, and a table (V) no `let` holds and nothing
-    // else reads. Each row: how many times one turn makes, or copies, its 960 bytes.
-    for (declared, before, each, made) in [
+    // else reads. Each row: how many times one turn makes, or copies, its 960 bytes, and how many
+    // indexes that are no constant it makes into them, each of which counts the whole array.
+    for (declared, before, each, made, indexed) in [
         // Empty: read where it is written, through a `let`, a `const`, a struct and a function.
-        ("", "", "s += Z[i];", 1),
-        ("", "let t = Z;", "s += t[i];", 1),
-        ("", "let t = Z; let u = t;", "s += u[i];", 1),
-        ("", "const t = Z;", "s += t[i];", 1),
-        ("", "", "let t = Z; s += t[i] + t[i + 1];", 2),
-        ("struct S { a: T }", "", "s += S().a[i];", 1),
-        ("fn g(i: i32) -> f32 { return Z[i]; }", "", "s += g(i);", 1),
+        ("", "", "s += Z[i];", 1, 1),
+        ("", "let t = Z;", "s += t[i];", 1, 1),
+        ("", "let t = Z; let u = t;", "s += u[i];", 1, 1),
+        ("", "const t = Z;", "s += t[i];", 1, 1),
+        ("", "", "let t = Z; s += t[i] + t[i + 1];", 2, 2),
+        ("struct S { a: T }", "", "s += S().a[i];", 1, 1),
+        (
+            "fn g(i: i32) -> f32 { return Z[i]; }",
+            "",
+            "s += g(i);",
+            1,
+            1,
+        ),
         // A table made outside the loop, and its Metal inside it.
-        ("", "const t = V;", "s += t[i];", 1),
-        ("struct S { a: T }", "const t = S(V);", "s += t.a[i];", 1),
+        ("", "const t = V;", "s += t[i];", 1, 1),
+        ("struct S { a: T }", "const t = S(V);", "s += t.a[i];", 1, 1),
         (
             "struct S { a: T } const m = S(V);",
             "const t = m.a;",
             "s += t[i];",
             1,
+            1,
         ),
         // Its Metal has a name, made once outside: read twice, or held by a `let`.
-        ("", "const t = V;", "s += t[i] + t[i + 1];", 0),
-        ("", "let t = V;", "s += t[i];", 0),
-        ("", "const t = V;", "let u = t; s += u[i];", 0),
+        ("", "const t = V;", "s += t[i] + t[i + 1];", 0, 2),
+        ("", "let t = V;", "s += t[i];", 0, 1),
+        ("", "const t = V;", "let u = t; s += u[i];", 0, 1),
         // One of the file's own, a `constant` of the Metal's that is read by name; stored, a copy.
-        ("const m = V;", "", "s += m[i];", 0),
-        ("const m = V;", "", "let t = m; s += t[i] + t[i + 1];", 0),
-        ("const m = V;", "var x: T;", "x = m; s += x[i];", 1),
+        ("const m = V;", "", "s += m[i];", 0, 1),
+        ("const m = V;", "", "let t = m; s += t[i] + t[i + 1];", 0, 2),
+        ("const m = V;", "var x: T;", "x = m; s += x[i];", 1, 1),
         // A call's argument and its result are copied by the call, and read by name after it.
         (
             "fn g(a: T, i: i32) -> f32 { return a[i] + a[i + 1]; }",
             "let t = V;",
             "s += g(t, i);",
             1,
+            2,
         ),
         (
             "fn g() -> T { return Z; }",
             "",
             "let t = g(); s += t[i] + t[i + 1];",
             1,
+            2,
         ),
     ] {
         let of = |length: usize| {
@@ -326,10 +343,11 @@ fn a_constant_counts_wherever_the_metal_makes_it() {
             let declared = format!("alias T = array<f32, {length}>; {}", filled(declared));
             turn(&declared, &filled(before), &filled(each))
         };
-        // 60 for 960 bytes and 1 for 4, which is part of what reads it where naga makes it there.
+        // 60 for 960 bytes and 1 for 4, which is part of what reads it where naga makes it there. An
+        // index counts 60 against 1 wherever its array is.
         let more = of(240) - of(1);
         assert!(
-            (made * 59..=made * 60).contains(&more),
+            ((made + indexed) * 59..=made * 60 + indexed * 59).contains(&more),
             "{declared} {before} {each}: {more}"
         );
     }
@@ -340,11 +358,15 @@ fn a_constant_counts_wherever_the_metal_makes_it() {
 
 #[test]
 fn a_constant_matrix_counts_wherever_the_metal_makes_it() {
-    for (before, each) in [
-        ("", "s += (M() * W(s)).x;"),
-        ("", "s += (W(s) * M()).x;"),
-        ("const m = M(W(1f), R);", "s += (m * W(s)).x;"),
-        ("", "s += determinant(M());"),
+    // A `mat4x4f` against a `mat2x2f`. Making it: 64 bytes count 4, and 16 are part of what reads
+    // them. By a vector: 16 multiplications against 4, and 4 numbers against 2 in `W(s)`. Its
+    // determinant: 2 for each of 16 numbers against 4.
+    let (product, determinant) = (4 + 12 + 2, 4 + 2 * 12);
+    for (before, each, more) in [
+        ("", "s += (M() * W(s)).x;", product),
+        ("", "s += (W(s) * M()).x;", product),
+        ("const m = M(W(1f), R);", "s += (m * W(s)).x;", product),
+        ("", "s += determinant(M());", determinant),
     ] {
         let of = |matrix: &str, vector: &str, rest: &str| {
             let filled = |code: &str| {
@@ -353,9 +375,67 @@ fn a_constant_matrix_counts_wherever_the_metal_makes_it() {
             };
             turn("", &filled(before), &filled(each))
         };
-        // 64 bytes count 4, and 16 are part of what reads them.
         let large = of("mat4x4f", "vec4f", "W(1f), W(1f), W(1f)");
-        assert_eq!(large - of("mat2x2f", "vec2f", "W(1f)"), 4, "{each}");
+        assert_eq!(large - of("mat2x2f", "vec2f", "W(1f)"), more, "{each}");
+    }
+}
+
+#[test]
+fn an_operation_counts_by_its_kind_and_its_components() {
+    let before = "var v = vec4f(s);";
+    let than = |each: &str, bare: &str| turn("", before, each) - turn("", before, bare);
+    for (made, work) in [
+        ("s * 1.5", 1),
+        ("s / 1.5", 5),
+        ("s % 1.5", 5),
+        ("sqrt(s)", 4),
+        ("exp(s)", 4),
+        ("log(s)", 4),
+        ("pow(s, 1.5)", 8),
+        ("sin(s)", 20),
+        ("atan2(s, 1.5)", 20),
+        ("abs(s)", 2),
+        ("mix(s, 1.5, 0.5)", 2),
+        ("v.x", 0),
+        // Two for each of the four numbers it takes, though it answers one.
+        ("dot(v, v)", 8),
+    ] {
+        assert_eq!(than(&format!("s = {made};"), "s = s;"), work, "{made}");
+    }
+    for (made, work) in [
+        ("v * 1.5", 4),
+        ("v / v", 20),
+        // naga writes the 1.5 out as a `vec4f` first, 4 more; it leaves the one of a product alone.
+        ("v / 1.5", 24),
+        ("sin(v)", 80),
+        ("v.wzyx", 0),
+        // The read, and the call of `picture`: itself, its argument, its result and its return.
+        ("picture(uv)", READ_WORK + 4),
+    ] {
+        assert_eq!(than(&format!("v = {made};"), "v = v;"), work, "{made}");
+    }
+    // A product of two matrices counts its multiplications, and a sum its numbers.
+    for (matrix, product, sum) in [("mat4x4f", 64, 16), ("mat2x2f", 8, 4)] {
+        let of = |each: &str| turn("", &format!("var m = {matrix}();"), each);
+        assert_eq!(of("m = m * m;") - of("m = m + m;"), product - sum);
+    }
+}
+
+#[test]
+fn a_dynamic_index_counts_the_array_it_reads() {
+    for (before, each, more) in [
+        ("", "v = a[i];", 99),
+        ("", "a[i] = v;", 99),
+        ("let b = a;", "v = b[i];", 99),
+        ("", "v = a[3];", 0),
+    ] {
+        // 100 cells of 16 bytes against 1, and a constant index needs 4 to be inside.
+        let of = |cells: u64| {
+            let before = format!("var v = vec4f(s); var a: array<vec4f, {cells}>; {before}");
+            turn("", &before, each)
+        };
+        let fewest = if more == 0 { 4 } else { 1 };
+        assert_eq!(of(100) - of(fewest), more, "{before} {each}");
     }
 }
 

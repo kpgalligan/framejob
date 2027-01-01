@@ -72,7 +72,7 @@ deletes a folder that can hold a built `.app` deletes it through
 The selftest, in a fresh `work/tree_copy/`:
 
 * T1 — the tree's `project.yml` names `agent`, `app`, `core`, `docs`,
-  `graphic` and `tools`, and neither `GENERATED` name;
+  `filter`, `graphic` and `tools`, and neither `GENERATED` name;
 * T2 — a copy's `app/` is a real directory holding `Sources/main.swift` and
   no `Info.plist` or `*.entitlements` at its top; its `agent/` is real, holds
   `Package.swift` and no `node_modules`, and its
@@ -90,7 +90,7 @@ The selftest, in a fresh `work/tree_copy/`:
   symlink whose `realpath` is the tree's `build/codecs`.
 
 * T7 — a base copy of `HEAD` (`make_base_copy`): `core/`, `graphic/`,
-  `mcp-proxy/`, `app/` and `agent/` are real directories, `tools` is a symlink
+  `filter/`, `mcp-proxy/`, `app/` and `agent/` are real directories, `tools` is a symlink
   to the tree's, `build/codecs` resolves to the tree's, and
   `app/Sources/main.swift`, `core/src/format.rs` and `project.yml` are
   byte-equal to `git show HEAD:…`;
@@ -457,7 +457,7 @@ def selftest():
     # T1
     try:
         found = build_inputs()
-        want = ["agent", "app", "core", "docs", "graphic", "tools"]
+        want = ["agent", "app", "core", "docs", "filter", "graphic", "tools"]
         missing = [name for name in want if name not in found]
         generated = [name for name in GENERATED if name in found]
         row("T1", not missing and not generated,
@@ -592,7 +592,7 @@ def selftest():
             row("T7", False, reason)
         else:
             problems = []
-            for name in ("core", "graphic", "mcp-proxy", "app", "agent"):
+            for name in ("core", "graphic", "filter", "mcp-proxy", "app", "agent"):
                 path = os.path.join(dest, name)
                 if os.path.islink(path) or not os.path.isdir(path):
                     problems.append(f"{name}/ is not a real directory")
@@ -615,8 +615,8 @@ def selftest():
                 if not equal:
                     problems.append(f"{one} is not git show {sha[:8]}:{one}")
             row("T7", not problems, "; ".join(problems) if problems
-                else f"a base copy of {sha[:8]}: core/, graphic/, mcp-proxy/, app/ and agent/ "
-                     f"real, {list(BASE_LINKED)} and build/codecs the tree's, three files "
+                else f"a base copy of {sha[:8]}: core/, graphic/, filter/, mcp-proxy/, app/ "
+                     f"and agent/ real, {list(BASE_LINKED)} and build/codecs the tree's, three files "
                      "byte-equal to the commit's")
             remove_tree(dest)       # its cloned artifacts are not kept
     except Exception as error:

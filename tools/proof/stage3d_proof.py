@@ -225,8 +225,8 @@ stops being `smooth`.
 `frame-not-sampled`, `nest-blur-any-nest`, `unfilm-keeps-blur`, and ST6's `neutral-ignores-look`,
 `light-color-not-oklab`, and ST7's `aim-base-camera`, `aim-fit-fill-swapped`,
 `aim-framing-from-target`, `aim-focus-pixels`, `aim-not-smooth`, `inner-outline-own-camera`) edits a
-copy of `core/` (beside a link to
-`graphic/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
+copy of `core/` (beside links to
+`graphic/` and `filter/`) and runs `cargo test --release --test <its file>` (`TEST_FILE`, `smooth_curve` when
 unnamed), CAUGHT when a named test fails; one named for F or N rows (`v-not-flipped`,
 `no-decode-encode`, `jitter`, `dissolve-inside-stage`, `push-not-filmed`, D rows,
 `no-behind-clamp`, `unpremultiplied-average`, MB rows, `camera-zero-only`,
@@ -3159,6 +3159,7 @@ def run_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edited(name, copy)
     if why:
         print(f"mutant {name}: the control could not be performed — {why}")

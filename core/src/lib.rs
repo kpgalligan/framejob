@@ -116,6 +116,7 @@ pub mod ffi_container;
 pub mod ffi_cube;
 pub mod ffi_cursor;
 pub mod ffi_edit;
+pub mod ffi_filter;
 pub mod ffi_graphic;
 pub mod ffi_graphic_package;
 pub mod ffi_graphic_pending;

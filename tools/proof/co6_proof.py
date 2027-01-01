@@ -42,7 +42,7 @@ Rows:
   Camera Layout ▸ Circle ▸ Bottom Right at 3 s applies and both zooms are unchanged; side by
   side at 5 s is refused naming the first zoom, and with `nest: true` the screen is nested.
 
-`--mutant NAME`: a core mutant edits a copy of `core/` (beside a link to `graphic/`) and runs
+`--mutant NAME`: a core mutant edits a copy of `core/` (beside links to `graphic/` and `filter/`) and runs
 `cargo test --release --test layout`: CAUGHT when a test fails. `roles-swapped` edits a
 `tree_copy.py` copy's `CameraLayout.swift` and runs L12 on its built app. CAUGHT exits 1,
 SURVIVED exits 0, a control that could not be performed exits 2.
@@ -679,6 +679,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     why = edited(name, copy)
     if why:
         return None, why

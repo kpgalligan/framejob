@@ -102,9 +102,9 @@ def negative(name):
     with tempfile.TemporaryDirectory(prefix=f"framejob-contract-{name}-") as temp:
         temp = Path(temp)
         core = temp / "core"
-        # `core/Cargo.toml` names `../graphic` and its vendored tiny-skia by path, so the copy
-        # holds both crates side by side as the tree does.
-        for crate in ("core", "graphic"):
+        # `core/Cargo.toml` names `../graphic`, its vendored tiny-skia and `../filter` by path, so
+        # the copy holds the three crates side by side as the tree does.
+        for crate in ("core", "graphic", "filter"):
             shutil.copytree(ROOT / crate, temp / crate,
                             ignore=shutil.ignore_patterns("target", ".git", ".DS_Store"))
         commands = mutate(temp, name)

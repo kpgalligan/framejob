@@ -3,7 +3,7 @@
 **Status, 2026-12-31: the owner has answered the design's six questions ("A for all") and approved
 building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
-FE3a, which is not built yet. Every later phase waits for the owner's word.**
+FE3a, which is built (§10.3): it checks a file and draws nothing. Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -302,7 +302,7 @@ macOS named the wrong program. An error afterwards cannot be trusted to say whic
 
 | Gap | Answer |
 |---|---|
-| Arithmetic and call depth | Count the **work** of one pixel: every expression and statement, times its loops, added up through every call. It saturates, so a 2^60 file is refused at once. Functions like `pow` and `exp` count more |
+| Arithmetic and call depth | Count the **work** of one pixel: every expression and statement, times its loops, added up through every call. It saturates, so a 2^60 file is refused at once. Each counts by its kind and by how many numbers it works on, from one short table of measured weights: a read of the picture 20, `pow` 8, a sine 20, and an index into an array the whole array (WF-9 (x)) |
 | Local arrays | At most 4,096 bytes of a file's own variables alive at once along any chain of calls, and no type larger than that |
 | `override` | Refused by name, before translation |
 | `discard`, `dpdx` and its family, workgroup and storage memory, atomics | Refused by name: each leaves a pixel undefined or differs between Macs |
@@ -316,13 +316,17 @@ filter itself never needs less than half size.
 
 **The work limit's number is set in FE3a, by rule.** It covers a whole filter, all passes, by area.
 
-- It is at least four times the heaviest of the trial's twenty files.
-- One filter at the limit takes at most 100 ms at 4K on the slowest Mac Frame Job runs on, an M1 (macOS 26, Apple
-  silicon: `project.yml:4-5,65`). The test Mac is an M6. Until someone runs it on an M1, the limit assumes an M1
-  is four times slower, so 25 ms here. That factor is a guess.
-- No number did both (6.5 ms for the heaviest), so it went to the owner, who kept the 25 ms and accepts about 3.8
-  times the heaviest (2027-01-01). Limits may later be raised, never lowered, so a filter that
-  works keeps working. So it starts low.
+- **It is 18,000**, which is 25 ms at 4K on the test Mac, an M6. One unit of work is one operation on one number, and
+  takes 1,350 ns for a whole 4K frame there.
+- The 25 ms comes from a limit of 100 ms for one filter at 4K on the slowest Mac Frame Job runs on, an M1 (macOS 26,
+  Apple silicon: `project.yml:4-5,65`). Until someone runs it on an M1, the limit assumes an M1 is four times slower.
+  That factor is a guess.
+- The first rule also asked for four times the heaviest of the trial's twenty files. No number did both, so it went to
+  the owner, who kept the 25 ms and accepts about 3.8 times the heaviest (2027-01-01). That is by time: `blur` takes
+  6.58 ms. By count it fits about 2.9 times (6,270 of 18,000), which was reported to the owner and is not their choice.
+- The count is a guard against runaways and not a model of the card. A filter at the limit takes from about half of
+  25 ms to about twice; one that reads the picture far apart as often as it may, about 57 to 65 ms.
+- Limits may later be raised, never lowered, so a filter that works keeps working. So it starts low.
 
 **A limit for the whole frame.** Many filtered clips can meet in one frame. The work of each is known before
 drawing. In the preview, when the total passes four filters at the limit, the filters nearest the back are
@@ -381,9 +385,9 @@ when they are off.
   Apache-2.0, Zlib, Unlicense or MIT, BSD, and Unicode-3.0 (one, for building); none is copyleft.
   `tools/licenses/acknowledgements.py` lists the core's crates by itself. It needs `filter` added to
   `FIRST_PARTY`, and a licence text for any crate that ships none (not checked).
-- **Size.** The trial's whole command-line tool is 2.7 MB, so the app should grow by less. Not measured.
-- **Deep nesting.** naga stops parsing at 200 levels, so nesting in the text cannot crash the parser. Its
-  later steps were not read for the same guard; FE3a tests them.
+- **Size.** The trial's whole command-line tool is 2.7 MB. The app grew by 3.2 MB (§10.3).
+- **Deep nesting.** naga does not stop it: what stops parsing at 200 levels misses most ways to nest, and a stack
+  overflow ends the app. The crate bounds nesting itself before naga reads the text (§10.3; WF-9 (h)).
 - **Metal is compiled in the app**, on a background queue, when a file is first seen: at open, on a change,
   on an import. About 95 to 110 ms the first time and under 1 ms after (measured); macOS keeps that cache.
   Frame Job keeps the pipelines in memory by the SHA-256 of the text.
@@ -488,8 +492,8 @@ rules for links and for names already taken (G-47, G-49). The sheet shows the fi
 
 ## 10. Phases
 
-**Only FE1, FE2 and FE3a are approved for building (the owner, 2026-12-31 and 2027-01-01). FE1 and FE2 are built
-(§10.1, §10.2), FE3a is not yet; the
+**Only FE1, FE2 and FE3a are approved for building (the owner, 2026-12-31 and 2027-01-01). All three are built
+(§10.1, §10.2, §10.3); the
 owner approved FE2's before-and-after pictures on 2026-12-31 and 2027-01-01.** Each lands alone, with `make gate`, its own proof, its pages and
 its record here. The first two need no new format and fix things the owner has already asked about.
 
@@ -701,6 +705,85 @@ only difference that stands out is just under 33 %: about 1.1 ms more than the o
   out), against 192 at half size. Nothing caps it.
 - How it looks on real footage: `docs/manual-checks.md` JOB-74.
 
+### 10.3 FE3a's record (2027-01-01)
+
+**What landed.** The crate `filter/`: a file's text in, and out either its description and its Metal or one refusal in
+a sentence, with every limit of §6 but the one for the whole frame. Then its way into the app: `core/src/ffi_filter.rs`
+(`rc_filter_compile`, `rc_filter_describe`, `rc_filter_metal`, `rc_filter_free`) and `ReelFilter` in
+`ReelCore+Filters.swift`. Nothing calls it: no file is looked for, no Metal is compiled by the app and nothing is drawn.
+No saved format, op, recipe, tool or menu changed.
+
+**Where it differs from §6 and §7**, each the building agent's but where it says the owner:
+
+- **Nesting could crash the parser**, which §7 said it could not. The crate reads the text itself first, bounds it, and
+  checks on a 16 MiB thread of its own (WF-9 (h), (i)).
+- **naga does heavy work before any limit can see the file**: a few hundred bytes took more than 1 GB. An array's
+  length, a type's numbers, the constants' values and the file's operators are held first (WF-9 (q) to (t)). The owner
+  asked not to be overly cautious, so ordinary WGSL is let through where a rule can allow it.
+- **The check runs in the app's own process.** One of its own, which would cap its memory from outside, was dropped for
+  now by the owner (2027-01-01), to be looked at again at FE6 (WF-9 (u), WF-11 (g)).
+- **The Metal text has a length limit**, and the work of a pass is counted by its area, by measured weights, and by
+  every 16 bytes of a value that is copied (WF-9 (j), (k), (m), (x)).
+- **The work limit keeps the owner's 25 ms** and gives up "four times the heaviest" (WF-9 (c)).
+
+**Measured** (`tools/proof/filter_check_proof.py`; the run is in `tools/proof/README.md`):
+
+- The crate has 64 tests, and the core 7 for the four exports: the 27 good files and the 48 bad ones answer through
+  them what the crate answers, byte for byte.
+- The proof has 12 rows, through the app's wrapper, all ok. Its ten mutants each fail exactly their own rows.
+- `libframejob_core.a` went from 49,506,536 bytes to 55,683,256, and the Release app's executable from 49,887,376 to
+  53,118,448, 3.2 MB more.
+- `make rust` takes 26 s from nothing and 0.1 s with nothing changed.
+- 17 packages are new to the core's lock, `filter` and naga among them, each at the version in `filter/Cargo.lock`; none
+  that was there moved. The acknowledgements name them.
+- **The work limit, settled the same day** from the card's times at 3840 × 2160 on a quiet Mac. Counting every
+  expression once for each 16 bytes, as first built, made heavy arithmetic 12 times dearer a unit than `blur` and a
+  large indexed array about 90 times. What each of the twenty counts now: `blur` 6,270, `blur_paired` 2,988,
+  `directional_blur` 1,810, `vhs` 882, `glow` 852, `blur_half` 838, `directional_blur_paired` 819, `edges` 492,
+  `directional_blur_half` 277, `blur_quarter` 178, `emboss` 169, `grain` 155, `posterize` 110, `fisheye` 107,
+  `chromatic_aberration` 101, `threshold` 78, `solarize` 77, `scanlines` 71, `mirror` 35, `copy` 29. The blur step's
+  reference counts 3,478. Those that were timed:
+
+  | File | Work | ms | ms per 1,000 |
+  |---|---|---|---|
+  | `copy` | 29 | 0.93 | 32.07 |
+  | `posterize` | 110 | 0.80 | 7.27 |
+  | `blur_half` | 838 | 2.03 | 2.42 |
+  | `vhs` | 882 | 1.60 | 1.81 |
+  | `blur_step_reference` | 3,478 | 4.71 | 1.35 |
+  | `blur` | 6,270 | 6.58 | 1.05 |
+
+  A light file's price is mostly its pass's fixed cost, which the work does not count. `blur` fits the limit about 3.8
+  times by time (25 ÷ 6.58) and about 2.9 by count (18,000 ÷ 6,270).
+- **Small files of each kind, timed before the table was made and recounted by it**, with what each would take were it
+  as long as the limit lets it be:
+
+  | File | Work | ms | At the limit, ms |
+  |---|---|---|---|
+  | `arithmetic-1` | 6,280 | 11.6 | 33 |
+  | `arithmetic-4` | 17,800 | 25.6 | 26 |
+  | `arithmetic-10` | 40,840 | 59.3 | 26 |
+  | `math-1` | 20,680 | 28.7 | 25 |
+  | `math-2` | 38,920 | 51.5 | 24 |
+  | `memory-1` | 63,050 | 36.3 | 10 |
+
+  Scattered reads are not projected. `reads-4` (876, 6.5 ms), `reads-16` (3,084, 16.5) and `reads-32` (6,028, 28.3) are
+  lighter than `blur`, too light to price. `reads-64`, four passes of 64, is the most a filter may read: it counts 11,916
+  and took 57.3 ms, and about 65 with the rest of the limit spent on arithmetic.
+
+**The confirming run** is `tools/proof/filter_timing.py --measure`, run once on a quiet Mac. It draws the heaviest file of
+each kind the check accepts, and confirms the limit when the arithmetic, the maths and the memory each take at most
+50 ms and the reads, 4 passes of 64, at most 65 (WF-9 (o), (w)). It prints `CONFIRMED` or `NOT CONFIRMED: <names>`.
+The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9, memory 4.7, scattered reads 55.5, each within its bound; `blur` 6.50.
+`duetexpertd` held one processor core; the other session was paused.
+
+**Owed.**
+
+- A few pinned pictures against an upgrade of naga (WF-11 (b)). They come with drawing, FE3b.
+- The check in a process of its own, at FE6.
+- `clean.rs`, `scan.rs`, `types.rs` and `values.rs` have tests and no mutant: with one of their rules out, a test ends
+  the process or takes 1 GB, so it names no row.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -754,10 +837,9 @@ Pixelate's leak (§3) is already on #917.
 ## 13. Not verified
 
 - Every estimate in §8. They are worked out from the shader, not run. (§3's distances were held against the base in
-  FE1, §10.1, and §4's changes in FE2, §10.2, with its times.)
-- The work limit's number, how many steps the trial's twenty files take, and how much slower an M1 is.
-- The app's growth in size.
-- Whether naga's later steps stay safe on deeply nested text.
+  FE1, §10.1, and §4's changes in FE2, §10.2, with its times. The app's growth in size was measured in FE3a, §10.3,
+  which also bounded and tested deeply nested text, WF-9 (h).)
+- How much slower an M1 is: the work limit (§10.3) takes it as four times.
 - Whether a value that is not a number is always caught, given how Metal may optimise the test.
 - Any Mac but the trial's.
 - Whether the layer pass with everything off returns its input exactly (FE3b's do-nothing filter tests it).

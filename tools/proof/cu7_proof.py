@@ -43,8 +43,8 @@ Rows:
   sheet's values on a copy of the same project — once at the defaults, once with
   `-FrameJobAutoZoomZoom 3 -FrameJobAutoZoomLead 1`.
 
-`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside a
-link to `graphic/`) and runs `cargo test --release --test auto_zoom` there: CAUGHT when a test
+`--mutant NAME`: the named decision broken. A core mutant edits a copy of `core/` (beside
+links to `graphic/` and `filter/`) and runs `cargo test --release --test auto_zoom` there: CAUGHT when a test
 of its row fails. The sheet's mutant edits a `tree_copy.py` copy and runs Z11 on its built
 app. CAUGHT exits 1, SURVIVED exits 0, a control that could not be performed exits 2.
 """
@@ -619,6 +619,7 @@ def core_mutant(name):
     copy.mkdir(parents=True)
     shutil.copytree(ROOT / "core", copy / "core", ignore=shutil.ignore_patterns("target"))
     os.symlink(ROOT / "graphic", copy / "graphic")
+    os.symlink(ROOT / "filter", copy / "filter")
     for path, anchor, replacement in MUTANTS[name][1]:
         target = copy / path
         text = target.read_text()

@@ -67,7 +67,7 @@ codecs:
 # `acknowledgements.py --selftest` (spec §11 PUB-10) is the third-party notices'
 # generator over synthetic metadata, locks and package folders: no cargo, no network.
 # `ai_docs_r2c_proof.py --only T1,T2,T3` (#556) is the spelling scan, spec §11 #526: the
-# string literals of app/Sources, core/src and graphic/src, and the site's pages,
+# string literals of app/Sources, core/src, graphic/src and filter/src, and the site's pages,
 # sidebar.mjs, features.json and README.md; its tree rows launch no app and write nothing.
 # T3 is the same texts for the word a person no longer reads, "tip" (spec §11 TIP-9).
 # `mutant_anchors.py` (#554) reads every proof's mutant table without importing the proof

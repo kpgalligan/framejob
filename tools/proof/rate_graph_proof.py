@@ -359,9 +359,10 @@ def core_mutant(mode):
         core = os.path.join(temp, "core")
         shutil.copytree(os.path.join(ROOT, "core"), core,
                         ignore=shutil.ignore_patterns("target", ".git", ".DS_Store"))
-        # The core's path dependency on `graphic`, linked beside the copy:
+        # The core's path dependencies, `graphic` and `filter`, linked beside the copy:
         # read, never written — the build goes to the copy's own target dir.
         os.symlink(os.path.join(ROOT, "graphic"), os.path.join(temp, "graphic"))
+        os.symlink(os.path.join(ROOT, "filter"), os.path.join(temp, "filter"))
         path = os.path.join(core, "src", file)
         with open(path) as f:
             text = f.read()
