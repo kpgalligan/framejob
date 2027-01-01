@@ -186,7 +186,7 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
-  WF-15; no phase has been started or approved. Not yet built.)
+  WF-15; only its phase FE1 is approved for building. Not yet built.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant

@@ -243,9 +243,9 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 ## The engine (from 2026-12-31)
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
-design"), before any of its code. **Nothing here is built, and no phase has been started or
-approved for building: that waits for the owner's word.** Until a phase lands, what Frame Job does
-today stands.
+design"), before any of its code. **Nothing here is built yet. Of its
+phases only FE1 is approved for building (the owner, 2026-12-31).** Until a phase lands, what Frame
+Job does today stands.
 
 On 2026-12-31 the owner answered the design's six questions, "A for all". Each answer is marked
 **The owner (Q1)** to **(Q6)** where it is recorded below, and is the owner's alone. Everything
