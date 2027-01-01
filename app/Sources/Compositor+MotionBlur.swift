@@ -118,6 +118,9 @@ extension MetalRenderer {
         encoder.setFragmentTexture(prepared.curves, index: 3)
         encoder.setFragmentTexture(prepared.cutout, index: 4)
         encoder.setFragmentTexture(prepared.cursor, index: 5)
+        encoder.setFragmentTexture(prepared.original, index: 6)
+        encoder.setFragmentTexture(prepared.hidden, index: 7)
+        encoder.setFragmentTexture(prepared.pixelHidden, index: 8)
         for (index, sample) in blur.samples.enumerated() {
             var uniforms = Self.sampleUniforms(
                 prepared.uniforms, sample, index: index, count: count, canvas: canvas)

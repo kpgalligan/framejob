@@ -3140,8 +3140,9 @@ the key map behind it.
   ripples, the ripple colour, `cursorEnabled`, `cursorOpacity`, `rippleCount`,
   `rippleRadius`) and the cutout group (spec §11 CO-27: `cutoutEnabled`, `cutoutEdge`,
   `cutoutFeather`, `cutoutGuided`; provisional by landing order, CJ-8 (b)) and the cursor travel
-  group (spec §11 CU-117 (d): `cursorTravelX`, `cursorTravelY`, `cursorSamples`, a spare — the
-  shutter's sprite samples, below 1.5 the sprite drawn once); a next field adds a
+  group (spec §11 CU-117 (d): `cursorTravelX`, `cursorTravelY`, `cursorSamples` — the
+  shutter's sprite samples, below 1.5 the sprite drawn once — then `hideBound`, spec §11 WF-6: 0
+  when HIDE did not run, 1 when slots 7 and 8 are its textures, 2 when slot 0 is too); a next field adds a
   group of four. A layer's look is a baked 33³ `rgba16Float`
   lattice at `texture(2)` on every layer, shadow-mask and adjustment draw
   (`LookTextures.swift`: the bake on the GPU, an LRU keyed by the look's whole
@@ -3176,7 +3177,16 @@ the key map behind it.
   a travelling cursor drawn sharp at each sample's point) into one `MattePool` composite
   through `MotionBlurPipelines`' accumulate pipelines (source factors `blendColor`/`blendAlpha`,
   destination `one`, the blend colour 1/N), then laid on the pass once by
-  `framejob_motion_blur_fragment` with the layer's blend, blending OFF. **Nine pipelines from seven
+  `framejob_motion_blur_fragment` with the layer's blend, blending OFF. A clip with a region and a
+  Blur, Sharpen or Pixelate filter, or with regions of both kinds, is hidden first
+  (`Compositor+Hide.swift`, spec §11 WF-6): `hideFirst`, which `encodeLayers` calls between `prepare`
+  and `drawLayer`, suspends the pass, copies the source and draws what Pixelate wins into the copy
+  (`framejob_hide_fragment`), then what Blur wins into a second copy read from the first
+  (`framejob_hide_blur_fragment`), with a two-channel cover beside them, all from `HidePool`
+  (`InputStage`'s policy, keyed by format and size). A texture it cannot have fails the frame
+  (`HideError`), never draws unhidden. Every draw through the two layer fragments binds the original
+  source at `texture(6)`, the cover (or the placeholder) at `texture(7)` and the Pixelate-hidden
+  copy at `texture(8)`; with `hideBound` 0 slots 0, 6 and 8 are one texture. **Nine pipelines from seven
   fragment functions**, the sixth built at two coverage depths (the eighth,
   `Compositor+Adjustment.swift`'s, is an
   adjustment clip's full-frame pass reading the destination, blending off, its
@@ -3193,7 +3203,8 @@ the key map behind it.
   over a translucent one. A shadow's silhouette pass takes `maskState`, the
   gather specialization without the blend (defensive, not load-bearing). Motion
   blur adds three more (`MotionBlurPipelines`, built in `MetalRenderer.init`: the two
-  accumulates and the composite); `MetalRenderer.swift`'s own doc counts fifteen from ten
+  accumulates and the composite), and HIDE two for each source format, built when a clip first needs
+  them (`HidePipelines`); `MetalRenderer.swift`'s own doc counts fifteen from ten
   fragment functions. A
   shadow's three passes and its canvas-sized pair are
   `Compositor+Shadow.swift`'s (`encodeShadow`); a layer's uniforms and source

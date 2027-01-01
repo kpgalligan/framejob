@@ -1,7 +1,7 @@
 # Filters a person can write: the engine (#903)
 
-**Status, 2026-12-31: the owner has answered the design's six questions ("A for all"). Nothing is
-built yet. The owner approved building FE1 the same day; every later phase waits for the owner's word.**
+**Status, 2026-12-31: the owner has answered the design's six questions ("A for all") and approved
+building FE1, which is built (§10.1). Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -71,15 +71,17 @@ corner costs as much as a full-screen one.
 result for `prepare` (`CompositorEffects.swift:368`). The recipe gives each such layer an id, because one clip
 can be two layers (a subject copy, a nest used twice).
 
-**What the layer pass reads.** Today its samples all come from one texture. It gets three places to read:
+**What the layer pass reads.** Today its samples all come from one texture. It gets these places to read (as FE1 built them):
 
 | Slot | Holds | Read by |
 |---|---|---|
 | `texture(0)` | The source, or HIDE's copy | The plain sample, Pixelate, today's blur samples, Sharpen |
-| `texture(6)` | Always the original source | The regions' own hiding (4b) and the cut-out's guide (1749-1753) |
-| `texture(7)` | BLUR's picture, or a placeholder | A Blur's sample, in the gathering pipelines only |
+| `texture(6)` | Always the original source | A Pixelate region's own hiding (4b) and the cut-out's guide (1749-1753) |
+| `texture(7)` | HIDE's cover, or a placeholder | The recorded cursor, to leave it out of a hidden sample |
+| `texture(8)` | The original, or HIDE's copy with only what Pixelate regions hide hidden | A Blur region's own hiding (4b) |
+| `texture(9)` | BLUR's picture, or a placeholder (FE2) | A Blur's sample, in the gathering pipelines only |
 
-With no HIDE, slots 0 and 6 hold the same texture, so nothing changes. Every draw that binds the layer's
+With no HIDE, slots 0, 6 and 8 hold the same texture, so nothing changes. Every draw that binds the layer's
 textures binds the new ones too: the layer, its shadow, its reflection and Motion Blur.
 
 **If a texture cannot be made, the frame fails**, as Motion Blur's does (`Compositor+MotionBlur.swift:106`). It
@@ -173,8 +175,8 @@ the area from each region to the spotlight's centre. Blur, Pixelate, Sharpen and
 **What is left.** Nothing in these three filters, with or without a Zoom. Two limits stand as they are today: inside
 its feather a region hides only in part, and a region set to Blur softens and does not fully hide.
 
-**Every way an old picture changes.** Only a clip with a region **and** one of the three filters, and only here
-(worked out from the shader, not run):
+**Every way an old picture changes.** Only a clip with a region **and** one of the three filters, or with regions of
+both kinds, and only here (worked out from the shader; FE1's proof holds each, §10.1):
 
 | Filter on the clip | What changes | How far from the region, in the file's pixels |
 |---|---|---|
@@ -182,6 +184,7 @@ its feather a region hides only in part, and a region set to Blur softens and do
 | Sharpen | The same | 2 |
 | Pixelate | Blocks across the edge take the hidden colour | Up to half a block, 32 at 100 %, measured across or down |
 | Any of them | A region's own soft edge (Feather) hides a little more | Inside the feather |
+| None needed: a Blur region and a Pixelate region on one clip (found in FE1) | The Blur region no longer shows what the Pixelate region hides, where the Pixelate is the one that hides more | Inside the Blur region: up to 24 from what the Pixelate region hides, 34 with a Blur at 100 %, 54 with four |
 | Any of them, with a spotlight's Zoom | The same strip, wider, beside everything the region hides through the lens | These distances times the Zoom, so at most double |
 
 Two filters' distances add up. The clip's shadow, reflection and matte cut follow in the same places. Nothing else
@@ -477,7 +480,7 @@ rules for links and for names already taken (G-47, G-49). The sheet shows the fi
 
 ## 10. Phases
 
-**Only FE1 is approved for building (the owner, 2026-12-31).** Each lands alone, with `make gate`, its own proof, its pages and
+**Only FE1 is approved for building (the owner, 2026-12-31), and it is built (§10.1).** Each lands alone, with `make gate`, its own proof, its pages and
 its record here. The first two need no new format and fix things the owner has already asked about.
 
 | Phase | What the owner sees | Lands | Risk |
@@ -541,6 +544,55 @@ work count, count a blur step as nothing, size the texture by the crop, miss an 
 `frame.time`. Each filter's settings go to the owner as pictures in its phase. #119's refusal of Blur beside
 Directional Blur is dropped: each now has passes of its own.
 
+### 10.1 FE1's record (2026-12-31)
+
+**What landed.** `Compositor+Hide.swift` and two fragment functions. A clip with a region and a Blur, Sharpen or
+Pixelate filter draws those filters from a copy of its source in which the regions are already hidden, a
+spotlight's Zoom and the recorded pointer included. Every other clip draws the bytes it drew and binds three more
+textures. No saved format, core, recipe, op or agent tool changed.
+
+**Where it differs from §2 and §3**, each the building agent's (WF-6 (e) to (i)):
+
+- **HIDE is encoded where the layer is drawn**, with the pass suspended as a shadow suspends it, and not in a walk
+  before the frame. `prepare` has one caller and the recipe has no id for a layer, so nothing in the core changed.
+- **The pointer needed the cover in the layer pass.** HIDE writes it to a second attachment, bound at `texture(7)`.
+- **HIDE is two passes, and a Blur region reads the first one's picture.** §3 had a region's own inside still drawn
+  from the original. A Blur region's gather, widened by a Blur filter, then reads what a Pixelate region beside or
+  inside it hides: 34 pixels away at 100 %, 54 with four, and 24 with no filter at all. HIDE's own Blur would have
+  done the same. So HIDE draws Pixelate first, then Blur from that picture, and step 4b's Blur reads it at
+  `texture(8)`; FE2's BLUR takes `texture(9)`. The rule holds for a clip with both kinds of region and no filter,
+  the one old picture outside §3's first table that changes.
+- **HIDE draws the whole texture** and discards what no region hides, in place of §3's boxes. A feathered ellipse
+  much longer than it is wide reaches far past its box and its feather, so a box is not a safe bound.
+- **"A region's inside does not move" holds to rounding only**: at most one level in 255 (B2 below).
+
+**Measured** (`tools/proof/hide_first_proof.py`, on the base 0bbc82af; the run is in `tools/proof/README.md`):
+
+- Two pictures that differ only in what a region hides whole are the same bytes outside it and in it, in a rendered
+  frame, the preview and a ProRes 4444 export: one Blur and four, Sharpen, Pixelate at 10 and 50 %, a Feather of 40,
+  a spotlight at Zoom 2 in both shapes, a video stored turned and one stored mirrored, a Pixelate region inside a
+  Blur region with and without a filter, that clip moving with Motion Blur, its shadow, its reflection, filmed in
+  3D, as a matte and in a nest, and a picture of 48 megapixels.
+- A recorded pointer 6 pixels inside a region changes nothing outside it (0 of 255; unhidden, 72).
+- 56 frames of clips HIDE does not touch, or must not move, are the base's bytes.
+- 31 frames it changes differ from the base only within §3's distances, and under a region's full cover by 0 levels.
+  One distance was short: under a Zoom of 2 Sharpen reaches 5 canvas pixels and not 4, because a sample there falls
+  between texels. Pixelate at 100 % on a region at 100 % moves by one level at most: both blocks are 64 pixels, so
+  the block that leaked already showed the region's own colour. At 50 % they show more.
+- Memory, worked out: one copy of the source and a cover of two bytes a pixel, and a second copy when a Blur region
+  meets a filter. At 4K in 8 bits that is 50 MB, or 83.
+- Time, a whole frame of a 4K project in the preview (Apple M6, Release, three rounds by turns with the base): a
+  clip HIDE does not touch pays nothing that shows. A plain clip 4.48 ms, 4.41 to 4.55 by round (base 4.60, 4.49 to
+  4.72), a region alone 5.90 (5.95), a Blur alone 7.14 (7.23). Two macOS services were busy on the processor. A region and a Blur together 9.55 ms, and a Pixelate region inside a Blur region 8.38;
+  the base was not timed on those two.
+
+**Owed.**
+
+- A Pixelate region with finer blocks beside one with coarser blocks: step 4b still reads a block's centre from the
+  original, so a finer block within half a block of the other can show one colour from under it. Read from the
+  code, not measured; no filter is part of it and #917 does not raise it (`spotlight-and-obscure.md` L10).
+- How it looks on real footage: `docs/manual-checks.md` JOB-73.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -591,8 +643,8 @@ Pixelate's leak (§3) is already on #917.
 
 ## 13. Not verified
 
-- Every estimate in §8, and every change listed in §3 and §4. They are worked out from the shader, not run.
-- Whether two more texture slots cost a clip with no filter anything. FE1 times it.
+- Every estimate in §8, and every change listed in §4. They are worked out from the shader, not run. (§3's were
+  held against the base in FE1, §10.1.)
 - The work limit's number, how many steps the trial's twenty files take, and how much slower an M1 is.
 - The app's growth in size.
 - Whether naga's later steps stay safe on deeply nested text.

@@ -442,7 +442,8 @@ extension MetalRenderer {
             uniforms.hueCurvesEnabled = 0
         }
         return PreparedLayer(
-            uniforms: uniforms, texture: texture, look: look ?? looks.placeholder, curves: curves,
+            uniforms: uniforms, texture: texture, original: texture, hidden: placeholder,
+            pixelHidden: texture, look: look ?? looks.placeholder, curves: curves,
             cursor: cursor, cutout: cutout)
     }
 
@@ -462,9 +463,20 @@ extension MetalRenderer {
 /// What `MetalRenderer.prepare` hands `render`: a layer's uniform block,
 /// the texture it samples, its look's lattice, its curves' strip, its
 /// cursor's sprite and its cutout's mask (each the placeholder for none).
+/// `hideFirst` (`Compositor+Hide.swift`, spec §11 WF-6) then changes the four
+/// it writes for a layer it hides.
 struct PreparedLayer {
     var uniforms: LayerUniforms
-    let texture: MTLTexture
+    /// What the plain sample, Blur, Sharpen and Pixelate read, at `texture(0)`:
+    /// the source, or HIDE's copy of it.
+    var texture: MTLTexture
+    /// Always the source, at `texture(6)`.
+    var original: MTLTexture
+    /// HIDE's cover, or the placeholder, at `texture(7)`.
+    var hidden: MTLTexture
+    /// The source, or HIDE's copy of it with only what Pixelate hides hidden,
+    /// at `texture(8)`: what a Blur region gathers.
+    var pixelHidden: MTLTexture
     let look: MTLTexture
     let curves: MTLTexture
     let cursor: MTLTexture

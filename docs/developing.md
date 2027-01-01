@@ -341,7 +341,8 @@ recorder panel, with a layout dump; launch with `-RCDevCaptureScale 1|2|3` to
 draw every capture at that scale whatever screen its window is on, as
 `screens.py` does at 2), `perform_menu_item`, `cancel_sheet`,
 `select_inspector_tab`, `play_preview` (plays a preview and answers the frames
-composed), `graphic_memory` (the graphic rasters' memory budget, and a
+composed; launch with `-RCDevHideFault YES` to have a clip's hidden copy fail
+to be made, so its frame fails instead of showing what an Obscure region hides), `graphic_memory` (the graphic rasters' memory budget, and a
 simulated memory-pressure event), `loudness_meter` (the live loudness meter's
 reading, and its reset), `land_recording` (fixture files landed as a finished
 recording through the recorder panel's door or `record_screen`'s, for the

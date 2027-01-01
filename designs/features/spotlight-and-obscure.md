@@ -6,7 +6,7 @@ the canvas), §4.3b (the two sections), §5.2 (`video.spotlight`, `video.obscure
 frame), §5.4 (how each animates) and §6e (`set_video`); in `designs/spec/11-decisions/`,
 `chrome-inspector-keys-2.md` (CI-16), `deepening-6.md` (#724, #725), `deepening-7.md` (#827) and
 `deepening-8.md` (#781, shared with Zoom to Region) and `written-filters.md` (WF-6, hide first,
-then filter; not built); `designs/adr/roadmap-02-ten-phases.md`
+then filter); `designs/adr/roadmap-02-ten-phases.md`
 (phase 3, where Obscure was built) and `milestones-record.md` (its known limits); issues #712 and
 #868 (the owner, 2026-12-30) and #917 (the owner, 2026-12-31). #723 (a list edited inside an
 action) is Actions'; #825 (the blurred backdrop) is Backgrounds'; ST-15 (a clip filmed in 3D) is
@@ -98,7 +98,12 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   Blur, a Sharpen, a Pixelate or any new filter carries nothing out past a region's edge. In a
   project that has a region and one of these on the same clip, a strip beside the region changes:
   up to 24 pixels for one Blur at 100 %, up to 32 for Pixelate, and up to twice that under a
-  spotlight's Zoom. (Not yet built: today's behaviour is the L2 and L9 lines.)
+  spotlight's Zoom.
+- P33 [agent, #917] A Blur region never shows what a Pixelate region hides beside it, or inside it
+  where the Pixelate is the one that hides more, with or without a filter on the clip. Where the two
+  overlap and the Blur hides more (at 100 %, over a Pixelate below about 75 %), that part is only
+  softened. In a project with both kinds on one clip, the Blur region changes within 24 pixels of
+  what the Pixelate region hides, and further under a Blur filter or where Blur regions overlap.
 
 *Where a spotlight and a region sit*
 - P23 [agent, spec §5.3] A spotlight and a region are placed and sized in the clip's own pixels,
@@ -127,8 +132,6 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   full strength. It was kept so that no project's picture changes; the page says what to do
   instead.
 - L2 [agent, #724] A cut-out's own mask and a corner radius still shape the clip inside a region.
-  A Blur filter on the clip spreads up to its own radius of hidden picture past a region's edge.
-  (The Blur filter's part until P32 is built.)
 - L3 [agent, milestones-record] Under a Blur filter on the clip a pixelated region's blocks are
   not blurred. While a clip's file is missing its slate shows without the regions.
 - L4 [agent, #827] An agent's `x` and `y` mean another place on an off-centre crop than they did
@@ -146,9 +149,9 @@ either must feel, and who is expected to place them, are not recorded; see Open.
   footage: a shorter one takes a split, a moving one an action. Letters much taller than a
   64-pixel block can be made out through Pixelate. On a nest clip both sections show and neither
   has any effect (until `nests.md` P47 is built).
-- L9 [agent, WF-6] Two other filters leak past a region's edge as Blur does: Sharpen by about 1.5
-  pixels, and Pixelate by up to half a block, 32 pixels at 100 %, where a block lies across the edge
-  with its centre under the region. (Read from the code, not measured. Until P32 is built.)
+- L10 [agent, #917] Where a Pixelate region with finer blocks lies beside one with coarser blocks, a
+  finer block within half a block of the other can show one colour from under it. No filter is
+  needed for it. (Read from the code, not measured.)
 
 ## Not wanted
 - N1 [agent, #827] Moving the regions wherever a crop is written, the first fix for #827: its

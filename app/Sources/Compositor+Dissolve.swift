@@ -114,7 +114,7 @@ extension MetalRenderer {
                     continue
                 }
                 guard
-                    let prepared = prepare(
+                    var prepared = prepare(
                         layer, among: all, canvas: canvas, destination: destination,
                         request: request, instruction: instruction, live: &live)
                 else { continue }
@@ -123,6 +123,8 @@ extension MetalRenderer {
                     pass.suspend()
                     throw MatteError.unordered
                 }
+                // What its regions hide, hidden before a filter reads it (WF-6).
+                try hideFirst(layer, &prepared, pass: &pass)
                 try drawLayer(layer, prepared, matte: matte, canvas: canvas, pass: &pass)
                 continue
             }
@@ -226,12 +228,16 @@ extension MetalRenderer {
         // the curves' strip, or its placeholder (GR-12): every draw through
         // the layer fragments binds `texture(2)` and `texture(3)`, the
         // shadow's mask pass and the reflection's included; the cutout's mask,
-        // or the placeholder, at `texture(4)` (spec §11 CO-27); and the cursor's
-        // sprite, or the placeholder, at `texture(5)` (spec §11 CU-33 (g)).
+        // or the placeholder, at `texture(4)` (spec §11 CO-27); the cursor's
+        // sprite, or the placeholder, at `texture(5)` (spec §11 CU-33 (g)); and
+        // the source, HIDE's cover and its Pixelate-hidden copy at `texture(6)`
+        // to `(8)` (spec §11 WF-6).
         let look = prepared.look
         if let shadow = layer.shadow {
             encodeShadow(
-                shadow, uniforms: uniforms, texture: prepared.texture, matte: matte, look: look,
+                shadow, uniforms: uniforms, texture: prepared.texture,
+                original: prepared.original, hidden: prepared.hidden,
+                pixelHidden: prepared.pixelHidden, matte: matte, look: look,
                 curves: prepared.curves, cutout: prepared.cutout, cursor: prepared.cursor,
                 canvas: canvas,
                 maskState: pipelineState(gather: layer.needsGather, blend: false), pass: &pass)
@@ -243,6 +249,9 @@ extension MetalRenderer {
         encoder.setFragmentTexture(prepared.curves, index: 3)
         encoder.setFragmentTexture(prepared.cutout, index: 4)
         encoder.setFragmentTexture(prepared.cursor, index: 5)
+        encoder.setFragmentTexture(prepared.original, index: 6)
+        encoder.setFragmentTexture(prepared.hidden, index: 7)
+        encoder.setFragmentTexture(prepared.pixelHidden, index: 8)
         if layer.reflection != nil {
             encodeReflection(uniforms: uniforms, texture: prepared.texture, encoder: encoder)
         }

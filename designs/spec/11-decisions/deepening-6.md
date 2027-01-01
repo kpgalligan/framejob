@@ -377,8 +377,7 @@ is appended here. It is new because [`deepening-5.md`](deepening-5.md) had reach
   **Amended by WF-6** (the owner, 2026-12-31, #917; `written-filters.md`):
   hide first, then filter. (a)'s last sentence goes, since Pixelate's one
   sample a block can be a hidden one, and so does (d)'s on a Blur filter
-  spreading hidden picture past the edge. The rest of (d) stands. Not yet
-  built: until it is, both sentences describe what is drawn.
+  spreading hidden picture past the edge. The rest of (d) stands.
 - **#723 — Add, Place on Canvas and Remove edit each list where it stands.**
   (Owner, 2026-12-22, the same batch; (b) is the implementer's, put to the
   owner before the commit. Supersedes the two residuals that

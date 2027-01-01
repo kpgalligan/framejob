@@ -243,9 +243,9 @@ decisions are WF-5 to WF-15, recorded after the trial, under "The engine" below.
 ## The engine (from 2026-12-31)
 
 WF-5 to WF-15 record the engine's design, `designs/filters-engine.md` (cited below as "the
-design"), before any of its code. **Nothing here is built yet. Of its
-phases only FE1 is approved for building (the owner, 2026-12-31).** Until a phase lands, what Frame
-Job does today stands.
+design"), before any of its code. **Of its phases only FE1 is approved for building (the owner,
+2026-12-31), and only FE1 is built: WF-6, and WF-5's (b) and (e) as they bear on it.** Until a phase
+lands, what Frame Job does today stands.
 
 On 2026-12-31 the owner answered the design's six questions, "A for all". Each answer is marked
 **The owner (Q1)** to **(Q6)** where it is recorded below, and is the owner's alone. Everything
@@ -303,6 +303,33 @@ A figure marked "worked out" comes from reading the shader and was never run.
 
   **Risk accepted:** a region set to Blur leaves something for a written filter to sharpen. The
   page is to say that Pixelate is the kind that hides.
+
+  **Built as FE1, 2026-12-31** (`Compositor+Hide.swift`; `hide_first_proof.py`), amending (b) and
+  (c). Each is the building agent's:
+  - (e) **A Blur region never shows what a Pixelate region hides where the Pixelate wins.** Where the
+    two overlap and the Blur hides more (at 100 %, over a Pixelate below about 75 %), the Blur wins
+    there and that part is only softened, as before. A Blur region's own gather reads
+    up to 24 pixels round it, 34 under a Blur filter at 100 % and 54 under four, so it could carry
+    out what a Pixelate region beside or inside it hides, and HIDE's own Blur would have done the
+    same. So HIDE is two passes: what Pixelate wins, then what Blur wins, read from the first pass's
+    picture, which step 4b's Blur gathers too. It holds for a clip with both kinds of region and no
+    filter, the one old picture outside (c) that changes: the Blur region, within 24 pixels of what
+    the Pixelate region hides (34 where two at 100 % overlap).
+  - (f) HIDE is encoded where the layer is drawn, on the frame's own command buffer with the pass
+    suspended as a shadow suspends it, and not in a walk before the frame: `prepare` has one caller
+    and a recipe layer no id. No change to the core.
+  - (g) The recorded pointer is left out of a hidden sample by a cover HIDE writes beside its copy
+    (two channels: the winner's, and Pixelate's where Pixelate won). The layer pass reads it at
+    `texture(7)`, the original at `texture(6)` and the Pixelate-hidden copy at `texture(8)`; FE2's
+    BLUR takes `texture(9)`.
+  - (h) HIDE draws the whole texture and discards what no region hides, in place of (b)'s boxes: a
+    feathered ellipse much longer than it is wide reaches far past its box and its feather, so a box
+    is no safe bound.
+  - (i) "A region's inside does not move" holds to rounding: one level in 255 at most.
+
+  **Left as it was:** step 4b's Pixelate still reads its block's centre from the original, so a
+  Pixelate region with finer blocks beside one with coarser blocks can show one colour a block from
+  under it (`spotlight-and-obscure.md` L10). No filter is part of it.
 
 - **WF-7 — The Blur filter is a smooth blur, drawn at half size, about as soft as today's at the
   same Amount.** Settles #704, whose smooth blur for the filter alone the owner had already chosen

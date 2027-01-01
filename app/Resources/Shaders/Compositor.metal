@@ -429,11 +429,15 @@ struct LayerUniforms {
     // more, `compositeCursor` averages that many sprite samples from
     // (cursorX, cursorY) along (cursorTravelX, cursorTravelY), the shutter's
     // move in source display px; below 1.5 the sprite draws once, as before.
-    // Then a spare. 160 + 4 = 164 floats = 656 bytes, 41 × 16.
+    // 160 + 4 = 164 floats = 656 bytes, 41 × 16.
     float cursorTravelX;
     float cursorTravelY;
     float cursorSamples;
-    float cursorTravelReserved;
+    // ── HIDE (spec §11 WF-6, `Compositor+Hide.swift`): 0 when it did not run,
+    // so slots 0, 6 and 8 hold one texture; 1 when `texture(7)` is its cover
+    // and `texture(8)` its Pixelate-hidden copy; 2 when `texture(0)` is its
+    // full copy too, which Blur, Sharpen and Pixelate then read.
+    float hideBound;
 };
 
 /// A fragment's `[[position]]` in CANVAS pixels — the frame the nest clip
@@ -966,8 +970,13 @@ static inline bool nearCursor(float2 px, constant LayerUniforms &u) {
 /// The cursor composited per source texel over the bilinear footprint of coded uv `coded`
 /// (see `layerSample`): the four texels, each read at its centre with the cursor laid over
 /// it there, weighted as the sampler weights them; in the texture's own representation.
+///
+/// `bound` leaves the cursor out of what a region hides (spec §11 WF-6), its ripples with it: 1
+/// weights them by 1 − the cover the winning region put on that texel (`hidden.r`), 2 by
+/// 1 − the cover a winning Pixelate region did (`hidden.g`). 0 is the cursor whole.
 static inline float4 cursorFootprint(texture2d<float> source, sampler samp, float2 coded,
-                                     constant LayerUniforms &u, texture2d<float> cursor) {
+                                     constant LayerUniforms &u, texture2d<float> cursor,
+                                     texture2d<float> hidden, float bound) {
     float2 srcPx = float2(u.sourceWidth, u.sourceHeight);
     float2 size = float2(source.get_width(), source.get_height());
     float2 tc = coded * size - 0.5;
@@ -983,15 +992,28 @@ static inline float4 cursorFootprint(texture2d<float> source, sampler samp, floa
         float a = t.a;
         compositeCursor(c, a, displayUV(centre, u.sourceQuarterTurns, u.sourceMirrored) * srcPx,
                         cursor, samp, u);
+        if (bound > 0.5) {
+            float2 covers = hidden.sample(samp, centre).rg;
+            float cover = bound > 1.5 ? covers.g : covers.r;
+            if (cover > 0.0) {
+                float3 bare = u.premultiplied > 0.5 ? t.rgb : t.rgb * t.a;
+                float kept = mix(a, t.a, cover);
+                c = mix(c * a, bare, cover) / max(kept, 1e-4);
+                a = kept;
+            }
+        }
         float2 w2 = mix(1.0 - f, f, corner);
         sum += (w2.x * w2.y) * (u.premultiplied > 0.5 ? float4(c * a, a) : float4(c, a));
     }
     return sum;
 }
 
+/// One graded sample of the layer's picture at display uv `uv`. `hidden` and `bound` are
+/// `cursorFootprint`'s: how much of the cursor a region leaves out of this sample.
 static inline LayerSample layerSample(texture2d<float> source, sampler samp,
                                       float2 uv, constant LayerUniforms &u,
-                                      texture2d<float> cursor) {
+                                      texture2d<float> cursor, texture2d<float> hidden,
+                                      float bound) {
     float2 coded = orientedUV(uv, u.sourceQuarterTurns, u.sourceMirrored);
     // Clamped to [0, 1]: a 16-bit-float source can arrive outside it, and
     // every stage below assumes encoded values (spec §11 PR-1).
@@ -1002,7 +1024,7 @@ static inline LayerSample layerSample(texture2d<float> source, sampler samp,
     // picture. Away from the cursor the one sample is that same read.
     float4 texel = u.cursorEnabled > 0.5
             && nearCursor(uv * float2(u.sourceWidth, u.sourceHeight), u)
-        ? cursorFootprint(source, samp, coded, u, cursor)
+        ? cursorFootprint(source, samp, coded, u, cursor, hidden, bound)
         : saturate(source.sample(samp, coded));
     // Text, shape and image textures arrive PREMULTIPLIED (that is what
     // LayerRenderers hands over, and what this stage outputs); a video frame
@@ -1011,6 +1033,13 @@ static inline LayerSample layerSample(texture2d<float> source, sampler samp,
     // undo the premultiply here and redo it once at the end of the fragment.
     float3 rgb = u.premultiplied > 0.5 ? texel.rgb / max(texel.a, 1e-4) : texel.rgb;
     return gradeSample(rgb, texel.a, u);
+}
+
+/// The same with the cursor whole.
+static inline LayerSample layerSample(texture2d<float> source, sampler samp,
+                                      float2 uv, constant LayerUniforms &u,
+                                      texture2d<float> cursor) {
+    return layerSample(source, samp, uv, u, cursor, source, 0.0);
 }
 
 /// The three neighbourhood filters, folded out of the slot loop into one
@@ -1099,11 +1128,12 @@ constant float2 kBlurRing[12] = {
 
 static inline LayerSample gatherBlur(texture2d<float> source, sampler samp,
                                      float2 uv, float2 srcSize, float radius,
-                                     constant LayerUniforms &u, texture2d<float> cursor) {
+                                     constant LayerUniforms &u, texture2d<float> cursor,
+                                     texture2d<float> hidden, float bound) {
     // Weights: 4 at the centre, 2 on the inner ring, 1 on the outer — a
     // coarse radial Gaussian summing to 22.
     float2 reach = radius / srcSize;
-    LayerSample centre = layerSample(source, samp, uv, u, cursor);
+    LayerSample centre = layerSample(source, samp, uv, u, cursor, hidden, bound);
     // Accumulated PREMULTIPLIED and divided back out at the end. That is the
     // only way to average across an alpha edge: the straight colour of a
     // fully transparent texel is meaningless (it was divided by nothing), and
@@ -1112,7 +1142,8 @@ static inline LayerSample gatherBlur(texture2d<float> source, sampler samp,
     float alpha = centre.alpha * 4.0;
     for (int i = 0; i < 12; ++i) {
         float weight = i < 6 ? 2.0 : 1.0;
-        LayerSample tap = layerSample(source, samp, uv + kBlurRing[i] * reach, u, cursor);
+        LayerSample tap = layerSample(source, samp, uv + kBlurRing[i] * reach, u, cursor,
+                                      hidden, bound);
         rgb += tap.rgb * tap.alpha * weight;
         alpha += tap.alpha * weight;
     }
@@ -1191,6 +1222,61 @@ static inline float regionMask(float2 rel, float2 halfSize, float shape, float f
         d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);
     }
     return clamp(0.5 - d / max(feather, 1e-3), 0.0, 1.0);
+}
+
+/// Step (1)'s lens at `localPx`, for a zoom above 1.0001: the factor its offset from the
+/// spotlight's centre is multiplied by to find where the picture is read from.
+static inline float lensFactor(constant LayerUniforms &u, float2 localPx, float2 cropped) {
+    float2 centre = cropped * 0.5 + float2(u.spotX, u.spotY);
+    float2 halfSize = max(float2(u.spotW, u.spotH) * 0.5, float2(1e-3));
+    float zoom = clamp(u.spotZoom, 1.0, 8.0);
+    // Pull the sampling point toward the region's centre by 1/zoom,
+    // faded in across the edge rather than switched. A hard switch
+    // would TEAR the picture along the boundary — the pixel just
+    // inside and the pixel just outside would come from places `zoom`
+    // apart — whereas blending the factor keeps the map continuous,
+    // and monotone in |r| (the factor only ever grows as the mask
+    // falls), so the region magnifies without the coordinate folding
+    // back on itself.
+    //
+    // The lens gets its OWN ramp, at least as wide as the distance the
+    // magnification has to travel. Blending across a NARROW band
+    // instead means the sampling point sweeps most of the way from
+    // 1/zoom to 1 within a few pixels, and the picture bunches into a
+    // hard bright ring at the region's edge — visible on any content
+    // with a line in it, and the first thing anyone would report. The
+    // width below bounds that stretch at about 1.5×, which reads as a
+    // loupe. It makes the lens edge softer than the LIGHT edge, and
+    // that is the intended difference: `feather` says how sharply the
+    // light falls off, and the two are not the same question.
+    float ramp = max(u.spotFeather,
+                     max(halfSize.x, halfSize.y) * (1.0 - 1.0 / zoom));
+    float lens = regionMask(localPx - centre, halfSize, u.spotShape, ramp);
+    return mix(1.0, 1.0 / zoom, lens);
+}
+
+/// `lensFactor`'s map run backwards (spec §11 WF-6): the `localPx` that is drawn from
+/// `shownPx`. The map moves a point along its ray to the spotlight's centre, by a factor that
+/// only grows outward and by at most the zoom, so the answer is one place, at 1 to `zoom`
+/// times `shownPx`'s distance, and 18 halvings find it. Called by `hidePlan` alone: the layer
+/// fragments carry no search.
+static inline float2 lensSource(constant LayerUniforms &u, float2 shownPx, float2 cropped) {
+    float zoom = clamp(u.spotZoom, 1.0, 8.0);
+    if (u.spotEnabled < 0.5 || zoom <= 1.0001 || lensFactor(u, shownPx, cropped) >= 1.0) {
+        return shownPx;
+    }
+    float2 centre = cropped * 0.5 + float2(u.spotX, u.spotY);
+    float2 ray = shownPx - centre;
+    float near = 1.0, far = zoom;
+    for (int i = 0; i < 18; ++i) {
+        float t = 0.5 * (near + far);
+        if (t * lensFactor(u, centre + ray * t, cropped) < 1.0) {
+            near = t;
+        } else {
+            far = t;
+        }
+    }
+    return centre + ray * (0.5 * (near + far));
 }
 
 /// One obscure slot, unpacked. A LOCAL struct, so it may hold `float2`s: the
@@ -1336,6 +1422,67 @@ static inline ObscurePlan obscurePlan(constant LayerUniforms &u, float2 localPx,
         plan.blurRadius = sqrt(plan.blurRadius * plan.blurRadius + blurOthers);
     }
     return plan;
+}
+
+/// The one kind that hides at a point, of the two an `ObscurePlan` holds.
+struct ObscureWinner {
+    float blur;    // 1 = the Blur wins, 0 = the Pixelate
+    float cover;   // the winner's mix factor; 0 = nothing hides here
+    float size;    // the winner's tap radius or block side, source px
+};
+
+/// WHICH KIND, decided once for a point. Each hiding is a
+/// length in SOURCE pixels times the mix it would be applied at: a
+/// block of side b destroys every detail smaller than b, a blur
+/// whose outer tap ring sits at r spreads detail across a disc 2r
+/// wide, and the mix is in the product because half of a strong
+/// effect can hide less than all of a weak one.
+///
+/// The greater wins OUTRIGHT and the other is not applied at all:
+/// running the two would let the second paint over what the first
+/// hid. With the blur running second, a region at 5% blur dropped
+/// over a full-strength pixelation used to put the face the blocks
+/// had destroyed back on screen, softened by a pixel — adding a
+/// region made the frame LESS hidden, which for this feature is the
+/// one thing that must never happen. A tie goes to the pixelate,
+/// which destroys where a blur only softens (`kObscureMaxBlur`'s
+/// note says how soft). What it costs is a seam where the winner
+/// changes inside an overlap of two FEATHERED regions of different
+/// kinds; one sample path a fragment is worth that.
+///
+/// `gather` is whether the caller can blur at all: `kGatherFilters` in the
+/// layer stage, true in HIDE, which no specialization splits.
+static inline ObscureWinner obscureWinner(ObscurePlan hide, bool gather) {
+    float hidePixel = hide.block > 1.0 ? hide.block * hide.pixelCover : 0.0;
+    float hideBlur = gather && hide.blurRadius > 0.0
+        ? 2.0 * hide.blurRadius * hide.blurCover : 0.0;
+    ObscureWinner winner;
+    winner.blur = 0.0;
+    winner.cover = 0.0;
+    winner.size = 0.0;
+    if (hideBlur > hidePixel) {
+        winner.blur = 1.0;
+        winner.cover = hide.blurCover;
+        winner.size = hide.blurRadius;
+    } else if (hidePixel > 0.0) {
+        winner.cover = hide.pixelCover;
+        winner.size = hide.block;
+    }
+    return winner;
+}
+
+/// What the regions ask of one texel of the SOURCE (spec §11 WF-6): step (4b)'s own plan, at the
+/// two places it asks about. `shownPx` is the texel's own place on the layer and `localPx` the
+/// place the lens draws it at, so a texel is hidden exactly where the pixel showing it is.
+/// `display` is handed back: the texel's display uv.
+static inline ObscurePlan hidePlan(constant LayerUniforms &u, float2 codedUV,
+                                   thread float2 &display) {
+    float2 srcSize = max(float2(u.sourceWidth, u.sourceHeight), float2(1.0));
+    float2 cropped = max(srcSize - float2(u.cropL + u.cropR, u.cropT + u.cropB), float2(1.0));
+    display = displayUV(codedUV, u.sourceQuarterTurns, u.sourceMirrored);
+    float2 shownPx = display * srcSize - float2(u.cropL, u.cropT);
+    float2 localPx = lensSource(u, shownPx, cropped);
+    return obscurePlan(u, localPx, shownPx, cropped);
 }
 
 /// `hidden` mixed over a layer's colour and coverage by `cover`, premultiplied:
@@ -1566,6 +1713,17 @@ static inline float3 gradeSteps(float3 rgb, constant LayerUniforms &u, texture2d
 //                              GR-15), which converts an HLG, PQ or wide-gamut
 //                              SDR source into the texture this stage samples,
 //                              so every stage below sees encoded Rec. 709
+//  0b. hide                    NOT in this function either: `Compositor+Hide
+//                              .swift`'s two passes (spec §11 WF-6), only for a
+//                              clip with a region and a blur, sharpen or
+//                              pixelate filter, or with regions of both kinds.
+//                              They copy the source with what its regions hide
+//                              already hidden, and steps 2, 3 and 4 read that
+//                              copy at `texture(0)`, so no filter carries
+//                              hidden picture out of a region. Step 4b reads
+//                              the original, at `texture(6)`, for Pixelate and
+//                              the copy only Pixelate hid, at `texture(8)`,
+//                              for Blur
 //   1. spotlight zoom remap    moves the sampling coordinate, so it can only
 //                              run BEFORE the sample
 //   2. pixelate                quantizes that same coordinate
@@ -1759,15 +1917,21 @@ static inline float cutoutCover(texture2d<float> mask, texture2d<float> source, 
     return smoothstep(lo, hi, m);
 }
 
+/// `picture` is what the plain sample and the three neighbourhood filters read, `source` always
+/// the original, `hidden` HIDE's cover and `pixelHidden` what step (4b)'s blur gathers: one
+/// texture in three of the four places unless HIDE ran (`hideBound`, step 0b above).
 static inline float4 layerColorPremultiplied(Varyings in,
                                              constant LayerUniforms &u,
-                                             texture2d<float> source,
+                                             texture2d<float> picture,
                                              sampler samp,
                                              texture2d<float> matte,
                                              texture3d<float> look,
                                              texture2d<float> curves,
                                              texture2d<float> cursor,
-                                             texture2d<float> cutout) {
+                                             texture2d<float> cutout,
+                                             texture2d<float> source,
+                                             texture2d<float> hidden,
+                                             texture2d<float> pixelHidden) {
     float2 srcSize = max(float2(u.sourceWidth, u.sourceHeight), float2(1.0));
     float2 cropped = max(srcSize - float2(u.cropL + u.cropR, u.cropT + u.cropB), float2(1.0));
 
@@ -1814,29 +1978,7 @@ static inline float4 layerColorPremultiplied(Varyings in,
             // future version, not a second opinion on the range.
             float zoom = clamp(u.spotZoom, 1.0, 8.0);
             if (zoom > 1.0001) {
-                // Pull the sampling point toward the region's centre by 1/zoom,
-                // faded in across the edge rather than switched. A hard switch
-                // would TEAR the picture along the boundary — the pixel just
-                // inside and the pixel just outside would come from places `zoom`
-                // apart — whereas blending the factor keeps the map continuous,
-                // and monotone in |r| (the factor only ever grows as the mask
-                // falls), so the region magnifies without the coordinate folding
-                // back on itself.
-                //
-                // The lens gets its OWN ramp, at least as wide as the distance the
-                // magnification has to travel. Blending across a NARROW band
-                // instead means the sampling point sweeps most of the way from
-                // 1/zoom to 1 within a few pixels, and the picture bunches into a
-                // hard bright ring at the region's edge — visible on any content
-                // with a line in it, and the first thing anyone would report. The
-                // width below bounds that stretch at about 1.5×, which reads as a
-                // loupe. It makes the lens edge softer than the LIGHT edge, and
-                // that is the intended difference: `feather` says how sharply the
-                // light falls off, and the two are not the same question.
-                float ramp = max(u.spotFeather,
-                                 max(halfSize.x, halfSize.y) * (1.0 - 1.0 / zoom));
-                float lens = regionMask(localPx - centre, halfSize, u.spotShape, ramp);
-                float k = mix(1.0, 1.0 / zoom, lens);
+                float k = lensFactor(u, localPx, cropped);
                 shownPx = centre + (localPx - centre) * k;
                 uv += (shownPx - localPx) / srcSize;
             }
@@ -1857,14 +1999,17 @@ static inline float4 layerColorPremultiplied(Varyings in,
     // lens and the snap above. Read at step 7b only when a mask is drawn.
     float2 cutoutUV = uv;
 
-    // (3) The sample.
+    // (3) The sample, of HIDE's copy when it made one; the cursor is then left
+    // out of what a region hid (spec §11 WF-6).
+    float pictureBound = u.hideBound > 1.5 ? 1.0 : 0.0;
     LayerSample base;
     if (u.slate > 0.5) {
         base = gradeSample(slateColor(localPx), 1.0, u);
     } else if (kGatherFilters && plan.blurRadius > 0.0) {
-        base = gatherBlur(source, samp, uv, srcSize, plan.blurRadius, u, cursor);
+        base = gatherBlur(picture, samp, uv, srcSize, plan.blurRadius, u, cursor, hidden,
+                          pictureBound);
     } else {
-        base = layerSample(source, samp, uv, u, cursor);
+        base = layerSample(picture, samp, uv, u, cursor, hidden, pictureBound);
     }
     float3 rgb = base.rgb;
     float alpha = base.alpha;
@@ -1892,12 +2037,16 @@ static inline float4 layerColorPremultiplied(Varyings in,
             // Alpha is left alone deliberately: sharpening coverage rings a
             // bright halo round every glyph of a text layer.
             float2 reach = kSharpenRadius / srcSize;
-            float3 sharpCentre =
-                plan.blurRadius > 0.0 ? layerSample(source, samp, uv, u, cursor).rgb : rgb;
-            float3 lo = (layerSample(source, samp, uv + float2(reach.x, 0.0), u, cursor).rgb
-                         + layerSample(source, samp, uv - float2(reach.x, 0.0), u, cursor).rgb
-                         + layerSample(source, samp, uv + float2(0.0, reach.y), u, cursor).rgb
-                         + layerSample(source, samp, uv - float2(0.0, reach.y), u, cursor).rgb)
+            float3 sharpCentre = plan.blurRadius > 0.0
+                ? layerSample(picture, samp, uv, u, cursor, hidden, pictureBound).rgb : rgb;
+            float3 lo = (layerSample(picture, samp, uv + float2(reach.x, 0.0), u, cursor,
+                                     hidden, pictureBound).rgb
+                         + layerSample(picture, samp, uv - float2(reach.x, 0.0), u, cursor,
+                                       hidden, pictureBound).rgb
+                         + layerSample(picture, samp, uv + float2(0.0, reach.y), u, cursor,
+                                       hidden, pictureBound).rgb
+                         + layerSample(picture, samp, uv - float2(0.0, reach.y), u, cursor,
+                                       hidden, pictureBound).rgb)
                         * 0.25;
             rgb += plan.sharpen * (sharpCentre - lo);
         }
@@ -1933,40 +2082,24 @@ static inline float4 layerColorPremultiplied(Varyings in,
             // Twelve extra taps to soften a 64-pixel block is not a trade
             // worth making, and the coarser of the two is what hides.
             //
-            // WHICH KIND, decided once for this fragment. Each hiding is a
-            // length in SOURCE pixels times the mix it would be applied at: a
-            // block of side b destroys every detail smaller than b, a blur
-            // whose outer tap ring sits at r spreads detail across a disc 2r
-            // wide, and the mix is in the product because half of a strong
-            // effect can hide less than all of a weak one.
-            //
-            // The greater wins OUTRIGHT and the other is not applied at all,
-            // because both mixes take a fresh sample of the RAW texture:
-            // running the two would let the second paint over what the first
-            // hid. With the blur running second, a region at 5% blur dropped
-            // over a full-strength pixelation used to put the face the blocks
-            // had destroyed back on screen, softened by a pixel — adding a
-            // region made the frame LESS hidden, which for this feature is the
-            // one thing that must never happen. A tie goes to the pixelate,
-            // which destroys where a blur only softens (`kObscureMaxBlur`'s
-            // note says how soft). What it costs is a seam where the winner
-            // changes inside an overlap of two FEATHERED regions of different
-            // kinds; one sample path a fragment is worth that, and the only
-            // way to have both — blurring the pixelated colour — means
-            // snapping all thirteen taps to the block grid as well.
-            float hidePixel = hide.block > 1.0 ? hide.block * hide.pixelCover : 0.0;
-            float hideBlur = kGatherFilters && hide.blurRadius > 0.0
-                ? 2.0 * hide.blurRadius * hide.blurCover : 0.0;
-            if (hideBlur > hidePixel) {
+            // WHICH KIND is `obscureWinner`'s, whole. Both arms take a fresh
+            // sample: the Pixelate of the original, at its block's centre,
+            // and the Blur of `pixelHidden`, in which what a Pixelate
+            // region hides is hidden already, so its thirteen taps cannot carry
+            // that picture into the Blur region beside it (spec §11 WF-6).
+            ObscureWinner winner = obscureWinner(hide, kGatherFilters);
+            if (winner.blur > 0.5) {
                 // In quadrature with whatever blur the layer already carries,
                 // so a region is always at LEAST as blurred as the picture
                 // around it — a region that came out sharper than its
                 // surroundings would advertise exactly what it was hiding.
                 float r = sqrt(plan.blurRadius * plan.blurRadius
                                + hide.blurRadius * hide.blurRadius);
-                hideUnder(rgb, alpha, gatherBlur(source, samp, uv, srcSize, r, u, cursor),
+                hideUnder(rgb, alpha,
+                          gatherBlur(pixelHidden, samp, uv, srcSize, r, u, cursor, hidden,
+                                     u.hideBound > 0.5 ? 2.0 : 0.0),
                           hide.blurCover);
-            } else if (hidePixel > 0.0) {
+            } else if (winner.cover > 0.0) {
                 float2 px = uv * srcSize;
                 float2 snapped = ((floor(px / hide.block) + 0.5) * hide.block) / srcSize;
                 hideUnder(rgb, alpha, layerSample(source, samp, snapped, u, cursor),
@@ -2183,14 +2316,18 @@ static inline float4 layerColorPremultiplied(Varyings in,
 // every shadow MASK pass, whatever the layer's mode (`encodeShadow`).
 fragment float4 framejob_layer_fragment(Varyings in [[stage_in]],
                                        constant LayerUniforms &u [[buffer(0)]],
-                                       texture2d<float> source [[texture(0)]],
+                                       texture2d<float> picture [[texture(0)]],
                                        sampler samp [[sampler(0)]],
                                        texture2d<float> matte [[texture(1)]],
                                        texture3d<float> look [[texture(2)]],
                                        texture2d<float> curves [[texture(3)]],
                                        texture2d<float> cutout [[texture(4)]],
-                                       texture2d<float> cursor [[texture(5)]]) {
-    return layerColorPremultiplied(in, u, source, samp, matte, look, curves, cursor, cutout);
+                                       texture2d<float> cursor [[texture(5)]],
+                                       texture2d<float> source [[texture(6)]],
+                                       texture2d<float> hidden [[texture(7)]],
+                                       texture2d<float> pixelHidden [[texture(8)]]) {
+    return layerColorPremultiplied(in, u, picture, samp, matte, look, curves, cursor, cutout,
+                                   source, hidden, pixelHidden);
 }
 
 /// Step 11: one layer's colour combined with the destination under a
@@ -2308,16 +2445,19 @@ static inline float4 blendPremultiplied(int mode, float4 src, float4 dst) {
 /// nothing and names what a mask pass means, not because it is load-bearing.
 fragment float4 framejob_layer_blend_fragment(Varyings in [[stage_in]],
                                              constant LayerUniforms &u [[buffer(0)]],
-                                             texture2d<float> source [[texture(0)]],
+                                             texture2d<float> picture [[texture(0)]],
                                              sampler samp [[sampler(0)]],
                                              float4 dst [[color(0)]],
                                              texture2d<float> matte [[texture(1)]],
                                              texture3d<float> look [[texture(2)]],
                                              texture2d<float> curves [[texture(3)]],
                                              texture2d<float> cutout [[texture(4)]],
-                                             texture2d<float> cursor [[texture(5)]]) {
-    float4 src = layerColorPremultiplied(in, u, source, samp, matte, look, curves, cursor,
-                                         cutout);
+                                             texture2d<float> cursor [[texture(5)]],
+                                             texture2d<float> source [[texture(6)]],
+                                             texture2d<float> hidden [[texture(7)]],
+                                             texture2d<float> pixelHidden [[texture(8)]]) {
+    float4 src = layerColorPremultiplied(in, u, picture, samp, matte, look, curves, cursor,
+                                         cutout, source, hidden, pixelHidden);
     // Clamped, because the 16-bit-float canvas keeps whatever is returned
     // and a blend can step past 1 or below 0 (spec §11 PR-1).
     return saturate(blendPremultiplied(int(u.blendMode + 0.5), src, dst));
@@ -2406,6 +2546,86 @@ fragment float4 framejob_shadow_fragment(ShadowVaryings in [[stage_in]],
     float alpha = clamp(mask.sample(samp, uv).a * u.opacity, 0.0, 1.0);
     // Premultiplied, like every other pass: the blend factor is one.
     return float4(float3(u.colorR, u.colorG, u.colorB) * alpha, alpha);
+}
+
+// MARK: - HIDE, a clip's hidden regions hidden first (spec §11 WF-6)
+
+// Two full-texture passes over a COPY of a layer's source, encoded by
+// `MetalRenderer.hideFirst` (`Compositor+Hide.swift`) before the layer is
+// drawn, with the layer's own uniform block. Pass 1 hides what Pixelate wins;
+// pass 2, over a copy of pass 1's picture, hides what Blur wins, from pass
+// 1's picture, so its taps read nothing a Pixelate region hides. A texel no
+// region hides is discarded and keeps the source's own bits. No cursor, key
+// or grade: those are `layerSample`'s, on whatever texture it reads.
+//
+// The cover goes to a second attachment (`rg8Unorm`, cleared to 0): `.r` the
+// winner's, `.g` the Pixelate's where Pixelate won.
+struct HideOut {
+    float4 picture [[color(0)]];
+    float4 cover [[color(1)]];
+};
+
+/// A texel as PREMULTIPLIED, from the source's own representation.
+static inline float4 hideRead(texture2d<float> picture, sampler samp, float2 coded,
+                              constant LayerUniforms &u) {
+    float4 t = saturate(picture.sample(samp, coded));
+    return u.premultiplied > 0.5 ? t : float4(t.rgb * t.a, t.a);
+}
+
+/// `hidden` over `texel` by `cover`, both premultiplied, back in the source's representation.
+/// At full cover it is `hidden` itself, so no trace of the texel is left in the rounding.
+static inline float4 hideWrite(float4 texel, float4 hidden, float cover,
+                               constant LayerUniforms &u) {
+    float4 c = cover >= 1.0 ? hidden : mix(texel, hidden, cover);
+    return u.premultiplied > 0.5 ? c : float4(c.rgb / max(c.a, 1e-4), c.a);
+}
+
+/// Pass 1: where a Pixelate wins, its block's one colour, the sample step (4b) takes.
+fragment HideOut framejob_hide_fragment(ShadowVaryings in [[stage_in]],
+                                        constant LayerUniforms &u [[buffer(0)]],
+                                        texture2d<float> source [[texture(0)]],
+                                        sampler samp [[sampler(0)]]) {
+    float2 coded = in.position.xy / float2(source.get_width(), source.get_height());
+    float2 display;
+    ObscureWinner winner = obscureWinner(hidePlan(u, coded, display), true);
+    if (winner.blur > 0.5 || winner.cover <= 0.0) {
+        discard_fragment();
+    }
+    float2 srcSize = max(float2(u.sourceWidth, u.sourceHeight), float2(1.0));
+    float block = max(winner.size, 1.0);
+    float2 snapped = ((floor(display * srcSize / block) + 0.5) * block) / srcSize;
+    float4 hidden = hideRead(
+        source, samp, orientedUV(snapped, u.sourceQuarterTurns, u.sourceMirrored), u);
+    HideOut out;
+    out.picture = hideWrite(hideRead(source, samp, coded, u), hidden, winner.cover, u);
+    out.cover = float4(winner.cover, winner.cover, 0.0, 0.0);
+    return out;
+}
+
+/// Pass 2: where a Blur wins, `gatherBlur`'s thirteen taps of pass 1's picture.
+fragment HideOut framejob_hide_blur_fragment(ShadowVaryings in [[stage_in]],
+                                             constant LayerUniforms &u [[buffer(0)]],
+                                             texture2d<float> pixelHidden [[texture(0)]],
+                                             sampler samp [[sampler(0)]]) {
+    float2 coded = in.position.xy
+        / float2(pixelHidden.get_width(), pixelHidden.get_height());
+    float2 display;
+    ObscureWinner winner = obscureWinner(hidePlan(u, coded, display), true);
+    if (winner.blur < 0.5 || winner.cover <= 0.0) {
+        discard_fragment();
+    }
+    float2 reach = winner.size / max(float2(u.sourceWidth, u.sourceHeight), float2(1.0));
+    float4 texel = hideRead(pixelHidden, samp, coded, u);
+    float4 hidden = texel * 4.0;
+    for (int i = 0; i < 12; ++i) {
+        float2 tap = display + kBlurRing[i] * reach;
+        hidden += (i < 6 ? 2.0 : 1.0) * hideRead(
+            pixelHidden, samp, orientedUV(tap, u.sourceQuarterTurns, u.sourceMirrored), u);
+    }
+    HideOut out;
+    out.picture = hideWrite(texel, hidden / 22.0, winner.cover, u);
+    out.cover = float4(winner.cover, 0.0, 0.0, 0.0);
+    return out;
 }
 
 // MARK: - The matte resolve pass (spec §11 MT-3, MT-6)

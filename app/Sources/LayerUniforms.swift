@@ -300,12 +300,16 @@ struct LayerUniforms {
     // `cursorX`/`cursorY` then hold the sprite's origin at the shutter's first
     // end, `cursorTravelX`/`Y` the move to its second (source display px), and
     // `cursorSamples` how many sprite samples `compositeCursor` averages along
-    // it; below 1.5 the sprite is drawn once, exactly as before. A spare.
+    // it; below 1.5 the sprite is drawn once, exactly as before.
     // 160 + 4 = 164 floats = 656 bytes, 41 × 16.
     var cursorTravelX: Float = 0
     var cursorTravelY: Float = 0
     var cursorSamples: Float = 0
-    var cursorTravelReserved: Float = 0
+    // HIDE (spec §11 WF-6), written by `MetalRenderer.hideFirst`
+    // (`Compositor+Hide.swift`): 0 when it did not run, 1 when `texture(7)`
+    // and `texture(8)` are its cover and its Pixelate-hidden copy, 2 when
+    // `texture(0)` is its full copy too.
+    var hideBound: Float = 0
 }
 
 /// The shadow pass's uniform block, mirroring `ShadowUniforms` in

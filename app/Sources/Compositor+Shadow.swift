@@ -91,7 +91,8 @@ extension MetalRenderer {
     /// (The third member of that family, the REFLECTION, goes the other way
     /// and inherits the blend — `encodeReflection` says why.)
     func encodeShadow(
-        _ shadow: ShadowProps, uniforms: LayerUniforms, texture: MTLTexture, matte: MTLTexture,
+        _ shadow: ShadowProps, uniforms: LayerUniforms, texture: MTLTexture,
+        original: MTLTexture, hidden: MTLTexture, pixelHidden: MTLTexture, matte: MTLTexture,
         look: MTLTexture, curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture,
         canvas: RecipeCanvas, maskState: MTLRenderPipelineState, pass: inout DestinationPass
     ) {
@@ -117,7 +118,8 @@ extension MetalRenderer {
             Float(max(shadow.blur, 0)) * uniforms.scale * 0.5, MetalRenderer.maxShadowSigma)
         guard
             let silhouette = shadowSilhouette(
-                uniforms: uniforms, texture: texture, matte: matte, look: look, curves: curves,
+                uniforms: uniforms, texture: texture, original: original, hidden: hidden,
+                pixelHidden: pixelHidden, matte: matte, look: look, curves: curves,
                 cutout: cutout, cursor: cursor, sigma: sigma, canvas: canvas,
                 maskState: maskState, pass: &pass),
             let encoder = pass.open()
@@ -182,7 +184,8 @@ extension MetalRenderer {
     /// an MPS kernel can be encoded while a render encoder is open, which is
     /// the reason `DestinationPass` exists.
     private func shadowSilhouette(
-        uniforms: LayerUniforms, texture: MTLTexture, matte: MTLTexture, look: MTLTexture,
+        uniforms: LayerUniforms, texture: MTLTexture, original: MTLTexture,
+        hidden: MTLTexture, pixelHidden: MTLTexture, matte: MTLTexture, look: MTLTexture,
         curves: MTLTexture, cutout: MTLTexture, cursor: MTLTexture, sigma: Float,
         canvas: RecipeCanvas,
         maskState: MTLRenderPipelineState,
@@ -236,6 +239,11 @@ extension MetalRenderer {
         // The cursor's sprite (spec §11 CU-33 (g)): part of the layer's picture,
         // so of its silhouette too.
         encoder.setFragmentTexture(cursor, index: 5)
+        // The source, HIDE's cover and its Pixelate-hidden copy (spec §11 WF-6):
+        // a region hides coverage too, so the silhouette's filters read them.
+        encoder.setFragmentTexture(original, index: 6)
+        encoder.setFragmentTexture(hidden, index: 7)
+        encoder.setFragmentTexture(pixelHidden, index: 8)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
 

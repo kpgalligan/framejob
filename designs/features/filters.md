@@ -7,8 +7,8 @@ patch); in `designs/spec/11-decisions/`, `effects-motion.md` (R5-1), `grading.md
 on an adjustment clip), `deepening-6.md` (#723, shared with Actions, and #724 (d), which records
 how the blur draws), `deepening-8.md` (#730 (d)) and `written-filters.md` (WF-1 to WF-4, the
 rules the trial of written filters is judged by, on its bench and inside a copy of the app, and the
-choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which nothing
-is built);
+choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
+WF-6, hide first, is built);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
 `effects-survey.md` (E4, deferred, #119); `archive/grading-owner-choices.md` (GR4's twelve choices
@@ -87,10 +87,10 @@ look are not recorded; see Open.
 - P32 [owner 2026-12-31, #917] A clip's hidden regions are covered first and its filters run after,
   for Blur, Sharpen, Pixelate and every new filter, so none carries hidden picture past a region's
   edge. In a project that has a region and one of these on the same clip, a strip beside the region
-  changes. (Not yet built: today's leak is `spotlight-and-obscure.md` L2 and L9.)
+  changes.
 
 (The grade's own order and where it meets the filters: `grading.md` P42, P45. A hidden region
-under a filter: `spotlight-and-obscure.md` P22, P32, L2, L3, L9.)
+under a filter: `spotlight-and-obscure.md` P22, P32, L3.)
 
 *In an action*
 - P19 [inferred] With an action selected, a filter's Amount ramps across the action. A changed
@@ -186,7 +186,7 @@ effects, `film-in-3d.md` P9; Blur and Sharpen under Linear light, `hdr-projects.
   the filters that users might want." It replaces the closed set (R5-1; this brief's N2, an
   agent's line, is retired). A trial comes first; if it succeeds, the thirteen are built as the
   first bundled filters in that format. (The trial has run and the design is recorded, WF-5 to
-  WF-15; only its phase FE1 is approved for building. Not yet built.)
+  WF-15; only its phase FE1, hide first, is approved for building, and built; no written filter is.)
 - D5 [owner 2026-12-31, #903] The language for a written filter: "I'd lean towards WGSL… Safety is
   good. If the test tells us that WGSL is expressive enough for our needs, it'll be OK. The
   middle way is also interesting." (The middle way: Frame Job runs WGSL, and the Assistant

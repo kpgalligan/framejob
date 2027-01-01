@@ -435,7 +435,9 @@ holds each cursor track's load so a proof can act while it is pending (road
 map creator-jobs CU2, spec §11 CU-26); and `-RCDevFrameReadFault <s>`, with
 which a one-frame render never pre-rolls and waits only s seconds for a
 sample, so a proof sees the bound end a read that never returns (spec §11
-#685); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
+#685); and `-RCDevHideFault YES`, with which no texture can be made for a
+clip's hidden copy, so a proof sees the frame fail rather than draw what an
+Obscure region hides (spec §11 WF-6); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
 which puts a fault in an `av1_webm` export's audio pump or video sink so a
 proof can time the stop, spec §11 CX-15 (6); and
 `-RCDevGraphicImportAccept YES`, with which the Import Graphic sheet presses

@@ -35328,3 +35328,55 @@ python3 tools/proof/filter_spike/filter_speed.py --cheaper    # about 1 minute
 python3 tools/proof/filter_spike/filter_speed.py --where      # about 2.5 minutes, after the copy's build
 python3 tools/proof/filter_spike/filter_speed.py --mutant counter-kept
 ```
+
+## A region is hidden before a filter reads it (`hide_first_proof.py`; ten mutants; spec §11 WF-6, #917)
+
+Two pictures, A and B, equal everywhere but on picture a region hides whole, drawn with one set of settings. If
+their frames are the same bytes, nothing of what is hidden got out. A is noise at 0–105 and B is A plus 150 on the
+hidden set, but for the four texels at each 64-pixel block's centre, which a Pixelate region at 100 % rightly
+shows. Each pair is read at three doors: `render_frame`, `play_preview`'s digests (the 16-bit-float frame, the
+strictest of the three) and the frames of a `prores_4444` export, which is intra-frame, so equal frames decode to
+equal bytes. C1 is every pair's unhidden CONTROL.
+
+K1–K5 and F1 are the three filters over a Pixelate region; Z1–Z6 the same under a spotlight's Zoom, where the
+hidden set is worked out by the script's own search for where the lens draws each texel; T1 and T2 a video stored
+turned and one stored mirrored; W1 and W2 a Pixelate region inside a Blur region, with a Blur filter and with none;
+P1 and P2 a recorded pointer; D1–D6 W1's clip moving with Motion Blur, its drop shadow, its reflection, filmed
+in 3D, as a luma matte and inside a nest, each with its own unhidden CONTROL (the shadow's past the clip's own
+picture, the reflection's below the clip); X1 a texture that cannot be made (`-RCDevHideFault YES`), with a filter
+and with a region of each kind and none; M1 a picture of 48 megapixels. The region and every filter's blocks are kept off one grid: with a Pixelate filter at 100 % on a
+region at 100 % both blocks are 64 pixels and every row passes with no fix at all.
+
+`--base` builds the app of the commit before the change, keeps it at `work/hide-first/base`, and adds B1 (clips
+HIDE must not touch are the base's bytes) and B2 (clips it changes differ from the base only within the distances
+`designs/filters-engine.md` §3 states). After the change is committed the base is the change itself: run it before.
+`--timing` scores nothing and reads that kept app; run it alone on a quiet Mac.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `hide-after-filter` | K1–K5, D1–D6 | the filters read the source and not HIDE's copy |
+| `pixelate-left-out` | K4, K5 | a Pixelate filter is not one of the filters that leak |
+| `lens-left-out` | Z1–Z6 | HIDE tests a texel's own place and not where the lens draws it |
+| `winner-swapped` | W1, W2 | the first pass draws what Blur wins and leaves what Pixelate wins |
+| `blur-arm-reads-raw` | W1, W2 | a Blur region's own gather reads the source |
+| `hide-blur-reads-raw` | W1 | HIDE's second pass reads the source and not the first pass's picture |
+| `mixed-left-out` | W2 | regions of both kinds with no filter are not hidden first |
+| `pointer-kept` | P1, P2 | the pointer is laid over a hidden sample |
+| `falls-back` | X1 | a texture that cannot be made draws the clip unhidden |
+| `unturned` | T1 | HIDE places the regions on the stored picture and not the shown one |
+
+```sh
+make app-debug && python3 tools/proof/hide_first_proof.py [--only K1,Z1]
+python3 tools/proof/hide_first_proof.py --base
+python3 tools/proof/hide_first_proof.py --timing          # after --base, on a quiet Mac
+python3 tools/proof/hide_first_proof.py --mutant lens-left-out
+```
+
+Recorded 2026-12-31 on Release: 28/28, and with `--base` 3/3 against 0bbc82af (56/56 untouched frames byte-equal;
+31 changed ones inside the stated distances, 0 levels apart under full cover). M1's instance held 727 MB before
+and 1,976 MB after, the two decoded pictures included. The ten mutants CAUGHT. `obscure_hides_proof.py` 23/23; its
+own B1 now differs from an app older than this by design, since its frames with a layer Blur or Sharpen over a
+region are the ones that change. `make gate` PASS. `--timing`, 4K, by turns with the base: a plain clip 4.48 ms a
+frame, 4.41 to 4.55 by round (base 4.60, 4.49 to 4.72), a region alone 5.90 (5.95), a Blur alone 7.14 (7.23), a region and a Blur 9.55, a Pixelate
+region inside a Blur region 8.38. On a busy Mac the preview can compose nothing of a second,
+so a play that answers no frame is asked again.

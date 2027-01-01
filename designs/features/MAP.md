@@ -255,12 +255,12 @@ A drop shadow or a mirrored reflection under a picture.
 ### Filters · standard
 Blur, sharpen and the other picture filters.
 - pages: effects/filters
-- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1..WF-15; WF-5 on not built); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); road map designs/filters-engine.md (no phase started); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916, #917; archive/grading-owner-choices.md
+- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1..WF-15; WF-5 on not built but WF-6); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); road map designs/filters-engine.md (FE1 built); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916, #917; archive/grading-owner-choices.md
 
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.
 - pages: effects/spotlight, effects/obscure
-- decisions: no series of its own (spec §4.2, §4.3b, §5.2, §5.3, §5.4, §6e); chrome-inspector-keys-2 (CI-16); deepening-6 (#724, #725); deepening-7 (#827); deepening-8 (#781); written-filters (WF-6, not built); #712 (owner 2026-12-30); ADR roadmap-02, milestones-record; #868, #917 (owner 2026-12-31)
+- decisions: no series of its own (spec §4.2, §4.3b, §5.2, §5.3, §5.4, §6e); chrome-inspector-keys-2 (CI-16); deepening-6 (#724, #725); deepening-7 (#827); deepening-8 (#781); written-filters (WF-6); #712 (owner 2026-12-30); ADR roadmap-02, milestones-record; #868, #917 (owner 2026-12-31)
 
 ### Hide While Silent · standard
 Show a picture only while its sound is speaking.

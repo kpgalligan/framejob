@@ -366,6 +366,12 @@ script's score and never on its own judgement.
 - **Source:** road map creator-jobs SW8, spec §11 SW-81, SW-82, SW-88 (`switch_faces_proof.py` scores canned mouths over F-TURNS' cards, never a real face).
 - **Last run:**
 
+**JOB-73 — Nothing a region hides can be made out beside it**
+- **Do:** 1. On real footage with something to hide in it (a face, a screen with text), put a Pixelate region at 100 % over it, Feather 0, and a Blur filter at 100 % on the same clip; look at the strip beside the region, still and playing. 2. Change the filter to Pixelate at 100 %, then at 50 %, and look again. 3. Add a spotlight at Zoom 2× whose edge crosses the region and do both again. 4. Take the filter and the spotlight off, and draw a larger Blur region round the Pixelate one; look at the Blur region close to the blocks.
+- **Expect:** nothing of what is hidden can be made out beside the region in any of them: no smear of its colours, no block that shows them, no ghost of its shape in the Blur region. The blocks themselves look as they did, and nothing flickers at the region's edge while it plays.
+- **Source:** #917, spec §11 WF-6 (`hide_first_proof.py` holds that no pixel outside depends on what is hidden, on noise; never how a real face's surroundings look).
+- **Last run:**
+
 ## Timeline, canvas and keys
 
 **TL-1 — Timeline basics**
