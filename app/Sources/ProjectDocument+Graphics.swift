@@ -114,6 +114,7 @@ extension ProjectDocument {
         graphicStore?.removeScratchRoot()
         graphicStore = nil
         removeTemporaryCacheDirectory()
+        removeUntitledFilters()
     }
 
     /// Main, from `stopGraphicStore()`, which `close()` in the over-cap base

@@ -43,7 +43,7 @@ detail there.
   out of `ReelCore.swift` (road map creator-jobs CJ0d, T15); `ReelCore+Filters.swift` holds
   `ReelFilter` (`rc_filter_*`, the written filters' check, spec §11 WF-9, WF-11: `compile`
   throws `FilterRefusal` and nothing else, and `metal()` is the only text of a filter's that
-  may be given to Metal), which nothing in the app calls yet; `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
+  may be given to Metal), called only by `BundledFilters`, on the app's own texts; `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
   seconds conversions are `CoreValues.swift`'s (G6 phase 5's toll T2 and speed ramps SR4-0,
   pure moves); the typed patches are `TypedPatches.swift`'s (`VideoPatch`,
   `AudioPatch`, `ClipPatch`, the `ActionPatch` extension; a pure move, B73),
@@ -167,7 +167,23 @@ detail there.
 - `WrittenFilterGate.swift` — the one refusal between saving a written filter and drawing one (spec
   §11 WF-20): an op whose arguments hold a `custom` entry in a list under `filters`, at any depth, is
   refused before the core sees it. Its one line is the first in `ReelProject.applying(_:)`, the only
-  caller of `rc_project_apply`. FE3b's drawing part deletes both.
+  caller of `rc_project_apply`. `isOpen`, the dev-tool builds' `-RCDevWrittenFilters YES` (WF-24), lets
+  every op past it, for `filter_files_proof.py`. FE3b's drawing part deletes all three.
+- `FilterFiles.swift` · `BundledFilters.swift` · `ProjectDocument+Filters.swift` ·
+  `AgentServer+Filters.swift` — a project's written filters as files (spec §11 WF-21, WF-23).
+  `FilterFiles` (names no `rc_*`) is one folder's: its names, `bytes`, `adoptedName` (the first of
+  `stem`, `stem-2`, … free or holding the same text) and `land`, which **never replaces a file**.
+  `BundledFilters` is the app's own texts (`Resources/Filters/`) and `settings(ofText:)`, what one
+  declares, checked once and nil for any other text, so no file of a person's is checked on main.
+  `+Filters` is the document's side: `filtersFolder` (the package's, else a temporary root, which
+  asking fills from the autosaved package, whole or not at all, through `seedUntitledFilters(into:)`; it **throws when that
+  fails**, so go through it and never through `untitledFiltersRoot`), `filtersWrapper()`, the save whitelist's, which **throws when the folder is there and cannot be
+  read**, so the save fails rather than delete it; `removeUntitledFilters()`,
+  from `stopGraphicStore()`; `landFilter`, the ONE creator of `filters/`, which
+  takes the package's new date as `cacheDirectory` does; `adoptBundledFilter` and `filterDeclarations`,
+  an op's `filters` from the project's own files. `AgentServer+Filters` reads the `filter` names of the
+  patch a caller sent and nothing else, and answers nil while the gate is shut. Nothing here is watched,
+  kept or restored until FE4a, and an unsaved project's root has no store.
 - `ProjectSnapshot.swift` · `VideoProps.swift` · `ClipSnapshot.swift` ·
   `TrackSnapshot.swift` · `TextProps.swift` · `MotionProps.swift` ·
   `WordProps.swift` · `MediaSnapshot.swift` · `ActionSnapshot.swift` · `ShapeProps.swift` · `CompositionPlan.swift` · `GradeProps.swift` · `CurveProps.swift` · `AudioProps.swift` · `CursorProps.swift` · `CutoutProps.swift` · `CanvasSnapshot.swift` · `FilterProps.swift` — the `Codable`, READ-ONLY mirror
@@ -276,7 +292,7 @@ detail there.
   W-6). It lives there, not in `InspectorPane.swift`, for the size rule.
 
 **The document.**
-- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`Selection`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`, +`MediaFiles`)
+- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`Selection`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`, +`MediaFiles`, +`Filters`)
   — NSDocument, `.framejob` package read/write, and the single mutation
   point (see Undo); `+Close` is `releaseOnClose()`, the body of `close()`:
   inside the once-only guard it calls `shutDownForClose()` on each editor in
@@ -362,8 +378,8 @@ detail there.
   #831): NSDocument hard-links what did not change, and macOS locks the files
   of the package it keeps as a version, so a linked file goes read-only.
   `unshare` (`ownGraphics(in:)`, once a save is in place, so an edit made
-  during it is kept) gives `graphics/` files of its own, which wakes the
-  store's watch; `GraphicStore.start()` does
+  during it is kept) gives `graphics/` and `filters/` files of their own, which wakes the
+  graphic store's watch; `GraphicStore.start()` does
   the same for an older build's package. Both give back the write bits macOS
   notes it took, which from a person's own read-only file is none. **`cache/` and
   `media/` stay linked and read-only: replace a file there whole (a `.partial`
@@ -926,7 +942,7 @@ detail there.
   and removes the package it wrote. `DerivedCarry` says which cache paths
   the kept media own (CJ-51 (b)). It does the `COPYFILE_CLONE` copy and its
   `Report`, gives the drawn module names, and carries the modules, fonts and
-  assets. `EditorViewController+NewFromRange` holds the command and
+  assets, and every filter file (`carryFilters`, WF-23 (e), which throws when the folder cannot be read). `EditorViewController+NewFromRange` holds the command and
   `validateNewFromRangeAction` (an In–Out range, no nest, no sheet), with a
   refusal at the inspector's foot as `keep_range`. `AgentServer+Derived` is
   `new_project_from_range`, off main with one main hop;

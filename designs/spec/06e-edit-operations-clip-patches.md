@@ -41,8 +41,9 @@ means this file. The rules every op shares are §6a.
   and never takes from a caller: a setting the filter lacks, a value of the wrong kind, one out of
   range and a choice not among the options are each an **error** under
   `video.filters[0].settings.<name>`, and the entry is stored with every declared setting, one left out
-  at its default. One whose filter was not declared passes only when the clip already holds an equal
-  entry (`video.filters[0] names the filter "posterize", whose settings did not come with the op`).
+  at its default. An entry equal to one the clip already holds is kept as it is stored, its filter
+  declared or not (§11 WF-23 (d)); any other whose filter was not declared is an **error**
+  (`video.filters[0] names the filter "posterize", whose settings did not come with the op`).
   An adjustment clip and a nest clip take none (§11 WF-19). Until written filters are drawn the app
   refuses every op that carries one (§11 WF-20). `video.obscure` and
   `shape.gradient.stops` entries are NOT held to it: their omitted keys leave the entry recognisably

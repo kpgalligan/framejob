@@ -3,7 +3,7 @@ import Foundation
 /// What a derived document carries from its source (spec §11 CJ-51 (b), (e);
 /// road map "creator-jobs" CJ5b): which cache paths the kept media own, the
 /// clone-or-copy that lands them, the graphic modules the kept clips draw,
-/// and the fonts and assets beside them. `ProjectDocument+Derived.swift` is
+/// the fonts and assets beside them, and every written filter. `ProjectDocument+Derived.swift` is
 /// the door that calls it, in CJ-51 (c)'s order.
 ///
 /// Carried per kept media id `m` (a media the DERIVED snapshot still lists):
@@ -221,5 +221,17 @@ enum DerivedCarry {
             }
         }
         store.rescan()
+    }
+
+    // MARK: - Filters
+
+    /// Every filter of `folder`, used by a kept clip or not (spec §11 WF-23 (e)), that `document` does
+    /// not hold. Throws when the folder is there and cannot be read. Main.
+    static func carryFilters(from folder: URL, into document: ProjectDocument) throws {
+        let target = try document.filtersFolder
+        for name in try FilterFiles.names(in: folder) where !FilterFiles.holds(name, in: target) {
+            try document.landFilter(
+                named: name, bytes: try Data(contentsOf: FilterFiles.url(of: name, in: folder)))
+        }
     }
 }

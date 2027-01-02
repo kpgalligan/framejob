@@ -5,8 +5,8 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
-entries are its first part's, recorded before its code. Each is the building agent's but where it
-names the owner.
+entries are its first part's, recorded before its code: WF-16 to WF-20 its first phase's, WF-21 to
+WF-24 its second's. Each is the building agent's but where it names the owner.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
   WF-12 (a) and (c).
@@ -106,3 +106,92 @@ names the owner.
 
   **Risk accepted, for the interval:** a hand-made file at format 49 with such an entry opens, keeps it
   and draws without it, and an edit that sends that clip's filter list again is refused by (b).
+
+WF-21 to WF-24 are phase 1b's, recorded before its code.
+
+- **WF-21 — A project's filters are files in its package, `filters/<name>.fjfilter`, and every save and
+  copy carries them.** Amends WF-13 (a): what of it is built, and when.
+  - (a) The folder is made at the app's first write, never at open, so a project that never gets a filter
+    never has one. A file is not an undo step, and a change to one does not mark the project edited.
+  - (b) **A save carries the folder, or fails.** `fileWrapper(ofType:)` is a whitelist, so a folder it
+    leaves out is deleted by the save. It reads the folder lazily, as it does `graphics/`; but where a
+    `graphics/` that cannot be read is left out, a `filters/` that cannot be read fails the save and the
+    package stays as it was, `media/`'s rule (#743). New Project from Range and Make Vertical answer an
+    error there too, and leave no copy.
+  - (c) After every save its files are the package's own, not links to the version macOS keeps (#831).
+  - (d) An unsaved project's filters are in `<the temporary folder>/FrameJob/<UUID>-filters`, filled from
+    the autosaved package the project came from, if any, and removed when it is closed. It is filled at
+    its first use, with every file or none; until that succeeds nothing is added to it and every save of
+    the project fails, so the autosaved package, which has the only copy, is never replaced.
+  - (e) Making the folder in a saved package moves the package's date. The app takes the new date as its
+    own only when the old one was (#138), so its next save is not refused as another program's change.
+  - (f) **Nothing is watched, and no old text is kept or restored, until FE4a. No text is lost
+    meanwhile:** the app only adds a file, under a name nothing holds. It never replaces, renames or
+    removes one.
+  - (g) Every door, from the code:
+
+    | Door | What carries `filters/` | Row |
+    |---|---|---|
+    | Save, `save_project`, autosave of a saved project | `fileWrapper(ofType:)` → `filtersWrapper()`; `ownGraphics(in:)` | S1, S2 |
+    | The same save when `filters/` cannot be read | `filtersWrapper()` throws; the save fails and the package is as it was | S10 |
+    | The first save after the app made `filters/` in a saved package | `landFilter`'s date rule | A6 |
+    | Save As | the same wrapper, read from the old package | S3 |
+    | Duplicate | `duplicate()` writes through the wrapper; the copy's `filtersFolder` is filled from that package | S4 |
+    | An unsaved project's autosave, and one restored from it | the wrapper of its own folder, filled the same way | U1, S4 |
+    | The same when the autosaved package's `filters/` cannot be read | `filtersFolder` throws; the save fails and that package is as it was | S11 |
+    | An unsaved project's first save | the same wrapper; `filtersFolder` then follows `fileURL` | S5 |
+    | Move and Rename | nothing to copy: `filtersFolder` is worked out from `fileURL` | S6 |
+    | New Project from Range, saved and unsaved | `ProjectDocument.derived` → `carryFilters` | S7 |
+    | Make Vertical's copy, saved and unsaved | `verticalCopy` → `derived`; the saved one's save needs the date rule too | S8 |
+    | Those two when the source's `filters/` cannot be read | `carryFilters` throws; an error, and the copy is closed and its package removed | S12 |
+    | Consolidate Media | none needed: it writes `media/` only | S9 |
+    | Close of an unsaved project | `removeUntitledFilters()` | C1 |
+    | Open | reads `project.json` alone; the folder is not touched | S1 |
+    | Revert To a version | none of the app's: macOS puts the version it kept, a whole package with its `filters/` as it was then, in place of the live one, as it does `graphics/`. A file added since that version is not in the live package afterwards, and whether the newer state survives as a version is AppKit's and is not claimed here | none: a named limit |
+
+    The rows are `tools/proof/filter_files_proof.py`'s.
+
+- **WF-22 — Frame Job comes with three filters, in the app's `Resources/Filters/`: Posterize, Threshold
+  and Solarize (#904, #905, #906).**
+
+  | File | Name | Settings, in order: `name` "Label", range, default |
+  |---|---|---|
+  | `posterize.fjfilter` | Posterize | `amount` "Amount" 0 to 1, 0.5 · `steps` "Steps" 2 to 32, 5 |
+  | `threshold.fjfilter` | Threshold | `amount` "Amount" 0 to 1, 0.5 · `level` "Level" 0 to 1, 0.5 · `softness` "Softness" 0 to 0.5, 0.02 |
+  | `solarize.fjfilter` | Solarize | `amount` "Amount" 0 to 1, 0.5 · `level` "Level" 0 to 1, 0.6 |
+
+  - (a) **Permanent once committed:** the three file names, and each setting's `name` and type, all of them
+    `number`. A saved project names them. A range may widen later, never narrow. A default may move until
+    the owner has approved the three looks, in FE3b's third part; an old clip holds its own value either
+    way (WF-17 (b)).
+  - (b) They are the trial's functions. Posterize's steps were called `levels`, which reads as Threshold's
+    `level`. A brightness is read as a part of `frame.white` and written back as one, so an HDR project's
+    white is its own; Posterize steps what is brighter than white too. Threshold's softness goes to 0,
+    drawn as 0.0001, the least a ramp can be.
+  - (c) `core/tests/bundled_filters.rs` holds the folder, the check's answer and the table.
+
+- **WF-23 — A bundled filter is copied into the project when a clip first names it, and the app declares
+  only what is, byte for byte, one of its own texts.** Amends WF-13 (b) and WF-17 (b).
+  - (a) **The name a text gets** is the first of `posterize`, `posterize-2`, `posterize-3`, … that is free
+    or already holds that very text. Add Filter (part 3) is the one door that can reach a numbered name.
+  - (b) At `set_video` and `set_action_end`, a written filter the project has no file of and Frame Job has
+    is copied in under its own name before the op runs. An op then refused leaves the file (G-16's rule).
+    A name the project does have means the project's file, whatever its text.
+  - (c) The app fills the op's `filters` from the project's own file, and only when that file is byte for
+    byte a text this build bundles. So no file of a person's is checked on the main thread, which could
+    take seconds. Any other file gets the core's sentence for a filter not declared (WF-17 (c)). FE4a
+    widens this.
+  - (d) **The core keeps an entry equal to a stored one as it is stored, declared or not.** A list sent
+    back unchanged is therefore never refused over a setting its file no longer has. An entry that changed
+    and still names that setting is refused as an unknown key.
+  - (e) New Project from Range and Make Vertical's copy carry every filter file, used by a clip or not. A
+    filter is a few kilobytes, and one left behind would be a text lost from the copy.
+
+- **WF-24 — `-RCDevWrittenFilters YES` opens WF-20's gate, in a build with the dev tools only.** Until the
+  drawing part nothing a person or an agent can do puts a written filter on a clip, so the proof needs a
+  way past.
+  - (a) With the switch off, the two handlers copy nothing in and declare nothing: no file is written
+    behind the gate.
+  - (b) The switch's name is compiled only under `FRAMEJOB_DEV_TOOLS`. `dist_check.py` holds it in
+    Release's binary (D48) and out of Distribution's (D49).
+  - (c) The drawing part removes the gate, the switch and the two rows together.

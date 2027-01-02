@@ -119,9 +119,8 @@ MUTANTS = {
         GATE_RS, "        for depth in (0..=path.len()).rev() {\n",
         "        for depth in [path.len()] {\n")], "core"),
     "M6": (["H8"], [(
-        TOOL, '            document, "Video Properties", ops + [.setVideoRaw(clips: clips, '
-        'patch: patch)])\n',
-        '            document, "Video Properties", [.setVideoRaw(clips: clips, patch: patch)])\n'
+        TOOL, '            ops + [.setVideoRaw(clips: clips, patch: patch, filters: filters)])\n',
+        '            [.setVideoRaw(clips: clips, patch: patch, filters: filters)])\n'
         '        _ = ops\n')], "app"),
     "M7": (["remove_media_clears", "a_nested_camera"], [(
         TRACK_RS, "        next.clear_hide_silent(media);\n", "")], "core"),

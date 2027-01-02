@@ -159,8 +159,8 @@ MUTANTS = {
         "        |_| graphic.props.clone(),", "C1"),
     "handler-no-schema": (
         "app/Sources/AgentServer+Actions.swift",
-        "off: off, schema: schema)",
-        "off: off, schema: nil)", "A1"),
+        "off: off, schema: schema, filters: filters)",
+        "off: off, schema: nil, filters: filters)", "A1"),
     "channel-blend": (
         "core/src/actions_graphic.rs",
         "                (Some(a), Some(b)) => Value::String(color_hex(oklab_mix(a, b, u))),",

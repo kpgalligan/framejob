@@ -64,7 +64,7 @@ turns the first of Release's load commands at least as long as
 refuse (CX-4: never a codec dylib).
 
 A case passes iff dist_check's FAIL ids equal the expected set exactly, its
-last line is `dist_check: <47 - |set|>/47`, and it exits 0 for an empty set
+last line is `dist_check: <49 - |set|>/49`, and it exits 0 for an empty set
 and 1 otherwise. `control` (both real) and `skeleton` (both skeletons,
 helpers, proxies and snapshots copied untouched) expect nothing to fail: they
 prove the skeleton is not itself a failure. A setup command that fails (a

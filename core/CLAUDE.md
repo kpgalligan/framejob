@@ -631,11 +631,11 @@ governs a module now.
   `props` and refuses `in` by name. With a `schema`, a `null` for a prop
   an action on the clip names stores the schema's default (G-34 (d)).
 - `edit_filter.rs` — written filters in `set_video` and `set_action_end` (spec
-  §11 WF-17, WF-18, WF-19): `check_declared` (the op's `filters`,
+  §11 WF-17, WF-18, WF-19, WF-23): `check_declared` (the op's `filters`,
   `rc_filter_describe`'s settings by filter, filled by the app),
-  `settle_filters` (a declared entry checked and stored COMPLETE, in declared
-  order; an undeclared one only when the stored list holds an equal entry,
-  which is then the one stored), `check_filter_clip` (an adjustment and a nest
+  `settle_filters` (an entry equal to one in the stored list is kept as that one,
+  declared or not; else a declared one is checked and stored COMPLETE, in declared
+  order, and an undeclared one refused), `check_filter_clip` (an adjustment and a nest
   clip take none; one line in `settle_video`) and `settle_end_filters` (an end's
   count and strengths, #886, its clip, its entries; "stored" is the action's
   end and the clip's own list). A wrong kind is a patch path's sentence, a range

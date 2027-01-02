@@ -260,7 +260,8 @@ it when that text is not vendored; a licence file nested in a package must be
 listed in the generator's `NESTED`, or the build fails naming it. `make dist`'s
 `dist_check.py` D42/D43 and the workflow's `published_check.py` P25 hold the
 file to every shipped component (D44–D47 and P26, P27 hold the `framejob://`
-link's dev switch out of Distribution and its scheme to `framejob`); P22–P24 hold the encoders (each one's own
+link's dev switch out of Distribution and its scheme to `framejob`, and D48/D49
+the written filters' dev switch out of Distribution); P22–P24 hold the encoders (each one's own
 string in the binary, which the archive's strip keeps; the load commands; the
 licence texts).
 
@@ -346,7 +347,9 @@ draw every capture at that scale whatever screen its window is on, as
 `select_inspector_tab`, `play_preview` (plays a preview and answers the frames
 composed; launch with `-RCDevHideFault YES` to have a clip's hidden copy fail
 to be made, so its frame fails instead of showing what an Obscure region hides,
-or with `-RCDevBlurFault YES` for a Blur filter's blurred copy), `graphic_memory` (the graphic rasters' memory budget, and a
+or with `-RCDevBlurFault YES` for a Blur filter's blurred copy; or with
+`-RCDevWrittenFilters YES` to let a written filter on to a clip, which no build
+draws yet), `graphic_memory` (the graphic rasters' memory budget, and a
 simulated memory-pressure event), `loudness_meter` (the live loudness meter's
 reading, and its reset), `land_recording` (fixture files landed as a finished
 recording through the recorder panel's door or `record_screen`'s, for the

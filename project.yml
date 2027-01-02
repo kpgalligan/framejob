@@ -33,6 +33,10 @@ targets:
       - path: app/Resources/Fonts
         type: folder
         buildPhase: resources
+      # The bundled written filters (spec §11 WF-22).
+      - path: app/Resources/Filters
+        type: folder
+        buildPhase: resources
       - path: app/Resources/Models
         type: folder
         buildPhase: resources

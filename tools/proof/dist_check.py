@@ -115,7 +115,7 @@ silero-vad` and `font <stem>` for each `*.ttf` in the bundle's `Contents/Resourc
 (any version for those), and no header of a kind outside ACK_KINDS (`npm` and `runtime` are
 the Bun helper's, gone since SA3).
 
-The forty-three rows, none ever skipped:
+The forty-nine rows, none ever skipped:
 
 * D1 — the needle is read from the seam file: exactly one bare declaration
   line, ASCII, at least 16 UTF-8 bytes;
@@ -184,7 +184,11 @@ The forty-three rows, none ever skipped:
 * D46 / D47 — the Release / Distribution Info.plist has exactly one
   `CFBundleURLTypes` row and its `CFBundleURLSchemes` is exactly
   `["framejob"]` (G-49 (i): a Debug build's `framejob-debug` never reaches
-  either).
+  either);
+* D48 / D49 — the Release binary holds `RCDevWrittenFilters`, the dev-only
+  switch that lets a written filter on to a clip before one is drawn (spec §11
+  WF-24): the POSITIVE CONTROL, as D44 is; the Distribution binary does not
+  hold it. Both go with the switch when filters are drawn.
 
 If D1 fails, D4, D5, D12 and D13 FAIL too, and so does each when its binary
 or helper is missing; D14 FAILs when the Distribution binary is, D25 and
@@ -199,9 +203,9 @@ readable `tools` or the dev names cannot be read. A missing `codesign`, a
 timeout or output that does not parse FAILs the row with the reason.
 `tools/proof/dist_check_mutants.py` makes each helper row, D14 and each of
 D15–D32, D35, D36, D38, D40–D43, D46 and D47 fail on purpose; D45 is seen
-failing by naming the Release app as `--dist`. D44 and D45 FAIL when their
-binary is missing, D46 and D47 when their Info.plist does not read. The last
-line is `dist_check: <passed>/47`; the exit is 0 only at 47/47.
+failing by naming the Release app as `--dist`, and so is D49. D44, D45, D48 and
+D49 FAIL when their binary is missing, D46 and D47 when their Info.plist does not
+read. The last line is `dist_check: <passed>/49`; the exit is 0 only at 49/49.
 """
 
 import argparse
@@ -281,11 +285,13 @@ PACKAGE_RESOLVED = os.path.join(ROOT, "agent", "Package.resolved")
 FONTS = os.path.join("Contents", "Resources", "Fonts")
 SPARKLE_VERSION = re.compile(r"^  Sparkle:\s*\n(?:    .*\n)*?    exactVersion:\s*\"?([^\"\s]+)\"?\s*$",
                              re.M)
-TOTAL = 47
+TOTAL = 49
 # The dev-only loopback switch of a `framejob://` link's fetch (spec §11 G-49 (l)), and the
 # one scheme a shipped build claims (G-49 (i)).
 LINK_SWITCH = b"RCDevGraphicLinkLoopbackHTTP"
 LINK_SCHEMES = ["framejob"]
+# The dev-only switch past `WrittenFilterGate` (spec §11 WF-24).
+FILTER_SWITCH = b"RCDevWrittenFilters"
 # The CodeDirectory line's flags; `Executable Segment flags=0x1` has no parentheses.
 FLAGS = re.compile(r"flags=0x[0-9a-fA-F]+\(([^)]*)\)")
 TIMEOUT = 120
@@ -1095,6 +1101,19 @@ def main():
                               ("Distribution", "D47", arguments.dist)):
         ok, detail = link_schemes(app)
         check(f"{row_id} the {side} Info.plist claims exactly the scheme framejob", ok, detail)
+
+    switch = FILTER_SWITCH.decode("ascii")
+    name = f"D48 the Release binary holds {switch} (the positive control)"
+    if release is None:
+        check(name, False, "no Release binary (D2)")
+    else:
+        check(name, release.count(FILTER_SWITCH) > 0, f"0 occurrences in {release_where}")
+    name = f"D49 the Distribution binary does not hold {switch}"
+    if dist is None:
+        check(name, False, "no Distribution binary (D3)")
+    else:
+        count = dist.count(FILTER_SWITCH)
+        check(name, count == 0, f"{count} occurrences in {dist_where}")
 
     print(f"\ndist_check: {passed}/{TOTAL}")
     return 0 if passed == TOTAL else 1

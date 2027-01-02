@@ -271,8 +271,9 @@ The rules every op shares are §6a; the clip ops are §6b and §6e.
   (`video.filters must hold at most 4 filters, not 5`), and so are an `amount` outside 0 to 1
   (`video.filters[1].amount must be between 0 and 1, not 1.5`) and a written filter on an adjustment
   or a nest clip; a written filter's settings are checked and completed against `filters`, which the
-  app fills, and one it does not declare passes only when the action's stored end or the clip's own
-  list holds an equal entry. An end saved before with five, or out of range, still opens and is
+  app fills, but an entry equal to one in the action's stored end or the clip's own list is kept as
+  it is stored, declared or not (§11 WF-23 (d)), and any other it does not declare is an **error**.
+  An end saved before with five, or out of range, still opens and is
   clamped as it plays. One
   refusal is about the op rather than the vocabulary: a `video` object naming `motion` is an
   **error** (format version 8, §5.4), because a preset is anchored to the clip's two ends rather

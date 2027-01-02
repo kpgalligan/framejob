@@ -21,7 +21,7 @@ import AppKit
 ///    the copy never straddle a publication into the source's cache.
 /// 4. `makeWindowControllers()`: `startCaches()` finds the carried markers
 ///    current and starts no pass; the graphic store starts.
-/// 5. The drawn modules, fonts and assets through the started store.
+/// 5. The drawn modules, fonts and assets through the started store, then every written filter.
 /// 6. `showWindows()` when `display`; 7. with `path`, the recent item.
 ///
 /// A throw after the document exists closes it, and with `path` removes P,
@@ -69,6 +69,7 @@ extension ProjectDocument {
                     names: DerivedCarry.drawnGraphicNames(document.project.snapshot),
                     from: folder, into: store)
             }
+            try DerivedCarry.carryFilters(from: try source.filtersFolder, into: document)
         } catch {
             document.close()
             if path != nil { try? files.removeItem(at: package) }

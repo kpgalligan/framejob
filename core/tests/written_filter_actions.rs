@@ -282,6 +282,30 @@ fn an_undeclared_end_passes_when_the_end_or_the_clip_holds_it() {
 }
 
 #[test]
+fn an_end_keeps_a_stored_entry_though_its_filter_lost_a_setting() {
+    // WF-23 (d), at an end: one kept from the stored end, one from the clip's own list.
+    let old = |filter: &str, amount: f64| entry(filter, json!({"old": 7.0, "amount": amount}));
+    let sepia = json!({"kind": "sepia", "amount": 0.5});
+    let project = project(
+        json!({"filters": [old("glow", 0.25)]}),
+        json!([act(40, 0, "linear", json!([old("haze", 0.5)]))]),
+    );
+    let declared = json!({"glow": [number("amount")], "haze": [number("amount")]});
+    let sent = json!([old("haze", 0.5), old("glow", 0.25), sepia]);
+    let edited = project.apply(&end(3, 40, sent.clone(), Some(declared.clone())));
+    let value = edited.value();
+    assert_eq!(
+        at(&value, "/clips/0/actions/0/end/video/filters").to_string(),
+        sent.to_string()
+    );
+    let changed = json!([old("haze", 0.75)]);
+    assert_eq!(
+        edited.errors(&end(3, 40, changed, Some(declared))),
+        "unknown key \"video.filters[0].settings.old\" in an action end patch"
+    );
+}
+
+#[test]
 fn an_ends_fifth_filter_and_a_strength_out_of_range_are_refused() {
     let project = project(json!({}), json!([empty(40, "linear")]));
     let sepia = |amount: f64| json!({"kind": "sepia", "amount": amount});

@@ -45,7 +45,8 @@ extension AgentServer {
     /// which saves the media's speech spans from its voice cache in the same
     /// undo step: `DuckSpeech.ops(forMedia:)` is prepended, and its refusal —
     /// a media with no sound, a speech cache not written yet — is this
-    /// tool's error. Nothing else in the patch is read.
+    /// tool's error. Beside it only the names of `filters`' written filters are
+    /// read, for what each declares (`filterDeclarations`, spec §11 WF-23).
     func setVideo(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clips = try clipsArg(a, "clips", document)
@@ -61,8 +62,10 @@ extension AgentServer {
                 throw ToolError(message: error.localizedDescription)
             }
         }
+        let filters = filterDeclarations((patch as? [String: Any])?["filters"], document)
         return try editResult(
-            document, "Video Properties", ops + [.setVideoRaw(clips: clips, patch: patch)])
+            document, "Video Properties",
+            ops + [.setVideoRaw(clips: clips, patch: patch, filters: filters)])
     }
 
     /// `set_audio` — the Audio tab (`AudioPane`), the timeline's fade

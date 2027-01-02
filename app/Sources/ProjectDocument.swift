@@ -335,6 +335,8 @@ final class ProjectDocument: NSDocument {
     var temporaryCacheDirectory: URL?
     /// This document's `graphics/` (`ProjectDocument+Graphics.swift`).
     var graphicStore: GraphicStore?
+    /// An unsaved project's `filters/`, once asked for (`+Filters`).
+    var untitledFiltersRoot: URL?
 
     var didReleaseRecipeKey = false
     /// This document's editors, held weakly: whom `releaseOnClose()` shuts (spec §11 #568).
@@ -641,6 +643,7 @@ final class ProjectDocument: NSDocument {
         // A write that is not a save in place clones it instead (`+OwnMedia`).
         if let media = try ownMediaWrapper() { children[Self.mediaDirectoryName] = media }
         if let graphics = graphicsWrapper() { children[Self.graphicsDirectoryName] = graphics }
+        if let filters = try filtersWrapper() { children[Self.filtersDirectoryName] = filters }
         return FileWrapper(directoryWithFileWrappers: children)
     }
 

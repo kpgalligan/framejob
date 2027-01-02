@@ -446,12 +446,13 @@ Blur's drawing changes (§4). The limit stays **four in all (Q4)**. It is now ab
 still need the four slots `MAX_FILTERS` is about (`model_props.rs:432-439`).
 
 **Files.** In the package, `filters/<name>.fjfilter`, named and kept as graphics are: not an undo step, watched
-for changes, the last 10 texts kept (G-3, G-14, G-29). A bundled filter is **copied into the project** when it
+for changes, the last 10 texts kept (G-3, G-14, G-29). Watching and keeping come with FE4a; until then the app only
+adds files and never replaces one (WF-21). A bundled filter is **copied into the project** when it
 is added, so a later Frame Job never changes an old project's picture. If the project already has a file of that
 name, the same text is used as it is; a different one is left alone and the copy is named `posterize-2` (G-16 (b)).
 The folder is carried by every save, Save
 As and Duplicate, by an untitled project's first save and its autosave (G-14), and by New Project from Range and
-Make Vertical's copy. All of that is in FE3b, because the next save deletes a folder missing from the save's list
+Make Vertical's copy; §10.4 has the table. A save that cannot read it fails (WF-21). All of that is in FE3b, because the next save deletes a folder missing from the save's list
 (`ProjectDocument.swift:638-643`).
 
 **Format.** The next version with FE3b (49 if it landed today; it is 48, `format.rs:19`), and another with FE7,
@@ -461,7 +462,8 @@ refuses a newer file, as it does now. Loading checks shape only: the name, at mo
 **Ops.** `set_video` and `set_action_end` carry the filters' declared settings, filled in by the app and never
 by a caller, as a graphic's `schema` is (G-4). The core checks name, type and range in its own words, and stores the
 entry with every declared setting, one left out at its default. An entry whose filter was not declared passes only when
-it is already there unchanged, so a clip whose filter's file is gone keeps its other edits (WF-17). When
+it is already there unchanged, so a clip whose filter's file is gone keeps its other edits (WF-17); one already there
+unchanged passes even when its filter is declared (WF-23). When
 `set_video` names a bundled filter the project lacks, the app copies it in first; a name the project has always means
 the project's own. A new `rename_filter` op changes
 the name in every clip **and every action's end**, in nests too, as one step. Deleting a filter is refused while a
@@ -797,7 +799,7 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 
 **FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
-decisions are WF-16 to WF-20.
+decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -823,7 +825,7 @@ without it; an edit that sends that clip's whole filter list is refused.
 - that a clip holds every setting its filter had when it was set, so a later version's defaults do not reach it. An option or
   a setting a filter renames is a different one to the clips that have it.
 
-Not fixed yet: what the three bundled filters and their settings are called. That is phase 1b.
+Not fixed by this phase: what the three bundled filters and their settings are called. Phase 1b, below, fixes that.
 
 **Where it differs from §9**, each now said there: numbers saved as floats; the entry stored complete; what passes with no
 declaration; `settings` walked with no discriminants; the saved name in the adjustment clip's refusal.
@@ -835,8 +837,72 @@ declaration; `settings` walked with no discriminants; the saved name in the adju
 
 **Owed.**
 
-- Phase 1b: the folder, the bundled files, the app's filling of `filters`, and every save and copy that carries them.
 - `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again at the end of FE3b.
+
+#### Part 1, phase 1b: the files, and every save and copy that carries them (2027-01-01)
+
+**What landed.** A project's `filters/` folder; the three bundled files, in the app's `Resources/Filters/`; and the two
+ops' `filters` argument filled by the app. When `set_video` or `set_action_end` names a filter the project has no file of and
+Frame Job has, the file is copied in first. The core keeps an entry equal to a stored one even when its filter is declared, so
+a list sent back unchanged is never refused over a setting its file has since lost. The decisions are WF-21 to WF-24.
+
+**Still nothing a person or an agent can do puts a filter on a clip.** All of it is reached only past
+`-RCDevWrittenFilters YES`, which no Distribution build has (WF-24). With the switch off no file is written and no folder made.
+Nothing is drawn, and the card is given nothing.
+
+**What is now permanent**, once committed, in plain words. A saved project will name these, so every later Frame Job has to
+know them:
+
+- the three filters' file names: `posterize`, `threshold`, `solarize`;
+- Posterize's two settings, called `amount` and `steps`;
+- Threshold's three, called `amount`, `level` and `softness`;
+- Solarize's two, called `amount` and `level`;
+- that each of the seven is a number.
+
+A range may widen later but not narrow. **Not permanent:** the words shown (Amount, Steps, Level, Softness), the
+descriptions, how each filter looks, and the starting values, which may move until the owner has approved the looks in part 3.
+Today: Amount 50 % in all three, Steps 5 (from 2 to 32), Threshold's Level 50 % and Softness 2 % (from 0 to 50 %), Solarize's
+Level 60 %.
+
+**The doors**, from the code. The rows are `filter_files_proof.py`'s.
+
+| Door | What carries `filters/` | Row |
+|---|---|---|
+| Save, `save_project`, autosave of a saved project | `fileWrapper(ofType:)` → `filtersWrapper()`; `ownGraphics(in:)` | S1, S2 |
+| The same save when `filters/` cannot be read | `filtersWrapper()` throws; the save fails and the package is as it was | S10 |
+| The first save after the app made `filters/` in a saved package | `landFilter`'s date rule | A6 |
+| Save As | the same wrapper, read from the old package | S3 |
+| Duplicate | `duplicate()` writes through the wrapper; the copy's `filtersFolder` is filled from that package | S4 |
+| An unsaved project's autosave, and one restored from it | the wrapper of its own folder, filled the same way | U1, S4 |
+| The same when the autosaved package's `filters/` cannot be read | `filtersFolder` throws; the save fails and that package is as it was | S11 |
+| An unsaved project's first save | the same wrapper; `filtersFolder` then follows `fileURL` | S5 |
+| Move and Rename | nothing to copy: `filtersFolder` is worked out from `fileURL` | S6 |
+| New Project from Range, saved and unsaved | `ProjectDocument.derived` → `carryFilters` | S7 |
+| Make Vertical's copy, saved and unsaved | `verticalCopy` → `derived`; the saved one's save needs the date rule too | S8 |
+| Those two when the source's `filters/` cannot be read | `carryFilters` throws; an error, and the copy is closed and its package removed | S12 |
+| Consolidate Media | none needed: it writes `media/` only | S9 |
+| Close of an unsaved project | `removeUntitledFilters()` | C1 |
+| Open | reads `project.json` alone; the folder is not touched | S1 |
+| Revert To a version | none of the app's: macOS puts the version it kept, a whole package with its `filters/` as it was then, in place of the live one, as it does `graphics/`. A file added since that version is not in the live package afterwards, and whether the newer state survives as a version is AppKit's and is not claimed here | none: a named limit |
+
+An unsaved project's own folder is filled at its first use, with every file of the autosaved package or none (WF-21 (d)).
+
+**Where it differs from §9**, each now said there or in WF-21 to WF-23: the folder is not watched and no old text is kept yet
+(FE4a), and nothing is lost meanwhile, because the app only ever adds a file under a name nothing holds; the app declares a
+filter only when the project's file is byte for byte one of its own; and a save that cannot read the folder fails, where a
+`graphics/` that cannot be read is left out.
+
+**Measured.** `core/tests/bundled_filters.rs` holds the three files to the check and to the names above, and two tests more hold
+the kept entry, at a clip and at an action's end. `filter_files_proof.py`: 25 rows, ten mutants (the run is in
+`tools/proof/README.md`). `make dist`: 49 of 49, the switch in Release's binary and not in Distribution's.
+
+**Owed.**
+
+- Parts 2 and 3. Part 2 removes the gate, the switch, D48 and D49 together. Part 3's Add Filter is the one door that can reach
+  a numbered name (`posterize-2`), through `adoptBundledFilter`, which nothing calls yet; the probe holds its rule.
+- Whether Revert To needs a row in `docs/manual-checks.md`, once a person can add a filter.
+- A folder a person makes by hand in an open, saved project is answered by the next save with "changed by another
+  application", until FE4a watches it.
 
 ## 11. The agent's defaults
 
@@ -871,7 +937,7 @@ person's own pictures inside a filter, a gallery, and filters on transitions.
 ## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
 
 Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
-FE3b's are WF-16 to WF-20, in `written-filters-2.md` (§10.4).
+FE3b's are WF-16 to WF-24, in `written-filters-2.md` (§10.4).
 
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left

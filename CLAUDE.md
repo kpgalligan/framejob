@@ -75,7 +75,7 @@ make gate       # the one Full verification command: names (tools/proof/name_res
 make codecs     # tools/codecs/build_codecs.py: SVT-AV1 and libvpx as arm64 static archives (pinned tarballs, SHA-256-checked, built with cmake) into build/codecs/, reused while its stamp's key and output digests match (spec §11 CX-8); app, app-debug, typecheck and test depend on it, so they need cmake (`brew install cmake`), the system perl and, for the first fetch, network
 make project    # xcodegen generate with VERSION injected — never run a bare xcodegen, it leaves the version blank (FrameJob.xcodeproj is generated; project.yml is the source of truth)
 make run        # make app, then launch
-make dist       # make app, then the Distribution build (no dev tools, spec §11 V-1), tools/proof/dist_check.py and tools/proof/published_check.py (the check the publish workflow runs over the app it packs, spec §11 PUB-4), both run even when the first fails; D28–D35 and P17–P21 are Sparkle's (PUB-6..PUB-9: embedded, signed, the feed and key in Distribution only, D35 no Sparkle load command in Release); D44–D47 and P26, P27 are the `framejob://` link's (spec §11 G-49: its dev switch out of Distribution's binary, the one scheme `framejob` in both Info.plists); the owner's EdDSA public key is in project.yml, and D31 and P20 fail without it
+make dist       # make app, then the Distribution build (no dev tools, spec §11 V-1), tools/proof/dist_check.py and tools/proof/published_check.py (the check the publish workflow runs over the app it packs, spec §11 PUB-4), both run even when the first fails; D28–D35 and P17–P21 are Sparkle's (PUB-6..PUB-9: embedded, signed, the feed and key in Distribution only, D35 no Sparkle load command in Release); D44–D47 and P26, P27 are the `framejob://` link's (spec §11 G-49: its dev switch out of Distribution's binary, the one scheme `framejob` in both Info.plists); D48 and D49 are the written filters' dev switch's (WF-24: in Release's binary, out of Distribution's); the owner's EdDSA public key is in project.yml, and D31 and P20 fail without it
 make prices     # NETWORK: regenerate agent/prices/anthropic.json from LiteLLM (spec §11 P-1); its only writer, never run by another target
 make feature-book # NETWORK on its first run: tools/proof/feature_book_data.py writes docs/feature-book/src/data/book.json from designs/features (a map out of step with the tree is warned of, a brief or map it cannot read stops it), pnpm (or corepack pnpm) installs and builds the site with its search index, feature_book_data.py --built checks the built pages, links and anchors, then astro preview opens http://localhost:4331 until Ctrl-C; node ≥ 22.23.4; never part of make test or make gate (make feature-book-build stops before serving)
 ```
@@ -134,7 +134,7 @@ graphic/             Rust crate — the graphics engine (road map 10): a Module 
                        deep-pixmap patch (PR-15)
 filter/              Rust crate — the written filters' checker (spec §11 WF-8, WF-9, WF-11): one
   src/                 `.fjfilter` text in, its description and naga's Metal out, or one refusal;
-  tests/               core/src/ffi_filter.rs links it, nothing in the app calls it yet.
+  tests/               core/src/ffi_filter.rs links it; the app checks only its own three files.
                        filter/CLAUDE.md has its rules
 mcp-proxy/           Rust crate — `framejob-mcp` (road map 14 MC3, spec §11 MC-3): the stdio
   src/                 MCP server bundled in Contents/Helpers; answers initialize, ping and
@@ -160,6 +160,8 @@ app/
                        `vp9_alpha_webm`'s alpha as a second 8-bit picture
                        (`framejob_export_alpha8`)
   Resources/Models/    silero_vad.mlmodelc, vendored compiled (PROVENANCE.md)
+  Resources/Filters/   the bundled written filters, one `.fjfilter` each (spec §11 WF-22); a file's
+                       name and its settings' names and types are permanent
   Bridging/            the bridging header importing core/include/framejob_core.h,
                        and FrameJobObjCCatch.h, the `@try` shim (spec §11 #525)
 designs/             the spec, adr/ (condensed records), the handoffs — the table above
@@ -444,7 +446,9 @@ sample, so a proof sees the bound end a read that never returns (spec §11
 #685); and `-RCDevHideFault YES`, with which no texture can be made for a
 clip's hidden copy, so a proof sees the frame fail rather than draw what an
 Obscure region hides (spec §11 WF-6); and `-RCDevBlurFault YES`, the same for a
-Blur filter's blurred copy (spec §11 WF-7); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
+Blur filter's blurred copy (spec §11 WF-7); and `-RCDevWrittenFilters YES`,
+which opens `WrittenFilterGate`, so a proof can put a written filter on a clip
+before one is drawn (spec §11 WF-24); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
 which puts a fault in an `av1_webm` export's audio pump or video sink so a
 proof can time the stop, spec §11 CX-15 (6); and
 `-RCDevGraphicImportAccept YES`, with which the Import Graphic sheet presses

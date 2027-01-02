@@ -1,0 +1,15 @@
+/*filter
+{"format": 1, "name": "Solarize", "author": "Frame Job",
+ "description": "Turns the tones above a level negative, like an over-exposed print.",
+ "settings": [{"name": "amount", "label": "Amount", "type": "number", "min": 0, "max": 1, "default": 0.5},
+              {"name": "level", "label": "Level", "type": "number", "min": 0, "max": 1, "default": 0.6}],
+ "passes": [{"fn": "solarize"}]}
+*/
+
+// Every channel brighter than the level turned over, as over-exposed paper does.
+fn solarize(uv: vec2f) -> vec4f {
+    let source = picture(uv);
+    let color = source.rgb / max(source.a, 0.0001);
+    let turned = select(color, frame.white - color, color / frame.white > vec3f(settings.level));
+    return vec4f(mix(color, turned, settings.amount) * source.a, source.a);
+}

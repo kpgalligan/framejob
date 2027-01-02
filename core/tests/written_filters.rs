@@ -140,6 +140,26 @@ fn a_stored_entry_sent_back_undeclared_is_an_identity_however_it_is_spelled() {
 }
 
 #[test]
+fn a_stored_entry_is_kept_though_its_filter_lost_a_setting() {
+    // WF-23 (d): declared or not, what is sent back unchanged is not checked again.
+    let mut settings = whole();
+    settings["old"] = json!(7.0);
+    let stored = project(json!({"filters": [custom(settings.clone())]}));
+    let before = written(&stored);
+    let sepia = json!({"kind": "sepia", "amount": 0.5});
+    let beside = stored.apply(&set_declared(
+        3,
+        json!([custom(settings.clone()), sepia.clone()]),
+    ));
+    assert_eq!(written(&beside), before);
+    settings["amount"] = json!(0.25);
+    assert_eq!(
+        beside.errors(&set_declared(3, json!([custom(settings), sepia]))),
+        "unknown key \"filters[0].settings.old\" in a video patch"
+    );
+}
+
+#[test]
 fn an_entry_with_no_declaration_is_refused_unless_the_clip_holds_it() {
     let message =
         "video.filters[1] names the filter \"paint\", whose settings did not come with the op";

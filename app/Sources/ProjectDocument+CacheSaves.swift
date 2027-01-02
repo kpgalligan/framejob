@@ -72,10 +72,13 @@ extension ProjectDocument {
         }
     }
 
-    /// The package at `url`, just put in place, given graphics files of its own (spec §11
-    /// #831). Replacing them wakes the store's watch, which opens each by path again.
+    /// The package at `url`, just put in place, given graphics and filter files of its own (spec
+    /// §11 #831, WF-21 (c)). Replacing the graphics wakes the store's watch, which opens each by
+    /// path again.
     private func ownGraphics(in url: URL) {
         SavedFileLock.unshare(
             url.appendingPathComponent(Self.graphicsDirectoryName, isDirectory: true))
+        let filters = url.appendingPathComponent(Self.filtersDirectoryName, isDirectory: true)
+        SavedFileLock.unshare(filters)
     }
 }

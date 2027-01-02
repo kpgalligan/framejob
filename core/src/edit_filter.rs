@@ -8,9 +8,12 @@
 //! `options` are read and the rest ignored.
 //!
 //! **A declared entry is stored COMPLETE**: every declared setting, in declared order, one the caller
-//! left out at its default, so a later default never changes an old clip. An entry whose filter was
-//! not declared passes only when the stored list holds an equal one, and THAT one is stored, so a list
-//! sent back unchanged is an identity whatever order or spelling it came back in.
+//! left out at its default, so a later default never changes an old clip.
+//!
+//! **An entry equal to a stored one is kept as it is stored, declared or not** (spec §11 WF-23 (d)), so
+//! a list sent back unchanged is an identity whatever order or spelling it came back in, and is never
+//! refused over a setting its filter's file no longer has. Any other whose filter was not declared is
+//! refused.
 //!
 //! What an entry may hold with no declaration at hand is `model_filter.rs`'s.
 
@@ -204,13 +207,13 @@ fn settle(
             continue;
         }
         let name = entry.filter.clone().unwrap_or_default();
-        if let Some(listed) = declared.and_then(|filters| filters.get(&name)) {
+        if let Some(stored) = kept.iter().find(|stored| *stored == entry) {
+            *entry = stored.clone();
+        } else if let Some(listed) = declared.and_then(|filters| filters.get(&name)) {
             let settings = read_declared(&name, listed)?;
             let given = entry.settings.clone().unwrap_or_default();
             let at = format!("[{index}].settings");
             entry.settings = Some(complete(&settings, &given, &at, key, door)?);
-        } else if let Some(stored) = kept.iter().find(|stored| *stored == entry) {
-            *entry = stored.clone();
         } else {
             return Err(format!(
                 "{key}[{index}] names the filter \"{name}\", whose settings did not come with the op"

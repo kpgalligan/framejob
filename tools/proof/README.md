@@ -7489,10 +7489,13 @@ spec §11 PUB-10 added `vector.c-LICENSE`, libvpx's three), byte-identical to
   control) and the Distribution binary does not.
 - **D46 / D47** (G-49 (i)) — the Release / Distribution Info.plist has exactly
   one `CFBundleURLTypes` row, whose schemes are exactly `["framejob"]`.
+- **D48 / D49** (the written filters' dev switch, #903, spec §11 WF-24) — the
+  Release binary holds `RCDevWrittenFilters` (the positive control) and the
+  Distribution binary does not. They go with the switch.
 
 No row is ever skipped: if D1 fails, D4, D5, D12 and D13 FAIL too, and so
 does each when its binary, helper, proxy or snapshot is missing. The last
-line is `dist_check: <passed>/47`; the exit is 0 only at 47/47.
+line is `dist_check: <passed>/49`; the exit is 0 only at 49/49.
 `dist_check_mutants.py` makes each helper row, D14, D15–D32, D35, D36, D38,
 D40–D43, D46 and D47 fail on purpose; the A4 and MC3 sections of this file have its
 cases. `codec_strings()` (each encoder's own string literal in the binary's
@@ -7509,7 +7512,7 @@ optimised binary by the log line the flag-on `devTools()` writes, so a dev
 tool added to the seam needs no edit here.
 
 ```sh
-make dist                                                  # → dist_check: 47/47
+make dist                                                  # → dist_check: 49/49
 python3 tools/proof/dist_check.py [--release APP] [--dist APP]
 ```
 
@@ -17391,7 +17394,7 @@ exit is 0 only at 27/27. `make dist` runs it even when `dist_check.py`
 failed, and fails if either did.
 
 ```sh
-make dist                                                   # → dist_check: 47/47, published_check: 27/27
+make dist                                                   # → dist_check: 49/49, published_check: 27/27
 python3 tools/proof/published_check.py --app APP [--version V --build N]
 ```
 
@@ -35518,3 +35521,52 @@ python3 tools/proof/filter_saving_proof.py --mutant gate-shallow
 ```
 
 Recorded 2027-01-01: 7/7 on Release; the four mutants, on Debug copies, each failed exactly their rows.
+
+## A project's written filters as files (`filter_files_proof.py`, ten mutants; `filter_files_probe.swift`; `core/tests/bundled_filters.rs`; spec §11 WF-21…WF-24, #903)
+
+FE3b's first part, phase 1b (`designs/filters-engine.md` §10.4, whose door table names each row here). It drives its own
+instance on a scratch home, launched with `-RCDevWrittenFilters YES`, over packages it writes: one rectangle with an action,
+and for most rows a `filters/` of a bundled file and one of a person's. Every claim is the folder's names and SHA-256s in the
+package a door made, or what `get_project` or `project.json` holds. A1 to A6 are the copying in and what the app declares, N1
+that a project with no filter gets no folder, S1 to S12 and U1 the saves and copies, C1 what a closed unsaved project leaves,
+and G1 a second instance with no switch. P1's probe holds `FilterFiles` and `BundledFilters` over scratch folders. S2 waits for
+macOS to lock the version it keeps, which it does in the background, and tries up to four projects, as `saved_files_proof.py`
+does. S10, S11 and S12 each set a folder to mode 000 and put it back: a saved project's under a save, an unsaved copy's autosaved
+package's under an autosave, which macOS refuses by itself, and a first save, which only the app refuses, and a source's under New Project from Range and Make Vertical. S12 runs first, so that a project
+open at its end is one those left.
+
+No row covers File ▸ Revert To: `package_command` has no revert, and what macOS does there is §10.4's named limit.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `whitelist-off` | A6, S1 to S5, S7 to S11, U1 | the save's list leaves `filters/` out |
+| `seed-off` | S4, S11 | an unsaved copy does not take its autosaved package's filters |
+| `seed-quiet` | S11 | taking them fails and nothing says so |
+| `unshare-off` | S2 | a saved package's filters stay links to the version macOS keeps |
+| `carry-off` | S7, S8, S12 | the derived door carries no filter |
+| `carry-quiet` | S12 | a source's folder that cannot be read is carried as an empty one |
+| `declare-any` | A4, P1 | any text the check accepts is declared |
+| `adopt-overwrites` | P1 | a text takes its stem whatever is there |
+| `date-off` | A6, S8 | the folder is made with the package's new date not taken |
+| `wrapper-quiet` | S10 | a folder that cannot be read is left out of the save |
+
+A mutant builds a copy of the tree, runs every row on that copy's app and probe, and passes only when exactly its rows fail.
+Drawing (FE3b's second part) deletes the gate and its switch; the proof then launches without it, and G1 goes.
+
+```sh
+make app-debug && python3 tools/proof/filter_files_proof.py [--only S1,S10]
+RC_PROOF_APP=release python3 tools/proof/filter_files_proof.py
+python3 tools/proof/filter_files_proof.py --mutant wrapper-quiet
+```
+
+Recorded 2027-01-01: 23/23 on Release (on Debug the same, 83 s, 76 of them the probe's build); the eight mutants, on Debug copies, each
+failed exactly their rows. `filter_saving_proof.py --only G1,G2,P1` 3/3 on Release: with no switch the gate still refuses.
+`make dist` `dist_check: 49/49`, `published_check: 27/27`; `dist_check_mutants.py` every case as expected; `dist_check.py
+--dist <the Release app>` 41/49 with D49 among the FAILs. Two mutants of other proofs got new anchors, for the two handlers'
+changed lines, and were run again: `co9_proof.py --mutant M6` and `graphic_prop_action_proof.py --mutant handler-no-schema`,
+both caught.
+
+S11, S12 and their two mutants came with the review's fixes, the same day: 25/25 on Release. The seven mutants whose code or
+rows moved were run again (`seed-off`, `seed-quiet`, `carry-off`, `carry-quiet`, `whitelist-off`, `date-off`, `wrapper-quiet`), and
+each failed exactly its rows. `seed-quiet` first passed S11, which then asked only for the autosave macOS refuses by itself; the
+first save was added for it.

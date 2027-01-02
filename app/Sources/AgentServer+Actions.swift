@@ -280,7 +280,8 @@ extension AgentServer {
     /// `graphic.props.<key> needs its module's schema to animate, and none
     /// came with the op` — while a `null` still removes, so a stale key can
     /// leave an end whose module is broken. Nothing here writes a sentence of
-    /// its own.
+    /// its own. `filters` is the app's too, from the names of the end's own written
+    /// filters (`filterDeclarations`, spec §11 WF-23).
     func setActionEnd(_ a: [String: Any]) throws -> String {
         let document = try target(a)
         let clip = try clipArg(a, "clip", document)
@@ -289,12 +290,14 @@ extension AgentServer {
         // `off` (CI-14) is the caller's own choice; its refusals are the core's.
         let off = try stringsArg(a, "off") ?? []
         let schema = graphicEndSchema(patch, clip, document)
+        let video = (patch as? [String: Any])?["video"] as? [String: Any]
+        let filters = filterDeclarations(video?["filters"], document)
         return try retimingEditResult(
             document, "Action End",
             [
                 .setActionEndRaw(
                     clip: clip.id, action: action.id, patch: patch,
-                    off: off, schema: schema)
+                    off: off, schema: schema, filters: filters)
             ])
     }
 
