@@ -1265,13 +1265,14 @@ governs a module now.
 - `recipe.rs` · `recipe_layer.rs` · `recipe_options.rs` · `recipe_selection.rs` ·
   `recipe_text.rs` — `frame_recipe(t)`: the layer list at one instant. `RecipeLayer`
   (`recipe_layer.rs`, re-exported by
-  `recipe.rs`) is the thirty-one keys of a layer written in ONE place (`cursor`
+  `recipe.rs`) is the thirty-two keys of a layer written in ONE place, `object_with` (`cursor`
   the twenty-seventh, `recipe_cursor.rs`'s, CU-32; `cutout` the twenty-eighth,
   its own `Project::layer_cutout`, CO-21; `blur` the twenty-ninth,
   `recipe_blur.rs`'s, CU-114; `nest` the thirtieth, `Project::layer_nest`,
   the outermost nest clip's moved placement, #476; `stage` the thirty-first,
   `recipe_stage.rs`'s level ids, ST-7, with the recipe's `stages` after
-  `mattes` only when a level exists; `container` is `pub(crate)` for it)
+  `mattes` only when a level exists; `container` is `pub(crate)` for it;
+  `filter_frame` the thirty-second and last, `recipe_filter.rs`'s, WF-25)
   (`RecipeLayer.init(from:)` on the Swift side defaults a missing key
   silently, so a copied skeleton drifts with no diagnostic). `RecipeOptions`
   (`recipe_options.rs`, a pure move out of `recipe.rs` in grading-2 G2-0, re-exported by it) is
@@ -1300,6 +1301,15 @@ governs a module now.
   A graphic layer's source is one arm of `recipe_source.rs`'s `layer_source`,
   calling `recipe_graphic.rs`'s `graphic_source`; `missing_source` is
   `pub(crate)` for it.
+- `recipe_filter.rs` — what a clip's written filters draw from, a layer's
+  `filter_frame` (spec §7.3, §11 WF-25): `Project::filter_frame`, `None`
+  unless the evaluated `video.filters` holds a `custom` entry, which an
+  adjustment clip's never does (`clamp_adjustment`, WF-19). `object_with` writes the key and keeps the `custom`
+  entries in `filters` exactly when it is given one, and works out `unit` from
+  the picture's size. The frame is counted in PROJECT time by
+  `time::frames_between` from the instance's origin, never from `clip_t`, which
+  repeats a count at 7 fps; `path_seed` folds the instance's path through
+  `recipe_hash.rs`'s `fnv1a` to 24 bits.
 - `recipe_source.rs` — `layer_source`, a layer's `source` and `source_size`
   (every `Source` arm), moved out of `recipe.rs` whole (road map "stage-3d"
   ST2's toll T4) and widened to `pub(crate)` for its one caller there,

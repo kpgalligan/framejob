@@ -10,7 +10,7 @@ rules the trial of written filters is judged by, on its bench and inside a copy 
 choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
 WF-6, hide first, WF-7, the smooth Blur, and the checker are built: WF-8's file format, WF-9's
 check without its limit for a whole frame, and WF-11's crate and exports) and
-`written-filters-2.md` (WF-16 to WF-24, how a written filter is saved on a clip and the files a project
+`written-filters-2.md` (WF-16 to WF-26, how a written filter is saved on a clip and the files a project
 keeps them in, which are built; no written filter is drawn, and until one is the app puts none on a clip);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and

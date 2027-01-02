@@ -180,6 +180,7 @@ pub mod recipe;
 mod recipe_blur;
 mod recipe_cursor;
 mod recipe_dissolve;
+mod recipe_filter;
 mod recipe_graphic;
 mod recipe_hash;
 mod recipe_layer;

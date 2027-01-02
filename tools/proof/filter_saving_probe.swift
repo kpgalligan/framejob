@@ -7,7 +7,9 @@
 //   filter-saving-probe <with.json> <without.json> <ticks>
 //     {"checks": [{"name", "ok", "detail"}…], "recipes_equal": Bool}
 //
-// The two files are one project with written filters and the same without them.
+// The two files are one project with written filters and the same without them. `recipes_equal` is
+// whether the first's recipe carries one and, with it taken out and `filter_frame` made null, is the
+// second's (spec §11 WF-25).
 
 import Foundation
 
@@ -87,13 +89,30 @@ for (name, op) in ops(plain) + [("the word", .setTextRaw(clips: [1], patch: word
 
 // ---- the recipe ----
 
+/// `recipe` with every layer's `custom` entries out and its `filter_frame` null, and how many layers
+/// had both.
+func stripped(_ recipe: NSDictionary) -> (NSDictionary, Int) {
+    var carrying = 0
+    let layers = (recipe["layers"] as? [[String: Any]] ?? []).map { layer -> [String: Any] in
+        let filters = layer["filters"] as? [[String: Any]] ?? []
+        let kept = filters.filter { $0["kind"] as? String != "custom" }
+        if kept.count < filters.count, layer["filter_frame"] is [String: Any] { carrying += 1 }
+        return layer.merging(["filters": kept, "filter_frame": NSNull()]) { $1 }
+    }
+    let out = NSMutableDictionary(dictionary: recipe)
+    out["layers"] = layers
+    return (out, carrying)
+}
+
 let arguments = CommandLine.arguments
 var equal = false
 if arguments.count == 4, let t = Int64(arguments[3]),
    let with = try? ReelProject.from(json: contents(arguments[1])),
    let without = try? ReelProject.from(json: contents(arguments[2])),
-   let recipe = with.recipeJSON(at: t) {
-    equal = recipe == without.recipeJSON(at: t)
+   let carried = with.recipeJSON(at: t).flatMap(object),
+   let plain = without.recipeJSON(at: t).flatMap(object) {
+    let (left, carrying) = stripped(carried)
+    equal = carrying == 1 && left == plain
 }
 let answer: [String: Any] = ["checks": checks, "recipes_equal": equal]
 let data = try JSONSerialization.data(withJSONObject: answer, options: [.sortedKeys])

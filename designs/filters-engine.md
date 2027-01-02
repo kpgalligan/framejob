@@ -4,8 +4,8 @@
 building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
 FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
-parts: saving, drawing, controls; how a filter is saved in a project is built (§10.4), and none is drawn. Every later
-phase waits for the owner's word.**
+parts: saving, drawing, controls; how a filter is saved in a project is built, and so is the first of drawing's four phases, in
+which the recipe carries a clip's filters (§10.4). None is drawn. Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -74,6 +74,9 @@ corner costs as much as a full-screen one.
 (377), so no render pass is open. A new `Compositor+Filters.swift` walks the recipe's layers and records each
 result for `prepare` (`CompositorEffects.swift:368`). The recipe gives each such layer an id, because one clip
 can be two layers (a subject copy, a nest used twice).
+
+**As built so far:** there is no id (WF-25 (d)). FE1 and FE2 encode HIDE and BLUR where the layer is drawn, not in a walk before the
+frame, and PREPARE will be encoded there too, so nothing looks a layer up.
 
 **What the layer pass reads.** Today its samples all come from one texture. It gets these places to read (as FE1 and FE2 built them):
 
@@ -799,7 +802,7 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 
 **FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
-decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b.
+decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b. Drawing is four phases, 2a to 2d (WF-26); WF-25 and WF-26 are 2a's.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -904,6 +907,38 @@ the kept entry, at a clip and at an action's end. `filter_files_proof.py`: 25 ro
 - A folder a person makes by hand in an open, saved project is answered by the next save with "changed by another
   application", until FE4a watches it.
 
+#### Part 2, phase 2a: the recipe carries a clip's written filters (2027-01-01)
+
+**What landed.** The frame recipe's layer holds its clip's written filters, in their place in the list and with each setting at that
+instant, and a new key, `filter_frame`: the frame since the clip began, the time in seconds, the seed and the unit that §5's `frame`
+promises a filter. The app reads both (`RecipeLayer.filterFrame`, `writtenFilters`). The decisions are WF-25 and WF-26.
+
+**Nothing is compiled or drawn**, and every frame is the bytes it was. The gate and `-RCDevWrittenFilters` stay, so still nothing a
+person or an agent can do puts one on a clip. A recipe with no written filter changed by exactly `"filter_frame":null` on each layer.
+
+**Where it differs from §2 and §5**, each now said there or in WF-25:
+
+- A layer has no id.
+- The frame is counted between two positions on the canvas's grid, in project time. Counted from the clip's own time in ticks, which is
+  what a graphic does, it repeats one number and skips the next at a rate such as 7 or 90 frames a second.
+- A text, shape or graphic clip takes its `unit` from the canvas it is placed in, a nest's inside one, since it has no file to measure.
+- An adjustment clip's layer has no written filter: the evaluator already drops one there (WF-19 (a)).
+
+**Measured.** `core/tests/written_filter_recipe.rs`, six tests. `filter_recipe_proof.py`: two rows, six mutants.
+`filter_saving_proof.py`'s O2 now holds that the recipe has the entry and the frames do not change; its `recipe-keeps` mutant went
+with the rule it broke (the runs are in `tools/proof/README.md`).
+
+**Owed.**
+
+- 2b, the programs and the draw: our own texts, checked and compiled away from the main thread; PREPARE, the filters' passes and PLACE;
+  §2's table; every door, which is one, `MetalRenderer.render`. `amount` 0 skipped, a missing setting's default, a choice's place,
+  `frame.size`, `frame.origin` and `frame.white` are the app's there (WF-25 (e)).
+- 2c, what cannot be drawn (WF-10 (a) to (c)) and the limit for a whole frame (§6).
+- 2d, the gate, the switch, D48 and D49 gone; `set_video`'s description; the pinned pictures (WF-11 (b)); the timing command;
+  `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again.
+- A graphic clip's own `frame` is counted the other way, and so can repeat a number at such a rate. It is shipped behaviour and was not
+  changed here.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -937,7 +972,7 @@ person's own pictures inside a filter, a gallery, and filters on transitions.
 ## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
 
 Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
-FE3b's are WF-16 to WF-24, in `written-filters-2.md` (§10.4).
+FE3b's are WF-16 to WF-26 so far, in `written-filters-2.md` (§10.4).
 
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left

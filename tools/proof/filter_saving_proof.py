@@ -6,17 +6,18 @@ filter saved on a clip, and no door of the app that puts one there until it is d
     python3 tools/proof/filter_saving_proof.py --mutant NAME
 
 Drives its own instance on a scratch home over packages it writes: one rectangle that fills a
-640 × 360 canvas, with a Sepia that an action ramps, and the same project with a written filter beside
+640 × 360 canvas, with a Sepia that an action ramps, and the same project with a written filter before
 the Sepia on the clip and at the action's end.
 
 G1  `set_video` with a written filter answers the gate's sentence, and `get_project` is unchanged;
 G2  so does `paste` of a clip that has one;
 O1  the package with the two entries, at the header's format version, opens, and `get_project`
     returns both whole;
-O2  the recipe halfway up the ramp is the same text as the project's without the entries
-    (`filter_saving_probe.swift`), and so are `render_frame`'s PNG's bytes. Halfway and the start
-    differ, so there is a filter to see. The PNG alone could not fail: an entry the compositor has no
-    code for draws nothing;
+O2  `render_frame`'s PNGs are the same bytes with the entries and without, at the start and halfway up
+    the ramp, though the recipe holds the written filter, and holds it ahead of the Sepia. The recipe
+    (`filter_saving_probe.swift`) is the one without the entries once its `custom` entry is taken out
+    and its `filter_frame` made null, so nothing else in it moved (WF-25). The start and halfway differ,
+    so there is a filter to see;
 O3  after another edit and `save_project`, `project.json` holds both as the fixture wrote them,
     their keys' order and their numbers' spelling included;
 P1  the probe's checks: `FilterProps` reads and writes back both shapes, the shader's codes are 1…7
@@ -63,9 +64,6 @@ MUTANTS = {
     "gate-shallow": (["G2", "P1"], [(
         GATE, "                    || holdsEntry(inner)\n",
         "                    || (object[\"patch\"] != nil && holdsEntry(inner))\n")]),
-    "recipe-keeps": (["O2"], [(
-        "core/src/recipe_layer.rs", ".filter(|f| f.kind != FilterKind::Custom);",
-        ".filter(|_| true);")]),
     "settings-dropped": (["P1"], [(
         "app/Sources/OpDictionaries.swift",
         "            \"settings\": (settings ?? [:]).mapValues { $0.json },\n",
@@ -91,7 +89,7 @@ def entry(levels):
 def project(*entries):
     """The fixture, with `entries` (the clip's own and the end's) or with neither."""
     def filters(amount, one):
-        return [{"kind": "sepia", "amount": amount}, *entries[one:one + 1]]
+        return [*entries[one:one + 1], {"kind": "sepia", "amount": amount}]
 
     shape = {"kind": "rectangle", "width": 640.0, "height": 360.0, "stroke": None,
              "fill": [0.1, 0.4, 0.9, 1.0]}
@@ -194,7 +192,8 @@ def probe_rows(tree, work, with_path, without_path):
     bad = [f"{one['name']} {one['detail']}"[:200] for one in answer["checks"] if not one["ok"]]
     check("P1", not bad and len(answer["checks"]) == 14,
           f"{len(answer['checks']) - len(bad)} of {len(answer['checks'])} checks; {bad}")
-    check("O2", answer["recipes_equal"], f"the recipes are one text: {answer['recipes_equal']}")
+    check("O2", answer["recipes_equal"], "the recipe has the entry and is otherwise the one without: "
+          f"{answer['recipes_equal']}")
 
 
 def scored(names, rows, *arguments):

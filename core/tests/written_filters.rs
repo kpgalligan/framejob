@@ -414,13 +414,19 @@ fn a_pasted_entry_is_checked_for_shape_alone() {
 }
 
 #[test]
-fn a_layer_leaves_it_out_until_it_is_drawn() {
+fn a_layer_carries_it_in_its_place() {
     let sepia = json!({"kind": "sepia", "amount": 0.5});
     let noir = json!({"kind": "noir", "amount": 0.25});
     let with = project(json!({"filters": [sepia, custom(whole()), noir]}));
-    let without = project(json!({"filters": [sepia, noir]}));
-    assert_eq!(with.recipe_text(SEC), without.recipe_text(SEC));
-    // The inspector's read keeps it.
+    let recipe = with.recipe(SEC);
+    let layer = at(&recipe, "/layers/0");
+    assert_eq!(at(layer, "/clip"), &json!(3));
+    assert_eq!(
+        at(layer, "/filters"),
+        &json!([sepia, custom(whole()), noir])
+    );
+    assert!(at(layer, "/filter_frame").is_object());
+    // And so does the inspector's read.
     let state = with.clip_state(3, SEC).expect("a state");
     assert_eq!(at(&state, "/video/filters/1"), &custom(whole()));
 }

@@ -48,7 +48,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07-architecture.md`](07-architecture.md) | 25 | The Rust/platform split in one page. |
 | [`07.1-ffi-surface.md`](07.1-ffi-surface.md) | 239 | The `rc_*` exports and their contracts. |
 | [`07.2-composition-plan.md`](07.2-composition-plan.md) | 340 | The composition plan: A/B assignment, speed and freeze, audio envelopes, the tap's isolation and voice pass, instructions. |
-| [`07.3-frame-recipe.md`](07.3-frame-recipe.md) | 478 | The per-frame recipe the compositor draws: layers, mattes, nests, the cursor, cutout and blur keys. |
+| [`07.3-frame-recipe.md`](07.3-frame-recipe.md) | 491 | The per-frame recipe the compositor draws: layers, mattes, nests, the cursor, cutout and blur keys. |
 | [`07.3b-frame-recipe-options.md`](07.3b-frame-recipe-options.md) | 108 | §7.3 continued: the recipe options — burn-in, ungraded, selection and behind, the SDR version — and how an option reaches a frame. |
 | [`07.3c-frame-recipe-stage.md`](07.3c-frame-recipe-stage.md) | 103 | §7.3 continued: the 3D levels — walk-levels and chains, what a layer and its levels each own, a layer's `stage`, the recipe's `stages`, a level's shutter and sub-frame cameras, and a card's `mattes` entry. |
 | [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 119 | The spec's Swift file map (app/CLAUDE.md is the live one). |
@@ -73,11 +73,11 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.9k-agent-dev-tools-continued.md`](07.9k-agent-dev-tools-continued.md) | 148 | The dev tools continued, §7.9c's until #548: `land_recording`, `cache_ledger`, `analysis_job` and the analysis launch defaults, and `transcript_view`. |
 | [`07.9l-agent-render-audio-export.md`](07.9l-agent-render-audio-export.md) | 299 | The app-state tools continued, §7.9e's until #585: `render_frame`, Normalize (`normalize_clip`), Enhance (`enhance_voice`), Match (`match_audio`), Synchronize (`sync_audio`), and `export`, `export_status` and `cancel_export`. |
 | [`07.9m-agent-demo-driver.md`](07.9m-agent-demo-driver.md) | 178 | The demo driver's dev tools (road map "feature-videos" FV1a, FV1b, FV2a, FV3b, FV3h and FV3j): `demo_prepare`, `demo_run` and `demo_status` behind `-RCDevDemoDriver YES`, the steps and the keys each reads, the targets (the generic ones, `in`, and the editor's: clips, edges, tracks, the ruler and playhead, action bands, inspector tabs and sections, canvas points and handles, media rows, transcript words, wheels, strips and curve points, Curves channel cells, marker flags and name fields, track header switches and Look tiles), the save answered ahead, `no-sheet`, `pick` on a house color swatch with the Colors panel never shown, `choose` on a button that opens a menu, the action lane's identifiers, the Curves channel picker's and the marker name field's, the refusals (`pick`'s, `state` on an inspector checkbox, a plain `save`, `choose`, a plain button), an open answered ahead at five sites, `choose` on a media row's menu, `scroll` off screen and along the timeline, a timed wait that posts nothing, `demo_prepare`'s panes, and the log rows (§11 FV-1…FV-21, FV-35, FV-39, FV-40, FV-48…FV-51, FV-58…FV-64). |
-| [`07.10-rust-module-map.md`](07.10-rust-module-map.md) | 172 | The spec's Rust module map (core/CLAUDE.md is the live one). |
+| [`07.10-rust-module-map.md`](07.10-rust-module-map.md) | 173 | The spec's Rust module map (core/CLAUDE.md is the live one). |
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 345 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 32766 in 91 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 32813 in 91 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

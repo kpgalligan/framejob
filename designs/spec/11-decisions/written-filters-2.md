@@ -5,8 +5,9 @@ Part of spec §11, *Decisions made — do not re-litigate*. The index of every d
 and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
-entries are its first part's, recorded before its code: WF-16 to WF-20 its first phase's, WF-21 to
-WF-24 its second's. Each is the building agent's but where it names the owner.
+entries are recorded before the code they govern: WF-16 to WF-20 are saving's first phase's, WF-21 to
+WF-24 its second's, and WF-25 and WF-26 drawing's first phase's. Each is the building agent's but where
+it names the owner.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
   WF-12 (a) and (c).
@@ -101,7 +102,7 @@ WF-24 its second's. Each is the building agent's but where it names the owner.
     does not draw written filters yet, so one cannot be put on a clip.` It is one line, first in
     `ReelProject.applying(_:)`, the only caller of `rc_project_apply`, so it covers the inspector,
     every tool and any door nobody listed.
-  - (c) The recipe's layer leaves `custom` entries out of its `filters`.
+  - (c) The recipe's layer leaves `custom` entries out of its `filters`. (Replaced by WF-25.)
   - (d) Drawing removes (b) and (c).
 
   **Risk accepted, for the interval:** a hand-made file at format 49 with such an entry opens, keeps it
@@ -195,3 +196,47 @@ WF-21 to WF-24 are phase 1b's, recorded before its code.
   - (b) The switch's name is compiled only under `FRAMEJOB_DEV_TOOLS`. `dist_check.py` holds it in
     Release's binary (D48) and out of Distribution's (D49).
   - (c) The drawing part removes the gate, the switch and the two rows together.
+
+WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
+
+- **WF-25 — The recipe carries a clip's written filters, and the four numbers a filter draws from.** The
+  building agent's. Amends WF-20 (c) and (d).
+  - (a) A layer's `filters` is the clip's evaluated list whole, in the stored order, `custom` entries with
+    their settings at this instant included. A new key, `filter_frame`, the thirty-second and last, is
+    `null` or `{"frame", "time", "seed", "unit"}`. It is set exactly when the clip is not an adjustment
+    clip and its list holds a `custom` entry, and `filters` holds one exactly when it is set.
+  - (b) What each is:
+    - `frame`: the whole frames of the canvas's grid from the clip's own first frame to this one, 0 or
+      more. It is counted between two positions on that grid (`time::frames_between`, #42), so it rises
+      by exactly one each canvas frame, at every rate and wherever the clip starts. It is never the index
+      of a difference of ticks, which at 7 or 90 frames a second repeats one count and skips the next.
+    - `time`: `frame` divided by the canvas's rate, in seconds.
+    - `seed`: a whole number below 2^24, which a 32-bit float holds exactly, from the clip's id and the
+      ids of the nest clips around it. So two clips differ, a nest shown twice gives its clip two, and
+      one clip has the same seed at every frame and every door.
+    - `unit`: the shorter side of the clip's picture divided by 1080, the picture being the file's for a
+      video, a still or an image. A text, shape or graphic clip, or one whose size is not known, takes the
+      canvas it is placed in: a nest's inside one.
+  - (c) An adjustment clip's layer has no written filter and a `null` `filter_frame`: the evaluator already
+    drops one there (WF-19 (a)), and the recipe makes no second check.
+  - (d) **A layer gets no id.** The design's §2 asked for one, for a walk over the layers before the frame
+    is drawn. HIDE and BLUR are encoded where the layer is drawn instead (WF-6 (e), WF-7 (e)), and PREPARE
+    will be, so nothing looks a layer up. A subject copy carries its original's list and frame.
+  - (e) Left to the app, when it draws: skipping a filter at `amount` 0, the default for a setting the
+    entry does not hold, a choice's place in its options, `frame.size`, `frame.origin` and `frame.white`,
+    and the slate's rule.
+  - (f) WF-20 (c), the recipe's leave-out, goes with this phase. WF-20 (b), the gate, stays until WF-26's
+    last.
+
+- **WF-26 — Drawing is built in four phases, and the gate stays shut until the last.** The building
+  agent's. Each is checked and committed alone.
+  - (a) **2a**, this one: the recipe carries the filters and the app reads them. Nothing is compiled or
+    drawn, and every frame is the bytes it was.
+  - (b) **2b**: the programs and the draw, PREPARE, the filters' passes and PLACE, at every door, reached
+    only past `-RCDevWrittenFilters`.
+  - (c) **2c**: what cannot be drawn (WF-10 (a) to (c)) and the limit for a whole frame (WF-9).
+  - (d) **2d**: the gate, the switch, D48 and D49 go together (WF-24 (c)); what `set_video` says of a
+    written filter; the pinned pictures (WF-11 (b)).
+
+  **Risk accepted, for the interval:** until 2b a hand-made file's written filter is in the recipe and
+  draws nothing.

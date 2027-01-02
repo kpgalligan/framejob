@@ -10,8 +10,9 @@ use crate::actions_curves::{blended_curves_json, CurveBlend};
 use crate::evaluate::{json, number};
 use crate::model::{BlendMode, Clip, FilterKind, Look, Project, Source, VideoProps};
 use crate::nest::Frame;
+use crate::recipe_filter::{unit_of, FilterFrame};
 
-/// The THIRTY-ONE keys of a recipe layer (spec §7.3), and the one place they
+/// The THIRTY-TWO keys of a recipe layer (spec §7.3), and the one place they
 /// are written.
 ///
 /// It is a struct rather than twenty lines inside [`crate::model::Project::layer`] because
@@ -124,16 +125,47 @@ fn look_json(look: Option<Look>) -> Value {
     Value::Object(out)
 }
 
+/// The layer's `filter_frame` (spec §11 WF-25): `null` for no written
+/// filter. `unit` is the picture's when the clip shows a file whose
+/// `source_size` is known, and the canvas's it is placed in otherwise.
+fn filter_frame_json(frame: Option<&FilterFrame>, source_size: &Value) -> Value {
+    let Some(frame) = frame else {
+        return Value::Null;
+    };
+    let side = |index: usize| {
+        let side = source_size.get(index).and_then(Value::as_f64);
+        side.filter(|side| *side > 0.0)
+    };
+    let unit = match (side(0), side(1)) {
+        (Some(width), Some(height)) if frame.picture => unit_of(width, height),
+        _ => frame.container_unit,
+    };
+    let mut out = Map::new();
+    out.insert("frame".to_string(), Value::from(frame.frame));
+    out.insert("time".to_string(), number(frame.time));
+    out.insert("seed".to_string(), Value::from(frame.seed));
+    out.insert("unit".to_string(), number(unit));
+    Value::Object(out)
+}
+
 impl RecipeLayer<'_> {
-    /// The layer as the recipe publishes it.
+    /// [`RecipeLayer::object_with`] for a layer with no written filter to
+    /// draw: the burn-in's.
+    pub(crate) fn object(self) -> Value {
+        self.object_with(None)
+    }
+
+    /// The layer as the recipe publishes it, `frame` what its written
+    /// filters draw from ([`crate::recipe_filter`]).
     ///
     /// The insertions below follow the order spec §7.3 lists the keys in,
     /// and since `graphic` turned on `preserve_order` that IS the order on
     /// the wire. Nothing depends on it: Swift decodes by key, and
     /// [`crate::recipe::content_hash`] sorts before it hashes, so a key inserted in the
     /// wrong place here is a readability bug and not a cache-key change.
-    pub(crate) fn object(self) -> Value {
+    pub(crate) fn object_with(self, frame: Option<FilterFrame>) -> Value {
         let video = self.video;
+        let filter_frame = filter_frame_json(frame.as_ref(), &self.source_size);
         let mut out = Map::new();
         out.insert("clip".to_string(), Value::from(self.clip));
         out.insert("source".to_string(), self.source);
@@ -160,12 +192,12 @@ impl RecipeLayer<'_> {
         out.insert("look".to_string(), look_json(video.look));
         out.insert("input".to_string(), self.input);
         out.insert("chroma".to_string(), json(&video.chroma));
-        // A written filter is left out until the compositor draws one (spec
-        // §11 WF-20 (c)): part 2 of FE3b writes what it needs here instead.
+        // A written filter is here exactly when `filter_frame` is set (spec
+        // §11 WF-25).
         let drawn = video
             .filters
             .iter()
-            .filter(|f| f.kind != FilterKind::Custom);
+            .filter(|f| frame.is_some() || f.kind != FilterKind::Custom);
         out.insert("filters".to_string(), json(&drawn.collect::<Vec<_>>()));
         out.insert("reflection".to_string(), json(&video.reflection));
         out.insert("spotlight".to_string(), json(&video.spotlight));
@@ -188,6 +220,7 @@ impl RecipeLayer<'_> {
         out.insert("blur".to_string(), self.blur);
         out.insert("nest".to_string(), self.nest);
         out.insert("stage".to_string(), self.stage);
+        out.insert("filter_frame".to_string(), filter_frame);
         Value::Object(out)
     }
 }

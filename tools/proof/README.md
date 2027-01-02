@@ -35491,28 +35491,29 @@ touches: the four of the weights, `work-unlimited` and `blur-step-free`. `cu7_pr
 its five files with no stop, and its picks are 4 × 64 reads (11,916 of work), `arithmetic` 4 (17,800), `math` 7 (17,384)
 and `memory` 2 (16,706). `--measure` CONFIRMED the limit the same day, in 7 s (§10.3).
 
-## A written filter saved on a clip (`filter_saving_proof.py`, four mutants; `filter_saving_probe.swift`; `core/tests/written_filters.rs`, `written_filter_actions.rs`, `schema_v49.rs`; spec §11 WF-16…WF-20, #903)
+## A written filter saved on a clip (`filter_saving_proof.py`, three mutants; `filter_saving_probe.swift`; `core/tests/written_filters.rs`, `written_filter_actions.rs`, `schema_v49.rs`; spec §11 WF-16…WF-20, #903)
 
 FE3b's first part, phase 1a (`designs/filters-engine.md` §10.4). The core's rules are the three test files'. This script
 drives its own instance on a scratch home over two packages it writes, a full-canvas rectangle with a Sepia an action
-ramps, with a written filter beside the Sepia on the clip and at the action's end, and without. G1 and G2: `set_video` and
-`paste` of one answer the gate's sentence and change nothing. O1: the package opens with both entries whole. O2: its recipe
-is the other project's text and its frames are the other's bytes. O3: an edit and a save leave both in `project.json` as
+ramps, with a written filter before the Sepia on the clip and at the action's end, and without. G1 and G2: `set_video` and
+`paste` of one answer the gate's sentence and change nothing. O1: the package opens with both entries whole. O2: its
+frames are the other project's bytes, and its recipe, which holds the written filter since WF-25, is the other's once that
+entry is taken out and `filter_frame` made null. O3: an edit and a save leave both in `project.json` as
 they were written, keys' order and numbers' spelling included. P1: the probe's fourteen checks of `FilterProps`, the
 shader's codes and the gate's walk. L1: no `Frame Job: ` line.
 
-O2 reads the recipe as well as the picture because the picture could not fail: an entry the compositor has no code for
-draws nothing, so the frame is the same whether the recipe leaves it out or not.
+The written filter stands first in both lists, so O2's frames also hold that the compositor passes over an entry it has no code
+for and still draws the Sepia after it.
 
 | Mutant | Rows | The decision broken |
 |---|---|---|
 | `gate-off` | G1, G2 | no op is refused |
 | `gate-shallow` | G2, P1 | the gate looks no deeper than an op's `patch` |
-| `recipe-keeps` | O2 | a layer's `filters` holds written filters |
 | `settings-dropped` | P1 | the app writes an entry back without its settings |
 
 A mutant builds a copy of the tree with its own core, runs every row on that copy's app and probe, and passes only when
-exactly its rows fail. Drawing (FE3b's second part) deletes the gate, and G1, G2, O2 and the first three mutants with it.
+exactly its rows fail. The last phase of drawing (WF-26 (d)) deletes the gate, and G1, G2 and the two gate mutants with it; O2's frames go when the
+first filter is drawn.
 
 ```sh
 make app-debug && python3 tools/proof/filter_saving_proof.py [--only G1,O3]
@@ -35521,6 +35522,8 @@ python3 tools/proof/filter_saving_proof.py --mutant gate-shallow
 ```
 
 Recorded 2027-01-01: 7/7 on Release; the four mutants, on Debug copies, each failed exactly their rows.
+With the recipe carrying the entry (WF-25), the same day: 7/7 on Release, and the three mutants
+left, on Debug copies, each failed exactly their rows.
 
 ## A project's written filters as files (`filter_files_proof.py`, ten mutants; `filter_files_probe.swift`; `core/tests/bundled_filters.rs`; spec §11 WF-21…WF-24, #903)
 
@@ -35570,3 +35573,33 @@ S11, S12 and their two mutants came with the review's fixes, the same day: 25/25
 rows moved were run again (`seed-off`, `seed-quiet`, `carry-off`, `carry-quiet`, `whitelist-off`, `date-off`, `wrapper-quiet`), and
 each failed exactly its rows. `seed-quiet` first passed S11, which then asked only for the autosave macOS refuses by itself; the
 first save was added for it.
+
+## A written filter in the recipe (`filter_recipe_proof.py`, six mutants; `filter_recipe_probe.swift`; `core/tests/written_filter_recipe.rs`; spec §11 WF-25, #903)
+
+FE3b's second part, phase 2a (`designs/filters-engine.md` §10.4). What the recipe holds is the core test file's, six tests, T1 to
+T6 here: the entry in its place halfway up a ramp, with all four numbers of `filter_frame`; a layer with no written filter, and the
+burn-in's; the frame counted from a clip that starts late, at 30, 29.97 and 7 frames a second; a seed for each clip and for each
+showing of a nest; the unit of a picture, of the canvas and of a nest's canvas; and an adjustment clip's layer. This script launches
+no app and draws nothing. It holds the app's side, over `filter_saving_proof.py`'s two projects at 1 s: P1 the probe builds and
+answers, D1 the decoded `filterFrame` is the recipe text's four numbers and `writtenFilters` the one entry, its setting halfway, and
+nil and empty without it.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `project-time` | T3 | the frame is counted from the project's first, not the clip's |
+| `seed-clip-only` | T4 | the seed leaves out the nest clips around the clip |
+| `unit-container` | T5 | the unit is the canvas's whatever the clip shows |
+| `adjustment-keeps` | T6 | the evaluator leaves a written filter on an adjustment clip |
+| `frame-always` | T2, T6 | every layer has a `filter_frame`, an adjustment clip's included |
+| `decode-dropped` | D1 | the app does not read `filter_frame` |
+
+A core mutant edits a copy of the tree and runs the six tests there; `decode-dropped` edits a copy of `app/Sources` and builds the
+probe from it. Each passes only when exactly its rows fail.
+
+```sh
+python3 tools/proof/filter_recipe_proof.py
+python3 tools/proof/filter_recipe_proof.py --mutant project-time
+```
+
+Recorded 2027-01-01: 2/2, the probe's build 46 s of it; the six mutants each failed exactly their rows. `filter_files_proof.py`
+25/25 on Release, its filters now in the recipe.

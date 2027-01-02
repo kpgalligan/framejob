@@ -403,7 +403,7 @@ impl Project {
                 &evaluated.curve_blends
             },
         }
-        .object()
+        .object_with(self.filter_frame(instance, t, video))
     }
 
     /// Where `instance` is placed at `t` in `space`: its props moved by

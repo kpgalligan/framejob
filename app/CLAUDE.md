@@ -3010,6 +3010,8 @@ the key map behind it.
   `FrameRecipe+Source.swift` holds `RecipeSourceRef`, a pure move out of it (road map stage-3d ST2, T5).
   `FrameRecipe+Blur.swift` holds `RecipeBlur`, `RecipeBlurSample` and `RecipeCursorShutter`
   (`RecipeCursor.shutter`), lenient (road map creator-jobs CU11b, spec §11 CU-114).
+  `FrameRecipe+Filters.swift` holds `RecipeFilterFrame` (`RecipeLayer.filterFrame`, the frame, time, seed and unit a
+  written filter draws from) and `RecipeLayer.writtenFilters`, the entries to draw (spec §11 WF-25); nothing draws them yet.
 - `WaveformAnalyzer.swift` (the four scopes' GPU passes over
   `Resources/Shaders/Waveform.metal`: waveform, parade, vectorscope, histogram;
   `WaveformTrace`; pass-keyed, the kind-keyed forms ×1 wrappers; each pass

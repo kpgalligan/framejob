@@ -168,7 +168,8 @@ struct RecipeLayer: Codable, Equatable {
     /// for an amount of 0 and an ungraded frame.
     let look: RecipeLook?
     let chroma: ChromaProps?
-    /// Applied in order, at most `FilterProps.max` of them.
+    /// Applied in order, at most `FilterProps.max` of them. A written filter's `custom` entry is
+    /// among them exactly when `filterFrame` is set (spec §11 WF-25); nothing draws one yet.
     let filters: [FilterProps]
     let reflection: ReflectionProps?
     let spotlight: SpotlightProps?
@@ -209,6 +210,9 @@ struct RecipeLayer: Codable, Equatable {
     /// The 3D levels this layer is drawn into, outermost first (format 45, spec §11 ST-7,
     /// `FrameRecipe+Stage.swift`); empty when it is drawn flat.
     let stage: [Int]
+    /// What the layer's written filters draw from (spec §11 WF-25, `FrameRecipe+Filters.swift`);
+    /// nil when it has none.
+    let filterFrame: RecipeFilterFrame?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -245,6 +249,7 @@ struct RecipeLayer: Codable, Equatable {
         blur = c.lenient(.blur)
         nest = c.lenient(.nest)
         stage = c.lenient(.stage, [])
+        filterFrame = c.lenient(.filterFrame)
     }
 
     /// `sourceSize` as a size; nil for text, whose size only the renderer
