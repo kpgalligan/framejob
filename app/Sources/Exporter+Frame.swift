@@ -73,7 +73,8 @@ extension Exporter {
     /// filters that recipe names (spec §11 WF-29 (c), `waitForFrameFilters`),
     /// trying a failed one once more when `retriesFilters`, which
     /// `render_frame` and Save Frame pass. It never waits for a reversed copy, and reports in
-    /// `slated` the clips drawn as slates for want of one (#734).
+    /// `slated` the clips drawn as slates for want of one (#734), and in `undrawnFilters` the
+    /// written filters the frame was drawn without (WF-30).
     static func renderFrameReported(
         project: ReelProject, urls: [UInt32: URL], at t: Ticks, maxWidth: Int?,
         options: RecipeOptions, graphics: GraphicSet?, keepsDepth: Bool = false,
@@ -107,7 +108,7 @@ extension Exporter {
                 project: project, urls: urls, key: key, at: max(0, t), options: options,
                 limit: cutoutWait)
             : []
-        waitForFrameFilters(
+        let undrawn = waitForFrameFilters(
             project: project, key: key, at: t, options: options, retrying: retriesFilters)
 
         let built: BuiltComposition
@@ -117,7 +118,7 @@ extension Exporter {
         } catch {
             return RenderedFrame(
                 image: nil, graphics: GraphicRegistry.shared.reports(for: key),
-                cursorWarnings: cursorWarnings, uncut: uncut)
+                cursorWarnings: cursorWarnings, uncut: uncut, undrawnFilters: undrawn)
         }
         let slated = Exporter.slated(built.pendingReverses, in: project, at: t, options: options)
         let reads = DeepVideoFrame.reads(
@@ -143,7 +144,8 @@ extension Exporter {
             }
             return RenderedFrame(
                 image: picture, graphics: GraphicRegistry.shared.reports(for: key),
-                cursorWarnings: cursorWarnings, uncut: uncut, timedOut: timedOut, slated: slated)
+                cursorWarnings: cursorWarnings, uncut: uncut, timedOut: timedOut, slated: slated,
+                undrawnFilters: undrawn)
         }
 
         let generator = AVAssetImageGenerator(asset: built.composition)
@@ -185,7 +187,7 @@ extension Exporter {
         }
         return RenderedFrame(
             image: image, graphics: GraphicRegistry.shared.reports(for: key),
-            cursorWarnings: cursorWarnings, uncut: uncut, slated: slated)
+            cursorWarnings: cursorWarnings, uncut: uncut, slated: slated, undrawnFilters: undrawn)
     }
 
     /// `size` capped to `maxWidth`, aspect kept, never upscaled and never

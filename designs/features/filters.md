@@ -10,7 +10,7 @@ rules the trial of written filters is judged by, on its bench and inside a copy 
 choice of WGSL; WF-5 to WF-15, the engine's design, `designs/filters-engine.md`, of which only
 WF-6, hide first, WF-7, the smooth Blur, and the checker are built: WF-8's file format, WF-9's
 check without its limit for a whole frame, and WF-11's crate and exports) and
-`written-filters-2.md` (WF-16 to WF-29, how a written filter is saved on a clip and the files a project
+`written-filters-2.md` (WF-16 to WF-31, how a written filter is saved on a clip and the files a project
 keeps them in, which are built; no written filter is drawn, and until one is the app puts none on a clip);
 `designs/adr/roadmap-01-m1-m3.md` (M3, where filters were built), `roadmap-07-deepening.md` (a
 filter entry names both keys) and
@@ -153,10 +153,10 @@ Clear: `actions.md` P24.)
 - P35 [owner 2026-12-31, #903] Grain and lines belong to the clip: they shrink with it and grow
   when it is zoomed, as if they were in the footage. This changes #119's shared plan, which tied
   grain to the screen. (Not yet built.)
-- P36 [owner 2026-12-31, #903] An export stops, and says why, when a filter cannot be drawn. (Not
-  yet built.)
+- P36 [owner 2026-12-31, #903] An export stops, and says why, when a filter cannot be drawn. (Built,
+  WF-30; until the gate goes no door of the app puts a written filter on a clip.)
 - P37 [agent, WF-10] The preview shows such a clip without the filter, with the reason in the
-  inspector. (Not yet built.)
+  inspector. (Built, WF-30; until the gate goes no door of the app puts a written filter on a clip.)
 - P38 [agent, WF-10] A graphics-card error turns off every filter that was drawing, in every
   window, until someone turns it on again. (Shown to the owner on 2026-12-31 with no objection, not
   chosen by them. Not yet built.)

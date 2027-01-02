@@ -98,6 +98,10 @@ extension Exporter {
         /// A file the export plays was there when it was asked for and has gone since (spec §11
         /// #726 (d)): `name` is the media's name in quotation marks, or says which made file.
         case sourceGone(name: String)
+        /// Written filters the export's range can show and that cannot be drawn (spec §11
+        /// WF-30 (e)), by clip, then name; `reason` is `WrittenFilterTrouble.clause`,
+        /// and `late` a compile that outlasted the wait.
+        case filtersUndrawn([(clip: UInt32, name: String, reason: String, late: Bool)])
 
         var errorDescription: String? {
             switch self {
@@ -149,6 +153,8 @@ extension Exporter {
             case .sourceGone(let name):
                 return "\(name) is no longer where it was when this export was asked for, so "
                     + "nothing was written. Export it again from the project."
+            case .filtersUndrawn(let refused):
+                return WrittenFilterTrouble.exportSentence(refused)
             }
         }
     }

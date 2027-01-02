@@ -226,7 +226,9 @@ extension EditorViewController {
             } else {
                 result = .failure(SaveFrameError.noFrame)
             }
-            let uncut = Self.uncutNote(rendered.uncut, in: project.snapshot)
+            let uncut = Self.uncutNote(
+                rendered.uncut, in: project.snapshot,
+                filters: WrittenFilterTrouble.frameSentences(rendered.undrawnFilters))
             DispatchQueue.main.async { self?.frameSaved(result, in: window, uncut: uncut) }
         }
     }
@@ -234,7 +236,8 @@ extension EditorViewController {
     /// Back on the main thread. Success is silent — the file is where the
     /// person put it — unless a cut-out clip was drawn whole because its
     /// masks were not ready (`uncut`, its media's file names; spec §11 CO-22
-    /// (f)), which an informational sheet says; a failure is an alert on the
+    /// (f)), or a written filter was not drawn (WF-30 (d)), which an
+    /// informational sheet says; a failure is an alert on the
     /// window that asked. The whole path mutates nothing, so there is no undo
     /// step to group and none of `performGroupedEdit`'s off-event machinery
     /// applies.
@@ -250,31 +253,40 @@ extension EditorViewController {
     }
 
     /// What the sheet after a save that drew cut-out clips whole says (CO-22 (f)): the uncut
-    /// clips' media file names, and the noun of their masks (CO-106).
+    /// clips' media file names, and the noun of their masks (CO-106). `filters`: a sentence for
+    /// each written filter the picture was saved without (WF-30 (d)).
     struct UncutFrameNote {
         var names: [String] = []
         var noun = "person masks"
-        var isEmpty: Bool { names.isEmpty }
+        var filters: [String] = []
+        var isEmpty: Bool { names.isEmpty && filters.isEmpty }
     }
 
-    /// The sheet after a save that drew cut-out clips whole (CO-22 (f)).
+    /// The sheet after a save that drew cut-out clips whole (CO-22 (f)), or went without a
+    /// written filter (WF-30 (d)), or both.
     private func showUncutFrameNote(_ note: UncutFrameNote, in window: NSWindow) {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "Saved without Remove Background"
-        alert.informativeText = note.names.joined(separator: ", ")
+        switch (note.names.isEmpty, note.filters.isEmpty) {
+        case (false, true): alert.messageText = "Saved without Remove Background"
+        case (true, _): alert.messageText = "Saved without a filter"
+        case (false, false): alert.messageText = "Saved with parts missing"
+        }
+        let whole = note.names.joined(separator: ", ")
             + " drawn whole: the \(note.noun) were not ready within 30 seconds."
+        alert.informativeText = ((note.names.isEmpty ? [] : [whole]) + note.filters)
+            .joined(separator: " ")
         alert.beginSheetModal(for: window, completionHandler: nil)
     }
 
     /// The uncut clips' names for the sheet — each one's media file name, in order, each once —
     /// and the noun: "person masks" when no uncut clip is a foreground picture, "foreground
     /// masks" when every one is, "masks" otherwise (`CutoutWants.kind(of:)`, CO-106).
-    private static func uncutNote(_ clips: [UInt32], in snapshot: ProjectSnapshot)
-        -> UncutFrameNote
-    {
+    private static func uncutNote(
+        _ clips: [UInt32], in snapshot: ProjectSnapshot, filters: [String]
+    ) -> UncutFrameNote {
         let all = snapshot.clips + snapshot.nests.flatMap(\.clips)
-        var note = UncutFrameNote()
+        var note = UncutFrameNote(filters: filters)
         var foreground = 0, uncut = 0
         for id in clips {
             guard let clip = all.first(where: { $0.id == id }) else { continue }

@@ -35612,10 +35612,10 @@ python3 tools/proof/filter_recipe_proof.py --mutant project-time
 Recorded 2027-01-01: 2/2, the probe's build 46 s of it; the six mutants each failed exactly their rows. `filter_files_proof.py`
 25/25 on Release, its filters now in the recipe.
 
-## A written filter's program (`filter_programs_proof.py`, thirteen mutants; `filter_programs_probe.swift`; spec §11 WF-27, WF-29, #903)
+## A written filter's program (`filter_programs_proof.py`, seventeen mutants; `filter_programs_probe.swift`; spec §11 WF-27, WF-29 to WF-31, #903)
 
-FE3b's second part, phases 2b-1 and, for the waits, 2b-3 (`designs/filters-engine.md` §10.4). No app is launched. The probe is built
-over `app/Sources` and run four times, a group of rows each, with `MTL_DEBUG_LAYER=1`, so Metal's own
+FE3b's second part, phases 2b-1, for the waits 2b-3, and for what cannot be drawn 2c (`designs/filters-engine.md` §10.4). No app is
+launched. The probe is built over `app/Sources` and run five times, a group of rows each, with `MTL_DEBUG_LAYER=1`, so Metal's own
 validation ends a run whose pipeline and target disagree; a run that ends badly fails its own group and no other. P1: it builds and
 its first run answers. The cache: O1 only Frame Job's own texts get a program, T1 none is checked on the main thread, N1 one
 notification a compile, B1 a blur step's sentence, F1 a file read again only when it changed. The waits, each on a fresh cache whose
@@ -35623,7 +35623,9 @@ compiles are held or made to fail: G1 a deadline of now and one of 10 s, G2 one 
 only by a wait that asks, G4 one already running at the first ask which then fails. The blocks: D1 to D4 the settings at
 their offsets, the defaults, `amount` 0 and the HLG color. The drawing, on textures of 8 × 6 or smaller: E1 a do-nothing filter, E2
 Posterize against its formula, E3 what the last pass cuts and an earlier one keeps, E4 what each of two passes reads and the targets it
-asks for, E5 the nine numbers of `frame`. Every text in it passes the check.
+asks for, E5 the nine numbers of `frame`. What cannot be drawn (WF-30): U1 each reason's words and the sentences made of them, against
+literals, U2 `filterUses`, the filters a range can show, over eighteen projects, U3 each bundled filter's counted work, printed, at most
+720. Every text in it passes the check.
 
 | Mutant | Rows | The decision broken |
 |---|---|---|
@@ -35640,6 +35642,10 @@ asks for, E5 the nine numbers of `frame`. Every text in it passes the check.
 | `deadline-off` | G1, G2 | a wait has no end but the compile's |
 | `deadline-each` | G2 | each filter has the whole limit, not one for them all |
 | `retry-off` | G3, G4 | a failed compile is never tried again |
+| `range-all` | U2 | a clip outside the export's range counts |
+| `end-missed` | U2 | a filter named only at an action's end does not count |
+| `hidden-counted` | U2 | a clip on a hidden track counts |
+| `end-anytime` | U2 | an action that starts after the range counts |
 
 Each builds the probe from an edited copy of `app/Sources` and passes only when exactly its rows fail.
 
@@ -35650,7 +35656,8 @@ python3 tools/proof/filter_programs_proof.py --mutant own-any
 ```
 
 Recorded 2027-01-02: 15/15 in 80 s, the probe's build 78 s of it; the ten mutants each failed exactly their rows. With the waits, the
-same day: 19/19, and the three new mutants each failed exactly their rows.
+same day: 19/19, and the three new mutants each failed exactly their rows. With U1 to U3: 22/22, and the four
+mutants of `filterUses` each failed U2 alone.
 
 ## A written filter, drawn (`filter_draw_proof.py`, eight mutants; `filter_draw_probe.swift`; spec §11 WF-28, #903)
 
@@ -35694,7 +35701,8 @@ FE3b's second part, phase 2b-3 (`designs/filters-engine.md` §10.4). It drives i
 full Preview Quality. Its measure: two pictures, A and B, that Posterize at two steps makes one. They lie at 0–1 s and 1–2 s of a track, and
 "equal" is A's frame and B's as the same bytes at `render_frame`, in the preview's digests and in an export's decoded frames. Each pair
 must differ unfiltered. No row compares a door with a door. A PNG has 8 bits, so what only the preview's half floats or the export shows is
-too small to see: D12 found the bundled filters' least alpha that way (WF-29 (i)). D7 is held to a dissolve with no filter.
+too small to see: D12 found the bundled filters' least alpha that way (WF-29 (i)). D7 is held to a dissolve with no filter. An export refused
+because a filter cannot be drawn (WF-30) has no frames, so a mutant that causes one is caught by what its row measured.
 
 C1, K1 to K3: the control, Posterize, `amount` 0 and Threshold. T1 to T4: a crop, corners and opacity, four filters, the order. D1 to D14:
 the design's §2 table. H1, H2: HLG and linear light. Q1: Preview Quality Half; Q2 prints what `render_frame {max_width}` does and is not
@@ -35731,4 +35739,38 @@ progress to fall, and had moved the package at the tenth a writing starts at, so
 `move-goes-on` were run again and pass. The ten mutants, on Debug copies, are each CAUGHT by what
 the row measured; one that ends in an error is not. Beside it, on Release: `hide_first_proof.py` and `smooth_blur_proof.py` 28/28 each,
 `filter_files_proof.py` 26/26, `derived_proof.py` 13/13, `queued_export_proof.py` 26/26. The last whole run, on the final tree, passed 40 of 40
-(F1 needs `--frames`). `--timing` ran twice on a quiet Mac; the figures are in `designs/filters-engine.md` §10.4.
+(F1 needs `--frames`). `--timing` ran twice on a quiet Mac; the figures are in `designs/filters-engine.md` §10.4. With WF-30's refusal:
+40 of 40 on Release, none of its exports refused and no filter said to be undrawn but R1's, whose compile fails; and `frame-wait-off`, `publish-off`,
+`moved-drops`, `root-removed` and `carry-late` each CAUGHT again.
+
+## A written filter that cannot be drawn (`filter_undrawn_proof.py`, six mutants; spec §11 WF-30, #903)
+
+FE3b's second part, phase 2c (`designs/filters-engine.md` §10.4). It drives its own instances in `filter_doors_proof.py`'s shape and takes
+its helpers. One saved project: a clip under Posterize, a plain one after it and a tone. The sentence in the inspector is read from
+`snapshot_ui`'s layout dump, taken with `fill_preview: false`, since filling the preview in composes a frame, which waits for a compile.
+
+C1: the filter draws, and nothing is said. N1 to N8: its file removed, at the preview and the row, `render_frame`, a ProRes and a GIF export, a
+range that does not show it, a sound file, the file put back, and `filters/` at mode 000 (put back in a `finally`). O1 to O4: a file that is not
+Frame Job's own, then the filter taken off. D1, D2: no folder. E1: a filter named only at an action's end inside a nest. F1 to F4: a compile
+that fails three times, and the row's sentence gone by itself once one works. T1 to T3: a compile held past the 10 s. A refused export has
+exactly the sentence as its reason and leaves nothing in its folder; T2's ends `Export again in a moment.`
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `refuse-off` | N3, N4, N8, O3, D2, E1, F3, T2 | an export goes on without the filter |
+| `frame-silent` | N2, O2, D1, F2, T1 | `render_frame` does not say |
+| `row-silent` | N1, O1, F1 | the inspector's row does not say |
+| `no-folder-silent` | D1, D2 | a project with no folder is taken to name no filter |
+| `list-silent` | N8 | a folder that cannot be listed ends the export's wait |
+| `row-stale` | F4 | the inspector is not read again when a compile ends |
+
+Each builds its copy's app and is CAUGHT when each of its rows fails by what it measured.
+
+```sh
+make app-debug && python3 tools/proof/filter_undrawn_proof.py [--only N1,E1]
+RC_PROOF_APP=release python3 tools/proof/filter_undrawn_proof.py
+python3 tools/proof/filter_undrawn_proof.py --mutant refuse-off
+```
+
+Recorded 2027-01-02 on Release: 24/24. The six mutants, on Debug copies, are each CAUGHT by exactly their rows. `row-stale` survived its first run:
+the tone's loudness, once measured, refreshes the inspector as well, so the project of F1 to F4 has no sound.

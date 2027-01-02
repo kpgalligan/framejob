@@ -29,7 +29,8 @@ extension VideoPane {
     /// on pairing and ramping (`InspectorBinding+Lists.swift`, spec §11 #723).
     ///
     /// A written filter's entry (spec §11 WF-16), which only a hand-made file can
-    /// hold yet, has its name where the kind pop-up is, no Amount, and Remove.
+    /// hold yet, has its name where the kind pop-up is, no Amount, and Remove, and
+    /// under it why it is not drawn, when it is not (WF-30 (c)).
     ///
     /// **A row READS the evaluated stack and WRITES the one it is replacing**,
     /// which are the same array everywhere except inside an action —
@@ -135,7 +136,17 @@ extension VideoPane {
         for index in 0..<count {
             rows.append(row(index))
             // A written filter has no Amount; its settings' rows come with drawing (WF-20).
-            if at(index)?.kind == .custom { continue }
+            if at(index)?.kind == .custom {
+                rows.append(
+                    InspectorNoteLabel(wraps: true) {
+                        guard let name = at(index)?.filter, let document = binding.document
+                        else { return nil }
+                        return WrittenFilterTrouble.row(
+                            named: name,
+                            in: ReverseSource.shared.resolution(for: document.recipeKey).filters)
+                    })
+                continue
+            }
             rows.append(
                 inspectorValueRow(
                     "Amount", binding, name: "Filter Amount", unit: "%", decimals: 0, min: 0,

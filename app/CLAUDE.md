@@ -187,6 +187,10 @@ detail there.
   deletes through `ExportHeldFiles`, since a queued job may still draw from the folder. `AgentServer+Filters` reads the `filter` names of the
   patch a caller sent and nothing else, and answers nil while the gate is shut. Nothing here is watched,
   kept or restored until FE4a, and an unsaved project's root has no store.
+- `WrittenFilterTrouble.swift` (spec §11 WF-30) — why a written filter is not drawn, and **the only place those
+  words are written**: `clause`, which stands inside a longer sentence, `row`, the inspector's, `frameSentences`,
+  `render_frame`'s and Save Frame's, and `exportSentence`. Pure, but for `row(named:in:)`, which asks the cache on
+  main and never waits.
 - `WrittenFilterPrograms.swift` · `WrittenFilterProgram.swift` — a written filter's program (spec §11
   WF-27, WF-29; neither names an `rc_*`). `filterFirst` (`Compositor+Filters.swift`) draws one, and
   `Exporter+Filters.swift` waits for it. `warmOnce`, from `publishReverseResolution` at the first publish
@@ -1584,7 +1588,8 @@ the key map behind it.
 - `EditorViewController+Graphics` refreshes the paused frame on
   `.projectGraphicsDidChange` for its own document.
 - `EditorViewController+Filters` composes the paused frame again when a written filter's compile ends, in
-  a window whose project has a `filters/` (spec §11 WF-29 (b)).
+  a window whose project has a `filters/` (spec §11 WF-29 (b)), and refreshes the inspector, whose Filters row
+  says why one is not drawn (WF-30 (c)).
 - `EditorViewController+Cutout` refreshes the paused frame on
   `.analysisDidPublish` for a `masks` or `foreground` publish in its own
   document's cache folder (spec §11 CO-22 (d), CO-107); its observer is one statement in the frozen
@@ -1728,7 +1733,8 @@ the key map behind it.
   dialogs), `+SaveFrame` (⌥⌘E; renders off-main on `frameGrabQueue` through
   `renderFrameReported` with `frameCutoutWait` and `retriesFilters`, and after a successful save
   with a cut-out clip drawn whole shows the informational "Saved without
-  Remove Background" sheet, spec §11 CO-22 (f); passes no burn-in; its save
+  Remove Background" sheet, spec §11 CO-22 (f), or for a written filter not drawn "Saved without a
+  filter" (WF-30 (d)); passes no burn-in; its save
   panel's accessory view is `SaveFrameOptions.swift`, a pure move, road map
   creator-jobs CO2b's toll), `+PreviewQuality`, `+Eyedropper`, `+Qualifier` (Pick from Canvas,
   spec §11 GR-13) and `+ZoomRegion`.
@@ -3538,7 +3544,9 @@ the key map behind it.
   `Exporter+Filters.swift` (spec §11 WF-29 (c) to (e): `waitForFilters`, one deadline of 10 s over its
   names, in slices of 0.25 s that hear Cancel; `waitForFrameFilters`, `renderFrameReported`'s, for what the
   recipe names; `waitForExportFilters`, `withRampAudio`'s, for every file in the folder; each answers the
-  `UndrawnFilter`s and logs one line) ·
+  `UndrawnFilter`s, which `RenderedFrame.undrawnFilters` carries, and logs one line; `filterUses`, the filters a
+  range can show by the core's `shows_video` rule, and the throw of `ExportError.filtersUndrawn` for those of them
+  without a program, before anything is written, WF-30 (e)) ·
   `Exporter+Sources.swift` (spec §11 #726 (d): `ExportSources`, the files an export plays in
   its range, `require`d before the waits and as the composition is built, and
   `goneWhileWriting` asked in `finish`, or before stems replace their files, for what is opened

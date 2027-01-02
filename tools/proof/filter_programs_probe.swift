@@ -5,7 +5,7 @@
 // `filter_programs_proof.py`, as `filter-programs-probe`. It measures and prints one JSON object, which
 // the script scores:
 //
-//   filter-programs-probe cache|waits|blocks|drawing <own texts> <app/Resources/Filters> <other texts> <scratch>
+//   filter-programs-probe cache|waits|blocks|drawing|undrawn <own texts> <app/Resources/Filters> <other texts> <scratch>
 //
 // Its cache's own texts are the first two folders'. No text the check refuses is in any of them.
 
@@ -19,7 +19,7 @@ func stop(_ why: String) -> Never {
 
 let arguments = CommandLine.arguments
 guard arguments.count == 6, let device = MTLCreateSystemDefaultDevice() else {
-    stop("usage: filter-programs-probe cache|waits|blocks|drawing <own> <bundled> <others> <scratch>")
+    stop("usage: filter-programs-probe cache|waits|blocks|drawing|undrawn <own> <bundled> <others> <scratch>")
 }
 let folders = arguments[2...].map { URL(fileURLWithPath: $0, isDirectory: true) }
 
@@ -274,12 +274,64 @@ func drawing() throws -> [String: Any] {
     return Dictionary(uniqueKeysWithValues: try cases.map { ($0.name, try drawn($0)) })
 }
 
+// ---- what cannot be drawn (spec §11 WF-30) ----
+
+struct UseCase: Decodable {
+    let name: String, project: ProjectSnapshot
+    /// The export's range, its end left out.
+    let range: [Ticks]
+}
+
+func undrawn() throws -> [String: Any] {
+    typealias State = WrittenFilterPrograms.State
+    let states: [(String, State?)] = [
+        ("no file", nil), ("not own", .notOwn), ("blur", .failed(WrittenFilterPrograms.blurStepSentence)),
+        ("failed", .failed("the card said no.")), ("failed, no stop", .failed("line 3: no such name")),
+        ("compiling", .compiling), ("ready", .ready(program("posterize"))),
+    ]
+    func said(_ sentence: (State?, String) -> String?) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: states.map { ($0.0, sentence($0.1, "warm-fade") ?? "nil") })
+    }
+    typealias Refused = (clip: UInt32, name: String, reason: String, late: Bool)
+    let one: Refused = (12, "warm-fade", "no", false), two: Refused = (3, "a", "yes", false)
+    let late: Refused = (12, "warm-fade", "slow", true), later: Refused = (20, "b", "slow", true)
+    func refusal(_ refused: [Refused]) -> String {
+        Exporter.ExportError.filtersUndrawn(refused).localizedDescription
+    }
+    let uses = try JSONDecoder().decode(
+        [UseCase].self, from: Data(contentsOf: folders[3].appendingPathComponent("uses.json")))
+    return [
+        "clauses": said { WrittenFilterTrouble.clause($0, name: $1) },
+        "rows": said { WrittenFilterTrouble.row($0, name: $1) },
+        "row, no folder": WrittenFilterTrouble.row(named: "warm-fade", in: nil) ?? "nil",
+        "frame": WrittenFilterTrouble.frameSentences([
+            Exporter.UndrawnFilter(name: "warm-fade", state: .notOwn, clip: 12),
+            Exporter.UndrawnFilter(name: "b", state: .compiling, clip: 3),
+            Exporter.UndrawnFilter(name: "a", state: nil, clip: 3),
+        ]),
+        "one": refusal([one]),
+        "two": refusal([two, one]),
+        "late": refusal([late]),
+        "two late": refusal([late, later]),
+        "one and late": refusal([two, late]),
+        "two and late": refusal([two, late, (30, "c", "no", false)]),
+        "uses": Dictionary(uniqueKeysWithValues: uses.map { one in
+            (one.name, [
+                "range": Exporter.filterUses(in: one.project, range: one.range[0]..<one.range[1]),
+                "every": Exporter.filterUses(in: one.project, range: nil),
+            ])
+        }),
+        "work": bundled.keys.reduce(into: [String: Int]()) { $0[$1] = program($1).work },
+    ]
+}
+
 let answer: [String: Any]
 switch arguments[1] {
 case "cache": answer = try cache()
 case "waits": answer = try waits()
 case "blocks": answer = blocks()
 case "drawing": answer = try drawing()
+case "undrawn": answer = try undrawn()
 default: stop("no group \(arguments[1])")
 }
 FileHandle.standardOutput.write(

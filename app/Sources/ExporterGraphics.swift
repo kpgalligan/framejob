@@ -26,7 +26,8 @@ extension Exporter {
     /// each cursor file the frame could not draw (spec §11 CU-37 (c)); and
     /// each cut-out clip drawn uncut because its masks were not ready within
     /// the frame's wait, ascending (spec §11 CO-22 (f)); and each reversed clip drawn as a
-    /// slate because its reversed copy is not ready, ascending (spec §11 #734).
+    /// slate because its reversed copy is not ready, ascending (spec §11 #734); and each written
+    /// filter it was drawn without (spec §11 WF-30).
     struct RenderedFrame {
         let image: CGImage?
         let graphics: [GraphicReport]
@@ -36,6 +37,7 @@ extension Exporter {
         /// sample (spec §11 #685); `image` is then nil.
         var timedOut = false
         var slated: [UInt32] = []
+        var undrawnFilters: [UndrawnFilter] = []
     }
 
     /// Whether an export's graphics are drawn deep (spec §11 PR-15): true exactly when the

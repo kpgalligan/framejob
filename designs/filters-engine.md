@@ -5,8 +5,9 @@ building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's befo
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
 FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
 parts: saving, drawing, controls; how a filter is saved in a project is built, and so are drawing's first phase, in
-which the recipe carries a clip's filters, and its second: a filter's program, the stage that draws it on a clip, and every door that
-shows or writes a picture (§10.4). The app still refuses to put a filter on a clip until it can say which one it cannot draw (2c, 2d).
+which the recipe carries a clip's filters, its second: a filter's program, the stage that draws it on a clip, and every door that
+shows or writes a picture; and its third: what is said of a filter that cannot be drawn, and where an export stops (§10.4). The app still
+refuses to put a filter on a clip until drawing's last phase (2d).
 Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
@@ -355,7 +356,7 @@ filter itself never needs less than half size.
   25 ms to about twice; one that reads the picture far apart as often as it may, about 57 to 65 ms.
 - Limits may later be raised, never lowered, so a filter that works keeps working. So it starts low.
 
-**A limit for the whole frame.** Many filtered clips can meet in one frame. The work of each is known before
+**A limit for the whole frame. Moved to FE4a (WF-31)**, whose files can be heavy enough to meet it; until then nothing is skipped. Many filtered clips can meet in one frame. The work of each is known before
 drawing. In the preview, when the total passes four filters at the limit, the filters nearest the back are
 skipped, and the Filters section says `Too many filters at this moment to preview. The export draws them all.` An
 export and `render_frame` skip nothing. Their passes are handed to the card in pieces, one filter at most in each,
@@ -540,8 +541,8 @@ its record here. The first two need no new format and fix things the owner has a
 | **FE1 Hide first** | Nothing leaks past an Obscure region | HIDE, for Blur, Sharpen and Pixelate. #917 | Low. Few clips meet it, and only a strip beside what the region hides changes |
 | **FE2 Smooth Blur** | Blurred backgrounds are smooth, with no ghosts | BLUR, for the Blur filter, full size while slight and half size above. #704 | Medium. Nearly every project with a Blur changes. Needs the owner's eye on real footage |
 | **FE3a The checker** | Nothing | `filter/`, every limit, the exports. The format is whole, blur step included | Low. Nothing is drawn |
-| **FE3b The engine, with bundled filters only** | Posterize, Threshold and Solarize in Add Filter, with settings that animate | The model and its format version, ops, recipe, the folder and everything that carries it, PREPARE and PLACE, the frame's limit, inspector rows, the export's refusal; `list_filters`; the Filters page. #904 to #906, part of #886 | **Highest.** The saved format is fixed here. The only programs drawn are Frame Job's own |
-| **FE4a Write your own** | Open a filter in an editor, save, and see it change. Errors on the row | Files anyone wrote are drawn. Kept texts and restore, live reload, the card-error switch; `write_filter`, `get_filter`, `filter_reference`, `render_filter`, `restore_filter`, `turn_on_filters`; the reference and the "Write a filter" page | **High.** The first programs Frame Job did not ship reach the card |
+| **FE3b The engine, with bundled filters only** | Posterize, Threshold and Solarize in Add Filter, with settings that animate | The model and its format version, ops, recipe, the folder and everything that carries it, PREPARE and PLACE, inspector rows, the export's refusal; `list_filters`; the Filters page. #904 to #906, part of #886 | **Highest.** The saved format is fixed here. The only programs drawn are Frame Job's own |
+| **FE4a Write your own** | Open a filter in an editor, save, and see it change. Errors on the row | Files anyone wrote are drawn. Kept texts and restore, live reload, the card-error switch, the whole frame's limit (WF-31); `write_filter`, `get_filter`, `filter_reference`, `render_filter`, `restore_filter`, `turn_on_filters`; the reference and the "Write a filter" page | **High.** The first programs Frame Job did not ship reach the card |
 | **FE4b Look after them** | Rename, delete, duplicate; a pasted clip brings its filter | `rename_filter`, `delete_filter`, paste between projects | Low. The graphics' ways again |
 | **FE5a Seven more** | Emboss, Edges, Fisheye, Mirror, Chromatic Aberration, Grain, Scanlines | #907, #908, #911 to #915 | Low, one by one |
 | **FE5b The blurred three** | Glow, Directional Blur, VHS | The blur step is drawn. #909, #910, #916 | Medium. The speed risk |
@@ -828,7 +829,7 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
 decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b. Drawing is four phases, 2a to 2d (WF-26); WF-25 and WF-26 are 2a's.
 2b is three: 2b-1 the programs (WF-27), 2b-2 the stage that draws them on a clip (WF-28), and 2b-3 every door and who waits (WF-29).
-All three are built.
+All three are built, and so is 2c, what cannot be drawn (WF-30, WF-31). 2d, the gate, is left.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -1105,6 +1106,47 @@ holds the same files, is read until the next edit; a folder made by hand is seen
   3.6, §10.2); four +4.49 and +4.31, and in a fixed crop +4.23 and +4.25 (the line is 8); four in a crop whose size moves every
   frame +9.34 and +8.33 (the line is 8), its rounds from 9.75 to 17.42 ms (#922). At least 98.7 % of frames were composed in every case.
 - 2c: what the app says of a filter it cannot draw, and the export's refusal. Both waits already answer the list (`UndrawnFilter`).
+- 2d: the gate, the switch, D48 and D49 gone.
+- A Distribution build compiling a filter's Metal text at run time (§13).
+
+#### Part 2, phase 2c: what cannot be drawn (2027-01-02)
+
+**What landed.** Each reason a written filter is not drawn has one plain sentence, at every place that shows or writes it. The decision is
+WF-30; the words are in `WrittenFilterTrouble.swift`, and the filters an export's range can show in `filterUses` (`Exporter+Filters.swift`).
+Still reached only past `-RCDevWrittenFilters YES` or by a hand-made file, and nothing is added to the drawing of any frame.
+
+| Door | A filter that cannot be drawn |
+|---|---|
+| The preview | The clip without it; its row in Clip ▸ Picture ▸ Filters says why, and nothing while it compiles |
+| `render_frame` | The picture without it, and `Clip 12's filter "N" is not drawn: …` beside it |
+| Save Frame | The picture is saved without it, then a sheet says the same sentence |
+| An export, GIF and APNG included | Refused before anything is written: `Clip 12's filter "N" cannot be drawn: … Fix it, or take it off the clip.`, or, when only the wait ran out, `… Export again in a moment.` |
+| A sound file, or a range that shows none of it | Goes on |
+| Each GIF and APNG frame, `snapshot_ui`, look thumbnails, the two canvas picks | Without it, saying nothing |
+
+The reasons: no file of that name, or no folder; a text that is not Frame Job's own; a compile that failed; a wait of 10 s that ran out. A
+blur step's sentence is ready for FE5b.
+
+**For the owner: Save Frame saves the picture and then says why; it does not refuse.** That is what it does for a cut-out whose masks were
+not ready, and a broken graphic or a missing LUT does not stop it either. It is the agent's choice.
+
+**What counts as shown.** A clip with its picture on and its track not hidden, the core's own rule; an action's end when the action starts
+before the range ends; and a nest whole, whatever its clips' times. So an export can be refused for a filter in a part of a nest the range
+does not reach, as it can for a graphic (G-8), for an action that ends past the range, and for a clip's own list that an earlier action has replaced.
+
+**The whole frame's limit is not built** (WF-31; §6). The three bundled filters count 128 (Posterize), 95 (Solarize) and 86 (Threshold) of the
+18,000 one filter may, so the limit is over 500 filter draws in one frame away. FE4a builds it.
+
+**Measured.** `filter_undrawn_proof.py`, in the app: every reason at the row, `render_frame` and an export; a GIF; a range that does not show
+the filter; a sound file; a folder that cannot be read and one that is gone; a filter named only at an action's end inside a nest; and the
+sentences gone once the file is back, the filter is taken off or the compile works. Six mutants. `filter_programs_proof.py`'s U1 to U3
+hold the words, `filterUses` over eighteen projects and the counted work, with four mutants.
+
+**Not driven:** the Export… sheet, which runs the queue's `Exporter.export`; and Save Frame's sheet, whose sentences are `render_frame`'s.
+
+**Owed.**
+
+- A `docs/manual-checks.md` row for the inspector's row and Save Frame's sheet, once 2d lets a person reach them.
 - 2d: the gate, the switch, D48 and D49 gone.
 - A Distribution build compiling a filter's Metal text at run time (§13).
 

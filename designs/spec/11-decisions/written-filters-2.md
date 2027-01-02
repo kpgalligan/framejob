@@ -6,8 +6,8 @@ and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
 entries are recorded before the code they govern: WF-16 to WF-20 are saving's first phase's, WF-21 to
-WF-24 its second's, WF-25 and WF-26 drawing's first phase's, and WF-27 to WF-29 its second's: the
-programs, the stage, and every door. Each is the building agent's but where it names the owner or the
+WF-24 its second's, WF-25 and WF-26 drawing's first phase's, WF-27 to WF-29 its second's: the
+programs, the stage, and every door; and WF-30 and WF-31 its third's: what cannot be drawn. Each is the building agent's but where it names the owner or the
 orchestrator.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
@@ -377,3 +377,56 @@ WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
     wrong side: along a cut-out's outline, where alpha runs down to nothing, 8 pixels of a 640 × 360 frame were drawn
     wrong by up to 0.0001, too little to see. 0.0001 is the layer pass's own, and stays there. 0.000001 is safe
     because a filter's last target, `rgba16Unorm`, holds no alpha under about 0.000008.
+
+- **WF-30 — What Frame Job says of a written filter it cannot draw, and where an export stops.** The building
+  agent's. Builds WF-10 (a) to (c); amends WF-10 (b), whose ending a wait's refusal does not have, and WF-29 (e).
+  - (a) The reasons and their words. `clause` stands inside a longer sentence, `row` is the inspector's:
+
+    | The filter | `clause` | `row` |
+    |---|---|---|
+    | has no file, or the project has no folder | `this project has no filter named "N"` | `This project has no filter named "N".` |
+    | is not one of Frame Job's own | `this version of Frame Job draws only its own filters` | `This version of Frame Job draws only its own filters.` |
+    | has a blur step | `this version of Frame Job does not draw a blur step yet` | `This version of Frame Job does not draw a blur step yet.` |
+    | did not compile, for the reason r | r, one closing full stop dropped | `This filter does not draw: <clause>.` |
+    | was still compiling when a wait ran out | `it was still being compiled after 10 seconds` | nothing |
+
+    A frame: `Clip 12's filter "N" is not drawn: <clause>.` An export: each `Clip 12's filter "N" cannot be drawn:
+    <clause>.` joined by a space, then ` Fix it, or take it off the clip.`, or for several ` Fix them, or take them off
+    their clips.` **A wait that ran out has nothing to fix:** when it is every filter's reason the ending is ` Export
+    again in a moment.` With other reasons beside it, its sentences come first and have no advice of their own, and the
+    ending is the other filters', for one or for several. A project with no published folder has no file of any filter.
+  - (b) A filter a clip names counts whatever its settings, `amount` 0 included. Each door names a filter once, at
+    the lowest-numbered clip that has it there.
+  - (c) The preview draws the clip without it (WF-28 (f)). Its row in Clip ▸ Picture ▸ Filters says why under the
+    name, and nothing while it compiles. The row is read when the inspector refreshes, which a compile's end makes
+    it do.
+  - (d) `render_frame` draws the picture and says each sentence before its last. **Save Frame saves the picture
+    without the filter, then says why in an informational sheet**, as for a cut-out that was not ready (CO-22 (f)):
+    a failing graphic does not refuse a Save Frame either (its error card is in the saved picture, G-8), nor does a
+    missing LUT. **The agent's choice, to be shown to the owner.**
+  - (e) **An export stops before anything is written**, in WF-10 (b)'s sentence, at `waitForExportFilters`, which the
+    Export… sheet and the queue (so `export`) both pass, GIF and APNG included. What stops it is a filter its range
+    can show. **A clip SHOWS when its picture is on and its track is not hidden**, the core's one rule
+    (`shows_video`, `core/src/nest.rs`). At the top level, each clip meeting the range that shows and is neither an
+    adjustment clip nor a nest clip gives its own list, and the end of each of its actions that starts before the
+    range's end (an end's list is drawn no sooner than its action). From a nest clip meeting the range that shows,
+    every clip of its nest that shows, by the nest's own tracks, gives its own list and every action's end, whatever
+    their times (the whole nest in time, as G-8's gate), and so on from each nest clip there that shows, however
+    deep. A sound file, and a range that shows none, go on. It still waits for every file in the folder (WF-29 (c)).
+    A folder that cannot be listed is asked for the uses' names alone, each answered by its own file, so the export
+    is still refused.
+  - (f) Each GIF and APNG frame, `snapshot_ui`, the look thumbnails and the canvas picks draw without it and say
+    nothing. New Project from Range writes no picture: it carries clips and folder as they are. **Limits:** a
+    document with no window (a dev switch's) has no published folder before its first edit, so its filters read as
+    having no file. A file put back is drawn at the preview's next frame, and its row cleared at the inspector's next
+    refresh. An action that starts inside the range and ends past it counts, though a list of another length or of
+    other names switches only at the action's end. A clip's own list counts too where an action that ended before the
+    range has replaced it, so an export can be refused for a filter its range does not show. A filter's file that is
+    there but cannot be read is said to be missing: `this project has no filter named "N"`.
+
+- **WF-31 — The whole frame's limit (WF-9 (e)) waits for FE4a.** The building agent's. Amends WF-26 (c). The three
+  bundled texts' work is 128 (Posterize), 95 (Solarize) and 86 (Threshold) of 18,000 (`filter_programs_proof.py`'s U3),
+  so four filters' worth takes over 500 filter draws in one frame. What the limit needs is first needed by a person's own text, which is FE4a's: a walk
+  of a frame's layers before any is drawn, which WF-25 (d) left out; a renderer told it is the preview, which
+  `MetalRenderer.render` cannot tell; the Filters section's sentence; and an export's passes handed over in pieces.
+  Until then no door skips.

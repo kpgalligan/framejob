@@ -256,6 +256,10 @@ extension AgentServer {
         for sentence in Exporter.reverseSentences(rendered.slated) {
             text += " " + sentence
         }
+        // A written filter the frame was drawn without (spec §11 WF-30 (d)).
+        for sentence in WrittenFilterTrouble.frameSentences(rendered.undrawnFilters) {
+            text += " " + sentence
+        }
         // What the model sees (spec §11 PR-22): the file's bytes, or an 8-bit PNG copy of a deep
         // frame or a HEIC, which says so here; at the file's size and never scaled (PR-25).
         let block = FrameBlock.block(of: image, format: format, file: data, fullDepth: fullDepth)

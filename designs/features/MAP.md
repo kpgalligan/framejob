@@ -255,7 +255,7 @@ A drop shadow or a mirrored reflection under a picture.
 ### Filters · standard
 Blur, sharpen and the other picture filters.
 - pages: effects/filters
-- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1..WF-15; WF-5 on not built but WF-6 and WF-7); written-filters-2 (WF-16..WF-29, how one is saved, the package's filters/ folder, what the recipe carries, a filter's program, its stage and who waits for it); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); road map designs/filters-engine.md (FE1 and FE2 built); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916, #917; archive/grading-owner-choices.md
+- decisions: no series of its own (spec §4.3b, §5.2, §5.4, §6c, §6e); effects-motion (R5-1); written-filters (WF-1..WF-15; WF-5 on not built but WF-6 and WF-7); written-filters-2 (WF-16..WF-31, how one is saved, the package's filters/ folder, what the recipe carries, a filter's program, its stage, who waits for it and what is said of one that cannot be drawn); grading (GR-6); deepening-6 (#723, #724); deepening-8 (#730); road map designs/filters-engine.md (FE1 and FE2 built); ADR roadmap-01, roadmap-07, effects-survey (E4); #119, #704, #886, #879, #903, #904..#916, #917; archive/grading-owner-choices.md
 
 ### Spotlight and Obscure · standard
 Draw the eye to a region, or blur or pixelate one.

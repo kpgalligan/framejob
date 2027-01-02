@@ -1501,7 +1501,7 @@
     {
      "selector": "saveFrame:",
      "via": "app/Sources/EditorViewController+SaveFrame.swift `DispatchQueue.main.async { self?.frameSaved(result, in: window, uncut: uncut) }`",
-     "gate": "app/Sources/EditorViewController+SaveFrame.swift `if !uncut.isEmpty { showUncutFrameNote(uncut, in: window) }` — the save succeeded and uncut is not empty (a cut-out clip's masks were not ready within 30 s, spec §11 CO-22 (f))"
+     "gate": "app/Sources/EditorViewController+SaveFrame.swift `if !uncut.isEmpty { showUncutFrameNote(uncut, in: window) }` — the save succeeded and uncut is not empty (a cut-out clip's masks were not ready within 30 s, spec §11 CO-22 (f), or a written filter was not drawn (WF-30))"
     }
    ],
    "other_caller": ""

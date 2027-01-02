@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """FE3b part 2, phase 2b-1 (#903; `designs/filters-engine.md` §10.4; spec §11 WF-27) — a written
-filter's program: which texts get one, where it is compiled, who waits for it (WF-29), what it is handed
-and what it draws. No app is launched; `filter_doors_proof.py` drives one.
+filter's program: which texts get one, where it is compiled, who waits for it (WF-29), what it is handed,
+what it draws, and what is said of one that cannot be (WF-30). No app is launched; `filter_doors_proof.py` drives one.
 
     python3 tools/proof/filter_programs_proof.py [--only ROWS]
     python3 tools/proof/filter_programs_proof.py --mutant NAME
 
-`filter_programs_probe.swift` is built over `app/Sources` and run four times, a group of rows each,
+`filter_programs_probe.swift` is built over `app/Sources` and run five times, a group of rows each,
 with `MTL_DEBUG_LAYER=1`: Metal's own validation ends a run whose pipeline and target disagree. A run
 that ends other than 0, or past its bound, fails every row of its group and no other. Its own texts are
 the three Frame Job bundles, `copy` and `soft_glow` of the crate's fixtures, and four written here; the
@@ -47,6 +47,14 @@ E4  the second pass reads the first's picture as `previous` and the input as `pi
     input's size in `rgba16Unorm`;
 E5  all nine numbers of `frame`.
 
+What cannot be drawn (spec §11 WF-30, WF-31):
+U1  every reason's words, in a sentence and as the inspector's row; `render_frame`'s sentences in order; an
+    export's for one filter and for two, for a wait that ran out, and for both kinds at once, each against a
+    literal here;
+U2  `filterUses`, the filters an export's range can show, over projects of `uses()`, each asked with its range
+    and with none;
+U3  the counted work of each bundled filter, printed, each at most 720 of the check's 18,000.
+
 `--mutant NAME` makes one edit in a copy of `app/Sources`, builds the probe from it and passes when
 exactly the mutant's rows fail. Exit 0 when every row passes (or a mutant failed exactly its rows), 1
 otherwise, 2 when a mutant could not be run.
@@ -80,6 +88,7 @@ GROUPS = {
     "waits": ("G1", "G2", "G3", "G4"),
     "blocks": ("D1", "D2", "D3", "D4"),
     "drawing": ("E1", "E2", "E3", "E4", "E5"),
+    "undrawn": ("U1", "U2", "U3"),
 }
 ROWS = ("P1", *(row for rows in GROUPS.values() for row in rows))
 
@@ -116,6 +125,13 @@ MUTANTS = {
         "        for name in names {\n            let deadline = Date(timeIntervalSinceNow: limit)\n")]),
     "retry-off": (["G3", "G4"], [(
         PROGRAMS, "if retrying, case .failed = asked {", "if retrying, false, case .failed = asked {")]),
+    "range-all": (["U2"], [(
+        WAITS, "if let range, clip.start >= range.upperBound || clip.end <= range.lowerBound { continue }", "")]),
+    "end-missed": (["U2"], [(
+        WAITS, "                    entries += action.end.video?.filters ?? []\n", "")]),
+    "hidden-counted": (["U2"], [(WAITS, "if hidden.contains(clip.track) { continue }", "")]),
+    "end-anytime": (["U2"], [(
+        WAITS, "if let range, clip.start + action.start >= range.upperBound { continue }", "")]),
 }
 
 # ---- the texts ----------------------------------------------------------------
@@ -225,6 +241,62 @@ def cases():
     ]
 
 
+# ---- the projects `filterUses` is asked about -------------------------------------
+
+SEC = 600_000
+
+
+def uses():
+    """(name, project, the uses in the second second, the uses with no range)."""
+    listed = {"filters": [{"kind": "blur", "amount": 1},
+                          {"kind": "custom", "filter": "fade", "settings": {"amount": 0}}]}
+
+    def clip(number, start, until, source="text", track=1, **more):
+        return {"id": number, "track": track, "start": int(start * SEC), "duration": int((until - start) * SEC),
+                "source": {"kind": source}, **more}
+
+    def named(*where, **more):
+        return clip(*where, video=listed, **more)
+
+    def ending(number, start, until, at):
+        return clip(number, start, until, actions=[
+            {"id": 90, "start": int(at * SEC), "duration": SEC // 2, "end": {"video": listed}}])
+
+    def nest(number, start, until, track=1, **more):
+        return {**clip(number, start, until, track=track, **more), "source": {"kind": "nest", "project": 50}}
+
+    def project(*clips, inside=()):
+        tracks = [{"id": 1}, {"id": 2, "hidden": True}]
+        return {"tracks": tracks, "clips": clips,
+                "nests": [{"id": 50, "tracks": tracks, "clips": inside}] if inside else []}
+
+    off, none = {"enabled": {"video": False, "audio": True}}, {}
+    return [
+        ("in range", project(named(7, 1, 2)), {"fade": 7}, {"fade": 7}),
+        ("before it", project(named(7, 0, 1)), none, {"fade": 7}),
+        ("after it", project(named(7, 2, 3)), none, {"fade": 7}),
+        ("an end inside", project(ending(7, 0, 3, 1.5)), {"fade": 7}, {"fade": 7}),
+        ("an end at the range's end", project(ending(7, 0, 3, 2)), none, {"fade": 7}),
+        ("an end later", project(ending(7, 1, 4, 1.5)), none, {"fade": 7}),
+        ("in a nest, outside its window", project(nest(7, 1, 2), inside=[named(8, 10, 11)]),
+         {"fade": 8}, {"fade": 8}),
+        ("an end in a nest, past the range", project(nest(7, 1, 2), inside=[ending(8, 0, 12, 9)]),
+         {"fade": 8}, {"fade": 8}),
+        ("a nest out of range", project(nest(7, 2, 3), inside=[named(8, 0, 1)]), none, {"fade": 8}),
+        ("an adjustment clip", project(named(7, 1, 2, "adjustment")), none, none),
+        ("a nest clip's own list", project(nest(7, 1, 2, video=listed), inside=[clip(8, 0, 1)]), none, none),
+        ("a picture off", project(named(7, 1, 2, **off)), none, none),
+        ("a hidden track", project(named(7, 1, 2, track=2)), none, none),
+        ("a hidden track in a nest", project(nest(7, 1, 2), inside=[named(8, 0, 1, track=2)]), none, none),
+        ("behind a nest clip that is off", project(nest(7, 1, 2, **off), inside=[named(8, 0, 1)]), none, none),
+        ("behind a nest clip on a hidden track", project(nest(7, 1, 2, track=2), inside=[named(8, 0, 1)]),
+         none, none),
+        ("behind a hidden nest clip, then a shown one",
+         project(nest(6, 1, 2, track=2), nest(7, 1, 2), inside=[named(8, 0, 1)]), {"fade": 8}, {"fade": 8}),
+        ("on two clips", project(named(9, 1, 1.5), named(7, 1.5, 2)), {"fade": 7}, {"fade": 7}),
+    ]
+
+
 # ---- the rows -------------------------------------------------------------------
 
 def score_cache(got):
@@ -321,7 +393,51 @@ def score_drawing(got):
     }
 
 
-SCORES = {"cache": score_cache, "waits": score_waits, "blocks": score_blocks, "drawing": score_drawing}
+def score_undrawn(got):
+    clauses = {
+        "no file": 'this project has no filter named "warm-fade"',
+        "not own": "this version of Frame Job draws only its own filters",
+        "blur": "this version of Frame Job does not draw a blur step yet",
+        "failed": "the card said no", "failed, no stop": "line 3: no such name",
+        "compiling": "it was still being compiled after 10 seconds", "ready": "nil"}
+    rows = {
+        "no file": 'This project has no filter named "warm-fade".',
+        "not own": "This version of Frame Job draws only its own filters.",
+        "blur": SENTENCE,
+        "failed": "This filter does not draw: the card said no.",
+        "failed, no stop": "This filter does not draw: line 3: no such name.",
+        "compiling": "nil", "ready": "nil"}
+    frame = ['Clip 3\'s filter "a" is not drawn: this project has no filter named "a".',
+             'Clip 3\'s filter "b" is not drawn: it was still being compiled after 10 seconds.',
+             'Clip 12\'s filter "warm-fade" is not drawn: this version of Frame Job draws only its own filters.']
+    one = 'Clip 12\'s filter "warm-fade" cannot be drawn: no. Fix it, or take it off the clip.'
+    two = ('Clip 3\'s filter "a" cannot be drawn: yes. Clip 12\'s filter "warm-fade" cannot be drawn: no. '
+           "Fix them, or take them off their clips.")
+    # A wait that ran out has nothing to fix, so it comes before the filters the ending is about.
+    late = 'Clip 12\'s filter "warm-fade" cannot be drawn: slow.'
+    exports = {
+        "one": one, "two": two, "late": f"{late} Export again in a moment.",
+        "two late": f'{late} Clip 20\'s filter "b" cannot be drawn: slow. Export again in a moment.',
+        "one and late": f'{late} Clip 3\'s filter "a" cannot be drawn: yes. Fix it, or take it off the clip.',
+        "two and late": f'{late} Clip 3\'s filter "a" cannot be drawn: yes. Clip 30\'s filter "c" cannot be drawn: '
+                        "no. Fix them, or take them off their clips."}
+    wrong = [f"{what}: {got[what]}" for what, want in (
+        ("clauses", clauses), ("rows", rows), ("row, no folder", rows["no file"]), ("frame", frame),
+        *exports.items()) if got[what] != want]
+    wanted = {name: {"range": ranged, "every": every} for name, _, ranged, every in uses()}
+    missed = {name: got["uses"].get(name) for name, want in wanted.items() if got["uses"].get(name) != want}
+    work = got["work"]
+    return {
+        "U1": (not wrong, "; ".join(wrong) or "each reason's words, the frame's and the export's"),
+        "U2": (not missed, f"{len(wanted) - len(missed)} of {len(wanted)} projects" + (
+            f"; not {missed}" if missed else "")),
+        "U3": (set(work) == {"posterize", "solarize", "threshold"} and max(work.values()) <= 720,
+               f"RECORD the work of each, of 18,000: {dict(sorted(work.items()))}"),
+    }
+
+
+SCORES = {"cache": score_cache, "waits": score_waits, "blocks": score_blocks, "drawing": score_drawing,
+          "undrawn": score_undrawn}
 
 
 def folder(path, files=None):
@@ -338,6 +454,8 @@ def run_group(binary, group, out):
     """One run's rows, each of them failed when the run did not end well."""
     scratch = folder(out / f"{group}-scratch")
     (scratch / "cases.json").write_text(json.dumps(cases()))
+    (scratch / "uses.json").write_text(json.dumps([
+        {"name": name, "project": project, "range": [SEC, 2 * SEC]} for name, project, *_ in uses()]))
     ran = bounded.run([str(binary), group, str(out / "own"), str(BUNDLED), str(out / "others"), str(scratch)],
                       RUN_BOUND, env=bounded.child_env({"MTL_DEBUG_LAYER": "1"}))
     (out / f"{group}.log").write_text(f"rc {ran['rc']}\n{ran['stderr']}\n{ran['stdout']}")

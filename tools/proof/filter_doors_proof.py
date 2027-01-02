@@ -10,7 +10,8 @@ Drives its own instances on a scratch home with `-RCDevWrittenFilters YES`, at f
 another value; under Posterize at `amount` 1, `steps` 2 they are one picture. They are laid at 0–1 s
 and 1–2 s of one track with one set of settings. "Equal" is A's frame and B's as the same bytes at
 each of three doors: `render_frame`'s PNG, `play_preview`'s digests, and the decoded frames of a
-`prores_4444` export. No row compares a door with a door.
+`prores_4444` export. No row compares a door with a door. An export refused because a filter cannot be
+drawn (WF-30) has no frames, so a row that meets one fails by what it measured.
 
 - C1 (CONTROL) the pair with no filter differs at each door. K1 Posterize: equal. K2 `amount` 0: the
   bytes of the clip with no filter, at each door. K3 Threshold, `softness` 0, on the grey pair: equal.
@@ -107,9 +108,9 @@ MUTANTS = {
         "        resolution.filters = publishedFilters\n", "")]),
     "frame-wait-off": (["W3"], [(
         SOURCES + "Exporter+Frame.swift",
-        "        waitForFrameFilters(\n"
+        "        let undrawn = waitForFrameFilters(\n"
         "            project: project, key: key, at: t, options: options, retrying: retriesFilters)\n",
-        "")]),
+        "        let undrawn: [UndrawnFilter] = []\n")]),
     "export-wait-off": (["W4"], [(
         SOURCES + "Exporter+RampAudio.swift",
         "        try waitForExportFilters(settings: settings, key: key, cancelled: cancelled)\n", "")]),
@@ -407,8 +408,14 @@ class Doc:
 
 
 def sums(client, export_id, path):
-    """Every decoded frame's MD5, once the export is done."""
-    client.wait_export(export_id, seconds=240)
+    """Every decoded frame's MD5, once the export is done; none for one refused because a written filter
+    cannot be drawn (spec §11 WF-30), which wrote no file. Any other failure raises."""
+    try:
+        client.wait_export(export_id, seconds=240)
+    except mcp.ToolError as error:
+        if "cannot be drawn" not in str(error):
+            raise
+        return []
     run = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "framemd5", "-"],
                          capture_output=True, text=True, timeout=300, env=bounded.child_env())
     path.unlink()
