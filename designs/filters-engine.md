@@ -4,8 +4,8 @@
 building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's before-and-after
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
 FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
-parts: saving, drawing, controls; how a filter is saved in a project is built, and so is the first of drawing's four phases, in
-which the recipe carries a clip's filters (§10.4). None is drawn. Every later phase waits for the owner's word.**
+parts: saving, drawing, controls; how a filter is saved in a project is built, and so are drawing's first phase, in
+which the recipe carries a clip's filters, and the first half of its second, which makes a filter's program (§10.4). None is drawn. Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -120,8 +120,17 @@ a 5K or 6K screen recording keeps every pixel, and a larger photo or graphic is 
 filter. At Preview Quality Half or Quarter the texture is a half or a quarter of that. HIDE and BLUR ignore
 Preview Quality. Exports and `render_frame` never see it (`EditorViewController+PreviewQuality.swift:37-39`).
 
+**As built (WF-27 (e)):** the texture is exactly the cropped picture's size, with no corner and no steps of 64. A pass reads the
+whole of its input as the picture, because the postlude's `picture(uv)` samples from 0 to 1; a corner needs arithmetic there that
+FE3a did not write, and it would move every file's work count. So a crop that only moves makes no new textures, and a picture whose
+size changes (an action on the crop's size, an animated font size) needs textures of a new size every frame. The pool therefore keeps,
+from one frame to the next, no texture of a size the frame just drawn did not use; 2b-2 builds it and measures the time.
+
 **Format.** PREPARE and the filters use `rgba16Float`, premultiplied. The pool follows `InputStage`'s rule
 (`Compositor+Input.swift:200-206`). §8 has the memory.
+
+**As built (WF-27 (f)):** a filter's last pass draws into `rgba16Unorm`, every other into `rgba16Float`. Storing the result is what
+cuts it, and makes a value that is not a number 0 (Values, below), with no pass of its own. The pool's rule is WF-27 (e)'s.
 
 **Values.** A filter is handed 0 to 1. Between its own passes values may go over or under. Its result is cut to
 0 to 1, and a value that is not a number becomes 0, before the next filter or PLACE reads it. The layer stage
@@ -430,7 +439,9 @@ phase reports both, bench and app, and the owner reads them against the lines.
 | Four clips with written filters in one frame | About 460 MB |
 | A 48-megapixel photo | 384 MB for HIDE and 192 MB for a Blur, 768 below 33 %, on top of its own 384 |
 
-The pool keeps what the last 30 frames needed. A 6K clip needs about two and a half times as much. FE1 and FE2
+The written filters' rows hold for a picture of fixed size (WF-27 (e)).
+
+The pool keeps what the last 30 frames needed, except a written filter's targets (WF-27 (e)). A 6K clip needs about two and a half times as much. FE1 and FE2
 measure the photo, and FE3b the filters, on an 8 GB Mac if there is one to hand.
 
 ## 9. The model and the product
@@ -803,6 +814,7 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 **FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
 decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b. Drawing is four phases, 2a to 2d (WF-26); WF-25 and WF-26 are 2a's.
+2b is two, 2b-1 the programs and 2b-2 the draw; WF-27 is 2b-1's.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -930,7 +942,7 @@ with the rule it broke (the runs are in `tools/proof/README.md`).
 
 **Owed.**
 
-- 2b, the programs and the draw: our own texts, checked and compiled away from the main thread; PREPARE, the filters' passes and PLACE;
+- 2b, the programs and the draw (2b-1, below, is the programs): our own texts, checked and compiled away from the main thread; PREPARE, the filters' passes and PLACE;
   §2's table; every door, which is one, `MetalRenderer.render`. `amount` 0 skipped, a missing setting's default, a choice's place,
   `frame.size`, `frame.origin` and `frame.white` are the app's there (WF-25 (e)).
 - 2c, what cannot be drawn (WF-10 (a) to (c)) and the limit for a whole frame (§6).
@@ -938,6 +950,35 @@ with the rule it broke (the runs are in `tools/proof/README.md`).
   `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again.
 - A graphic clip's own `frame` is counted the other way, and so can repeat a number at such a rate. It is shipped behaviour and was not
   changed here.
+
+#### Part 2, phase 2b-1: a written filter's program (2027-01-02)
+
+**What landed.** Frame Job's own filter texts become programs for the graphics card: each checked once, compiled on a queue of its
+own, never on the main thread, and kept until Frame Job quits. A program lays a clip's settings out as the filter reads them, says
+when `amount` 0 skips it, and draws its passes from one texture to another. `WrittenFilterPrograms.swift` and
+`WrittenFilterProgram.swift`; the decision is WF-27.
+
+**Nothing in the app asks for one yet**, and every frame is the bytes it was. The gate and `-RCDevWrittenFilters` stay.
+
+**Where it differs from §2, §7 and §10**, each now said there or in WF-27:
+
+- No corner and no steps of 64 pixels: a filter is handed a texture of exactly the cropped picture's size (§2, Size). In §10's FE3b
+  proof, "Animated text makes few texture sizes" and "A one-second crop action makes one texture size", and the mutant "size the
+  texture by the crop", hold only for a crop that moves. Nothing is left over outside a corner, so the row on old pixels has nothing
+  to test.
+- A filter's last pass draws into `rgba16Unorm` (§2, Format).
+- A file with a blur step is refused with a sentence until FE5b; none of the three bundled files has one.
+
+**Measured.** `filter_programs_proof.py`: fifteen rows, ten mutants (the run is in `tools/proof/README.md`), under Metal's own
+validation. A do-nothing filter returns its input within half a 16-bit level at every texel of an 8 × 6 picture. A value that is not a
+number, 2 and −1 come out 0, 1 and 0.
+
+**Owed.**
+
+- 2b-2, the draw: PREPARE, the filters in the list's order, PLACE, §2's table, every door, Preview Quality, the 6,144 cap; who waits for
+  a program and what the preview draws meanwhile; the pool under WF-27 (e)'s rule, and the time a picture that changes size every frame
+  costs; the timing command; `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again, on Release.
+- 2c and 2d as 2a's record has them.
 
 ## 11. The agent's defaults
 
@@ -972,7 +1013,7 @@ person's own pictures inside a filter, a gallery, and filters on transitions.
 ## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
 
 Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
-FE3b's are WF-16 to WF-26 so far, in `written-filters-2.md` (§10.4).
+FE3b's are WF-16 to WF-27 so far, in `written-filters-2.md` (§10.4).
 
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left
@@ -997,7 +1038,8 @@ Pixelate's leak (§3) is already on #917.
   which also bounded and tested deeply nested text, WF-9 (h).)
 - How much slower an M1 is: the work limit (§10.3) takes it as four times.
 - Whether a value that is not a number is always caught, given how Metal may optimise the test.
-- Any Mac but the trial's.
+- Any Mac but the trial's. That storing into `rgba16Unorm` makes a value that is not a number 0 (WF-27 (f)) was seen on this one.
+- A Distribution build compiling a filter's Metal text at run time. It is signed with the hardened runtime; no build of it has tried.
 - Whether the layer pass with everything off returns its input exactly (FE3b's do-nothing filter tests it).
 - How a filter's clock reads across a transition's overlap.
 

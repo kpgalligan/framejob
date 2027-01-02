@@ -6,8 +6,8 @@ and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
 entries are recorded before the code they govern: WF-16 to WF-20 are saving's first phase's, WF-21 to
-WF-24 its second's, and WF-25 and WF-26 drawing's first phase's. Each is the building agent's but where
-it names the owner.
+WF-24 its second's, WF-25 and WF-26 drawing's first phase's, and WF-27 its second's first half's. Each is
+the building agent's but where it names the owner.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
   WF-12 (a) and (c).
@@ -232,7 +232,7 @@ WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
   agent's. Each is checked and committed alone.
   - (a) **2a**, this one: the recipe carries the filters and the app reads them. Nothing is compiled or
     drawn, and every frame is the bytes it was.
-  - (b) **2b**: the programs and the draw, PREPARE, the filters' passes and PLACE, at every door, reached
+  - (b) **2b** (built in two phases, WF-27): the programs and the draw, PREPARE, the filters' passes and PLACE, at every door, reached
     only past `-RCDevWrittenFilters`.
   - (c) **2c**: what cannot be drawn (WF-10 (a) to (c)) and the limit for a whole frame (WF-9).
   - (d) **2d**: the gate, the switch, D48 and D49 go together (WF-24 (c)); what `set_video` says of a
@@ -240,3 +240,43 @@ WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
 
   **Risk accepted, for the interval:** until 2b a hand-made file's written filter is in the recipe and
   draws nothing.
+
+- **WF-27 — A written filter's program: only Frame Job's own text, checked once, compiled away from the main
+  thread, kept by its SHA-256; what it is handed, and how its result is cut.** The building agent's. Amends
+  WF-26 (b): 2b is two phases, 2b-1 the programs, this one, and 2b-2 the draw. Nothing in the app asks for a
+  program until 2b-2, and every frame is the bytes it was.
+  - (a) A text is compiled only when it is byte for byte one this build bundles (WF-23 (c)). Any other is
+    `notOwn`: never checked, and never given to Metal.
+  - (b) One serial queue of its own (`com.kgalligan.framejob.filter-programs`, user-initiated) runs the check,
+    `metal()`, `makeLibrary(source:options:)` and a pipeline for each function pass: never the main thread, nor
+    a compositor's render queue. The options set `languageVersion` to `.version3_1` and nothing else: what the
+    crate writes for (`filter/src/msl.rs`) and what FE3a's timing compiled with (`filter_check_probe.swift`).
+    The first ask starts it and answers `compiling`. `wait` holds a caller that is not on main, up to 10 s
+    (WF-10 (b)). Who waits is 2b-2's to say.
+  - (c) A program is kept for the life of the process by the text's SHA-256 and the device (WF-11 (c)). A file
+    is read again only when its size or its date changes. An export's pin of texts (G-13) waits for FE4a
+    (WF-21 (f)).
+  - (d) The app's part in WF-25 (e): `Settings` is filled at the description's offsets. A number or an angle is
+    held to its range; a switch is 0 or 1; a choice is its option's place, from 0; a colour is four floats held
+    to 0 to 1, its red, green and blue lifted in an HLG project as the canvas background is. A setting the entry
+    lacks or holds as another kind, a number that is not finite and an option the file lacks take the file's
+    default; one the file lacks is ignored. A filter whose setting `amount` is at or below 0 is skipped.
+  - (e) **A pass reads the whole of its input as the picture.** The crate's `picture(uv)` samples from 0 to 1
+    (`filter/src/postlude.rs`) and the sampler holds the edge's colour, so a filter is handed a texture of
+    exactly the cropped picture's size. The design's §2 drew the crop in the corner of a larger texture, in
+    steps of 64 pixels. That needs arithmetic in the postlude, which WF-8 (i) allowed for and FE3a did not
+    write, and it would move every file's work count: not reopened. A pass at `scale` s is its input's size
+    times s, each side rounded up, at least 1.
+    **Risk accepted:** a picture whose size changes every frame (an action on the crop's size, an animated font
+    size) needs textures of a new size every frame, where §2 needed none. A crop that only moves keeps its size.
+    So the pool 2b-2 gives a filter's targets keeps, from one frame to the next, no texture of a size the frame
+    just drawn did not use: `InputStage`'s rule (`Compositor+Input.swift`) would hold thirty frames' sizes,
+    gigabytes at 4K. §8's memory rows hold for a picture of fixed size. The time it takes to make them is 2b-2's
+    to measure, and to report against the owner's lines.
+  - (f) **The last pass draws into `rgba16Unorm`, every other into `rgba16Float`, and each pass's pipeline is
+    made for its own target's format.** The attachment's conversion cuts the result to 0 to 1, and makes a value
+    that is not a number 0, before anything reads it (WF-5 (d)), with no extra pass and no test a compiler can
+    remove. Amends the design's §2, Format. **Risk accepted:** it is coarser than half float below 1/32.
+  - (g) A file with a blur step answers `failed` with `This version of Frame Job does not draw a blur step yet.`
+    and has no pipeline, until FE5b. A program that cannot be made logs one line, `[framejob] filter: <reason>`;
+    telling a person is 2c's.

@@ -35603,3 +35603,37 @@ python3 tools/proof/filter_recipe_proof.py --mutant project-time
 
 Recorded 2027-01-01: 2/2, the probe's build 46 s of it; the six mutants each failed exactly their rows. `filter_files_proof.py`
 25/25 on Release, its filters now in the recipe.
+
+## A written filter's program (`filter_programs_proof.py`, ten mutants; `filter_programs_probe.swift`; spec §11 WF-27, #903)
+
+FE3b's second part, phase 2b-1 (`designs/filters-engine.md` §10.4). No app is launched, and nothing in the app asks for a program
+yet. The probe is built over `app/Sources` and run three times, a group of rows each, with `MTL_DEBUG_LAYER=1`, so Metal's own
+validation ends a run whose pipeline and target disagree; a run that ends badly fails its own group and no other. P1: it builds and
+its first run answers. The cache: O1 only Frame Job's own texts get a program, T1 none is checked on the main thread, N1 one
+notification a compile, B1 a blur step's sentence, F1 a file read again only when it changed. The blocks: D1 to D4 the settings at
+their offsets, the defaults, `amount` 0 and the HLG color. The drawing, on textures of 8 × 6 or smaller: E1 a do-nothing filter, E2
+Posterize against its formula, E3 what the last pass cuts and an earlier one keeps, E4 what each of two passes reads and the targets it
+asks for, E5 the nine numbers of `frame`. Every text in it passes the check.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `own-any` | O1, F1 | any text is checked and compiled |
+| `check-on-caller` | T1 | the compile runs on the thread that asked |
+| `result-float` | E3, E4 | the last pass draws into half floats, which cut nothing |
+| `last-pass-float` | E1 to E5 | the last pass's pipeline is made for the other passes' format; the validation ends the run |
+| `choice-first` | D1 | a choice is always its first option |
+| `default-zero` | D2 | a number with no usable value is 0, not its default |
+| `amount-drawn` | D3 | a filter at `amount` 0 is not skipped |
+| `previous-input` | E4 | every pass reads the input as the pass before |
+| `blur-step-made` | B1 | a blur step is passed over and the rest of its file compiled |
+| `memo-kept` | F1 | a file is read once and never again |
+
+Each builds the probe from an edited copy of `app/Sources` and passes only when exactly its rows fail.
+
+```sh
+python3 tools/proof/filter_programs_proof.py
+python3 tools/proof/filter_programs_proof.py --only O1,T1
+python3 tools/proof/filter_programs_proof.py --mutant own-any
+```
+
+Recorded 2027-01-02: 15/15 in 80 s, the probe's build 78 s of it; the ten mutants each failed exactly their rows.

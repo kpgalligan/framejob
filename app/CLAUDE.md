@@ -43,7 +43,8 @@ detail there.
   out of `ReelCore.swift` (road map creator-jobs CJ0d, T15); `ReelCore+Filters.swift` holds
   `ReelFilter` (`rc_filter_*`, the written filters' check, spec §11 WF-9, WF-11: `compile`
   throws `FilterRefusal` and nothing else, and `metal()` is the only text of a filter's that
-  may be given to Metal), called only by `BundledFilters`, on the app's own texts; `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
+  may be given to Metal), called only by `BundledFilters`, `WrittenFilterPrograms` and
+  `WrittenFilterProgram`, on the app's own texts; `ReelCoreError`, `Fps.ffiPair` and `ReelTime`'s
   seconds conversions are `CoreValues.swift`'s (G6 phase 5's toll T2 and speed ramps SR4-0,
   pure moves); the typed patches are `TypedPatches.swift`'s (`VideoPatch`,
   `AudioPatch`, `ClipPatch`, the `ActionPatch` extension; a pure move, B73),
@@ -184,6 +185,17 @@ detail there.
   an op's `filters` from the project's own files. `AgentServer+Filters` reads the `filter` names of the
   patch a caller sent and nothing else, and answers nil while the gate is shut. Nothing here is watched,
   kept or restored until FE4a, and an unsaved project's root has no store.
+- `WrittenFilterPrograms.swift` · `WrittenFilterProgram.swift` — a written filter's program (spec §11
+  WF-27; neither names an `rc_*`). Nothing in the app asks for one until FE3b's phase 2b-2.
+  `WrittenFilterPrograms` is the cache: only a text byte for byte Frame Job's own is checked and compiled,
+  on its one serial queue, **never on main or a compositor's queue**, and kept by SHA-256 and device;
+  `state(of:)` never waits and its first ask starts the compile, `wait(for:)` is never called on main,
+  `state(named:in:)` reads a file again only when its size or date changed, and `didChange` is posted on
+  main once a compile ends. `WrittenFilterProgram` is one filter: `block(for:hlg:)`, its `Settings` bytes
+  and whether `amount` skips it, and `encode`, its passes over an input **the whole of which is the
+  picture**, every target from the caller's `take`. A pass's pipeline is made for its own target's format,
+  `passFormat` or, for the last, `resultFormat` (`rgba16Unorm`, which cuts the result to 0 to 1), so never
+  through `MetalRenderer.pipelineDescriptor`. A file with a blur step is `failed` until FE5b.
 - `ProjectSnapshot.swift` · `VideoProps.swift` · `ClipSnapshot.swift` ·
   `TrackSnapshot.swift` · `TextProps.swift` · `MotionProps.swift` ·
   `WordProps.swift` · `MediaSnapshot.swift` · `ActionSnapshot.swift` · `ShapeProps.swift` · `CompositionPlan.swift` · `GradeProps.swift` · `CurveProps.swift` · `AudioProps.swift` · `CursorProps.swift` · `CutoutProps.swift` · `CanvasSnapshot.swift` · `FilterProps.swift` — the `Codable`, READ-ONLY mirror
