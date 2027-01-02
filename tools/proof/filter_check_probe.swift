@@ -101,7 +101,7 @@ struct Stop: Error {
 }
 
 /// What a filter's description says that drawing it needs.
-struct Described {
+struct DescribedFilter {
     let vertex: String
     let work: Int
     let settings: Data
@@ -119,7 +119,7 @@ struct Described {
         var block = Data(count: size)
         for setting in settings {
             guard let offset = setting["offset"] as? Int else { continue }
-            let values = Described.values(setting)
+            let values = DescribedFilter.values(setting)
             guard !values.isEmpty, offset >= 0, offset + values.count * 4 <= size else {
                 throw Stop(kind: "error", detail: "a setting does not fit its block: \(setting)")
             }
@@ -257,7 +257,7 @@ final class Drawer {
     }
 
     /// Every pass of one frame in one command buffer; the card's time for it in milliseconds.
-    func frame(_ filter: Described, _ states: [MTLRenderPipelineState], into targets: [MTLTexture],
+    func frame(_ filter: DescribedFilter, _ states: [MTLRenderPipelineState], into targets: [MTLTexture],
                _ width: Int, _ height: Int) throws -> Double {
         let picture = try picture(width, height)
         guard let buffer = queue.makeCommandBuffer() else {
@@ -288,7 +288,7 @@ final class Drawer {
         return try finish(buffer)
     }
 
-    func targets(_ filter: Described, _ width: Int, _ height: Int) throws -> [MTLTexture] {
+    func targets(_ filter: DescribedFilter, _ width: Int, _ height: Int) throws -> [MTLTexture] {
         try filter.passes.map {
             try texture(max(1, Int((Double(width) * $0.scale).rounded(.up))),
                         max(1, Int((Double(height) * $0.scale).rounded(.up))))
@@ -313,7 +313,7 @@ final class Drawer {
         case .success(let passed): filter = passed
         case .failure(let refusal): throw Stop(kind: "refused", detail: refusal.message)
         }
-        let described = try Described(filter.describeJSON())
+        let described = try DescribedFilter(filter.describeJSON())
         let options = MTLCompileOptions()
         options.languageVersion = .version3_1
         let started = DispatchTime.now().uptimeNanoseconds

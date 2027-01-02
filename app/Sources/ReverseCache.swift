@@ -148,6 +148,9 @@ struct ReverseResolution: Equatable {
     /// gate's and the de-esser's level is read from (spec §11 AU-41,
     /// AU-42). Nil with none published: every such level is pending.
     var cache: URL? = nil
+    /// The project's `filters/`, where a layer's written filters are found by
+    /// name (spec §11 WF-28 (h)). Nothing sets it until filters-engine 2b-3.
+    var filters: URL? = nil
     /// The document's `cache/voiced/` (spec §11 AU-144), `isolated`'s
     /// sibling: a voiced clip plays its render when the file `VoiceCache`
     /// names is in it when the composition is built.
@@ -168,7 +171,7 @@ struct ReverseResolution: Equatable {
         return ReverseResolution(
             ready: ready, pending: pending.union(other.pending).subtracting(ready.keys),
             rampAudio: rampAudio ?? other.rampAudio, isolated: isolated ?? other.isolated,
-            cache: cache ?? other.cache)
+            cache: cache ?? other.cache, filters: filters ?? other.filters)
     }
 }
 

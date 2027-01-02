@@ -127,6 +127,11 @@ extension MetalRenderer {
                 try hideFirst(layer, &prepared, pass: &pass)
                 // Then its Blur, read from what that left (WF-7).
                 try blurFirst(layer, &prepared, pass: &pass)
+                // Then its written filters, over its own finished picture (WF-28).
+                try filterFirst(
+                    layer, &prepared,
+                    folder: ReverseSource.shared.resolution(for: instruction?.recipeKey ?? 0).filters,
+                    pass: &pass)
                 try drawLayer(layer, prepared, matte: matte, canvas: canvas, pass: &pass)
                 continue
             }

@@ -20,7 +20,7 @@ enum BundledFilters {
     /// Main only: what each bundled text declares, by text, so each is checked once.
     private static var declared: [Data: [Any]] = [:]
 
-    /// Main only. The settings `bytes` declares, as `rc_filter_describe` lists them, when it is byte
+    /// Main only. The settings `bytes` declares, as `ReelFilter.describeJSON` lists them, when it is byte
     /// for byte a bundled text; nil for any other, which is never checked here: the check can take
     /// seconds on a file of a person's.
     static func settings(ofText bytes: Data, in directory: URL = directory) -> [Any]? {

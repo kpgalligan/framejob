@@ -186,7 +186,8 @@ detail there.
   patch a caller sent and nothing else, and answers nil while the gate is shut. Nothing here is watched,
   kept or restored until FE4a, and an unsaved project's root has no store.
 - `WrittenFilterPrograms.swift` · `WrittenFilterProgram.swift` — a written filter's program (spec §11
-  WF-27; neither names an `rc_*`). Nothing in the app asks for one until FE3b's phase 2b-2.
+  WF-27; neither names an `rc_*`). `filterFirst` (`Compositor+Filters.swift`) alone asks for one, and no
+  project's folder reaches it until FE3b's phase 2b-3.
   `WrittenFilterPrograms` is the cache: only a text byte for byte Frame Job's own is checked and compiled,
   on its one serial queue, **never on main or a compositor's queue**, and kept by SHA-256 and device;
   `state(of:)` never waits and its first ask starts the compile, `wait(for:)` is never called on main,
@@ -1501,7 +1502,9 @@ detail there.
   document's `intendedCacheDirectory`, published by one line in
   `ProjectDocument`, which the gate's and de-esser's levels read (AU-42).
   `voiced` is computed, `isolated`'s sibling `cache/voiced/` (AU-144), so
-  it needs no line of its own.
+  it needs no line of its own. `filters` is the project's `filters/`, where the
+  compositor finds a written filter by name (WF-28 (h)); nothing sets it until
+  filters-engine 2b-3.
 - `ReverseMirror.swift` — the app's ONE spelling of the reversed mirror and
   its pivot (spec §11, D4-6), in the units its four readers hold it in:
   `MediaPeaks.window`, `TimelineView.sourceTime`, `ReverseRenderer` and,
@@ -3023,7 +3026,8 @@ the key map behind it.
   `FrameRecipe+Blur.swift` holds `RecipeBlur`, `RecipeBlurSample` and `RecipeCursorShutter`
   (`RecipeCursor.shutter`), lenient (road map creator-jobs CU11b, spec §11 CU-114).
   `FrameRecipe+Filters.swift` holds `RecipeFilterFrame` (`RecipeLayer.filterFrame`, the frame, time, seed and unit a
-  written filter draws from) and `RecipeLayer.writtenFilters`, the entries to draw (spec §11 WF-25); nothing draws them yet.
+  written filter draws from) and `RecipeLayer.writtenFilters`, the entries to draw (spec §11 WF-25), which
+  `Compositor+Filters.swift` draws.
 - `WaveformAnalyzer.swift` (the four scopes' GPU passes over
   `Resources/Shaders/Waveform.metal`: waveform, parade, vectorscope, histogram;
   `WaveformTrace`; pass-keyed, the kind-keyed forms ×1 wrappers; each pass
@@ -3243,7 +3247,16 @@ the key map behind it.
   BLUR's size come from the TEXTURE, a length in source pixels from the uniforms
   (`BlurPlan.displayPerTexel`), because a video's texture is its coded frame. Every draw through the
   two layer fragments binds `texture(9)`, the placeholder when BLUR did not run, and a texture it
-  cannot have fails the frame (`BlurError`). **Nine pipelines from seven
+  cannot have fails the frame (`BlurError`). A clip's written filters are then run over its finished
+  picture (`Compositor+Filters.swift`, `FilterPool.swift`, spec §7.5d, §11 WF-28): `filterFirst`, which
+  `encodeLayers` calls after `blurFirst`, draws the layer upright and alone at its cropped size
+  (PREPARE), runs each filter's passes, and points `PreparedLayer` at the result under PLACE's block,
+  so `drawLayer`, the shadow, the reflection and Motion Blur need no edit. Both blocks are the layer's
+  own rewritten by `FilterStagePlan.prepare` and `place`: **a new field of `LayerUniforms` that draws
+  something is turned off in one of the two, or it is applied twice.** `hideBound` 3 is PLACE's flag,
+  by which the vertex stage samples `local`. `FilterPool` keeps, past a frame's end, only what that
+  frame used, and a texture it cannot make fails the frame (`FilterDrawError`). The render queue asks
+  only `WrittenFilterPrograms.state(named:in:device:)`, which never waits. **Nine pipelines from seven
   fragment functions**, the sixth built at two coverage depths (the eighth,
   `Compositor+Adjustment.swift`'s, is an
   adjustment clip's full-frame pass reading the destination, blending off, its

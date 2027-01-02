@@ -5,7 +5,8 @@ building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's befo
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
 FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
 parts: saving, drawing, controls; how a filter is saved in a project is built, and so are drawing's first phase, in
-which the recipe carries a clip's filters, and the first half of its second, which makes a filter's program (§10.4). None is drawn. Every later phase waits for the owner's word.**
+which the recipe carries a clip's filters, and two thirds of its second: a filter's program, and the stage that draws it on a clip
+(§10.4). Nothing in the app reaches that stage yet, so none is drawn. Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -75,8 +76,8 @@ corner costs as much as a full-screen one.
 result for `prepare` (`CompositorEffects.swift:368`). The recipe gives each such layer an id, because one clip
 can be two layers (a subject copy, a nest used twice).
 
-**As built so far:** there is no id (WF-25 (d)). FE1 and FE2 encode HIDE and BLUR where the layer is drawn, not in a walk before the
-frame, and PREPARE will be encoded there too, so nothing looks a layer up.
+**As built:** there is no id (WF-25 (d)). HIDE, BLUR and the written filters' stage (WF-28 (a)) are each encoded where the layer is
+drawn, not in a walk before the frame, so nothing looks a layer up.
 
 **What the layer pass reads.** Today its samples all come from one texture. It gets these places to read (as FE1 and FE2 built them):
 
@@ -106,10 +107,16 @@ says the texture is a prepared one. In the vertex stage the coordinate becomes t
 Color, the regions, the grade, the lens, the cursor and the cut-out are all off, so nothing in PLACE divides a
 reach by the uncropped size.
 
+**As built (WF-28 (b), (c)):** the flag is 3 in `hideBound`, a value HIDE never writes and PLACE has no other use for, so the block did not grow. Only
+the vertex stage reads it: the texture is the cropped picture alone, with no corner, so the coordinate runs from 0 to 1 and the sampler
+holds the edge. PREPARE's target is the cropped picture's size, not the uncropped one's with a corner.
+
 **Order.** Today's rule stays (P17): Pixelate, Color, Blur and Sharpen, the grade. After that the list's order
 holds: Sepia, Noir, Vignette, Invert and every written filter. So VHS then Noir is a black and white tape. Point
 filters before the first written one join PREPARE. Those after the last join PLACE. One caught between two
 written filters costs a small pass of its own.
+
+**As built (WF-28 (d)):** that pass is the layer's own under both blocks' changes at once, so nothing PLACE applies is applied there.
 
 **Size.** The texture is made at the **uncropped** picture's size, which does not change while a clip plays. The
 crop is drawn into its corner. An action that moves the crop therefore makes no new textures, and
@@ -124,7 +131,9 @@ Preview Quality. Exports and `render_frame` never see it (`EditorViewController+
 whole of its input as the picture, because the postlude's `picture(uv)` samples from 0 to 1; a corner needs arithmetic there that
 FE3a did not write, and it would move every file's work count. So a crop that only moves makes no new textures, and a picture whose
 size changes (an action on the crop's size, an animated font size) needs textures of a new size every frame. The pool therefore keeps,
-from one frame to the next, no texture of a size the frame just drawn did not use; 2b-2 builds it and measures the time.
+from one frame to the next, no texture of a size the frame just drawn did not use. Each side is rounded to the nearest pixel after the
+6,144 limit and Preview Quality, which is the frame's width over the canvas's (WF-28 (e)). The pool is built (WF-28 (g)); its time at 4K is
+still to be measured.
 
 **Format.** PREPARE and the filters use `rgba16Float`, premultiplied. The pool follows `InputStage`'s rule
 (`Compositor+Input.swift:200-206`). §8 has the memory.
@@ -435,8 +444,8 @@ phase reports both, bench and app, and the owner reads them against the lines.
 |---|---|
 | A clip with HIDE | 66 MB, kept until 30 frames pass without it |
 | A clip with a Blur | 33 MB, for two half-size textures; 133 MB below 33 %, for two full-size ones; 166 MB while an action crosses 33 % |
-| A clip with written filters | 66 MB, and up to 200 MB borrowed while it is filtered, shared by all clips |
-| Four clips with written filters in one frame | About 460 MB |
+| A clip with written filters | 133 MB for one filter of one pass, 199 MB for two to four (as built, WF-28 (g); worked out). A filter's own earlier passes add theirs |
+| Four clips with written filters in one frame | 199 MB when their pictures are one size: a clip's result is given back when the next clip's stage begins |
 | A 48-megapixel photo | 384 MB for HIDE and 192 MB for a Blur, 768 below 33 %, on top of its own 384 |
 
 The written filters' rows hold for a picture of fixed size (WF-27 (e)).
@@ -814,7 +823,7 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 **FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
 decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b. Drawing is four phases, 2a to 2d (WF-26); WF-25 and WF-26 are 2a's.
-2b is two, 2b-1 the programs and 2b-2 the draw; WF-27 is 2b-1's.
+2b is three: 2b-1 the programs (WF-27), 2b-2 the stage that draws them on a clip (WF-28), and 2b-3 every door and who waits.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -980,6 +989,51 @@ number, 2 and −1 come out 0, 1 and 0.
   costs; the timing command; `hide_first_proof.py`, `smooth_blur_proof.py` and `filter_check_proof.py` again, on Release.
 - 2c and 2d as 2a's record has them.
 
+#### Part 2, phase 2b-2: the stage (2027-01-02)
+
+**What landed.** A clip's written filters are drawn where the clip is drawn: its picture upright, cropped and alone (PREPARE), each
+filter over that in the list's order, and the result placed as the clip's own picture would be (PLACE). `Compositor+Filters.swift` and
+`FilterPool.swift`, one call in `encodeLayers`, one line of the shader's vertex stage; spec §7.5d; the decision is WF-28. The draw did
+not fit one phase, so the doors are 2b-3's.
+
+**The app still draws none.** A filter is found by name in the project's `filters/`, and nothing hands the compositor that folder yet, so
+every frame is the bytes it was, a hand-made file's included. The gate and `-RCDevWrittenFilters` stay.
+
+**Where it differs from §2**, each now said there:
+
+- The flag is 3 in `hideBound`, a value HIDE never writes, and only the vertex stage reads it. The layer's block is still 656 bytes.
+- Every target is the cropped picture's size, each side rounded to the nearest pixel. There is no corner to stop at.
+- The pool keeps what the last frame used, not the last thirty's.
+
+**Measured.** `filter_draw_proof.py`: eleven rows and its frames, eight mutants, under Metal's own validation, every difference in 255ths.
+
+- A do-nothing filter at rest, uncropped, cropped and with round corners, is within 0.13 of the clip with none, and within 0.25 on a
+  linear-light canvas.
+- Turned 30° at half size, with and without a reflection, within 0.94 everywhere but two places. At a cropped edge the one-pixel rim
+  differs by up to 125 on one-pixel lines: the unfiltered clip's samples there reach past the crop, the filtered one's stop at it
+  (WF-28 (i)). In a clip of straight alpha, along the line where opaque meets clear, color differs by up to 64, over 60 to 203 pixels of a
+  small frame, and alpha by 0.13 (WF-28 (j)).
+- A filter between two others, at half opacity with round corners on a linear-light canvas, is within 0.04 of the picture worked out.
+- **Time** (`--timing`, 2027-01-02, Apple M6, 3840 × 2160, two runs; the other session paused, two macOS services held about three
+  processor cores). Milliseconds on the card over a plain clip, which takes 0.43 to 0.54: one filter 0.69 to 0.88; four 1.81 to 1.93;
+  four in a fixed crop 1.67 to 1.78; four in a crop whose size changes every frame 4.78 to 4.85. All are inside the owner's 2 ms and
+  8 ms. Encoding takes 0.3 ms or less.
+
+On Release, `hide_first_proof.py` and `smooth_blur_proof.py` pass 28 of 28 each and `filter_check_proof.py` 12 of 12. Against the base's app,
+754f7afd, no pixel moved: 56 and 51 frames are its bytes (`--base`, B1 of each), and so are HIDE's B2 clips. HIDE's B2 and BLUR's B4 fail
+against that base and cannot pass against any since FE2: each asks that the picture HIDE or BLUR changed differ from the base's.
+`filter_check_proof.py` had not built since 2b-1, whose `Described` was also the name of its probe's own type, and a comment in
+`BundledFilters.swift` had failed its S1; both are mended.
+
+**Owed.**
+
+- 2b-3, every door and who waits: the folder handed to the compositor and its programs made ready off the main thread; what
+  `render_frame`, Save Frame and an export wait for, and the preview's refresh when a program is ready; whether a failed compile is tried
+  again; a row for a wait that runs out; the app proof at every door with §2's table, HLG, linear light and Preview Quality, which also
+  shows that `encodeLayers` calls the stage, since this phase's probe calls it directly.
+- The same timing inside the app (2b-3).
+- 2c and 2d as 2a's record has them.
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -1013,7 +1067,7 @@ person's own pictures inside a filter, a gallery, and filters on transitions.
 ## 12. The decisions recorded (spec §11, `written-filters.md`, 2026-12-31, before any code)
 
 Each entry marks what the owner chose and what is a default. A phase that measures or changes something amends its entry.
-FE3b's are WF-16 to WF-27 so far, in `written-filters-2.md` (§10.4).
+FE3b's are WF-16 to WF-28 so far, in `written-filters-2.md` (§10.4).
 
 - **WF-5** the three pieces, and where a filter draws (amends R5-1 for filters)
 - **WF-6** hide first (Q1), for Blur, Sharpen and Pixelate; closes #917 (amends #724 (a)'s last sentence, which left
@@ -1040,7 +1094,8 @@ Pixelate's leak (§3) is already on #917.
 - Whether a value that is not a number is always caught, given how Metal may optimise the test.
 - Any Mac but the trial's. That storing into `rgba16Unorm` makes a value that is not a number 0 (WF-27 (f)) was seen on this one.
 - A Distribution build compiling a filter's Metal text at run time. It is signed with the hardened runtime; no build of it has tried.
-- Whether the layer pass with everything off returns its input exactly (FE3b's do-nothing filter tests it).
+- The stage inside the app, at any door, and its time at 4K (§10.4, 2b-2's "Owed"). That the layer pass with everything off returns its
+  input was shown by a probe: within 0.25 of a 255th at rest.
 - How a filter's clock reads across a transition's overlap.
 
 ## 14. Objections answered

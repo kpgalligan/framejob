@@ -441,7 +441,9 @@ struct LayerUniforms {
     // ── HIDE (spec §11 WF-6, `Compositor+Hide.swift`): 0 when it did not run,
     // so slots 0, 6 and 8 hold one texture; 1 when `texture(7)` is its cover
     // and `texture(8)` its Pixelate-hidden copy; 2 when `texture(0)` is its
-    // full copy too, which Blur, Sharpen and Pixelate then read.
+    // full copy too, which Blur, Sharpen and Pixelate then read. 3 is not HIDE's: the
+    // texture is the written filters' result, the cropped picture alone, which the vertex
+    // stage samples by `local` (spec §11 WF-28 (c), `Compositor+Filters.swift`).
     float hideBound;
 };
 
@@ -570,7 +572,7 @@ vertex Varyings framejob_layer_vertex(uint vid [[vertex_id]],
     Varyings out;
     out.position = float4(pos.x / canvas.x * 2.0 - 1.0,
                           1.0 - pos.y / canvas.y * 2.0, 0.0, 1.0);
-    out.uv = samplePx / srcSize;
+    out.uv = u.hideBound > 2.5 ? local : samplePx / srcSize;
     out.local = local;
     return out;
 }

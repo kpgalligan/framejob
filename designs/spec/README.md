@@ -8,7 +8,7 @@ through [`11-decisions/README.md`](11-decisions/README.md).
 **Never read the whole spec.** Read this index, then only the file for the section you need.
 For a decision, look its ID up in `11-decisions/README.md`, or grep this directory
 (`grep -rn "W-8 —" designs/spec/`). A file that grows past ~500 lines splits by subsection into
-lettered files that keep its number (§4.3 is `04.3a`, `04.3b`, `04.3c`, `04.3d` and `04.3e`, §5.2 is `05.2a` and `05.2b`, §6 is `06a`, `06b`, `06c`, `06d` and `06e`, §7.5 is `07.5a` and `07.5b`, §7.3 is `07.3` and `07.3b`, §7.8 is `07.8`, `07.8b` and `07.8c`, §7.9 is `07.9a`, `07.9b`, `07.9c`, `07.9d`, `07.9e`, `07.9f`, `07.9g`, `07.9h`, `07.9i`, `07.9j`, `07.9k`, `07.9l` and `07.9m`);
+lettered files that keep its number (§4.3 is `04.3a`, `04.3b`, `04.3c`, `04.3d` and `04.3e`, §5.2 is `05.2a` and `05.2b`, §6 is `06a`, `06b`, `06c`, `06d` and `06e`, §7.5 is `07.5a`, `07.5b`, `07.5c` and `07.5d`, §7.3 is `07.3` and `07.3b`, §7.8 is `07.8`, `07.8b` and `07.8c`, §7.9 is `07.9a`, `07.9b`, `07.9c`, `07.9d`, `07.9e`, `07.9f`, `07.9g`, `07.9h`, `07.9i`, `07.9j`, `07.9k`, `07.9l` and `07.9m`);
 a citation of the bare number names them together, and this index gets their rows in the same
 change. An index is exempt: this file and `11-decisions/README.md`, which grows a row per decision. A §11 file splits at an entry or phase boundary into `<name>-2.md`, `-3.md` …, or into a lettered `<name>b.md` where the next number is taken (`creator-jobs-9b.md`; `creator-jobs-1b.md` continues `creator-jobs.md`), and a citation of the bare name names them together. Until #342 (2026-10-24) §4.3b was the Media, Document and Assistant tabs, now §4.3c; an older citation of §4.3b (in `archive/` or git history) means §4.3c.
 
@@ -51,10 +51,11 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`07.3-frame-recipe.md`](07.3-frame-recipe.md) | 491 | The per-frame recipe the compositor draws: layers, mattes, nests, the cursor, cutout and blur keys. |
 | [`07.3b-frame-recipe-options.md`](07.3b-frame-recipe-options.md) | 108 | §7.3 continued: the recipe options — burn-in, ungraded, selection and behind, the SDR version — and how an option reaches a frame. |
 | [`07.3c-frame-recipe-stage.md`](07.3c-frame-recipe-stage.md) | 103 | §7.3 continued: the 3D levels — walk-levels and chains, what a layer and its levels each own, a layer's `stage`, the recipe's `stages`, a level's shutter and sub-frame cameras, and a card's `mattes` entry. |
-| [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 120 | The spec's Swift file map (app/CLAUDE.md is the live one). |
+| [`07.4-swift-file-map.md`](07.4-swift-file-map.md) | 121 | The spec's Swift file map (app/CLAUDE.md is the live one). |
 | [`07.5a-compositor-step-0-output.md`](07.5a-compositor-step-0-output.md) | 205 | The Metal compositor's pixel formats, step 0 (per composition) and camera log, the request and the scopes' tap (the shown set, the kernels, the counting rule), the HLG working space, the output pass and linear light. |
-| [`07.5b-compositor-passes-grades.md`](07.5b-compositor-passes-grades.md) | 497 | The compositor's per-layer passes and pipelines, the cursor and the cutout, the adjustment pass and its qualifier, the encoded-sRGB blend, transitions, mattes, tone, wheels, curves, looks and `.cube` LUTs, and the frame budget. |
+| [`07.5b-compositor-passes-grades.md`](07.5b-compositor-passes-grades.md) | 499 | The compositor's per-layer passes and pipelines, the cursor and the cutout, the adjustment pass and its qualifier, the encoded-sRGB blend, transitions, mattes, tone, wheels, curves, looks and `.cube` LUTs, and the frame budget. |
 | [`07.5c-compositor-stage.md`](07.5c-compositor-stage.md) | 122 | §7.5 continued: Film in 3D's pass — the card's surface, the decode, the film and its light, bloom, the composite and its spill, and the scratch targets. |
+| [`07.5d-compositor-filters.md`](07.5d-compositor-filters.md) | 43 | §7.5 continued: the written filters' stage — where it runs and for which layers, PREPARE, the filters' passes and a point filter between two, PLACE, the targets' size and the pool. |
 | [`07.6-playback-update-rules.md`](07.6-playback-update-rules.md) | 91 | What playback does after every edit: rebuild or refresh. |
 | [`07.7-import.md`](07.7-import.md) | 277 | `MediaImporter.probe`, the formats import accepts, the cursor file attached at import and relink, the WebM/Matroska rewrap and its PQ copy's HDR10 fields, its copy's progress window, the copy's original, and the opt-in ffmpeg step's original and checked VP9 copy. |
 | [`07.8-export.md`](07.8-export.md) | 342 | Export: the presets and settings, writers, formats, Quality, each codec's row (ProRes 4444, HEVC with alpha and 10-bit, AV1, AV1 and VP9 in WebM, VP9 alpha), and the queue's encoder memory and time estimate. |
@@ -77,7 +78,7 @@ included, and `make test` checks both (`tools/proof/spec_index_proof.py`).
 | [`08-repo-layout.md`](08-repo-layout.md) | 66 | Repo layout, build, conventions. |
 | [`09-keys-and-menus.md`](09-keys-and-menus.md) | 345 | The keyboard map and every menu, and keys proposed but not yet bound. |
 | [`10-milestones.md`](10-milestones.md) | 70 | M1–M3 in build order; each step's *Verify* is an acceptance test. |
-| [`11-decisions/`](11-decisions/README.md) | 32854 in 91 files | Every decision already made, indexed by ID. |
+| [`11-decisions/`](11-decisions/README.md) | 32912 in 91 files | Every decision already made, indexed by ID. |
 
 ## The original preface
 

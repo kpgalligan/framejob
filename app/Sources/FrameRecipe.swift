@@ -169,7 +169,8 @@ struct RecipeLayer: Codable, Equatable {
     let look: RecipeLook?
     let chroma: ChromaProps?
     /// Applied in order, at most `FilterProps.max` of them. A written filter's `custom` entry is
-    /// among them exactly when `filterFrame` is set (spec §11 WF-25); nothing draws one yet.
+    /// among them exactly when `filterFrame` is set (spec §11 WF-25); `Compositor+Filters.swift`
+    /// draws it.
     let filters: [FilterProps]
     let reflection: ReflectionProps?
     let spotlight: SpotlightProps?

@@ -1,7 +1,8 @@
 import Foundation
 
 // A clip's written filters in the recipe (spec §7.3, §11 WF-25). The core decides which layers have
-// any and works the numbers out; nothing here or anywhere re-derives one. Nothing draws them yet.
+// any and works the numbers out; nothing here or anywhere re-derives one. `Compositor+Filters.swift`
+// draws them (WF-28).
 
 /// A layer's `filter_frame`: what its written filters draw from at this instant.
 struct RecipeFilterFrame: Codable, Equatable {

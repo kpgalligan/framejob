@@ -6,8 +6,9 @@ and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
 entries are recorded before the code they govern: WF-16 to WF-20 are saving's first phase's, WF-21 to
-WF-24 its second's, WF-25 and WF-26 drawing's first phase's, and WF-27 its second's first half's. Each is
-the building agent's but where it names the owner.
+WF-24 its second's, WF-25 and WF-26 drawing's first phase's, WF-27 its second's first half's, and WF-28
+its second's second half's. Each is the building agent's but where it names the owner or the
+orchestrator.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
   WF-12 (a) and (c).
@@ -280,3 +281,59 @@ WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
   - (g) A file with a blur step answers `failed` with `This version of Frame Job does not draw a blur step yet.`
     and has no pipeline, until FE5b. A program that cannot be made logs one line, `[framejob] filter: <reason>`;
     telling a person is 2c's.
+- **WF-28 — A written filter is drawn where its layer is drawn: PREPARE and PLACE are the layer pass under a
+  rewritten block.** The building agent's, but for (j). Amends WF-27's opening: the draw is two phases, 2b-2
+  the stage, this one, and 2b-3 every door and who waits.
+  - (a) One hook, `filterFirst` (`Compositor+Filters.swift`), in `encodeLayers` straight after `blurFirst`.
+    `MetalRenderer.render` is the only door a frame is composed through, so the canvas, a matte's members, a
+    dissolve's halves and a 3D card all pass it. It rewrites `PreparedLayer`: `texture`, `original` and
+    `pixelHidden` the result, `hidden` and `blurred` the placeholder, the block PLACE's. So the shadow, the
+    reflection and Motion Blur follow with no edit of their own.
+  - (b) **PREPARE** draws the layer once with `pipelineState(gather: layer.needsGather, blend: false)` into a
+    target of `MetalRenderer.workingFormat` cleared to transparent, the ten textures bound as `drawLayer` binds
+    them with the white placeholder as the matte, under the layer's block with: `canvasWidth` and
+    `canvasHeight` the cropped size (the source less the crop, each at least 1); `canvasPerDestX` and
+    `canvasPerDestY` that size ÷ the target's; `anchorX` `sourceWidth`/2 − `cropL`; `anchorY`
+    `sourceHeight`/2 − `cropT`; `scale` 1; `rotation`, `cornerRadius` 0; `opacity` 1; `blendMode`,
+    `clipEnabled`, `spotDim`, `linearLight`, `transitionKind`, `partnerAlpha`, `shadowMask`, `reflectionPass`
+    0; and (d)'s slots. Everything else stands: steps 1 to 5 and the cut-out run, on HIDE's and BLUR's copies.
+  - (c) **PLACE** is `drawLayer` as it is, under the layer's block with: `hideBound` 3; `premultiplied` 1;
+    `sourceQuarterTurns`, `sourceMirrored` 0; `chromaEnabled`, `brightness`, `contrast`, `saturation`, `hue`,
+    `toneEnabled`, `wheelsEnabled`, `curvesEnabled`, `hueCurvesEnabled`, `lookEnabled`, `obscureEnabled`,
+    `cutoutEnabled`, `cursorEnabled`, `cursorSamples` 0; `spotZoom` 1; and (d)'s slots. **`hideBound` 3 is the
+    flag, and no field is added:** above 2.5 the vertex stage samples `local`, since the result is the cropped
+    picture alone. PLACE never hides, and the field's other readers are off in PLACE or never see its block.
+    Moving the anchor instead breaks the Zoom transition and Motion Blur on an unevenly cropped clip.
+  - (d) **Order.** Blur, Sharpen and Pixelate, and each point filter before the first drawn written filter, are
+    PREPARE's. Each point filter after the last is PLACE's. One between two is a draw of its own:
+    `pipelineState(gather: false, blend: false)` into a working-format target of the stage's size cleared to
+    transparent, the written filter's result at `texture(0)`, `(6)` and `(8)`, the white placeholder as the
+    matte, the placeholder at `(7)` and `(9)`. **Its block is the layer's with the whole of (b)'s list and then
+    the whole of (c)'s**, `spotEnabled` 0 and that one slot. So corners, opacity, the clip rectangle, the matte,
+    the transition's weight and its move, and linear light's decode are applied once, in PLACE, and the next
+    written filter reads encoded, unweighted values. A slot is emptied by an entry whose shader code is 0.
+  - (e) **Size.** Every target is the cropped size in the layer's own units × min(1, 6,144 ÷ its longer side) ×
+    the frame's quality, each side rounded to the nearest whole pixel, at least 1. The quality is min(1,
+    destination width ÷ canvas width), taken once in `render`: Preview Quality, and any door that delivers
+    smaller. `frame.size` is the cropped size before the cap and the quality, `frame.origin` is (`cropL`,
+    `cropT`), and `frame.white` 1, or the block's `liftedWhite` in an HLG project. `unit`, `frame`, `time` and
+    `seed` are the recipe's.
+  - (f) **Not drawn:** a slate; a filter whose block skips (`amount` 0); one whose state is not `ready` (not
+    Frame Job's own, compiling, failed, no file, no folder). The clip draws without that filter. With none
+    drawn there is no stage and no texture, and the bytes are the clip's without written filters.
+  - (g) The pool keeps, past a frame's end, for each size and format the most that frame held at once, and
+    nothing else (WF-27 (e)). A stage's result is held until the next stage begins. A texture that cannot be
+    made throws `FilterDrawError.noTarget` and the frame fails.
+  - (h) The project's folder reaches the render queue as `ReverseResolution.filters`. **Nothing publishes it
+    until 2b-3**, so until then no frame in the app draws a written filter, a hand-made file's included.
+  - (i) **Risks accepted:** a cropped edge reads the edge's color, so a scaled clip's one-pixel rim there
+    differs from the unfiltered clip's; a crop that is not whole pixels is stretched by under a pixel; PLACE of
+    a clip with Blur or Sharpen uses the gathering pipeline with nothing to gather.
+  - (j) **A default, the orchestrator's (2027-01-02), shown to the owner and not chosen by them: a filtered
+    clip mixes premultiplied values.** Only a source that is straight alpha differs for it: a video with an
+    alpha channel not labelled premultiplied (`Compositor+Sources.swift`); text, shapes, pictures and graphics
+    arrive premultiplied. Unfiltered, such a clip placed off the pixel grid mixes color and alpha apart
+    (`layerSample`), so an edge between opaque and clear picks up the clear pixel's hidden color; filtered, it
+    does not. Where a sample's opaque share is W, the two differ by W·(1 − W) × (hidden color − edge color): at
+    most a quarter of that difference, 64 levels of 255, in color only, alpha the same. Inside the edge, and
+    for a premultiplied source, the 1/255 rule holds. `filter_draw_proof.py`'s S2 measures and prints it.

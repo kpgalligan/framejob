@@ -465,7 +465,9 @@ extension MetalRenderer {
 /// cursor's sprite and its cutout's mask (each the placeholder for none).
 /// `hideFirst` (`Compositor+Hide.swift`, spec §11 WF-6) then changes the four
 /// it writes for a layer it hides, and `blurFirst` (`Compositor+Blur.swift`,
-/// WF-7) `blurred` for one it blurs.
+/// WF-7) `blurred` for one it blurs; `filterFirst` (`Compositor+Filters.swift`,
+/// WF-28) puts its written filters' result in all three picture slots, under
+/// PLACE's block.
 struct PreparedLayer {
     var uniforms: LayerUniforms
     /// What the plain sample, Blur, Sharpen and Pixelate read, at `texture(0)`:

@@ -35637,3 +35637,40 @@ python3 tools/proof/filter_programs_proof.py --mutant own-any
 ```
 
 Recorded 2027-01-02: 15/15 in 80 s, the probe's build 78 s of it; the ten mutants each failed exactly their rows.
+
+## A written filter, drawn (`filter_draw_proof.py`, eight mutants; `filter_draw_probe.swift`; spec §11 WF-28, #903)
+
+FE3b's second part, phase 2b-2 (`designs/filters-engine.md` §10.4). No app is launched, and no frame in the app draws a written filter
+yet. The probe, built over `app/Sources` with the tree's shader beside it, draws a layer as `encodeLayers` does and reads the target
+back, one run a row, under `MTL_DEBUG_LAYER=1`. It never calls `encodeLayers` itself, so that the hook is called, and with what folder,
+is phase 2b-3's app proof to show. Differences are in 255ths.
+
+P1: it builds, and the layer's block is 656 bytes. S1, S2: `copy` against no filter, at rest and turned at half scale, straight and
+premultiplied; S2 prints the cropped rim's largest difference and a straight source's along the line where its alpha changes. S3: the
+order, and the draw between two written filters. S4: nothing a region hides gets out through a filter that reads 40 pixels away. S5:
+the nine numbers of `frame`. S6, S7: the targets' sizes, and what the pool keeps. S8: a texture that cannot be made. S9: every case with
+nothing to draw. S10: S1 on a linear-light canvas and an HLG one. F1, with `--frames DIR`: a drawn card under each bundled filter.
+
+| Mutant | Rows | The decision broken |
+|---|---|---|
+| `place-flag-off` | S1 | PLACE samples the result by the uncropped picture's coordinates |
+| `hide-after` | S4 | the regions are hidden in PLACE, after the filter has read them |
+| `point-order` | S3 | the point filters before and after the written ones change places |
+| `between-as-place` | S3 | the draw between two filters also applies opacity, corners and the decode |
+| `fault-falls-back` | S8 | with no texture the clip is drawn unfiltered |
+| `pool-keeps` | S7 | a size the frame did not use is kept |
+| `origin-zero` | S5 | `frame.origin` is always 0 |
+| `cap-off` | S6 | the longer side is not held to 6,144 |
+
+Each builds the probe from an edited copy of `app/Sources` and is CAUGHT when P1 passes and each of its rows fails.
+
+```sh
+python3 tools/proof/filter_draw_proof.py
+python3 tools/proof/filter_draw_proof.py --only S1,S3
+python3 tools/proof/filter_draw_proof.py --frames DIR
+python3 tools/proof/filter_draw_proof.py --mutant hide-after
+python3 tools/proof/filter_draw_proof.py --timing    # alone, on a quiet Mac; --smoke shows that it runs
+```
+
+Recorded 2027-01-02: 11/11 and F1, after a probe build of 58 s; the eight mutants each CAUGHT. `--timing`, twice: one filter 0.69
+and 0.88 ms over a plain clip, four 1.81 and 1.93, four in a changing crop 4.78 and 4.85.

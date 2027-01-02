@@ -76,6 +76,11 @@ final class MetalRenderer {
     /// BLUR's passes and its textures (spec §11 WF-7, `Compositor+Blur.swift`).
     let blurPipelines: BlurPipelines
     let blurPool: BlurPool
+    /// The written filters' textures (spec §11 WF-28, `Compositor+Filters.swift`); a proof sets one
+    /// that can make none.
+    var filterPool: FilterPool
+    /// Their programs. First read on the render queue; a proof sets its own before that.
+    lazy var filterPrograms: WrittenFilterPrograms = .shared
     let sampler: MTLSamplerState
     let textureCache: CVMetalTextureCache
     /// Bound where the shader ignores the texture (the slate): an unbound draw is undefined.
@@ -253,6 +258,7 @@ final class MetalRenderer {
         self.hidePool = HidePool(device: device)
         self.blurPipelines = blurPipelines
         self.blurPool = BlurPool(device: device)
+        self.filterPool = FilterPool(device: device)
         self.sampler = sampler
         self.textureCache = cache
         self.placeholder = placeholder
@@ -383,6 +389,9 @@ final class MetalRenderer {
         defer { hidePool.endFrame() }
         blurPool.beginFrame()
         defer { blurPool.endFrame() }
+        // And its written filters theirs, at the share of the full size this frame is delivered at (WF-28).
+        filterPool.beginFrame(quality: Double(target.width) / Double(max(1, canvas.width)))
+        defer { filterPool.endFrame() }
         // The cut-out videos' masks, before anything draws a layer (CO-44).
         cutoutGuide.beginFrame()
         defer { cutoutGuide.endFrame() }

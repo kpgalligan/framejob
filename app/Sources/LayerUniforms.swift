@@ -308,7 +308,9 @@ struct LayerUniforms {
     // HIDE (spec §11 WF-6), written by `MetalRenderer.hideFirst`
     // (`Compositor+Hide.swift`): 0 when it did not run, 1 when `texture(7)`
     // and `texture(8)` are its cover and its Pixelate-hidden copy, 2 when
-    // `texture(0)` is its full copy too.
+    // `texture(0)` is its full copy too. 3 is not HIDE's but the written
+    // filters' (WF-28 (c), `Compositor+Filters.swift`): the texture is the
+    // cropped picture alone, sampled by `local`.
     var hideBound: Float = 0
 }
 
