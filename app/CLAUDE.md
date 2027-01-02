@@ -276,7 +276,7 @@ detail there.
   W-6). It lives there, not in `InspectorPane.swift`, for the size rule.
 
 **The document.**
-- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`Selection`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`)
+- `ProjectDocument.swift` (+`DisplayStem`, +`Recording`, +`Selection`, +`SelectedAction`, +`Import`, +`Graphics`, +`GraphicFiles`, +`UndoGroup`, +`CacheSaves`, +`Alerts`, +`Reverse`, +`Derived`, +`Close`, +`OwnMedia`, +`SharedMedia`, +`Trial`, +`MediaFiles`)
   — NSDocument, `.framejob` package read/write, and the single mutation
   point (see Undo); `+Close` is `releaseOnClose()`, the body of `close()`:
   inside the once-only guard it calls `shutDownForClose()` on each editor in
@@ -376,7 +376,8 @@ detail there.
   A1–A5); with no window, it is app-modal at once. Its `watchSheets(of:)` also asks
   again, at a sheet's end, for a reversed copy that sheet held up (#734). `+Trial` is
   `tryEdit`: ops tried on the whole document, for a plan made on an open nest's view,
-  which cannot see the document's clip and track limits (#791). `+Graphics`
+  which cannot see the document's clip and track limits (#791). `+MediaFiles` is
+  `mediaURLs()` and `missingMedia` (a pure move, filters-engine FE3b). `+Graphics`
   is the document's side of the package's `graphics/`:
   `startGraphicStore()`, run from `makeWindowControllers()` and seeding an
   untitled document's root from `autosavedContentsFileURL/graphics`, and
