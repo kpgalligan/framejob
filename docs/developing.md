@@ -92,7 +92,8 @@ graphic/         Rust crate (a path dependency of core): the graphics engine —
                    frame, rasterized to BGRA.
 filter/          Rust crate (a path dependency of core): the checker of a filter
   src/ tests/      a person writes — one WGSL text in, its description and its
-                   Metal out, or one refusal. Nothing in the app calls it yet.
+                   Metal out, or one refusal. The app runs its own filters' texts
+                   through it.
 mcp-proxy/       Rust crate: framejob-mcp, the stdio MCP server bundled in
   src/ tests/      Contents/Helpers, which forwards to the app's socket and
                    launches the app on a tool call.
@@ -349,7 +350,9 @@ composed; launch with `-RCDevHideFault YES` to have a clip's hidden copy fail
 to be made, so its frame fails instead of showing what an Obscure region hides,
 or with `-RCDevBlurFault YES` for a Blur filter's blurred copy; or with
 `-RCDevWrittenFilters YES` to let a written filter on to a clip, which no build
-draws yet), `graphic_memory` (the graphic rasters' memory budget, and a
+does without it, and then `-RCDevFilterCompileHold <s>`, `-RCDevFilterCompileFault
+<n>` or `-RCDevFilterFault YES` to hold each filter's compile, to fail its first n,
+or to have no texture for one), `graphic_memory` (the graphic rasters' memory budget, and a
 simulated memory-pressure event), `loudness_meter` (the live loudness meter's
 reading, and its reset), `land_recording` (fixture files landed as a finished
 recording through the recorder panel's door or `record_screen`'s, for the

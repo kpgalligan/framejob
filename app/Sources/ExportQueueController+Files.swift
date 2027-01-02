@@ -82,10 +82,13 @@ extension ExportQueueController {
 
     // MARK: - Held until the job ends
 
-    /// Holds what `job` reads and the app may delete: its reversed copies and its cache folder.
+    /// Holds what `job` reads and the app may delete: its reversed copies, its cache folder and its
+    /// written filters' (an unsaved project's, spec §11 WF-29 (f)).
     static func hold(_ job: Job) {
         ExportHeldFiles.shared.hold(
-            Array(job.reverse.ready.values) + [job.reverse.cache].compactMap { $0 }, for: job.token)
+            Array(job.reverse.ready.values)
+                + [job.reverse.cache, job.reverse.filters].compactMap { $0 },
+            for: job.token)
     }
 
     /// The job is over, however it ended: what it held may go, and its own folder does.
@@ -110,7 +113,14 @@ extension ExportQueueController {
         let caches = ProjectDocument.folders(ProjectDocument.cacheDirectoryName, of: old)
         let cache = new.appendingPathComponent(
             ProjectDocument.cacheDirectoryName, isDirectory: true)
+        let filterFolders = ProjectDocument.folders(ProjectDocument.filtersDirectoryName, of: old)
+        let filters = new.appendingPathComponent(
+            ProjectDocument.filtersDirectoryName, isDirectory: true)
         func carried(_ url: URL) -> URL? {
+            if filterFolders.contains(ProjectDocument.comparable(url.path)) { return filters }
+            if let name = ProjectDocument.ownName(url.path, in: filterFolders) {
+                return filters.appendingPathComponent(name)
+            }
             if caches.contains(ProjectDocument.comparable(url.path)) { return cache }
             return ProjectDocument.ownName(url.path, in: caches)
                 .map { cache.appendingPathComponent($0) }
@@ -129,6 +139,7 @@ extension ExportQueueController {
             next.reverse = job.reverse.moved(carried)
             let moved = next.project !== job.project || next.urls != job.urls
                 || next.reverse.ready != job.reverse.ready
+                || next.reverse.filters != job.reverse.filters
             guard moved || next.reverse != job.reverse else { continue }
             Self.hold(next)
             replace(next, startingAgain: moved || job.readsCacheWhileWriting)
@@ -162,6 +173,7 @@ extension ReverseResolution {
         next.rampAudio = rampAudio.map { map($0) ?? $0 }
         next.isolated = isolated.map { map($0) ?? $0 }
         next.cache = cache.map { map($0) ?? $0 }
+        next.filters = filters.map { map($0) ?? $0 }
         return next
     }
 }

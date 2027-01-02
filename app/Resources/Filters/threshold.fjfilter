@@ -10,7 +10,7 @@
 // Black below a brightness and white above it, with a short ramp between.
 fn threshold(uv: vec2f) -> vec4f {
     let source = picture(uv);
-    let color = source.rgb / max(source.a, 0.0001);
+    let color = source.rgb / max(source.a, 0.000001);
     let luma = dot(color, vec3f(0.2126, 0.7152, 0.0722)) / frame.white;
     let ramp = max(settings.softness, 0.0001);
     let low = settings.level - ramp;

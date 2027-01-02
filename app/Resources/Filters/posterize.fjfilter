@@ -9,7 +9,7 @@
 // Each channel moved to the nearest of a few even steps.
 fn posterize(uv: vec2f) -> vec4f {
     let source = picture(uv);
-    let color = source.rgb / max(source.a, 0.0001);
+    let color = source.rgb / max(source.a, 0.000001);
     let steps = floor(settings.steps) - 1.0;
     let level = max(color / frame.white, vec3f(0.0));
     let stepped = floor(level * steps + 0.5) / steps * frame.white;

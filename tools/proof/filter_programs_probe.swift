@@ -5,7 +5,7 @@
 // `filter_programs_proof.py`, as `filter-programs-probe`. It measures and prints one JSON object, which
 // the script scores:
 //
-//   filter-programs-probe cache|blocks|drawing <own texts> <app/Resources/Filters> <other texts> <scratch>
+//   filter-programs-probe cache|waits|blocks|drawing <own texts> <app/Resources/Filters> <other texts> <scratch>
 //
 // Its cache's own texts are the first two folders'. No text the check refuses is in any of them.
 
@@ -19,7 +19,7 @@ func stop(_ why: String) -> Never {
 
 let arguments = CommandLine.arguments
 guard arguments.count == 6, let device = MTLCreateSystemDefaultDevice() else {
-    stop("usage: filter-programs-probe cache|blocks|drawing <own> <bundled> <others> <scratch>")
+    stop("usage: filter-programs-probe cache|waits|blocks|drawing <own> <bundled> <others> <scratch>")
 }
 let folders = arguments[2...].map { URL(fileURLWithPath: $0, isDirectory: true) }
 
@@ -110,6 +110,58 @@ func cache() throws -> [String: Any] {
     out["checks_on_main"] = programs.checksOnMain
     out["posts"] = posts
     out["posts_on_main"] = postsOnMain
+    return out
+}
+
+// ---- the waits (WF-29), each on a cache of its own holding Frame Job's texts ----
+
+func waits() throws -> [String: Any] {
+    let folder = folders[1], names = try FilterFiles.names(in: folder)
+    func fresh(hold: TimeInterval = 0, faults: Int = 0) -> WrittenFilterPrograms {
+        let made = WrittenFilterPrograms(own: Array(bundled.values))
+        made.compileHold = hold
+        made.compileFaults = faults
+        return made
+    }
+    func ask(_ programs: WrittenFilterPrograms, _ seconds: TimeInterval, retrying: Bool = false) -> String {
+        said(offMain {
+            programs.wait(
+                named: names[0], in: folder, device: device, until: Date(timeIntervalSinceNow: seconds),
+                retrying: retrying)
+        })
+    }
+    func undrawn(
+        _ names: [String], _ programs: WrittenFilterPrograms, retrying: Bool, limit: TimeInterval
+    ) -> [String: String] {
+        let left = offMain {
+            try? Exporter.waitForFilters(
+                names, in: folder, retrying: retrying, limit: limit, programs: programs)
+        } ?? []
+        return Dictionary(uniqueKeysWithValues: left.map { ($0.name, said($0.state)) })
+    }
+
+    let now = fresh()
+    var out: [String: Any] = ["names": names, "now": [ask(now, 0), ask(now, 10)]]
+
+    let held = fresh(hold: 0.6), start = Date()
+    out["left"] = undrawn(names, held, retrying: false, limit: 1)
+    out["took"] = Date().timeIntervalSince(start)
+
+    let once = fresh(faults: 1)
+    let first = ask(once, 10), checks = once.checks
+    let plain = ask(once, 10), moved = once.checks - checks
+    out["once"] = [first, plain, ask(once, 10, retrying: true)]
+    out["moved"] = moved
+    let twice = fresh(faults: 2)
+    out["twice"] = [
+        ask(twice, 10), ask(twice, 10, retrying: true), ask(twice, 10, retrying: true),
+    ]
+
+    for (key, retrying) in [("running asked", true), ("running plain", false)] {
+        let programs = fresh(hold: 0.6, faults: 1)
+        let left = undrawn([names[0]], programs, retrying: retrying, limit: 10)
+        out[key] = ["left": left, "checks": programs.checks] as [String: Any]
+    }
     return out
 }
 
@@ -225,6 +277,7 @@ func drawing() throws -> [String: Any] {
 let answer: [String: Any]
 switch arguments[1] {
 case "cache": answer = try cache()
+case "waits": answer = try waits()
 case "blocks": answer = blocks()
 case "drawing": answer = try drawing()
 default: stop("no group \(arguments[1])")

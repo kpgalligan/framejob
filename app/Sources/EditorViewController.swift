@@ -295,6 +295,9 @@ final class EditorViewController: NSViewController {
             self, selector: #selector(cursorTrackDidLand(_:)), name: .cursorTrackDidLand, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(analysisDidPublish(_:)), name: .analysisDidPublish, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(filterProgramsDidChange(_:)),
+            name: WrittenFilterPrograms.didChange, object: nil)
         installCanvas()
         installTimeline()
         // Last: it registers the two views above as drop targets for a media

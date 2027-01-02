@@ -258,7 +258,7 @@ final class MetalRenderer {
         self.hidePool = HidePool(device: device)
         self.blurPipelines = blurPipelines
         self.blurPool = BlurPool(device: device)
-        self.filterPool = FilterPool(device: device)
+        self.filterPool = FilterPool(device: device, fault: FilterPool.devFault)
         self.sampler = sampler
         self.textureCache = cache
         self.placeholder = placeholder

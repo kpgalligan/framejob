@@ -184,7 +184,7 @@ extension AgentServer {
         let rendered = Exporter.renderFrameReported(
             project: project, urls: urls, at: time, maxWidth: maxWidth, options: options,
             graphics: graphics, keepsDepth: format.carriesDepth,
-            cutoutWait: Exporter.frameCutoutWait)
+            cutoutWait: Exporter.frameCutoutWait, retriesFilters: true)
         // Spec §11 #685: a read with no picture for `FrameSeek.limit` seconds was stopped.
         if rendered.timedOut {
             throw ToolError(

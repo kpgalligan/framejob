@@ -32,12 +32,15 @@ S7  New Project from Range, saved and unsaved: kept, the source's too;
 S8  Make Vertical's copy, saved and unsaved: the same;
 S9  Consolidate Media and the save after it: kept;
 S10 a `filters/` that cannot be read fails the save, and the folder is as it was;
-S11 an unsaved copy whose autosaved package's `filters/` cannot be read: its autosave and its first save
+S11 an unsaved copy whose autosaved package's `filters/` cannot be read: with its own folder, filled when
+    its window opened, its first save keeps them all; with that folder gone, its autosave and its first save
     fail, that package is as it was, and no new package or half-filled folder stands; readable again,
     the next autosave keeps them all. macOS refuses that autosave by itself; the first save is the
     app's to refuse;
 S12 New Project from Range and Make Vertical, saved and unsaved, of a project whose `filters/` cannot be
     read: each says so, and leaves no package and no project open;
+S13 an unsaved New Project from Range that fails after the filters are carried, at a cached file and at a
+    graphic's picture: it says so, and leaves no folder of filters and no project open;
 C1  an unsaved project's own folder is gone once the project is closed;
 G1  a second instance with no switch: the gate's sentence, and no folder;
 P1  the probe's checks (`filter_files_probe.swift`);
@@ -78,7 +81,7 @@ BASE = ROOT / "tools/proof/work/filter-files"
 BUNDLED = ROOT / "app/Resources/Filters"
 STEMS = ("posterize", "solarize", "threshold")
 ROWS = ("R1", "A1", "A2", "A3", "A6", "A4", "A5", "N1", "S1", "S2", "S3", "S4", "U1", "S5", "S6", "S7",
-        "S8", "S9", "S10", "S11", "S12", "C1", "G1", "P1", "L1")
+        "S8", "S9", "S10", "S11", "S12", "S13", "C1", "G1", "P1", "L1")
 SEC = 600_000
 SWITCH = ["-RCDevWrittenFilters", "YES"]
 CALL_BOUND = 60
@@ -115,6 +118,8 @@ MUTANTS = {
     "date-off": (["A6", "S8"], [(
         FILTERS, "            if let before, before == fileModificationDate { packageContentsDidChangeOnDisk() }\n",
         "            _ = before\n")]),
+    "close-keeps": (["S13", "C1"], [(
+        "app/Sources/ProjectDocument+Graphics.swift", "        removeUntitledFilters()\n", "")]),
     "wrapper-quiet": (["S10"], [(
         FILTERS, "        let wrapper = try FileWrapper(url: folder, options: [])\n",
         "        guard let wrapper = try? FileWrapper(url: folder, options: []) else { return nil }\n")]),
@@ -474,9 +479,23 @@ def s10(client):
 def s11(client):
     path = package("s11")
     doc = opened(client, path)
+    held = Path(doc.call("package_command", command="duplicate")["autosaved"])
+    copy, kept = Doc(client), path.parent / "Filled.framejob"
+    with unreadable(held):
+        copy.edit(0)
+        said = copy.said("save_project", path=str(kept))
+    check("S11", said is None and listing(kept) == KEPT,
+          f"its folder filled: the first save {said or 'went through'}, kept {listing(kept) == KEPT}")
+    (Doc(client, kept) if said is None else copy).close()
     roots = temp_roots()
     held = Path(doc.call("package_command", command="duplicate")["autosaved"])
     copy = Doc(client)
+    # Its window filled its own folder already (spec §11 WF-29 (a)), so a save no longer needs the
+    # package: without that folder, as when macOS has emptied its temporary one, it does.
+    filled = temp_roots() - roots
+    check("S11", len(filled) == 1, f"its window filled {len(filled)} folder")
+    for folder in filled:
+        tree_copy.remove_tree(folder)
     was = (held / "project.json").read_bytes()
     new = path.parent / "First.framejob"
     with unreadable(held):
@@ -498,7 +517,7 @@ def s11(client):
 
 
 def s12(client):
-    """First of its instance's rows, so a project it finds open at its end is one it left."""
+    """Before every row but S13, which answers for its own, so a project open at its end is one it left."""
     path = package("s12")
     doc = opened(client, path)
     new = path.parent / "Copy.framejob"
@@ -519,6 +538,35 @@ def s12(client):
           and listing(path) == KEPT,
           f"said nothing of it {silent}; a package left by {left}; then get_project: {open_still!r}; the "
           f"source {listing(path) == KEPT}; the last said {said!r}")
+
+
+def s13(client):
+    """An unsaved copy whose filters are in, then a cached file that cannot be read, before its window, and a
+    picture of a graphic, after it."""
+    path = package("s13")
+    (path / "graphics/assets").mkdir(parents=True)
+    picture = path / "graphics/assets/red.png"
+    shutil.copyfile(ROOT / "app/Assets.xcassets/AppIcon.appiconset/icon_16x16.png", picture)
+    doc = opened(client, path)
+    media = doc.call("import_media", path=str(ROOT / "tools/proof/media/A.mov"))["media"]
+    doc.call("add_track")
+    track = doc.call("get_project")["project"]["tracks"][-1]["id"]
+    doc.call("add_clip", track=track, media=media, at=0)
+    doc.call("save_project")
+    # A kind no pass on the import clears.
+    cached = path / f"cache/device-transcripts/{media}-0.json"
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    cached.write_bytes(b"{}")
+    for what, file in (("a cached file", cached), ("a graphic's picture", picture)):
+        roots = temp_roots()
+        file.chmod(0)
+        said = doc.said("new_project_from_range", **{"from": 0, "to": SEC})
+        file.chmod(0o644)
+        left = temp_roots() - roots
+        check("S13", said and file.name in said and not left, f"{what}: {said!r}; folders left {left}")
+    doc.close()
+    open_still = Doc(client).said("get_project")
+    check("S13", "No project is open" in (open_still or ""), f"then get_project: {open_still!r}")
 
 
 def c1(client):
@@ -602,7 +650,7 @@ def run(tree, binary):
     scored(("R1",), r1, binary)
     scored(("P1",), p1, tree)
     instance(binary, SWITCH, [
-        (("S12",), s12), (("A1", "A2", "A3", "A6"), a_rows), (("A4",), a4), (("A5",), a5), (("N1",), n1),
+        (("S13",), s13), (("S12",), s12), (("A1", "A2", "A3", "A6"), a_rows), (("A4",), a4), (("A5",), a5), (("N1",), n1),
         (("S1",), s1), (("S2",), s2), (("S3",), s3), (("S4",), s4), (("U1", "S5"), unsaved_rows), (("S6",), s6),
         (("S7",), s7), (("S8",), s8), (("S9",), s9), (("S10",), s10), (("S11",), s11),
         (("C1",), c1)])

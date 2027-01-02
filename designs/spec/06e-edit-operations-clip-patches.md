@@ -44,8 +44,8 @@ means this file. The rules every op shares are §6a.
   at its default. An entry equal to one the clip already holds is kept as it is stored, its filter
   declared or not (§11 WF-23 (d)); any other whose filter was not declared is an **error**
   (`video.filters[0] names the filter "posterize", whose settings did not come with the op`).
-  An adjustment clip and a nest clip take none (§11 WF-19). Until written filters are drawn the app
-  refuses every op that carries one (§11 WF-20). `video.obscure` and
+  An adjustment clip and a nest clip take none (§11 WF-19). The app refuses every op that carries
+  one until it can say which filter it cannot draw (§11 WF-20, WF-26). `video.obscure` and
   `shape.gradient.stops` entries are NOT held to it: their omitted keys leave the entry recognisably
   the thing the caller named. `video.motion` (format version 8) deep-merges like every other nested
   object — `{"motion": {"in": …}}` keeps a stored `out`, and `{"motion": {"in": null}}` clears that

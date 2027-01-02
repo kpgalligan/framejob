@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """FE3b part 2, phase 2b-1 (#903; `designs/filters-engine.md` §10.4; spec §11 WF-27) — a written
-filter's program: which texts get one, where it is compiled, what it is handed and what it draws. No app
-is launched, and nothing in the app asks for a program yet.
+filter's program: which texts get one, where it is compiled, who waits for it (WF-29), what it is handed
+and what it draws. No app is launched; `filter_doors_proof.py` drives one.
 
     python3 tools/proof/filter_programs_proof.py [--only ROWS]
     python3 tools/proof/filter_programs_proof.py --mutant NAME
 
-`filter_programs_probe.swift` is built over `app/Sources` and run three times, a group of rows each,
+`filter_programs_probe.swift` is built over `app/Sources` and run four times, a group of rows each,
 with `MTL_DEBUG_LAYER=1`: Metal's own validation ends a run whose pipeline and target disagree. A run
 that ends other than 0, or past its bound, fails every row of its group and no other. Its own texts are
 the three Frame Job bundles, `copy` and `soft_glow` of the crate's fixtures, and four written here; the
@@ -23,6 +23,13 @@ N1  one notification a compile, on the main thread;
 B1  a file with a blur step is `failed` with its sentence;
 F1  a file by name: a bundled text under any name is `ready`, a missing one nil, another text
     `notOwn`, and a file replaced by a text of another length is read again.
+
+The waits, each on a cache of its own (spec §11 WF-29 (c), (d)):
+G1  a wait whose deadline is now answers `compiling`, and one of 10 s `ready`;
+G2  `waitForFilters` over three texts that take 0.6 s each, with a limit of 1 s, returns by 1.5 s with the
+    first drawn and the third not: one deadline for them all;
+G3  a failed compile is tried again by a wait that asks and by no other, once a wait;
+G4  a compile already running at the first ask, which then fails, is tried again by a call that asks.
 
 The blocks:
 D1  each of the six settings at its offset, a choice as its place;
@@ -70,6 +77,7 @@ SENTENCE = "This version of Frame Job does not draw a blur step yet."
 
 GROUPS = {
     "cache": ("O1", "T1", "N1", "B1", "F1"),
+    "waits": ("G1", "G2", "G3", "G4"),
     "blocks": ("D1", "D2", "D3", "D4"),
     "drawing": ("E1", "E2", "E3", "E4", "E5"),
 }
@@ -77,6 +85,7 @@ ROWS = ("P1", *(row for rows in GROUPS.values() for row in rows))
 
 PROGRAM = "app/Sources/WrittenFilterProgram.swift"
 PROGRAMS = "app/Sources/WrittenFilterPrograms.swift"
+WAITS = "app/Sources/Exporter+Filters.swift"
 # name: (the rows that fail, and no other; the edits)
 MUTANTS = {
     "own-any": (["O1", "F1"], [(
@@ -100,6 +109,13 @@ MUTANTS = {
     "memo-kept": (["F1"], [(
         PROGRAMS, "if let read = locked({ files[path] }), read.size == size, read.date == date {",
         "if let read = locked({ files[path] }) {")]),
+    "deadline-off": (["G1", "G2"], [(
+        PROGRAMS, "guard condition.wait(until: deadline) else { break }", "condition.wait()")]),
+    "deadline-each": (["G2"], [(
+        WAITS, "        for name in names {\n",
+        "        for name in names {\n            let deadline = Date(timeIntervalSinceNow: limit)\n")]),
+    "retry-off": (["G3", "G4"], [(
+        PROGRAMS, "if retrying, case .failed = asked {", "if retrying, false, case .failed = asked {")]),
 }
 
 # ---- the texts ----------------------------------------------------------------
@@ -176,7 +192,7 @@ def posterized(steps, white, rgba):
     """`posterize.fjfilter` at `amount` 1, one texel."""
     *rgb, a = rgba
     even = math.floor(steps) - 1
-    stepped = [math.floor(max(c / max(a, 0.0001) / white, 0) * even + 0.5) / even * white for c in rgb]
+    stepped = [math.floor(max(c / max(a, 0.000001) / white, 0) * even + 0.5) / even * white for c in rgb]
     return [min(max(c * a, 0), 1) for c in (*stepped, 1)]
 
 
@@ -227,6 +243,23 @@ def score_cache(got):
                f"{got['checks']} compiles, {got['posts']} posts, {got['posts_on_main']} on main"),
         "B1": (got["blur"] == f"failed {SENTENCE}", got["blur"]),
         "F1": (got["files"] == files, f"{got['files']}"),
+    }
+
+
+def score_waits(got):
+    fault = "failed a compile failed as a proof asked"
+    first, *_, last = got["names"]
+    left, title = got["left"], "ready Posterize"
+    running, plain = got["running asked"], got["running plain"]
+    return {
+        "G1": (got["now"] == ["compiling", title], f"at once {got['now'][0]}, then {got['now'][1]}"),
+        "G2": (got["took"] <= 1.5 and first not in left and left.get(last) == "compiling",
+               f"{got['took']:.2f} s for {got['names']}, left {left}"),
+        "G3": (got["once"] == [fault, fault, title] and got["moved"] == 0
+               and got["twice"] == [fault, fault, title],
+               f"one failure: {got['once']}, {got['moved']} compiled unasked; two: {got['twice']}"),
+        "G4": (running == {"left": {}, "checks": 2} and plain == {"left": {first: fault}, "checks": 1},
+               f"asking: {running}; not asking: {plain}"),
     }
 
 
@@ -288,7 +321,7 @@ def score_drawing(got):
     }
 
 
-SCORES = {"cache": score_cache, "blocks": score_blocks, "drawing": score_drawing}
+SCORES = {"cache": score_cache, "waits": score_waits, "blocks": score_blocks, "drawing": score_drawing}
 
 
 def folder(path, files=None):

@@ -91,6 +91,8 @@ extension ProjectDocument {
         resolution.rampAudio = rampAudioDirectory
         resolution.isolated = isolatedAudioDirectory
         resolution.cache = intendedCacheDirectory
+        resolution.filters = publishedFilters
+        if resolution.filters != nil { WrittenFilterPrograms.warmOnce() }
         ReverseSource.shared.publish(
             resolution, project: project, view: editedProject, for: recipeKey)
     }

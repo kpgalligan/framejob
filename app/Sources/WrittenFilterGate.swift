@@ -1,9 +1,9 @@
 import Foundation
 
-/// The one refusal that holds between saving a written filter and drawing one (spec §11 WF-20):
-/// the core saves, checks and animates a `custom` entry of `video.filters`, and nothing draws it
-/// yet, so no op of the app may put one on a clip. `ReelProject.applying(_:)` asks it first, which
-/// is every edit there is. FE3b's drawing part deletes this file and that line.
+/// The one refusal that holds until a written filter that cannot be drawn is said (spec §11 WF-20,
+/// WF-26): every door draws one already (WF-29), and no op of the app may put one on a clip.
+/// `ReelProject.applying(_:)` asks it first, which is every edit there is. FE3b's phase 2d deletes
+/// this file and that line.
 ///
 /// `-RCDevWrittenFilters YES`, in a build with the dev tools only, opens it (WF-24), so a proof can
 /// put one on a clip before then.

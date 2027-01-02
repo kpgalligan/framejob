@@ -69,12 +69,15 @@ extension Exporter {
     /// `cutoutWait` is positive (`render_frame` and Save Frame pass
     /// `frameCutoutWait`), up to that long for the person masks it draws
     /// (spec §11 CO-22 (f), `waitForFrameMasks`), and reports in `uncut` the
-    /// clips drawn without theirs. It never waits for a reversed copy, and reports in
+    /// clips drawn without theirs. Then it waits up to 10 s for the written
+    /// filters that recipe names (spec §11 WF-29 (c), `waitForFrameFilters`),
+    /// trying a failed one once more when `retriesFilters`, which
+    /// `render_frame` and Save Frame pass. It never waits for a reversed copy, and reports in
     /// `slated` the clips drawn as slates for want of one (#734).
     static func renderFrameReported(
         project: ReelProject, urls: [UInt32: URL], at t: Ticks, maxWidth: Int?,
         options: RecipeOptions, graphics: GraphicSet?, keepsDepth: Bool = false,
-        cutoutWait: TimeInterval = 0
+        cutoutWait: TimeInterval = 0, retriesFilters: Bool = false
     ) -> RenderedFrame {
         // No videoTracks is NOT a refusal: CompositionBuilder gives a
         // timeline of nothing but text, shapes and images a placeholder track
@@ -104,6 +107,8 @@ extension Exporter {
                 project: project, urls: urls, key: key, at: max(0, t), options: options,
                 limit: cutoutWait)
             : []
+        waitForFrameFilters(
+            project: project, key: key, at: t, options: options, retrying: retriesFilters)
 
         let built: BuiltComposition
         do {

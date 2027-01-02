@@ -186,9 +186,9 @@ The forty-nine rows, none ever skipped:
   `["framejob"]` (G-49 (i): a Debug build's `framejob-debug` never reaches
   either);
 * D48 / D49 — the Release binary holds `RCDevWrittenFilters`, the dev-only
-  switch that lets a written filter on to a clip before one is drawn (spec §11
+  switch that lets a written filter on to a clip before the app may (spec §11
   WF-24): the POSITIVE CONTROL, as D44 is; the Distribution binary does not
-  hold it. Both go with the switch when filters are drawn.
+  hold it. Both go with the switch, at FE3b's phase 2d.
 
 If D1 fails, D4, D5, D12 and D13 FAIL too, and so does each when its binary
 or helper is missing; D14 FAILs when the Distribution binary is, D25 and

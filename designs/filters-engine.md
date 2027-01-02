@@ -5,8 +5,9 @@ building FE1 and FE2, which are built (§10.1, §10.2). They approved FE2's befo
 pictures, and had slight Blurs drawn at full size instead of half. On 2027-01-01 they approved building
 FE3a, which is built (§10.3): it checks a file and draws nothing. The same day they approved building FE3b, in three
 parts: saving, drawing, controls; how a filter is saved in a project is built, and so are drawing's first phase, in
-which the recipe carries a clip's filters, and two thirds of its second: a filter's program, and the stage that draws it on a clip
-(§10.4). Nothing in the app reaches that stage yet, so none is drawn. Every later phase waits for the owner's word.**
+which the recipe carries a clip's filters, and its second: a filter's program, the stage that draws it on a clip, and every door that
+shows or writes a picture (§10.4). The app still refuses to put a filter on a clip until it can say which one it cannot draw (2c, 2d).
+Every later phase waits for the owner's word.**
 Revised twice against an independent review (§14). The decisions are recorded in spec §11, WF-5 to
 WF-15 (§12).
 
@@ -132,8 +133,11 @@ whole of its input as the picture, because the postlude's `picture(uv)` samples 
 FE3a did not write, and it would move every file's work count. So a crop that only moves makes no new textures, and a picture whose
 size changes (an action on the crop's size, an animated font size) needs textures of a new size every frame. The pool therefore keeps,
 from one frame to the next, no texture of a size the frame just drawn did not use. Each side is rounded to the nearest pixel after the
-6,144 limit and Preview Quality, which is the frame's width over the canvas's (WF-28 (e)). The pool is built (WF-28 (g)); its time at 4K is
-still to be measured.
+6,144 limit and Preview Quality, which is the frame's width over the canvas's (WF-28 (e)). The pool is built (WF-28 (g)). `render_frame
+{max_width}` filters the full-size picture and is made small after it (§10.4, 2b-3).
+
+**As built, at the doors (WF-29):** the preview never waits for a filter's compile, which it leaves out, and composes a paused frame again
+when it ends. Every other door waits, up to 10 s.
 
 **Format.** PREPARE and the filters use `rgba16Float`, premultiplied. The pool follows `InputStage`'s rule
 (`Compositor+Input.swift:200-206`). §8 has the memory.
@@ -823,7 +827,8 @@ The confirming run, 2027-01-01: CONFIRMED. At 4K, arithmetic 24.8 ms, maths 21.9
 **FE3b is built in three parts: saving, drawing, controls.** Saving did not fit one phase: 1a is how a filter is saved on a
 clip and the core's rules, 1b the `filters/` folder, the three bundled files and everything that carries them. The
 decisions are WF-16 to WF-20 for 1a and WF-21 to WF-24 for 1b. Drawing is four phases, 2a to 2d (WF-26); WF-25 and WF-26 are 2a's.
-2b is three: 2b-1 the programs (WF-27), 2b-2 the stage that draws them on a clip (WF-28), and 2b-3 every door and who waits.
+2b is three: 2b-1 the programs (WF-27), 2b-2 the stage that draws them on a clip (WF-28), and 2b-3 every door and who waits (WF-29).
+All three are built.
 
 #### Part 1, phase 1a: how a filter is saved (2027-01-01)
 
@@ -1034,6 +1039,75 @@ against that base and cannot pass against any since FE2: each asks that the pict
 - The same timing inside the app (2b-3).
 - 2c and 2d as 2a's record has them.
 
+#### Part 2, phase 2b-3: every door and who waits (2027-01-02)
+
+**What landed.** A project's `filters/` folder reaches every composition, so a written filter on a clip is drawn everywhere Frame Job
+makes a picture. The decision is WF-29. `Exporter+Filters.swift` and `EditorViewController+Filters.swift` are new; the folder is published in
+`publishReverseResolution`. The gate and `-RCDevWrittenFilters` stay, so without that switch only a hand-made file's filter is drawn.
+
+**What each door does.**
+
+| Door | A filter still compiling | A filter whose compile failed |
+|---|---|---|
+| The preview, playing or paused | Left out; a paused frame is composed again when it ends | Left out |
+| `render_frame`, Save Frame | Waits for the frame's filters, 10 s in all | Compiles it once more |
+| An export, GIF and APNG included | Waits for every file in the folder, 10 s in all, and hears Cancel | Compiles it once more |
+| Each GIF and APNG frame, `snapshot_ui`, look thumbnails, the two canvas picks | Waits for the frame's filters, 10 s in all | Left out |
+| A sound file's export | Does not wait | Does not ask |
+| New Project from Range | Carries the filters before its window, whose one publish then has them | As any project |
+
+Frame Job's own three texts are compiled, off the main thread, when the first project with a `filters/` folder opens, so a wait is rare.
+Past a wait the picture goes on without the filter, and one line in the log says so.
+
+**Two holes closed.** A queued export of a package that is moved, and of an unsaved project that is closed, each keep their filters. One
+being written when its package moves starts again.
+
+**The design's two open points, settled.**
+
+- An export waits for every file in the folder, not only for what its range draws: the simpler one. FE4a revisits it.
+- **`render_frame {max_width}` filters the full-size picture, then makes it small.** Two pictures whose 2 × 2 blocks have one mean came out up
+  to 134 of 255 apart at half width; had the filter worked on the small picture they would be one. So a small frame is the full frame
+  scaled down, and nothing was changed.
+
+**Measured.** `filter_doors_proof.py`, in the app, at `render_frame`, the preview and an export: §2's table, crops, corners, opacity, the
+order, four filters, HLG, linear light, Preview Quality Half, the waits, the retry, a texture that cannot be made, a move, a close, a
+save and a copy. Ten mutants, and three more in `filter_programs_proof.py`. A project with no written filter, and one whose `filters/` holds a file no
+clip uses, are a38762dc's bytes at all three doors (B1). `hide_first_proof.py --base` and `smooth_blur_proof.py --base` cannot say that:
+their B2 and B4 fail by design against any base since FE2.
+
+**A fault found in the three bundled filters, and fixed** (WF-29 (i)). Under Remove Background, A and B were one picture at `render_frame`
+and two in the preview and the export. The doors agreed: `render_frame`'s PNG has 8 bits, which hid it. 8 pixels of 640 × 360, all on
+the cut-out's outline where alpha is under 0.0001, differed by up to 0.02 of a 255th, and ProRes spread that to 93 pixels and up to 0.6. Each
+filter divided by an alpha of at least 0.0001, so there a color read darker than it is and fell on the other side of Posterize's step. With
+0.000001 D12 is one picture at all three doors. It was not the mask, which for a still does not follow the picture (CO-44 is for video), and with no
+filter a38762dc's app draws the same bytes at each door.
+
+Two rows are measured another way than planned. A spotlight's Zoom mixes neighboring pixels, so D9's pictures are alike there. A dissolve is two draws
+whose weights add up to 1 only to a rounding, which at pure white is a half float's last step: 0.12 of a 255th in the preview, up to 29 in the export
+once ProRes has compressed full-contrast noise, nothing at `render_frame`. It needs no filter: a still already stepped, dissolved to itself, has the same two
+pictures in a38762dc's app. The noise pair holds no pure white and shows it only once Posterize has made some. So D7 holds every frame of A to B, filtered, to
+that unfiltered dissolve's bytes.
+
+`filter_files_proof.py`'s S11 changed: an unsaved copy's folder is now filled when its window opens, so a package that cannot be read after
+that no longer stops its first save, which has every filter: the row asks for that, then removes the filled folder and still finds the save
+refused. S13 is new: an unsaved New Project from Range that fails after its filters were carried leaves no folder of them.
+
+**Limits** (WF-29 (g)): a document with no window publishes its folder at its first edit; after a first save the temporary folder, which
+holds the same files, is read until the next edit; a folder made by hand is seen at the next edit; `snapshot_ui` pins none.
+
+**Not driven:** Save Frame, which shares `renderFrameReported` with `render_frame` and passes the same arguments.
+
+**Owed.**
+
+- **Over the owner's lines in the app in two cases, which they accepted on 2027-01-02** (`filter_doors_proof.py --timing`, two runs of three rounds,
+  Release, Apple M6, 3840 × 2160; the other session paused, macOS's own services busy). The mean time of a whole frame in the
+  preview over a plain clip, which takes 4.74 and 4.88 ms: one filter +2.82 and +3.03 (the line is 2; the old Blur adds 3.1 to
+  3.6, §10.2); four +4.49 and +4.31, and in a fixed crop +4.23 and +4.25 (the line is 8); four in a crop whose size moves every
+  frame +9.34 and +8.33 (the line is 8), its rounds from 9.75 to 17.42 ms (#922). At least 98.7 % of frames were composed in every case.
+- 2c: what the app says of a filter it cannot draw, and the export's refusal. Both waits already answer the list (`UndrawnFilter`).
+- 2d: the gate, the switch, D48 and D49 gone.
+- A Distribution build compiling a filter's Metal text at run time (§13).
+
 ## 11. The agent's defaults
 
 None of these is the owner's decision. They were settled here so the owner need not; say if any is wrong. 8 and
@@ -1094,7 +1168,7 @@ Pixelate's leak (§3) is already on #917.
 - Whether a value that is not a number is always caught, given how Metal may optimise the test.
 - Any Mac but the trial's. That storing into `rgba16Unorm` makes a value that is not a number 0 (WF-27 (f)) was seen on this one.
 - A Distribution build compiling a filter's Metal text at run time. It is signed with the hardened runtime; no build of it has tried.
-- The stage inside the app, at any door, and its time at 4K (§10.4, 2b-2's "Owed"). That the layer pass with everything off returns its
+- The stage's time at 4K inside the app (§10.4, 2b-3's "Owed"). That the layer pass with everything off returns its
   input was shown by a probe: within 0.25 of a 255th at rest.
 - How a filter's clock reads across a transition's overlap.
 

@@ -23,6 +23,16 @@ final class FilterPool {
         }
     }
 
+    /// `-RCDevFilterFault YES`: no texture can be made, so a proof can see the app's frame fail
+    /// (WF-28 (g)).
+    static let devFault: Bool = {
+        #if FRAMEJOB_DEV_TOOLS
+        return UserDefaults.standard.bool(forKey: "RCDevFilterFault")
+        #else
+        return false
+        #endif
+    }()
+
     private let device: MTLDevice
     private let fault: Bool
     private var free: [Key: [MTLTexture]] = [:]

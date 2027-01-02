@@ -26,6 +26,15 @@ extension ProjectDocument {
         }
     }
 
+    /// `filtersFolder` for the compositions, nil when it is not on disk or cannot be filled; the next
+    /// publish asks again (WF-29 (a)). Main only.
+    var publishedFilters: URL? {
+        guard let folder = try? filtersFolder,
+            FileManager.default.fileExists(atPath: folder.path)
+        else { return nil }
+        return folder
+    }
+
     /// The folder as a LAZY wrapper, `graphicsWrapper()`'s choice of folder and `ownMediaWrapper()`'s
     /// rule: nil with nothing to carry, and a throw when it is there and cannot be read.
     func filtersWrapper() throws -> FileWrapper? {
@@ -60,10 +69,11 @@ extension ProjectDocument {
         try files.moveItem(at: partial, to: root)
     }
 
-    /// From `stopGraphicStore()`, at the close only: until then a save may still read it.
+    /// From `stopGraphicStore()`, at the close only: until then a save may still read it. A queued
+    /// export that draws from it keeps it until the job ends (WF-29 (f)).
     func removeUntitledFilters() {
         guard let root = untitledFiltersRoot else { return }
-        try? FileManager.default.removeItem(at: root)
+        ExportHeldFiles.shared.remove(root)
     }
 
     // MARK: - A file in

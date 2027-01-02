@@ -448,7 +448,11 @@ clip's hidden copy, so a proof sees the frame fail rather than draw what an
 Obscure region hides (spec §11 WF-6); and `-RCDevBlurFault YES`, the same for a
 Blur filter's blurred copy (spec §11 WF-7); and `-RCDevWrittenFilters YES`,
 which opens `WrittenFilterGate`, so a proof can put a written filter on a clip
-before one is drawn (spec §11 WF-24); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
+before the app may (spec §11 WF-24); and `-RCDevFilterCompileHold <s>`, which
+holds each compile of a written filter for s seconds so a proof can act while it
+is pending, `-RCDevFilterCompileFault <n>`, with which each filter's first n
+compiles fail, and `-RCDevFilterFault YES`, with which no texture can be made for
+a written filter, so a proof sees the frame fail (spec §11 WF-29); and `-RCDevWebMFault audio@N|video@N|audio-hold@N`,
 which puts a fault in an `av1_webm` export's audio pump or video sink so a
 proof can time the stop, spec §11 CX-15 (6); and
 `-RCDevGraphicImportAccept YES`, with which the Import Graphic sheet presses

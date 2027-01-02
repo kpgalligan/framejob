@@ -35525,18 +35525,19 @@ Recorded 2027-01-01: 7/7 on Release; the four mutants, on Debug copies, each fai
 With the recipe carrying the entry (WF-25), the same day: 7/7 on Release, and the three mutants
 left, on Debug copies, each failed exactly their rows.
 
-## A project's written filters as files (`filter_files_proof.py`, ten mutants; `filter_files_probe.swift`; `core/tests/bundled_filters.rs`; spec §11 WF-21…WF-24, #903)
+## A project's written filters as files (`filter_files_proof.py`, eleven mutants; `filter_files_probe.swift`; `core/tests/bundled_filters.rs`; spec §11 WF-21…WF-24, #903)
 
 FE3b's first part, phase 1b (`designs/filters-engine.md` §10.4, whose door table names each row here). It drives its own
 instance on a scratch home, launched with `-RCDevWrittenFilters YES`, over packages it writes: one rectangle with an action,
 and for most rows a `filters/` of a bundled file and one of a person's. Every claim is the folder's names and SHA-256s in the
 package a door made, or what `get_project` or `project.json` holds. A1 to A6 are the copying in and what the app declares, N1
-that a project with no filter gets no folder, S1 to S12 and U1 the saves and copies, C1 what a closed unsaved project leaves,
+that a project with no filter gets no folder, S1 to S13 and U1 the saves and copies, C1 what a closed unsaved project leaves,
 and G1 a second instance with no switch. P1's probe holds `FilterFiles` and `BundledFilters` over scratch folders. S2 waits for
 macOS to lock the version it keeps, which it does in the background, and tries up to four projects, as `saved_files_proof.py`
 does. S10, S11 and S12 each set a folder to mode 000 and put it back: a saved project's under a save, an unsaved copy's autosaved
-package's under an autosave, which macOS refuses by itself, and a first save, which only the app refuses, and a source's under New Project from Range and Make Vertical. S12 runs first, so that a project
-open at its end is one those left.
+package's under an autosave, which macOS refuses by itself, and a first save, which only the app refuses, and a source's under New Project from Range and Make Vertical. S13 has New Project from Range fail later
+still, at a cached file and at a graphic's picture of mode 000, once the filters are in the copy's own folder. S13 and then S12 run first, so that a
+project open at the end of either is one it left.
 
 No row covers File ▸ Revert To: `package_command` has no revert, and what macOS does there is §10.4's named limit.
 
@@ -35551,6 +35552,7 @@ No row covers File ▸ Revert To: `package_command` has no revert, and what macO
 | `declare-any` | A4, P1 | any text the check accepts is declared |
 | `adopt-overwrites` | P1 | a text takes its stem whatever is there |
 | `date-off` | A6, S8 | the folder is made with the package's new date not taken |
+| `close-keeps` | S13, C1 | a closed unsaved project leaves its folder |
 | `wrapper-quiet` | S10 | a folder that cannot be read is left out of the save |
 
 A mutant builds a copy of the tree, runs every row on that copy's app and probe, and passes only when exactly its rows fail.
@@ -35573,6 +35575,12 @@ S11, S12 and their two mutants came with the review's fixes, the same day: 25/25
 rows moved were run again (`seed-off`, `seed-quiet`, `carry-off`, `carry-quiet`, `whitelist-off`, `date-off`, `wrapper-quiet`), and
 each failed exactly its rows. `seed-quiet` first passed S11, which then asked only for the autosave macOS refuses by itself; the
 first save was added for it.
+
+Since WF-29 (a) an unsaved copy's folder is filled when its window opens, before S11 can make the package unreadable, so its first save
+rightly goes through, which S11 now asks for; it then removes that folder, as macOS emptying its temporary one would. Run again
+2027-01-02, S13 with it: 26/26 on Release, and `whitelist-off`, `seed-off`, `seed-quiet`, `carry-off`, `carry-quiet` and `close-keeps`
+each failed exactly its rows. Run its mutants one at a time: S11, S13 and C1 look in the one temporary folder every instance on the Mac
+shares, and two copies at once once failed S11 that way.
 
 ## A written filter in the recipe (`filter_recipe_proof.py`, six mutants; `filter_recipe_probe.swift`; `core/tests/written_filter_recipe.rs`; spec §11 WF-25, #903)
 
@@ -35604,13 +35612,15 @@ python3 tools/proof/filter_recipe_proof.py --mutant project-time
 Recorded 2027-01-01: 2/2, the probe's build 46 s of it; the six mutants each failed exactly their rows. `filter_files_proof.py`
 25/25 on Release, its filters now in the recipe.
 
-## A written filter's program (`filter_programs_proof.py`, ten mutants; `filter_programs_probe.swift`; spec §11 WF-27, #903)
+## A written filter's program (`filter_programs_proof.py`, thirteen mutants; `filter_programs_probe.swift`; spec §11 WF-27, WF-29, #903)
 
-FE3b's second part, phase 2b-1 (`designs/filters-engine.md` §10.4). No app is launched, and nothing in the app asks for a program
-yet. The probe is built over `app/Sources` and run three times, a group of rows each, with `MTL_DEBUG_LAYER=1`, so Metal's own
+FE3b's second part, phases 2b-1 and, for the waits, 2b-3 (`designs/filters-engine.md` §10.4). No app is launched. The probe is built
+over `app/Sources` and run four times, a group of rows each, with `MTL_DEBUG_LAYER=1`, so Metal's own
 validation ends a run whose pipeline and target disagree; a run that ends badly fails its own group and no other. P1: it builds and
 its first run answers. The cache: O1 only Frame Job's own texts get a program, T1 none is checked on the main thread, N1 one
-notification a compile, B1 a blur step's sentence, F1 a file read again only when it changed. The blocks: D1 to D4 the settings at
+notification a compile, B1 a blur step's sentence, F1 a file read again only when it changed. The waits, each on a fresh cache whose
+compiles are held or made to fail: G1 a deadline of now and one of 10 s, G2 one deadline over three texts, G3 a failed compile tried again
+only by a wait that asks, G4 one already running at the first ask which then fails. The blocks: D1 to D4 the settings at
 their offsets, the defaults, `amount` 0 and the HLG color. The drawing, on textures of 8 × 6 or smaller: E1 a do-nothing filter, E2
 Posterize against its formula, E3 what the last pass cuts and an earlier one keeps, E4 what each of two passes reads and the targets it
 asks for, E5 the nine numbers of `frame`. Every text in it passes the check.
@@ -35627,6 +35637,9 @@ asks for, E5 the nine numbers of `frame`. Every text in it passes the check.
 | `previous-input` | E4 | every pass reads the input as the pass before |
 | `blur-step-made` | B1 | a blur step is passed over and the rest of its file compiled |
 | `memo-kept` | F1 | a file is read once and never again |
+| `deadline-off` | G1, G2 | a wait has no end but the compile's |
+| `deadline-each` | G2 | each filter has the whole limit, not one for them all |
+| `retry-off` | G3, G4 | a failed compile is never tried again |
 
 Each builds the probe from an edited copy of `app/Sources` and passes only when exactly its rows fail.
 
@@ -35636,14 +35649,14 @@ python3 tools/proof/filter_programs_proof.py --only O1,T1
 python3 tools/proof/filter_programs_proof.py --mutant own-any
 ```
 
-Recorded 2027-01-02: 15/15 in 80 s, the probe's build 78 s of it; the ten mutants each failed exactly their rows.
+Recorded 2027-01-02: 15/15 in 80 s, the probe's build 78 s of it; the ten mutants each failed exactly their rows. With the waits, the
+same day: 19/19, and the three new mutants each failed exactly their rows.
 
 ## A written filter, drawn (`filter_draw_proof.py`, eight mutants; `filter_draw_probe.swift`; spec §11 WF-28, #903)
 
-FE3b's second part, phase 2b-2 (`designs/filters-engine.md` §10.4). No app is launched, and no frame in the app draws a written filter
-yet. The probe, built over `app/Sources` with the tree's shader beside it, draws a layer as `encodeLayers` does and reads the target
+FE3b's second part, phase 2b-2 (`designs/filters-engine.md` §10.4). No app is launched. The probe, built over `app/Sources` with the tree's shader beside it, draws a layer as `encodeLayers` does and reads the target
 back, one run a row, under `MTL_DEBUG_LAYER=1`. It never calls `encodeLayers` itself, so that the hook is called, and with what folder,
-is phase 2b-3's app proof to show. Differences are in 255ths.
+is `filter_doors_proof.py`'s to show. Differences are in 255ths.
 
 P1: it builds, and the layer's block is 656 bytes. S1, S2: `copy` against no filter, at rest and turned at half scale, straight and
 premultiplied; S2 prints the cropped rim's largest difference and a straight source's along the line where its alpha changes. S3: the
@@ -35674,3 +35687,48 @@ python3 tools/proof/filter_draw_proof.py --timing    # alone, on a quiet Mac; --
 
 Recorded 2027-01-02: 11/11 and F1, after a probe build of 58 s; the eight mutants each CAUGHT. `--timing`, twice: one filter 0.69
 and 0.88 ms over a plain clip, four 1.81 and 1.93, four in a changing crop 4.78 and 4.85.
+
+## A written filter at every door (`filter_doors_proof.py`, ten mutants; spec §11 WF-29, #903)
+
+FE3b's second part, phase 2b-3 (`designs/filters-engine.md` §10.4). It drives its own instances past `-RCDevWrittenFilters YES`, at
+full Preview Quality. Its measure: two pictures, A and B, that Posterize at two steps makes one. They lie at 0–1 s and 1–2 s of a track, and
+"equal" is A's frame and B's as the same bytes at `render_frame`, in the preview's digests and in an export's decoded frames. Each pair
+must differ unfiltered. No row compares a door with a door. A PNG has 8 bits, so what only the preview's half floats or the export shows is
+too small to see: D12 found the bundled filters' least alpha that way (WF-29 (i)). D7 is held to a dissolve with no filter.
+
+C1, K1 to K3: the control, Posterize, `amount` 0 and Threshold. T1 to T4: a crop, corners and opacity, four filters, the order. D1 to D14:
+the design's §2 table. H1, H2: HLG and linear light. Q1: Preview Quality Half; Q2 prints what `render_frame {max_width}` does and is not
+scored. W0 to W4, with each compile held 6 s: the edit at once, the preview as it was, `render_frame` and the queued export filtered, the
+paused scopes moving to the filtered frame with no edit. R1: a compile that fails twice. X1: no texture. S1 to S6: a package moved while its
+export waits and while it is written, an unsaved project closed, saved, opened elsewhere, and New Project from Range. F1, with
+`--frames DIR`: a drawn card. B1, with `--base`: two projects with no written filter are the base app's bytes.
+
+| Mutant | Row | The decision broken |
+|---|---|---|
+| `publish-off` | K1 | the folder is not published |
+| `frame-wait-off` | W3 | `render_frame` does not wait |
+| `export-wait-off` | W4 | an export does not wait |
+| `refresh-off` | W2 | a paused frame is not composed again when a compile ends |
+| `retry-unasked` | R1 | `render_frame` does not ask for a failed compile again |
+| `moved-drops` | S1 | a moved package's waiting export loses the folder |
+| `move-goes-on` | S2 | an export being written goes on with the old path |
+| `root-removed` | S3 | an unsaved project's folder goes at its close |
+| `quality-one` | Q1 | the filter works at full size at every Preview Quality |
+| `carry-late` | S6 | the derived door carries the filters after its window |
+
+Each builds its copy's app and is CAUGHT when its row fails.
+
+```sh
+make app-debug && python3 tools/proof/filter_doors_proof.py [--only K1,W3]
+RC_PROOF_APP=release python3 tools/proof/filter_doors_proof.py --frames DIR
+RC_PROOF_APP=release python3 tools/proof/filter_doors_proof.py --base --only B1
+python3 tools/proof/filter_doors_proof.py --mutant publish-off
+python3 tools/proof/filter_doors_proof.py --timing    # alone, on a quiet Mac; --smoke shows that it runs
+```
+
+Recorded 2027-01-02 on Release: 41/41 with F1, and B1 against a38762dc. After the review's fixes the whole run passed 40 of 41: S2 asked for
+progress to fall, and had moved the package at the tenth a writing starts at, so a poll could miss it. It now moves it past three tenths; S2 and
+`move-goes-on` were run again and pass. The ten mutants, on Debug copies, are each CAUGHT by what
+the row measured; one that ends in an error is not. Beside it, on Release: `hide_first_proof.py` and `smooth_blur_proof.py` 28/28 each,
+`filter_files_proof.py` 26/26, `derived_proof.py` 13/13, `queued_export_proof.py` 26/26. The last whole run, on the final tree, passed 40 of 40
+(F1 needs `--frames`). `--timing` ran twice on a quiet Mac; the figures are in `designs/filters-engine.md` §10.4.

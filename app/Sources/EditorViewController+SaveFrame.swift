@@ -218,7 +218,7 @@ extension EditorViewController {
             let rendered = Exporter.renderFrameReported(
                 project: project, urls: urls, at: time, maxWidth: nil, options: options,
                 graphics: graphics, keepsDepth: format.carriesDepth,
-                cutoutWait: Exporter.frameCutoutWait)
+                cutoutWait: Exporter.frameCutoutWait, retriesFilters: true)
             if let image = rendered.image {
                 result = Result { try FrameWriter.writeFrame(image, as: format, to: url) }
             } else if rendered.timedOut {

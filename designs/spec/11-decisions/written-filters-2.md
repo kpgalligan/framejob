@@ -6,8 +6,8 @@ and WF-15 these entries amend.
 
 FE3b of `designs/filters-engine.md` is built in three parts, saving, drawing and controls. These
 entries are recorded before the code they govern: WF-16 to WF-20 are saving's first phase's, WF-21 to
-WF-24 its second's, WF-25 and WF-26 drawing's first phase's, WF-27 its second's first half's, and WF-28
-its second's second half's. Each is the building agent's but where it names the owner or the
+WF-24 its second's, WF-25 and WF-26 drawing's first phase's, and WF-27 to WF-29 its second's: the
+programs, the stage, and every door. Each is the building agent's but where it names the owner or the
 orchestrator.
 
 - **WF-16 — A written filter on a clip is a `custom` entry of `video.filters`, format 49.** Settles
@@ -337,3 +337,43 @@ WF-25 and WF-26 are phase 2a's, drawing's first, recorded before its code.
     does not. Where a sample's opaque share is W, the two differ by W·(1 − W) × (hidden color − edge color): at
     most a quarter of that difference, 64 levels of 255, in color only, alpha the same. Inside the edge, and
     for a premultiplied source, the 1/255 rule holds. `filter_draw_proof.py`'s S2 measures and prints it.
+
+- **WF-29 — Every door draws a project's written filters: the folder is published with the plan, the preview
+  never waits, a frame and an export wait up to 10 s.** The building agent's. Amends WF-28 (h), WF-21 (d),
+  WF-22 (b), WF-27 (b) and CJ-51 (c).
+  - (a) `publishReverseResolution` publishes the folder as `ReverseResolution.filters`, nil when it is not on
+    disk; every other door has it through its pin. **The first publish is a use of an unsaved project's folder**
+    (WF-21 (d)): it is filled then, on main. A fill that fails publishes nil and the next publish tries again.
+    The first publish with a folder starts, once a process and off main, a compile of every one of Frame Job's
+    own texts, for `MTLCreateSystemDefaultDevice()`, which is the compositors' device. **The derived door (New
+    Project from Range, `new_project_from_range`) makes no edit, so its one publish is its window's**: it
+    carries the source's filters before that, straight after the document is opened. That adds a step to
+    CJ-51 (c)'s order, between its 2 and its 3. No decision placed the carry; WF-23 (e) only asks for it.
+  - (b) **The preview never waits**: a filter still compiling is left out. When a compile ends, a window whose
+    document has a published folder composes its paused frame again, with no edit and no rebuild.
+  - (c) **One frame waits for the written filters the recipe at that frame names; an export waits for every file
+    in the folder**, the simpler for a range. FE4a revisits it, when a folder can hold a person's own texts that
+    compile. One deadline of 10 s covers them all (WF-10 (b)). The export's wait hears Cancel within 0.25 s, and
+    an audio-only export waits for none. Every door that draws one frame waits: `render_frame`, Save Frame, each
+    GIF and APNG frame, `snapshot_ui`, the look thumbnails and the two canvas picks.
+  - (d) **A failed compile is tried once more by a wait that asks** (an export, `render_frame`, Save Frame), when
+    a filter is answered `failed` at its first ask or after waiting out a compile that was already running: once
+    a call for each filter. Under the lock the state goes back to `compiling`, and the compile is queued again.
+    `state(of:)`, which the render queue asks every frame, and the other one-frame doors never do.
+  - (e) Past the limit, and for a filter that is `failed`, not Frame Job's own or has no file, the frame or the
+    export goes on without it and logs one `[framejob] filter:` line. The sentences and the refusal are 2c's.
+  - (f) **A queued job holds its folder until it ends.** An unsaved project's root is removed at its close
+    through `ExportHeldFiles`. A package that moves takes each job's folder with it, and a job whose folder
+    moved while it is being written starts again, since what it pinned holds the old path.
+  - (g) **Limits:** a document with no window publishes at its first edit. After a first save the temporary
+    root, which holds the same files, is read until the next edit. A folder made by hand is seen at the next
+    edit. `snapshot_ui` pins no folder.
+  - (h) Three switches in the builds with the dev tools: `-RCDevFilterCompileHold <s>` has each compile wait s
+    seconds first, `-RCDevFilterCompileFault <n>` has each text's first n compiles fail, and `-RCDevFilterFault
+    YES` lets the stage make no texture, so the frame fails. `render_frame {max_width}` is not changed here; the
+    record (`designs/filters-engine.md` §10.4) says what it does.
+  - (i) **The three bundled texts divide by an alpha of at least 0.000001, where they had 0.0001** (WF-22 (b)).
+    Under that least alpha a color reads darker than it is, so a filter that compares it with a level can land on the
+    wrong side: along a cut-out's outline, where alpha runs down to nothing, 8 pixels of a 640 × 360 frame were drawn
+    wrong by up to 0.0001, too little to see. 0.0001 is the layer pass's own, and stays there. 0.000001 is safe
+    because a filter's last target, `rgba16Unorm`, holds no alpha under about 0.000008.

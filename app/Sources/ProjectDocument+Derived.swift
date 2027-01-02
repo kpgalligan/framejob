@@ -15,13 +15,14 @@ import AppKit
 ///    lands once, inside the package; untitled, `openUntitledDocumentAndDisplay(false)`
 ///    (the controller adds it), read from the staging folder, named, then
 ///    counted dirty with no undo step — `untitled(around:)`'s shape.
-/// 3. The caches listed in the source's cache folder and copied into the new
-///    document's, inside the source's save bracket (`saveBegan` …
+/// 3. Every written filter, before the window: its one publish has them, and no edit follows to
+///    publish again (spec §11 WF-29 (a)). Then the caches listed in the source's cache folder and
+///    copied into the new document's, inside the source's save bracket (`saveBegan` …
 ///    `saveEnded`, `ProjectDocument+CacheSaves.swift`'s), so the listing and
 ///    the copy never straddle a publication into the source's cache.
 /// 4. `makeWindowControllers()`: `startCaches()` finds the carried markers
 ///    current and starts no pass; the graphic store starts.
-/// 5. The drawn modules, fonts and assets through the started store, then every written filter.
+/// 5. The drawn modules, fonts and assets through the started store.
 /// 6. `showWindows()` when `display`; 7. with `path`, the recent item.
 ///
 /// A throw after the document exists closes it, and with `path` removes P,
@@ -58,6 +59,7 @@ extension ProjectDocument {
         }
         let carried: DerivedCarry.Report
         do {
+            try DerivedCarry.carryFilters(from: try source.filtersFolder, into: document)
             carried = try carryCaches(from: source, into: document)
             document.makeWindowControllers()
             if let store = document.graphicStore,
@@ -69,7 +71,6 @@ extension ProjectDocument {
                     names: DerivedCarry.drawnGraphicNames(document.project.snapshot),
                     from: folder, into: store)
             }
-            try DerivedCarry.carryFilters(from: try source.filtersFolder, into: document)
         } catch {
             document.close()
             if path != nil { try? files.removeItem(at: package) }

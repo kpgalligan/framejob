@@ -182,15 +182,19 @@ detail there.
   read**, so the save fails rather than delete it; `removeUntitledFilters()`,
   from `stopGraphicStore()`; `landFilter`, the ONE creator of `filters/`, which
   takes the package's new date as `cacheDirectory` does; `adoptBundledFilter` and `filterDeclarations`,
-  an op's `filters` from the project's own files. `AgentServer+Filters` reads the `filter` names of the
+  an op's `filters` from the project's own files; and `publishedFilters`, the folder for the compositions,
+  nil when it is not on disk, which `publishReverseResolution` publishes (WF-29 (a)). `removeUntitledFilters`
+  deletes through `ExportHeldFiles`, since a queued job may still draw from the folder. `AgentServer+Filters` reads the `filter` names of the
   patch a caller sent and nothing else, and answers nil while the gate is shut. Nothing here is watched,
   kept or restored until FE4a, and an unsaved project's root has no store.
 - `WrittenFilterPrograms.swift` · `WrittenFilterProgram.swift` — a written filter's program (spec §11
-  WF-27; neither names an `rc_*`). `filterFirst` (`Compositor+Filters.swift`) alone asks for one, and no
-  project's folder reaches it until FE3b's phase 2b-3.
+  WF-27, WF-29; neither names an `rc_*`). `filterFirst` (`Compositor+Filters.swift`) draws one, and
+  `Exporter+Filters.swift` waits for it. `warmOnce`, from `publishReverseResolution` at the first publish
+  with a folder, starts every own text's compile off main.
   `WrittenFilterPrograms` is the cache: only a text byte for byte Frame Job's own is checked and compiled,
   on its one serial queue, **never on main or a compositor's queue**, and kept by SHA-256 and device;
-  `state(of:)` never waits and its first ask starts the compile, `wait(for:)` is never called on main,
+  `state(of:)` never waits and its first ask starts the compile, `wait(for:)` and `wait(named:)` are never
+  called on main, and `retrying` alone compiles a `failed` one again;
   `state(named:in:)` reads a file again only when its size or date changed, and `didChange` is posted on
   main once a compile ends. `WrittenFilterProgram` is one filter: `block(for:hlg:)`, its `Settings` bytes
   and whether `amount` skips it, and `encode`, its passes over an input **the whole of which is the
@@ -948,7 +952,8 @@ detail there.
   is the door. It applies `keep_range` purely to a handle (the source never
   changes) and writes `project.json` into `path` or a `<UUID>-derived`
   staging folder. It then opens the document, saved or untitled and dirty
-  with no undo step, and carries the caches inside the SOURCE's
+  with no undo step, and carries every filter file first, so its window's one
+  publish has them (WF-29 (a)), then the caches inside the SOURCE's
   `saveBegan`/`saveEnded` bracket. Only after that does it call
   `makeWindowControllers()`, so no cache pass starts. The graphics follow
   through the started store, then the window. A throw closes the document
@@ -1503,8 +1508,8 @@ detail there.
   `ProjectDocument`, which the gate's and de-esser's levels read (AU-42).
   `voiced` is computed, `isolated`'s sibling `cache/voiced/` (AU-144), so
   it needs no line of its own. `filters` is the project's `filters/`, where the
-  compositor finds a written filter by name (WF-28 (h)); nothing sets it until
-  filters-engine 2b-3.
+  compositor finds a written filter by name (WF-28 (h), WF-29 (a)); a new
+  copy of this struct carries it, or a job draws unfiltered.
 - `ReverseMirror.swift` — the app's ONE spelling of the reversed mirror and
   its pivot (spec §11, D4-6), in the units its four readers hold it in:
   `MediaPeaks.window`, `TimelineView.sourceTime`, `ReverseRenderer` and,
@@ -1578,6 +1583,8 @@ the key map behind it.
   of its document's close (spec §11 #568).
 - `EditorViewController+Graphics` refreshes the paused frame on
   `.projectGraphicsDidChange` for its own document.
+- `EditorViewController+Filters` composes the paused frame again when a written filter's compile ends, in
+  a window whose project has a `filters/` (spec §11 WF-29 (b)).
 - `EditorViewController+Cutout` refreshes the paused frame on
   `.analysisDidPublish` for a `masks` or `foreground` publish in its own
   document's cache folder (spec §11 CO-22 (d), CO-107); its observer is one statement in the frozen
@@ -1719,7 +1726,7 @@ the key map behind it.
   the frozen file stores `assistantTranscript` and a weak `assistantView`),
   `+Export` (the
   dialogs), `+SaveFrame` (⌥⌘E; renders off-main on `frameGrabQueue` through
-  `renderFrameReported` with `frameCutoutWait`, and after a successful save
+  `renderFrameReported` with `frameCutoutWait` and `retriesFilters`, and after a successful save
   with a cut-out clip drawn whole shows the informational "Saved without
   Remove Background" sheet, spec §11 CO-22 (f); passes no burn-in; its save
   panel's accessory view is `SaveFrameOptions.swift`, a pure move, road map
@@ -3528,6 +3535,10 @@ the key map behind it.
   `cancelled()` under the lane's lock — failing `cutoutFailed`; `waitForFrameMasks`,
   `renderFrameReported`'s when `cutoutWait` is positive, `frameCutoutWait` 30 s for
   `render_frame` and Save Frame, answering `RenderedFrame.uncut`; `cutoutSentences`) ·
+  `Exporter+Filters.swift` (spec §11 WF-29 (c) to (e): `waitForFilters`, one deadline of 10 s over its
+  names, in slices of 0.25 s that hear Cancel; `waitForFrameFilters`, `renderFrameReported`'s, for what the
+  recipe names; `waitForExportFilters`, `withRampAudio`'s, for every file in the folder; each answers the
+  `UndrawnFilter`s and logs one line) ·
   `Exporter+Sources.swift` (spec §11 #726 (d): `ExportSources`, the files an export plays in
   its range, `require`d before the waits and as the composition is built, and
   `goneWhileWriting` asked in `finish`, or before stems replace their files, for what is opened

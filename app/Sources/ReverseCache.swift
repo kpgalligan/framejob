@@ -149,7 +149,7 @@ struct ReverseResolution: Equatable {
     /// AU-42). Nil with none published: every such level is pending.
     var cache: URL? = nil
     /// The project's `filters/`, where a layer's written filters are found by
-    /// name (spec §11 WF-28 (h)). Nothing sets it until filters-engine 2b-3.
+    /// name (spec §11 WF-28 (h), WF-29 (a)). Nil with no such folder on disk.
     var filters: URL? = nil
     /// The document's `cache/voiced/` (spec §11 AU-144), `isolated`'s
     /// sibling: a voiced clip plays its render when the file `VoiceCache`
